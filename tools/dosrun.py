@@ -119,22 +119,30 @@ def start(wait=10.0):
         env['DISPLAY'] = XDISPLAY
         env.pop('WAYLAND_DISPLAY', None)
     env['SDL_AUDIODRIVER'] = os.environ.get('SDL_AUDIODRIVER', 'dummy')
-    subprocess.Popen([str(BINARY), '-conf', str(CONF)], cwd=str(DOS), env=env,
-                     stdout=open(DOS / 'dosbox.log', 'w'),
-                     stderr=subprocess.STDOUT, start_new_session=True)
-    t = time.time() + wait
-    while time.time() < t:
-        if running() and _port_open(GDB_PORT):
-            # the GDB stub holds the machine at boot until a client says
-            # continue; release it and detach
-            r = RspClient('127.0.0.1', GDB_PORT, 5.0)
-            r.continue_nowait()
+    # SDL1's X11 video init fails ~1 launch in 3 with "Couldn't open X11
+    # display" on a healthy Xvfb (measured 2026-12-05, dos-re-suite build);
+    # the only cure is to relaunch, so retry until the ports come up.
+    for attempt in range(6):
+        child = subprocess.Popen([str(BINARY), '-conf', str(CONF)], cwd=str(DOS), env=env,
+                                 stdout=open(DOS / 'dosbox.log', 'w'),
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+        t = time.time() + wait
+        while time.time() < t:
+            if running() and _port_open(GDB_PORT):
+                # the GDB stub holds the machine at boot until a client says
+                # continue; release it and detach
+                r = RspClient('127.0.0.1', GDB_PORT, 5.0)
+                r.continue_nowait()
+                time.sleep(0.3)
+                r.close()
+                time.sleep(2.0)        # let the autoexec finish
+                return 'started'
+            if child.poll() is not None:
+                break                   # SDL init died; relaunch
             time.sleep(0.3)
-            r.close()
-            time.sleep(2.0)            # let the autoexec finish
-            return 'started'
-        time.sleep(0.3)
-    raise SystemExit('DOSBox-X did not open QMP; see %s' % (DOS / 'dosbox.log'))
+        if attempt < 5:
+            time.sleep(0.5)
+    raise SystemExit('DOSBox-X did not open QMP after 6 tries; see %s' % (DOS / 'dosbox.log'))
 
 
 def stop(wait=5.0):

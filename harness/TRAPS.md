@@ -65,6 +65,14 @@ project go here too (see "Feeding lessons back" in `README.md`).
   `dosrun.py start` leaves DOSBox-X at the DOS prompt (600 s lost waiting
   for a demo that could not start). Take a screenshot before a long wait.
   [dave]
+- **SDL1's X11 video init fails ~1 launch in 3** with `Can't init SDL
+  Couldn't open X11 display` on a perfectly healthy Xvfb (xdpyinfo/xterm
+  connect fine); it is a race, not a bad display, and it does not care about
+  `SDL_VIDEODRIVER`. Measured 2026-12-05 on the dos-re-suite build: 2/6 then
+  1/6 then 3/6 alive on the same Xvfb. The only cure is to relaunch, so
+  `dosrun.py start` now retries up to 6 launches before giving up (iter 109).
+  A single failed `start` means nothing; retry, and if it persists restart
+  Xvfb (`kill $(pgrep -x Xvfb); rm /tmp/.X57-lock /tmp/.X11-unix/X57`). [wacky-re]
 - An event chosen by rand() (which demo plays) need not be waited for:
   break right after the pick stores its result and overwrite it, then
   trace. One run instead of a dozen boots hoping chance picks it. [dave]
