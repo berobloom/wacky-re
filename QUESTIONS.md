@@ -562,7 +562,9 @@ In redcat (Watcom 10.5/10.6) the cheap probes moved nothing; that says nothing a
   take registers round-robin from a fixed list per size, never reset in a compile. `src/ww.c` is one
   module, so a function's constant register would depend on the late picks before it. Candidates:
   music_jingle 0x11884 `xor edx,edx`, duck_screen 0x2b5e8. Test: insert functions with byte stores
-  of 0 before it and see whether its register moves.
+  of 0 before it and see whether its register moves. **iter 109 ran the test: four pad functions
+  before music_jingle (two shapes) change nothing (2 rows, 116 bytes, .work/mjtry/WW.C); -oneatx
+  emits by size, not source order, so source position may not control compile order at all.**
 - SPECULATIVE: **compiler state carries between functions or runs.** NHL95PC: `BlkTooBig` reads an
   uninitialised instruction id, so warm and fresh compiles can split blocks differently; Daggerfall
   (10.0a) fixed one ECX/EDX swap by padding headers. Test: compile a probe fresh and after a warm-up
