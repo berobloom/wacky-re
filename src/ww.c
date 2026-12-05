@@ -15803,7 +15803,11 @@ int com_getc_wait(int timeout)
  * control, the compare is emitted the same whichever side is left when the other is a stack slot],
  * `register unsigned short crc` [4], `crc` declared after `int n, t, c, k` [4], `register int crc`
  * [9], `unsigned short crc = 0;` with the `crc = 0;` statement deleted [21], and a source-level
- * `for (k = 0; k < 4; k += 2)` with both calls written out [8]. `register` does not bias the home. */
+ * `for (k = 0; k < 4; k += 2)` with both calls written out [8]. `register` does not bias the home.
+ * iter 109: the only 0-row spelling is the empty test `if (buf) {}` / `if (&rcrc) {}` after the crc
+ * loop - a lead, not a source (MATCHING.md 7b). Three volatile-pointer store forms 4-6; a read of
+ * `k` or `t` before the loop unrolls it (296 bytes, 25 rows); five other inserted statements 25-28.
+ * Closed at C level; the row stays the crc accumulator's register home. */
 extern int v7ed60;
 extern unsigned char v88cf6, v88cf5;
 extern short v88cb0;
