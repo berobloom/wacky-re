@@ -63,11 +63,11 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    effects (FX_MAN + MULTIVOC, 0.956); rand equals WW.EXE's under Unicorn; every menu, cup, time trial,
    two-player modes, duck shoot and kid mode driven without a crash (findings/game-loop.md "Reads
    through NULL"). Not driven: Comm-Bat. Next candidate: a QUEUE item from the human.
-6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine,
-   and compiles `MJ.C` to a **byte-identical** OBJ (findings/compiler.md "wcc95emu"). Next: port
-   redcat's `wccslots.py --regs` / `wcperm.py` hooks (ConfBefore tie list, stack-slot sorts, the
-   decomp-permuter loop) onto `Wcc95Emu` to attack the "order equal, homes permuted" register-allocation
-   dead end (item 2). Stress: KL.C (13K lines) compiles but takes many minutes under a loaded host.
+6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine.
+   `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
+   EN.C/T.C compile clean (findings/compiler.md "wcc95emu"). Next: port redcat's `wccslots.py --regs`
+   / `wcperm.py` hooks (ConfBefore tie list, stack-slot sorts, the decomp-permuter loop) onto
+   `Wcc95Emu` to attack the "order equal, homes permuted" register-allocation dead end (item 2).
 
 ## BLOCKED
 
