@@ -365,10 +365,10 @@ packing is **1** (no `/zp`), and plain `char` is **unsigned**. The port compiles
 
 `tools/wcc95/wcc95emu.py` runs `WCC386.EXE` (Watcom C 9.5b, the game's compiler) directly under
 unicorn — no DOSBox, no Wine. It compiles a source to a Watcom OBJ and exits with the compiler's
-code. **Verified byte-identical**: `MJ.C -s -3r -oneatx -d1` under the emulator produces an OBJ
-identical (`cmp`, 1216 bytes) to the real compiler's output captured earlier the same day.
-`T.C -s -3r -oneatx` likewise compiles clean (exit 0, "Code size: 3"). This is the tool that can
-enumerate register/slot choices offline, attacking the "order equal, homes permuted" dead end.
+code. **Verified byte-identical** (`cmp`) against real-compiler OBJs captured earlier: `MJ.C`
+(54 lines, 1216 bytes) and `KL.C` (13,003 lines, 232,899 bytes), both `-s -3r -oneatx -d1`.
+`EN.C` (7,154 lines) and `T.C` likewise compile clean. This is the tool that can enumerate
+register/slot choices offline, attacking the "order equal, homes permuted" dead end.
 
 Usage:
 ```
@@ -416,6 +416,15 @@ int 31.
 - **AH=35** (get interrupt vector) during init: answer with a dummy `iret` stub in scratch
   (linear 0xF00, below the image); the runtime only stores/compares vectors.
 - **AH=37** (swap-area query, AX=3700): BX=0 = no swap area.
+- **AH=43 AL=0** (get file attributes): a missing file must come back **CF=1 / AX=2**, not a CF-cleared
+  stub. The 9.5b temp-file generator (function at `0x7A15`) builds a candidate name (getenv `TMP`,
+  default `.tmp`, via the path helper at `0x7989`), tests it with `int 21h AH=43` (`0x5CC3B`) and
+  **retries while the answer says unavailable**, bumping a character counter at `[0x688E5]` (wrapping
+  `'9'`->`'@'`). A stub that clears CF with garbage in AX never resolves, so the loop spins forever:
+  this was the whole of the "big files hang" symptom. With a correct AH=43, KL.C (13,003 lines) and
+  EN.C (7,154 lines) compile clean in ~75 s / ~39 s and the OBJs are **byte-identical** to the real
+  compiler's (`-s -3r -oneatx -d1`). Small files never call AH=43, which is why MJ.C/T.C looked fine
+  while every large file hung.
 - **AH=1A/4E/4F DTA convention**: this runtime passes the DTA as a flat pointer in DX to AH=1A and
   then calls 4E/4F *without* re-passing it — 4E/4F must use the remembered DTA, not EBX/EDX. Getting
   this wrong made the compiler parse a garbage DTA and spin.
@@ -441,8 +450,11 @@ int 31.
 
 ### Performance note
 
-The compiler is string-heavy: a 13K-line source (KL.C) drives ~70K calls to the 128-byte fixed
-record copy at `0x5C7D2` (~9 MB of copies) plus a hot env-lookup/strlen loop at `0x5CBF0`. Under a
-loaded host unicorn runs ~0.5-2 M instr/s, so a big source takes many minutes; the small probe
-compiles finish in well under a second. The per-instruction Python hook costs ~100x — profile with
-`UC_HOOK_BLOCK`, not `UC_HOOK_CODE`.
+With AH=43 correct, compile time scales with the source: KL.C (13,003 lines) ~75 s, EN.C (7,154
+lines) ~39 s, MJ.C/T.C well under a second (a loaded host runs unicorn at ~0.5-2 M instr/s). The
+compiler is string-heavy — the 128-byte fixed record copy at `0x5C7D2` and the env/strlen walk at
+`0x5CBF0` dominate a big compile — but that is legitimate work, not a stall: the earlier "big files
+hang forever" was the AH=43 temp-name loop above, not speed. Before blaming the emulator for a
+hang, check that every int 21h the runtime issues has a correct answer (a CF-cleared or garbage
+return can park the compiler in a retry loop that looks like infinite work). The per-instruction
+Python hook costs ~100x — profile with `UC_HOOK_BLOCK`, not `UC_HOOK_CODE`.

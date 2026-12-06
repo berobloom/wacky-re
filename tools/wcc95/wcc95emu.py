@@ -387,7 +387,20 @@ class Wcc95Emu:
         self.ok()
 
     def dos_43(self, al):
-        self.ok()          # read-only use (chmod check)
+        # AH=43 get (AL bit0=0) / set (bit0=1) file attributes; the filename is the
+        # flat pointer in DX (as for 3Ch/3Dh). The 9.5b temp-file generator (0x7a15)
+        # calls this on candidate names and retries while the answer says "unavailable";
+        # a stub that clears CF with garbage in AX leaves it spinning forever, so a
+        # missing file must come back CF=1 / error 2.
+        if al & 1:
+            self.ok()          # set attributes: accept
+            return
+        p = self.host(self.cstr(self.r(X.UC_X86_REG_EDX)))
+        if p is not None and os.path.isfile(p):
+            self.w(X.UC_X86_REG_EAX, 0x20)   # archive attribute
+            self.ok()                          # CF=0
+        else:
+            self.err(2)                        # CF=1, AX=2 file not found
 
     def dos_44(self, al):
         if al == 0:
