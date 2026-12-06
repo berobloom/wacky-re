@@ -360,3 +360,89 @@ compiled with the game's flags (`tools/wc/wcc.sh .work/toolchains/inst/WC95B ...
 packing is **1** (no `/zp`), and plain `char` is **unsigned**. The port compiles src/ww.c with
 `-fpack-struct=1 -funsigned-char` (port/build.sh).
 
+
+## wcc95emu: running the 9.5b compiler under unicorn (CONFIRMED, this session)
+
+`tools/wcc95/wcc95emu.py` runs `WCC386.EXE` (Watcom C 9.5b, the game's compiler) directly under
+unicorn — no DOSBox, no Wine. It compiles a source to a Watcom OBJ and exits with the compiler's
+code. **Verified byte-identical**: `MJ.C -s -3r -oneatx -d1` under the emulator produces an OBJ
+identical (`cmp`, 1216 bytes) to the real compiler's output captured earlier the same day.
+`T.C -s -3r -oneatx` likewise compiles clean (exit 0, "Code size: 3"). This is the tool that can
+enumerate register/slot choices offline, attacking the "order equal, homes permuted" dead end.
+
+Usage:
+```
+python tools/wcc95/wcc95emu.py --root .work/wcc/probe \
+    --drive C=.work/toolchains/inst/WC95B -- T.C -s -3r -oneatx
+```
+`--drive C=<dir>` maps the `C:` the env advertises (WATCOM/INCLUDE) to the toolchain install so
+system headers resolve; without it, `dos.h`-style includes fail with E1055.
+
+### The 9.5b image is a Phar Lap P3 flat image loaded at 0x1000 (CONFIRMED)
+
+`WCC386.EXE` is an MZ stub with a P3 header at file `0x2C524` (`P3 01 00`), image at `+0x200`
+(`0x6CE96` bytes). The image's own load base is **0x1000** — the P3 header's base-load word — not
+the 0x9A1000 DOSBox-X chooses. Proof: the init table at file `0x6CE84` holds three code pointers
+(`0x5FD6B`, `0x61A18`, `0x60BAC`) that decode to real code only as `file offset = value - 0x1000`
+(e.g. `0x61A18` -> file `0x60A18`, the env-table builder), and every runtime data reference
+(`0x6Dxxx`-`0x70xxx`) and the sentinel table at `0x6D9B4` are absolute linear addresses in this
+layout. The real extender additionally maps a second copy at 0x9A0000 and executes from there, but
+a single copy at 0x1000 is self-consistent. Entry: P3 entry offset `0x5F5F0` -> linear `0x5F5F0`
+(file `0x5E5F0`, the `eb 69 jmp` before the banner). No relocation table is needed for the 0x1000
+layout.
+
+### Emulator memory map (flat, all extender descriptors base 0)
+
+image `0x1000..0x6DE96`; pseudo-PSP at linear 0 (tail at 0x80, env-segment pointer at 0x2C);
+env block `0x400` (single GDT entry `ENV_SEG=0x100` based there — the one descriptor whose base is
+not 0, because the runtime walks the env as `es:[ptr]`); heap bump-allocates `0x710000..0x1E00000`;
+stack top `0x1EF0000` growing down; GDT `0x1F00000`, LDT `0x1F10000`; total memory reported to the
+runtime `0x00F00000` bytes. Entry segments DS/ES/FS/GS = 0x14, SS = 0x10 (a DPL0 descriptor — see
+traps). The extender passes nothing in registers; the runtime discovers everything via int 21h/31h.
+
+### DPMI 0501 semantics (CONFIRMED — an earlier reading had CF=1 as success, which was wrong)
+
+The extender's own alloc API takes size in **BX:CX in bytes** (not paragraphs) and returns the
+linear address in **BX:CX** (not DX:AX); success = **CF clear**. The runtime's alloc wrapper at
+`0x5EC09` does `int 31 / sbb eax,eax / not eax / jne`: `not` does not touch flags, so the `jne`
+tests the `sbb`'s ZF — CF clear -> ZF=1 -> falls through to rebuilding the address from BX:CX;
+CF set -> error path returns -1. (0500 also reads the size back from the pointer in ES:DI, so the
+handler writes the byte count to linear `EDI`, flat — no `ES<<4`.) Answering int 21h AH=FF (DX=78h)
+with AL=1 puts the runtime in DPMI-host mode (`[0x6dce6]=1`), routing all memory calls through
+int 31.
+
+### DOS call gaps that had to be filled (each was a stall or a wrong result)
+
+- **AH=35** (get interrupt vector) during init: answer with a dummy `iret` stub in scratch
+  (linear 0xF00, below the image); the runtime only stores/compares vectors.
+- **AH=37** (swap-area query, AX=3700): BX=0 = no swap area.
+- **AH=1A/4E/4F DTA convention**: this runtime passes the DTA as a flat pointer in DX to AH=1A and
+  then calls 4E/4F *without* re-passing it — 4E/4F must use the remembered DTA, not EBX/EDX. Getting
+  this wrong made the compiler parse a garbage DTA and spin.
+- **AH=47** (get current directory): the buffer is the flat EBX, not ESI; return "." (our cwd is the
+  compile root).
+- **AH=19** (default drive): return D (3) — the probe dir is mounted as D: in the real harness and
+  the OBJ module name embeds the drive letter (`D:\MJ.C`).
+- **PSP command tail**: DOS convention is *no program name*, only the arguments, because the
+  compiler otherwise treats `WCC386` as a source file.
+
+### Unicorn traps (also in GOTCHAS.md)
+
+- Unicorn refuses writes to CS (`UC_ERR_EXCEPTION`); leave CS at default, set data segments only.
+- **SS needs a DPL0 descriptor** — SS = a DPL3 selector raises `UcError: Unhandled CPU exception`.
+- Segment loads require an **LDT** for selectors with the TI bit set (the PSP selector 0x24).
+- Unicorn enforces `DPL >= max(CPL, RPL)`; the runtime passes RPL-3 selectors (e.g. 0x17), so the
+  extender GDT/LDT entries use DPL3 (0xF2).
+- Unicorn validates the full 32-bit source of `mov sreg, r32` and #GPs on garbage high bits —
+  handled by an int 0xD hook that fixes the segment load.
+- Unicorn already advances EIP past `int`; do not add +2. `mem_map` size must be page-aligned.
+  `x86_const` names are uppercase. `x86 not` does not affect flags — critical when decoding the
+  0501 success test.
+
+### Performance note
+
+The compiler is string-heavy: a 13K-line source (KL.C) drives ~70K calls to the 128-byte fixed
+record copy at `0x5C7D2` (~9 MB of copies) plus a hot env-lookup/strlen loop at `0x5CBF0`. Under a
+loaded host unicorn runs ~0.5-2 M instr/s, so a big source takes many minutes; the small probe
+compiles finish in well under a second. The per-instruction Python hook costs ~100x — profile with
+`UC_HOOK_BLOCK`, not `UC_HOOK_CODE`.

@@ -65,6 +65,15 @@ it can be copied back into DREA.
 
 ## This project's traps
 
+- **wcc95emu (the unicorn 9.5b compiler) traps** (details in `findings/compiler.md`): the image's
+  load base is **0x1000** (the P3 header's word), not DOSBox-X's 0x9A1000 — init-table pointers only
+  decode as `file = value - 0x1000`. DPMI 0501 success is **CF clear** (`not` leaves flags, so the
+  `jne` tests the `sbb` ZF); size in BX:CX **bytes**, result in BX:CX. Unicorn: no writes to CS;
+  **SS needs a DPL0 descriptor**; TI-bit selectors need an LDT; `DPL >= max(CPL,RPL)` so extender
+  entries use DPL3; `x86 not` does not set flags. The runtime passes the **DTA flat in DX** to
+  AH=1A and calls 4E/4F without re-passing it. Profile with `UC_HOOK_BLOCK` — a per-instruction
+  Python hook is ~100x slower.
+
 - Never edit `port/check.sh` while it runs [generic]: sh reads a script as it executes, so a
   changed file gives "Syntax error: Unterminated quoted string" minutes in (cost one 5-minute run).
 
