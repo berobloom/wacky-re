@@ -65,9 +65,13 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    through NULL"). Not driven: Comm-Bat. Next candidate: a QUEUE item from the human.
 6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine.
    `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
-   EN.C/T.C compile clean (findings/compiler.md "wcc95emu"). Next: port redcat's `wccslots.py --regs`
-   / `wcperm.py` hooks (ConfBefore tie list, stack-slot sorts, the decomp-permuter loop) onto
-   `Wcc95Emu` to attack the "order equal, homes permuted" register-allocation dead end (item 2).
+   EN.C/T.C compile clean (findings/compiler.md "wcc95emu"). `tools/wc/wcc.sh` grows a `WCC_EMU=1`
+   backend, so the whole compile pipeline (`src/check.sh`, astperm, permlib, slotroles, vbatch,
+   build.sh) runs on the emulator: `WCC_EMU=1 src/check.sh` reproduces the established 217/285 MATCH,
+   68 differ, asm byte-identical, ASS 283/285, compiling all of ww.c in ~2 min with no DOSBox/X.
+   Next: port redcat's `wccslots.py --regs` / `wcperm.py` hooks (ConfBefore tie list, stack-slot
+   sorts, the decomp-permuter loop) onto `Wcc95Emu` to attack the "order equal, homes permuted"
+   register-allocation dead end (item 2) — now with sub-second variant compiles.
 
 ## BLOCKED
 

@@ -378,6 +378,16 @@ python tools/wcc95/wcc95emu.py --root .work/wcc/probe \
 `--drive C=<dir>` maps the `C:` the env advertises (WATCOM/INCLUDE) to the toolchain install so
 system headers resolve; without it, `dos.h`-style includes fail with E1055.
 
+**Drop-in for the whole compile pipeline**: `tools/wc/wcc.sh` grows a `WCC_EMU=1` backend that calls
+the emulator instead of DOSBox (same contract: `FILE.OBJ` + `WCC.OUT`, exit 0 when the OBJ is fresh;
+it renames the compiler's lower-case `FILE.obj` to the `FILE.OBJ` callers expect). Everything that
+compiles through wcc.sh — `src/check.sh`, `tools/wc/astperm.py`, `permlib.py`, `slotroles.py`,
+`tools/wcc95/vbatch.py`, `tools/link/build.sh` — switches by setting `WCC_EMU=1` (budget
+`WCC_EMU_SECONDS`, default 600). Verified end to end: `WCC_EMU=1 src/check.sh` reproduces the
+established state exactly — **217 of 285 functions MATCH, 68 differ** (the known near misses),
+wwasm.asm byte-identical, ASS 283/285 — compiling the whole 20,107-line ww.c in ~2 min with no
+DOSBox and no X server.
+
 ### The 9.5b image is a Phar Lap P3 flat image loaded at 0x1000 (CONFIRMED)
 
 `WCC386.EXE` is an MZ stub with a P3 header at file `0x2C524` (`P3 01 00`), image at `+0x200`
