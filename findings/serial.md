@@ -114,6 +114,14 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
   passes as 0. Neither wait loop makes a stubbed call, so difffn's `TICK` (findings/menus.md) cannot
   advance it.
 
+- CONFIRMED (iter 110, difffn seeds): a whole `net_key` handshake is seedable through the same ring.
+  `net_recv`'s packets are `type, a, b, v7ed8c, crc16`; `crctbl` 0x7d380 is **zero** in a fresh
+  image (`mk_crctbl` runs only from init), so `crcupdate` folds to 0 and the packet CRC must be
+  `0,0`. Two 'D' packets (seq 1 then 2) at `0x84b03` with `0x84afc=3:w,0x84afe=12:w` and
+  `0x7ed34=0x7fffffff:d` (the error threshold) take `net_key` from its entry to `return 0`
+  (state 'D'->'Z' on the first, `v88cb0` 2 > `v88cae` 0 on the second), which is how `net_input`
+  0x2f4a8 got its full 132-of-132 coverage (findings/game-loop.md).
+
 ## Traps
 
 - Watcom's placement of the shared `done:` epilogue is not a function-local

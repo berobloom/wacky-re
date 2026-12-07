@@ -57,7 +57,11 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
 4. Behaviour coverage (`tools/wc/difffn.py`, iter 105): trial_book 1006/1034 starts, kart_bump
    603/606, demo_mode 189/221 (second-race path out of reach), all SAME; of the 72 non-matching
    functions 68 are SAME with the default env (`BUCKET=1` buckets a DIFF; findings/game-loop.md).
-   Open: `net_input` coverage (55 of 203 starts), `race_run` (784 of 2028).
+   Open: `race_run` (784 of 2028). Closed iter 110: `net_input` - 132 of 132 instruction starts
+   over eight seeded runs (the rx ring is seedable: two 'D' packets with CRC 0,0 - `crctbl` is
+   zero in a fresh image - take `net_key` to its `return 0`; findings/game-loop.md). The sweep
+   found a harness artifact on the way: a function-local `static` gets private storage in the
+   hybrid and `diff_bytes` IndexError'd on it (`crcupdate`'s `comb_val`; GOTCHAS, difffn fixed).
 5. Port (iter 106; QUEUE Q1, Q2 ready for review): title, menus, race (600 frames, step 4) and race
    with player input (800 frames, step 5) equal the original's; music (Nuked OPL3, corr 0.945) and
    effects (FX_MAN + MULTIVOC, 0.956); rand equals WW.EXE's under Unicorn; every menu, cup, time trial,

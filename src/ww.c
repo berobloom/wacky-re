@@ -46,6 +46,10 @@ void mk_crctbl(unsigned short poly)
 
 unsigned short crcupdate(unsigned short accum, unsigned short data)
 {
+    /* comb_val must stay a `static`: -oe inlines crcupdate into net_send only while the body
+     * holds an internal store (the game's net_send 0x2dc38 CALLS it, 248 bytes; the external
+     * 0x88cfa alias of iter 110 made our net_send 308 bytes). In the hybrid the static gets its
+     * own storage above the game's data object and difffn compares only the common length. */
     static short comb_val;
 
     comb_val = (accum >> 8) ^ data;

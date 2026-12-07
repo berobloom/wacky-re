@@ -74,6 +74,14 @@ it can be copied back into DREA.
   AH=1A and calls 4E/4F without re-passing it. Profile with `UC_HOOK_BLOCK` — a per-instruction
   Python hook is ~100x slower.
 
+- **A function-local `static` has no game home in the hybrid** (iter 110): WLINK gives it storage
+  of its own, above the game's data object, so `difffn.py` reads a write the game cannot make -
+  and with the two data objects of different length `diff_bytes` used to IndexError (fixed: it
+  compares the common length). Do NOT alias it to the game's address with `#pragma aux` to fix
+  the run: `-oe` inlines `crcupdate` into `net_send` only while its body holds an internal store
+  (the game's `net_send` 0x2dc38 CALLS it; the alias made ours 248 -> 308 bytes, a lost MATCH).
+  Known case: `crcupdate`'s `comb_val`, the game's at 0x88cfa; a run that touches it shows one
+  same-shape DIFF byte there. [generic]
 - Never edit `port/check.sh` while it runs [generic]: sh reads a script as it executes, so a
   changed file gives "Syntax error: Unterminated quoted string" minutes in (cost one 5-minute run).
 

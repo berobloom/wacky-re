@@ -339,6 +339,22 @@ merged).
     the 3 DIFF bytes are `shots_project`'s dead `v7d874` store again (0x26697, reached through the frame
     callees). `tools/wc/fncov.py`: 55 of 203 starts. The network-key arms need `net_key`'s answer, which is
     not seeded here.
+  - `net_input` iter 110 (coverage CLOSED, 132 of 132 instruction starts of 0x2f4a8-0x2f720):
+    `net_key`'s answer is seedable after all. The rx ring is plain data under the harness
+    (`com_getc` 0x105b0 pops `rxbuf[rxtail++]` with no stub), so two 'D' packets seeded at
+    `0x84b03` with `0x84afc=3:w,0x84afe=12:w` reach `net_key`'s `return 0` (first 'D' flips
+    state to 'Z', second 'D' with `v88cb0` 2 > `v88cae` 0 returns) - **but the packet CRC must
+    be 0,0**: `crctbl` 0x7d380 is zero in a fresh image (`mk_crctbl` 0x10298 runs only from
+    init, which difffn never calls), so `crcupdate` folds every byte to 0 and expects 0,0
+    (CONFIRMED: the first attempt with the real table CRCs spun in `net_send` to the cap).
+    `0x7ed34=0x7fffffff:d` keeps the error threshold from giving up between packets. The
+    eight-config fncov union (base, +`0x88c0c=1:w` netgame1, +`0x88cd0=0x3b:b` F-key,
+    +`0x7b6d9/0x7b6db=1:b`, +`0x7ee4a=1:w,0x774e0=1:w,0x88cd3/0x88cd6=1:b` joystick,
+    +`0x7ecc4=1:w` clamp, +`0x88cec=1:b,0x88cef=0x37:b`, and the old error-branch config)
+    walks every start; each difffn run is the known same-shape only: the 3 dead `v7d874` bytes,
+    plus `0x88cfa` - `crcupdate`'s `comb_val` scratch, which the hybrid keeps in private storage
+    (GOTCHAS "A function-local `static` has no game home in the hybrid"). The recipe and the
+    difffn fix (`diff_bytes` compares the common length) are in tools/wc/difffn.py.
   No DIFF in the sweep is a code difference.
 
 ## Reads through NULL: the game's bugs that DOS/4GW forgives (CONFIRMED, 2026-11-22)

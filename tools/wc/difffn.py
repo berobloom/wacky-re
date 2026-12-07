@@ -317,9 +317,14 @@ class Run:
 
 
 def diff_bytes(a0, a1, b0, b1):
-    """the compared-byte offsets one of the two runs changed whose end values disagree"""
-    ch = {i for i, (x, y) in enumerate(zip(a0, a1)) if x != y}
-    ch |= {i for i, (x, y) in enumerate(zip(b0, b1)) if x != y}
+    """the compared-byte offsets one of the two runs changed whose end values disagree.
+    The hybrid's data object can be LONGER than the game's: a function-local `static` (crcupdate's
+    comb_val) gets storage of its own above the game's data, which the game cannot write (iter 110).
+    Compare the common length only - the tail is compiler-private storage, and anything the two
+    builds write into it is not a game difference."""
+    n = min(len(a1), len(b1))
+    ch = {i for i, (x, y) in enumerate(zip(a0[:n], a1[:n])) if x != y}
+    ch |= {i for i, (x, y) in enumerate(zip(b0[:n], b1[:n])) if x != y}
     return sorted(i for i in ch if a1[i] != b1[i])
 
 

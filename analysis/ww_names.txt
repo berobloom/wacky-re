@@ -43,6 +43,7 @@
 0x088cbe comirq       # LIKELY: IRQ number
 0x088cc0 comvec       # LIKELY: comirq + 8
 0x088cf7 hasfifo      # LIKELY: FIFO probe result
+0x088cfa v88cfa       # CONFIRMED: crcupdate 0x102dc stores its comb_val static here (the only reference in the binary); our src keeps comb_val a `static` - an extern alias makes -oe inline crcupdate into net_send (iter 110) - so the hybrid's copy lives above the game's data object and difffn compares the common length only
 0x07ea74 comticks     # LIKELY: zeroed and polled by com_putc's wait
 0x080afa txbuf        # LIKELY: 16 KB transmit ring buffer
 0x010988 com_kick     # LIKELY: sends one byte from txbuf if any
