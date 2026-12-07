@@ -568,7 +568,10 @@ In redcat (Watcom 10.5/10.6) the cheap probes moved nothing; that says nothing a
 - SPECULATIVE: **compiler state carries between functions or runs.** NHL95PC: `BlkTooBig` reads an
   uninitialised instruction id, so warm and fresh compiles can split blocks differently; Daggerfall
   (10.0a) fixed one ECX/EDX swap by padding headers. Test: compile a probe fresh and after a warm-up
-  compile in the same run; look at fn_1832c, cars_menu, menu.
+  compile in the same run; look at fn_1832c, cars_menu, menu. **iter 110 ran the test (negative):
+  one dosbox session compiling PAD.C then WW.C, and WW.C then WW2.C, both give byte-identical
+  code for fn_1832c (545), cars_menu (444) and menu (266) - fndiff row counts vs the fresh
+  baseline; the only OBJ difference is the module-name string.**
 - LIKELY informative: **force the tie order inside the real compiler before spending spellings**
   (NHL95PC `tieorder.py`, reordering only within runs of equal savings). `flipsim.py` simulates it;
   forcing it in 9.5b under the tracer would prove it (pcx_load is a known tie). Reach the order
@@ -577,9 +580,10 @@ In redcat (Watcom 10.5/10.6) the cheap probes moved nothing; that says nothing a
   DOSBox on 711 files; `vbatch.py` takes ~35 s a variant). Not checked: whether 9.5b's P3-format
   WCC386 loads that way.
 - SPECULATIVE: **Theme Hospital's source shapes (10.5/10.6):** `if (!A && !B) {} else {...}` gives
-  `jmp` stubs; an inline `#pragma aux` helper with `value [eax]`, or an empty `#pragma aux ... = ""
-  modify [ebx]` after a call, gives a value-copy `mov` plain C does not - a candidate for fn_182d0's
-  dead `mov esi,ebx` (14).
+  `jmp` stubs; an inline `#pragma aux ... modify [ebx]` after a call gives a value-copy `mov` plain
+  C does not - iter 110 tested the `fn_182d0` dead `mov esi,ebx` candidate (.work/vbatch/P18*.C):
+  every empty-body aux spelling folds or costs 8..37 rows, and an empty aux is a real call in 9.5b,
+  never inlined. Closed (negative).
 - SPECULATIVE: **Daggerfall's operand rules (10.0a):** "Watcom 10 never folds a pointer load into an
   add"; the left operand goes first when its tree has at least as many nodes. (Its slot-order rule
   failed on 9.5b, iter 73.)

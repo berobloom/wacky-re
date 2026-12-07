@@ -4729,7 +4729,12 @@ music:
    orders, `int a3`, `register short lim`, `long t = a3; short lim = t * 3;`) - the whole file
    folds the copy just as the probe did, so the probe-vs-file gap of iter 21 is not the reason
    that probe failed; 9.5b re-materialises `imul r,r,imm` from the argument register and deletes
-   the copy a copy-then-multiply spelling produces.
+   the copy a copy-then-multiply spelling produces. Iter 110 closed the Theme Hospital
+   "empty `#pragma aux ... = "" modify`" lead (.work/vbatch/P18*.C, 3 probe compiles):
+   `register`/`volatile short` copies and copy-then-aux-call all fold or cost 8..37 rows;
+   an empty-body aux does not inline in 9.5b at all (it compiles to a real call, +12..34 rows,
+   `push ebp; sub esp,8` argument staging), and `value [esi]`/`value [si]` is E1120
+   (`value [ebx]` is accepted). The dead copy is not reachable from C under 9.5b.
    Same family as
    music_jingle/track_setup (GOTCHAS "sinks a zero argument constant").
    a4 is a WORD in the game (`test cx,cx` 0x182e9), which is why the prototype
