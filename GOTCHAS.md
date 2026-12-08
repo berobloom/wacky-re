@@ -860,7 +860,10 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   written first (iter 94, 7 spellings). A flip can now be *proved and forced* inside the real
   compiler: `tools/wcc95/tieforce.py` rewrites the allocator's pre-sort conflict list under
   wcc95emu; pcx_load's 5 rows are byte-for-byte the n/size allocation order (findings/compiler.md
-  "tieforce", iter 111). The allocator traces
+  "tieforce", iter 111). Not every flip is a position tie, though: drawsprite_clip's EAX/EBX pair
+  is savings-ordered (spr_y's conflict s0 vs `last`'s s16), so no list move reaches it and raising
+  the savings scrambles the whole allocation, 3 -> 23 rows (iter 112, findings/compiler.md "tieforce
+  on drawsprite_clip"). The allocator traces
   in findings/compiler.md show a real tie: equal savings, and the order is the unstable Shell
   sort's over creation order (`tools/wcc95/shellsort.py`). Two more levers are now closed (iter 95,
   `tools/wcc95/vbatch.py`): the operand order and parentheses of a flat sum never reach the codegen

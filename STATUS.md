@@ -58,8 +58,13 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    negative: 23 more spellings, the whole-file list, and the one lever (`char **p6a978s`, which
    flips the pairing but breaks the game's addressing) - pcx_load is a dead end at C level with
    the cause proven. The tooling outlives the row: tieforce's list mode is the sub-second vtrace
-   replacement, and its force mode proves cause for any coin-flip line (next: the other ones -
-   net_recv's crc home, drawsprite_clip's EAX/EBX pairing - or the full permuter of item 6).
+   replacement, and its force mode proves cause for any coin-flip line. Both named successors are
+   now closed: net_recv's crc home (iter 108/109 - the 0-row lever is a late-folded branch on a
+   local's address, forbidden as a source by MATCHING.md 7b), and drawsprite_clip's EAX/EBX
+   pairing (iter 112 - a savings-ordered tie, spr_y's conflict s0 vs `last`'s s16, so no position
+   move reaches it; tieforce's new `id!SAV` savings lever + LO-HI line filter scramble the whole
+   allocation, 3 -> 23 rows - a dead end harder than pcx_load, findings/compiler.md "tieforce on
+   drawsprite_clip"). What is left for the class is the full permuter of item 6.
 3. `src/wwasm.asm`: every routine and branch target named (iters 91, 104, 105), except the
    compare-chain arms of `rect_overlap` 0x36d69 and `surface_at_7c` 0x37a6c (`.L<address>` on purpose).
 4. Behaviour coverage (`tools/wc/difffn.py`, iter 105): trial_book 1006/1034 starts, kart_bump

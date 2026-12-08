@@ -345,6 +345,40 @@ instruction (6.3 M callbacks for one small compile); range hooks fire only at ba
 so a mid-block site like 0x44AC3 needs int3; and a nested `emu_start` from inside a hook does not
 work — park with `emu_stop()` and single-step from the outer loop.
 
+### tieforce on drawsprite_clip: a savings-ordered tie, no clean lever (CONFIRMED negative, iter 112)
+
+The same method on the 3-row EAX/EBX near miss (the `volatile int last` slot reload
+`mov eax,[esp]` 0x11416 and the `movsx ebx,[spr_y]` load 0x11419) shows a different, harder
+coin-flip class than pcx_load's.
+
+The pre-sort list (10 conflicts, line-filtered dump) and the ratrace trace (`.work/wcc/nm10.txt`,
+structurally identical: same ids, savings and order) allocate in savings order
+id4(DX) id6(EAX) id2(EAX) id5(-) id1(AX) id8(AX) id7(AX) id33(-) id20(-) id89(EAX/EBX/...). The
+only conflict handed EBX is id89 (cls1, sym19c, **savings 0**) = spr_y; `last` (the 32-bit slot
+reload) is one of the EAX-takers id6/id2 (**savings 16**). The pairing is decided between id89
+(s0) and id6/id2 (s16).
+
+flipsim.py classifies this as a **savings-ordered** tie, not a position tie: "id89 moved to
+position: none" - the savings differ (0 vs 16), so ShellSort orders them deterministically and no
+position move puts id89 first; only a savings change does (id89 +17..64). The opposite of pcx_load,
+where n/size were both s24 (a true position tie) and tieforce's position move flipped the pairing
+to 0 rows.
+
+tieforce grew the lever this needs - `id!SAV` rewrites a conflict's savings (+0x14) before the sort
+- plus a trailing `LO-HI` line filter, because temp ids repeat across functions: without the filter
+`89!0` patched id 89 in *every* function's list and the compile faulted (a memory access at a
+string address), with it only drawsprite_clip's list is touched. But the lever does not reproduce
+the game: `89!17` moves spr_y to ECX (not EAX), leaves `last` in EAX and restructures the whole
+clip computation - 3 rows -> 23. Raising id89 from s0 to s17 jumps it from position 9 to position 1,
+shifting every conflict in between, so no savings value swaps just the pair (id6 and id2 are both
+s16, so anything above 16 shifts both).
+
+So drawsprite_clip stays a dead end at C level, and a harder one than pcx_load: pcx_load's cause
+was a position tie one list move reaches; this is a savings tie whose only lever disrupts the whole
+allocation. The game's pairing needs a list the original source's savings produced (spr_y's conflict
+allocated ahead of `last` without shifting the rest), and neither the 16 spellings (iter 95) nor any
+list change here reaches it.
+
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
 
 Tools: `tools/wcc95/slottrace.py` (breaks below, about 6 min for a probe cut after the target),
