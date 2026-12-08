@@ -314,6 +314,31 @@ savings >= 24 at positions 2..9, or id27/id41/id33 removed) — which none of it
 spellings did. The emulator makes compile+fndiff sub-second (vbatch under DOSBox was 35 s a
 variant), so that search is a permuter's job now, not a night's.
 
+**The search ran the same session (iter 111, negative, 23 more spellings + the whole file):**
+
+- The whole-file pre-sort list (ww.c, line-filtered dump) is structurally identical to PL.C's
+  (same 15 conflicts, savings and order; only the FE handles differ) - the probe is the search
+  space.
+- 23 new natural spellings through `WCC_EMU=1 vbatch` (`.work/vbatch/pcx{2,3,4,5}.py`): dst
+  local, FILE local, size after the freads, datidx/hdr locals, `p6a978s[8]`/`[1]`/`[6][4]`,
+  decimal size, no aux pragma, declaration orders, `&p6a978s[n]`, `char[4]` elements, 2-D
+  array, typedef element, redeclared, rename-through-pragma - every `[]`-shaped spelling gives
+  the control's 5 rows and the same 122 bytes; the struct-changers cost 7..22.
+- **One lever found and it is not the game's shape**: `extern char **p6a978s` (instead of
+  `char *p6a978s[]`) changes the list (18 conflicts: the indirect base makes p6a978s itself a
+  conflict, sym110, plus four more temps) and flips the pairing - n lands in ESI as the game
+  has it - but the addressing becomes `mov eax,[@]; mov eax,[eax+esi*4]` where the game's bytes
+  are the direct `mov eax,[esi*4+@]`: 2 rows at 123 bytes, not 0. The displacement shape pins
+  the declaration to `[]`, and `[]` pins the list.
+- Removing id27/id33/id41 from the list is not testable: a deleted conflict never lets the
+  compile finish (tieforce `del`, pos -1; >200 s where the baseline takes seconds) - the list is
+  load-bearing beyond SortConflicts.
+
+So pcx_load stays a dead end at C level with the cause proven: every IR this body can produce
+leaves the list fixed, and the game's list is not among them. The tooling outlives the row:
+tieforce's list mode is the sub-second vtrace replacement, and the force mode proves cause for
+any coin-flip line.
+
 Traps on the way, for anyone hooking wcc95emu: unicorn's `hook_add(UC_HOOK_CODE, cb, user_data,
 begin, end)` takes user_data third — passing the range positionally makes the hook fire on every
 instruction (6.3 M callbacks for one small compile); range hooks fire only at basic-block starts,

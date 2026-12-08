@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """tieforce.py: force the register allocator's conflict order inside the real 9.5b compiler.
 
-usage: tieforce.py PROBE.C FUNC 0xADDR [id:POS[,id:POS...]]
-       (no moves: baseline - the int3 patch must leave the OBJ byte-identical)
+usage: tieforce.py PROBE.C FUNC 0xADDR [id:POS[,id:POS...]]   (no moves: baseline)
+       tieforce.py PROBE.C FUNC 0xADDR list[LO-HI]             (dump pre-sort lists, no rewrite;
+                                                                LO-HI filters by source line)
 
 Compiles PROBE.C with wcc95emu (same flags as vtrace: -s -3r -oneatx -d1), then scores the result
 with tools/wc/fndiff.py.  At SortConflicts' SortList call (image 0x44ac3, the pre-sort conflict
@@ -35,9 +36,10 @@ HEAP_LO, HEAP_HI = 0x710000, 0x1E00000
 
 
 class ForceEmu(Wcc95Emu):
-    def __init__(self, root, args, moves, drives=None):
+    def __init__(self, root, args, moves, drives=None, dump=None):
         Wcc95Emu.__init__(self, root, args, drives=drives)
-        self.moves = moves                  # {temp id: position}
+        self.moves = moves                  # {temp id: position}; empty in list mode
+        self.dump = dump                    # (lo, hi) source lines: dump every pre-sort list
         self.log = []
         # a unicorn range hook fires on every instruction (slow); patch the call site with
         # int3 instead, like ratrace.py's breakpoint, and restore the byte to single-step it
@@ -101,11 +103,27 @@ class ForceEmu(Wcc95Emu):
                 self.r(X.UC_X86_REG_EIP),))
         return self.exit_code
 
+    def _line(self, node):
+        # ratrace's line(): conflict +0xc -> block, block +4 -> instruction, +0x20 -> line (-d1)
+        blk = self.d32(self.d32(node + 0xc) + 4)
+        return struct.unpack('<H', self.uc.mem_read(blk + 0x20, 2))[0]
+
     def _reorder(self, head):
         try:
             nodes = self._walk(head)
             ids = [self._node_id(c)[0] for c in nodes]
         except Exception:
+            return
+        if self.dump:
+            try:
+                ln = self._line(nodes[0])
+            except Exception:
+                ln = -1
+            if self.dump[0] <= ln <= self.dump[1]:
+                pairs = [self._node_id(c) for c in nodes]
+                self.log.append('PRESORT line %d n %d' % (ln, len(nodes)))
+                self.log.extend('    c%x s%d id%d sym%x' % (c, self.d32(c + 0x14), i, s)
+                                for c, (i, s) in zip(nodes, pairs))
             return
         hit = {i for i in self.moves} & set(ids)
         if not hit:
@@ -117,7 +135,8 @@ class ForceEmu(Wcc95Emu):
                 continue
             node = lst[ids.index(i)]
             lst.remove(node)
-            lst.insert(min(pos, len(lst)), node)
+            if pos >= 0:
+                lst.insert(min(pos, len(lst)), node)
             ids = [self._node_id(c)[0] for c in lst]
         # rewrite the chain and point EAX (the call's list argument) at the new head
         for a, b in zip(lst, lst[1:] + [0]):
@@ -130,10 +149,16 @@ def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
     probe, func, addr = argv[0], argv[1], argv[2]
-    moves = {}
+    moves, dump = {}, None
     rest = argv[3:]
-    if rest and ':' in rest[0]:
+    if rest and rest[0].startswith('list'):
+        dump = (0, 1 << 30)
+        if ':' in rest[0]:
+            lo, hi = rest[0][5:].split('-')
+            dump = (int(lo), int(hi))
+    elif rest and ':' in rest[0]:
         moves = dict((int(p), int(q)) for p, q in (x.split(':') for x in rest[0].split(',')))
+        # pos -1 = remove the conflict from the list instead of moving it
     root = os.path.dirname(os.path.abspath(probe))
     name = os.path.basename(probe)
     for f in (name[:-2] + '.obj', name[:-2] + '.OBJ', 'WCC.OUT'):
@@ -141,10 +166,12 @@ def main(argv):
         if os.path.exists(p):
             os.remove(p)
     emu = ForceEmu(root, [name, '-s', '-3r', '-oneatx', '-d1'], moves,
-                   drives={'C': os.path.join(ROOT, '.work/toolchains/inst/WC95B')})
+                   drives={'C': os.path.join(ROOT, '.work/toolchains/inst/WC95B')}, dump=dump)
     code = emu.run()
     for l in emu.log:
         sys.stderr.write('tieforce: %s\n' % l)
+    if dump is not None:
+        return
     obj = os.path.join(root, name[:-2] + '.obj')
     if os.path.exists(obj):
         os.rename(obj, os.path.join(root, name[:-2] + '.OBJ'))
