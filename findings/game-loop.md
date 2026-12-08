@@ -288,6 +288,41 @@ merged).
   seeds. `tools/wc/fncov.py` over 0x2fd8c-0x327b4 (CALLS=20000, 1.5M insns): that deeper run executes 773
   of the function's own instruction starts, the iter-83 returning pair 723, union **784 of 2028** - the
   seed knobs walk the setup and a handful of frames, not a race.
+- CONFIRMED (iter 110, coverage pass - union **1160 of 2028**, the recipe below is the hand-off for
+  the next session). The frame loop runs on a **zeroed track** in a fresh image (`trk7ebc8..trk7ec44`
+  and `curpos` 0x7d5d4 all 0 - no datfile here), so no lap can complete and the finish block
+  (0x31609 `nlaps+1 == curkart->fb2`, `fb2` at kart **+0xb2** = 0x684c2) cannot be reached by
+  seeding `fb2` alone: race setup writes it (0x302b4/0x302bb/0x30db9) and per-frame code zeroes it
+  (0x29862). `v88c3c`/`v88c42` are reset by race_run's own setup (src/ww.c 17096-17097), so
+  seeding the finish *state* does not work either. What does work, all with `TICKREAD=8`
+  `CALLS=20000 N=2000000` and the NULL guards `G=0x7e728=0x8000:d,0x7d89c=1:d`:
+  - `0x7d998=2:d` - the known 773 walk; `+0x88cd0=1:b` - the 723 returning pair;
+    `0x7d998=1:d` (record) +13; `0x7d998=3:d,0x88c8e=0:w` (playback) a different 717.
+  - **`0x88b9c=0xffff:w` (`nlaps = -1`) is the unlock**: `nlaps+1 == fb2 == 0` fires the finish
+    block on the first frame without a lap. +44 starts; `+0x88bb2=1:w` (champion points) +48;
+    **`+0x88bb2=4:w` (time trial) RETURNS at 191717 insns through `trial_book`** - the first
+    race_run config that returns on its own. `players[0].place` (`0x6aab0=1:w`, the win arm) adds
+    nothing over the finish config.
+  - split screen + crash: `0x88bdc=1:w,0x6847e=1:w` (`karts[0].f7e`, +0x6e) 864, `0x88bdc=2:w`
+    variant 866 - the crash/restart arm; two-player `0x88be2=1:w` with the same `f7e` +6 over the
+    deep walk. Netgame `0x88c0c=1:w`, netvoices `0x7ec74=1:w`, screenshot `0x88ccd=1:b`, lights
+    `0x88c38=1:w`, `v88ca0=1:w`: small or none individually, kept in the union.
+  - Negative: `0x88c44=1:w` / `=2:w` change nothing (773 - the phase is set inside the loop);
+    seeding `fb2` or `v88c3c` directly changes nothing (setup/per-frame writes, above).
+  The 15-config union command (re-run to extend, keep the status column by hand):
+  `FN=race_run LO=0x2fd8c HI=0x327b4 CALLS=20000 N=2000000 TICKREAD=8 .work/venv/bin/python
+  tools/wc/fncov.py "0x7d998=2:d" "0x7d998=2:d,0x88cd0=1:b,$G" "0x7d998=1:d,0x88cd0=1:b,$G"
+  "0x7d998=3:d,0x88cd0=1:b,$G,0x88c8e=0:w" "0x7d998=2:d,$G,0x88be2=1:w,0x6847e=1:w"
+  "0x7d998=2:d,$G,0x88bdc=1:w" "0x7d998=2:d,$G,0x88c0c=1:w" "0x7d998=2:d,$G,0x7ec74=1:w"
+  "0x7d998=2:d,$G,0x88ccd=1:b" "0x7d998=2:d,$G,0x88c38=1:w" "0x7d998=2:d,$G,0x88b9c=0xffff:w"
+  "0x7d998=2:d,$G,0x88b9c=0xffff:w,0x88bb2=1:w" "0x7d998=2:d,$G,0x88b9c=0xffff:w,0x88bb2=4:w"
+  "0x7d998=2:d,$G,0x88bdc=1:w,0x6847e=1:w" "0x7d998=2:d,$G,0x88bdc=2:w,0x6847e=1:w"`.
+  Untried for the next session: the in-race esc menu flow (BACK TO RACE / RESTART RACE - the menu
+  itself is `fn_1c0f4`, outside the range), the record write arm with a real `f2da28` file state,
+  the `v88c42 == 4` drive-in/out arm (needs `v7e72c` timing and `page_draw == 0x3e80` together
+  with a state the setup does not reset), and whatever the `trial_book` return left (751 of the
+  walk is inside the race, not the trial). The 868 left are gated on real race progress, not on
+  seeds found so far.
 
 ## `kartsets_load` 0x280e2 fills the frameset table from two 2-byte `fread`s per row (CONFIRMED, iter 89)
 
