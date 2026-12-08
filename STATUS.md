@@ -51,7 +51,11 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    The game's own C is 9.5b beyond doubt (iter 105 built it with every Watcom here).
 2. C near misses: the offline list is closed (iter 104: the 15 register-home functions are each
    `MATCH` or `VB:`; the eight 2-row lines are the emission-order class, GOTCHAS). Untested leads from
-   other Watcom projects: QUESTIONS "Leads from other Watcom matching projects".
+   other Watcom projects: QUESTIONS "Leads from other Watcom matching projects" - the tie-order lead
+   is now tested (iter 111): `tools/wcc95/tieforce.py` forces the allocator's conflict order inside
+   the real compiler under wcc95emu, and pcx_load's 5 rows are byte-for-byte the n/size allocation
+   order (findings/compiler.md "tieforce"). Next: a permuter search over natural spellings with the
+   sub-second emulator oracle, aiming at flipsim's win conditions.
 3. `src/wwasm.asm`: every routine and branch target named (iters 91, 104, 105), except the
    compare-chain arms of `rect_overlap` 0x36d69 and `surface_at_7c` 0x37a6c (`.L<address>` on purpose).
 4. Behaviour coverage (`tools/wc/difffn.py`, iter 105): trial_book 1006/1034 starts, kart_bump
@@ -78,7 +82,9 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    68 differ, asm byte-identical, ASS 283/285, compiling all of ww.c in ~2 min with no DOSBox/X.
    Next: port redcat's `wccslots.py --regs` / `wcperm.py` hooks (ConfBefore tie list, stack-slot
    sorts, the decomp-permuter loop) onto `Wcc95Emu` to attack the "order equal, homes permuted"
-   register-allocation dead end (item 2) — now with sub-second variant compiles.
+   register-allocation dead end (item 2) — now with sub-second variant compiles. First piece landed
+   iter 111: `tieforce.py` (force the allocator's order; pcx_load CONFIRMED, findings/compiler.md
+   "tieforce").
 
 ## BLOCKED
 

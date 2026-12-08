@@ -287,6 +287,39 @@ uses nothing it knows about a callee in the same file (KKND-Decomp and ReverseAp
 `fseek`, `ftell`: 5 -> 8..17 rows, never fewer), so callee clobber sets are an input, but the game's are
 the defaults: no clobber set tried gives the game's pairing.
 
+### tieforce: the allocator's order forced inside the real compiler — pcx_load's coin flip IS the allocation order (CONFIRMED, iter 111)
+
+`tools/wcc95/tieforce.py` runs wcc95emu with `int3` patched over SortConflicts' `call SortList`
+(linear 0x44AC3 — the findings' addresses are linear in the 0x1000 layout, file = address +
+0x2B724; ratrace's DELTA applies only to DOSBox-X's second copy. Verified bytes at the site:
+`e8 bf 88 ff ff` = call 0x3D387, then `a3 e4 fe 06 00` = `mov [0x6FEE4],eax`, the sorted
+ConfList). On the hit it rewrites the pre-sort conflict chain (EAX = head) — pulling the target
+temp's conflict out and re-inserting it at the position flipsim.py names — sets EAX to the new
+head, single-steps the original call and re-arms. The compiler then sorts and allocates the list
+it is handed, so only the input order is forced.
+
+Result on PL.C (pcx_load alone, the 5-row near miss; id2 = `n` sym113, id3 = `size` sym116, as
+in pl.txt):
+
+| Force | Rows |
+|---|---|
+| none (baseline) | 5, OBJ byte-identical to the plain emulator run (the patch is transparent) |
+| id2 to position 0, 8, 10 or 12 (flipsim's win positions) | **0 — byte-identical to the game** (n=ESI, size=EDI) |
+| id2 to position 7 or 9 (flipsim's loss positions) | 5 |
+
+So the 5 rows are exactly the n/size allocation order, and flipsim's SortConflicts model is
+verified against the real compiler, not only simulated. The open question narrows to: which C
+reaches a winning list — flipsim's conditions (n's savings +1, size's -1, an extra conflict of
+savings >= 24 at positions 2..9, or id27/id41/id33 removed) — which none of iter 105's 57
+spellings did. The emulator makes compile+fndiff sub-second (vbatch under DOSBox was 35 s a
+variant), so that search is a permuter's job now, not a night's.
+
+Traps on the way, for anyone hooking wcc95emu: unicorn's `hook_add(UC_HOOK_CODE, cb, user_data,
+begin, end)` takes user_data third — passing the range positionally makes the hook fire on every
+instruction (6.3 M callbacks for one small compile); range hooks fire only at basic-block starts,
+so a mid-block site like 0x44AC3 needs int3; and a nested `emu_start` from inside a hook does not
+work — park with `emu_stop()` and single-step from the outer loop.
+
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
 
 Tools: `tools/wcc95/slottrace.py` (breaks below, about 6 min for a probe cut after the target),

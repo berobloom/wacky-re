@@ -857,7 +857,10 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   the use* moves it too: `vec_x = v7d690[0]; vec_y = v7d690[1]; v7d690++;` gives shots_move 0x2602c
   the game's EBX home for the walked pointer where `*v7d690++` had it in EDX (12 -> 7 rows, iter 94),
   and two CONSTANT pseudos are a genuine tie - voices_reset 0x11b1e keeps -1 in EBX whichever store is
-  written first (iter 94, 7 spellings). The allocator traces
+  written first (iter 94, 7 spellings). A flip can now be *proved and forced* inside the real
+  compiler: `tools/wcc95/tieforce.py` rewrites the allocator's pre-sort conflict list under
+  wcc95emu; pcx_load's 5 rows are byte-for-byte the n/size allocation order (findings/compiler.md
+  "tieforce", iter 111). The allocator traces
   in findings/compiler.md show a real tie: equal savings, and the order is the unstable Shell
   sort's over creation order (`tools/wcc95/shellsort.py`). Two more levers are now closed (iter 95,
   `tools/wcc95/vbatch.py`): the operand order and parentheses of a flat sum never reach the codegen

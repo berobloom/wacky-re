@@ -575,7 +575,11 @@ In redcat (Watcom 10.5/10.6) the cheap probes moved nothing; that says nothing a
 - LIKELY informative: **force the tie order inside the real compiler before spending spellings**
   (NHL95PC `tieorder.py`, reordering only within runs of equal savings). `flipsim.py` simulates it;
   forcing it in 9.5b under the tracer would prove it (pcx_load is a known tie). Reach the order
-  afterwards by a natural edit, never a dead tie-breaker.
+  afterwards by a natural edit, never a dead tie-breaker. **iter 111 tested it on pcx_load
+  (CONFIRMED): `tools/wcc95/tieforce.py` forces the order inside the real compiler under wcc95emu
+  (int3 at SortConflicts' call, rewrite the pre-sort list) - the game's bytes come out at every
+  flipsim win position, 5 rows at the loss positions. The model is verified; what remains is which
+  C reaches a winning list, now a sub-second-oracle search (findings/compiler.md "tieforce").**
 - SPECULATIVE: **run WCC386 9.5b under Unicorn** (NHL95PC `wccemu.py`, ~1.3 s a file, byte-identical to
   DOSBox on 711 files; `vbatch.py` takes ~35 s a variant). Not checked: whether 9.5b's P3-format
   WCC386 loads that way.
