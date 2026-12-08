@@ -62,7 +62,7 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    zero in a fresh image - take `net_key` to its `return 0`; findings/game-loop.md). The sweep
    found a harness artifact on the way: a function-local `static` gets private storage in the
    hybrid and `diff_bytes` IndexError'd on it (`crcupdate`'s `comb_val`; GOTCHAS, difffn fixed).
-   `race_run` 784 -> **1160 of 2028** iter 110 (uncommitted at the pause): `nlaps = -1`
+   `race_run` 784 -> **1160 of 2028** (iter 110): `nlaps = -1`
    (`0x88b9c=0xffff:w`) fires the finish block without a lap and the time-trial config returns
    through `trial_book`; the 15-config recipe and command are in findings/game-loop.md.
 5. Port (iter 106; QUEUE Q1, Q2 ready for review): title, menus, race (600 frames, step 4) and race
