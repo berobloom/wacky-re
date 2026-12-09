@@ -108,12 +108,9 @@ def align_all(near):
 
 
 def logo_png():
-    """The Wacky Wheels logo cut from the main-menu capture (docs/media/menu.jpg), as PNG."""
-    import io
-    from PIL import Image
-    buf = io.BytesIO()
-    Image.open(os.path.join(ROOT, 'docs', 'media', 'menu.jpg')).convert('RGB').crop((180, 0, 470, 145)).save(buf, 'PNG')
-    return base64.b64encode(buf.getvalue()).decode()
+    """The Wacky Wheels logo (docs/media/wacky.png, proper alpha), as base64."""
+    with open(os.path.join(ROOT, 'docs', 'media', 'wacky.png'), 'rb') as f:
+        return base64.b64encode(f.read()).decode()
 
 
 def write_html(path, allf, sub_of, order, al, head):
