@@ -321,6 +321,15 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
     are EAX/EDX role swaps in the shift and insert blocks (0x1cfb4, 0x1d03b) and the rotated
     `k` loop (0x1cf8c-0x1cf91 `mov ecx,3; jmp` to the tail test). Test: 97 diffs gone and the
     function byte-identical at 0x1ce14 (793 -> 807 bytes).
+    Iter 113 update: the shape has moved on since this was written - it is now 44 diffs (fndiff),
+    and `k` is *no longer* in ECX. Our inner-loop `k` takes [esp+0x50] and pushes `j` out to
+    [esp+0x58] (frame 0x5c); the game keeps `k` in ECX (`mov ecx,3` 0x1cf8c / `dec ecx` 0x1cfff,
+    frame 0x58) with `j` at [esp+0x50]. Put `k` back in a register and the whole tail matches -
+    that one slot is the entire diff. astperm tree passes (cast_simple / randomize_internal_type /
+    reorder_decls, 3 rounds x 16, seed 11) came back FLAT (control 42 -> best 42): only
+    reorder_decls fires and never changes the permutation, the type/cast passes never apply. The
+    source-level type/cast/declaration lever (the NHL95PC ReassignCtlPlayer angle) is exhausted
+    here; the only remaining route is allocator simulation.
 
 11. **OPEN** (src/ww.c `race_records_menu`, findings/scores.md): what makes Watcom keep the pooled
     "" byte (0x600ac) of the 0x1d16f if/else in EDX in the game and in EAX in ours? That single
