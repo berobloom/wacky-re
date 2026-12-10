@@ -113,17 +113,35 @@ def externs(idents, src):
 STRUCT = re.compile(r'^struct\s+(\w+)\s*\{.*?^\};', re.M | re.S)
 
 
+def struct_defs(src):
+    """{tag: (start, text)} for SRC's column-0 struct definitions, by brace matching (the regex
+    form can be swallowed whole by an earlier definition whose body has a column-0 `}` line)"""
+    out = {}
+    for m in re.finditer(r'^struct\s+(\w+)\s*\{', src, re.M):
+        i, depth = m.end(), 1
+        while depth and i < len(src):
+            depth += {'{': 1, '}': -1}.get(src[i], 0)
+            i += 1
+        if depth == 0 and src[i:i + 1] == ';':
+            packed = re.findall(r'#pragma pack\((\d*)\)', src[max(0, m.start() - 400):m.start()])
+            out[m.group(1)] = (m.start(), src[m.start():i + 1], bool(packed and packed[-1]))
+    return out
+
+
 def structs(text, src):
     """struct definitions SRC gives for the tags TEXT names, and the tags those name, in order"""
-    defs = {m.group(1): m for m in STRUCT.finditer(src)}
+    defs = struct_defs(src)
     want, todo = set(), set(re.findall(r'\bstruct\s+(\w+)', text))
     while todo:
         t = todo.pop()
         if t in defs and t not in want:
             want.add(t)
-            todo |= set(re.findall(r'\bstruct\s+(\w+)', defs[t].group(0)))
-    return [re.sub(r'/\*.*?\*/', '', m.group(0), flags=re.S) for t, m in sorted(defs.items(), key=lambda kv: kv[1].start())
-            if t in want]
+            todo |= set(re.findall(r'\bstruct\s+(\w+)', defs[t][1]))
+    out = []
+    for t in sorted(want, key=lambda t: defs[t][0]):
+        txt = re.sub(r'/\*.*?\*/', '', defs[t][1], flags=re.S)
+        out.append('#pragma pack(1)\n%s\n#pragma pack()' % txt if defs[t][2] else txt)
+    return out
 
 
 def stubs_for(body, src):
