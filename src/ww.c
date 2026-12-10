@@ -1090,22 +1090,20 @@ extern struct voice voices[27];
 extern short voicebusy;
 void FX_StopAllSounds(void);
 
-/* differs: the -1/0 constants of the unrolled first loop live in EBX/EDX, the game's in EDX/EBX
- * (0x11b1e); the other 18 fndiff rows are masked-fixup artifacts. Tried: statement order in both
- * loops, int m = -1 / z = 0 locals (before or inside the loop, both declaration orders: the
- * constants propagate, same bytes), short i (worse). The coin-flip class (GOTCHAS dead ends).
- * Iter 94 vbatch (7 spellings: swap-stores, bound 0x1b, `i != 27`, while, do/while, the two loops
- * swapped, a `struct voice *p` walk): all 4 rows. The store order does not move a constant's home -
- * with `plays = 0` written first EBX still materialises -1 and EDX the 0 (.work/vbatch/V.OBJ), so
- * creation order here is not the source order of the stores. */
+/* MATCH (iter 116, wcperm.py): the -1 constant goes through a local assigned before the `if`
+ * (`new_var = -1;`, not an initializer - iter 94's `int m = -1` propagated and kept EBX/EDX swapped;
+ * the separate earlier assignment gives the game's EDX/EBX at 0x11b1e). Was differs: 4 rows
+ * (iter 94 vbatch 7 spellings, all 4; store order does not move a constant's home). */
 void voices_reset(void)
 {
+    int new_var;
     int i;
 
+    new_var = -1;
     if (sfxon) {
         FX_StopAllSounds();
         for (i = 0; i < 27; i++) {
-            voices[i].handle = -1;
+            voices[i].handle = new_var;
             voices[i].plays = 0;
         }
         for (i = 0; i < 8; i++) {
