@@ -83,8 +83,15 @@ def top_lines(src):
     return [l for l in src.splitlines() if l[:1] and not l[:1].isspace()]
 
 
+KEYWORDS = {'if', 'else', 'while', 'for', 'do', 'switch', 'return', 'break', 'continue', 'sizeof',
+            'case', 'default', 'goto', 'struct', 'union', 'enum', 'typedef', 'const', 'volatile',
+            'static', 'extern', 'register', 'unsigned', 'signed', 'short', 'long', 'char', 'int',
+            'void', 'float', 'double'}
+
+
 def typedef_names(src):
-    return set(re.findall(r'typedef\s[^;{]*?\b(\w+)\s*;', src)) | set(re.findall(r'\}\s*(\w+)\s*;', src))
+    return {n for n in (set(re.findall(r'typedef\s[^;{]*?\b(\w+)\s*;', src))
+                        | set(re.findall(r'\}\s*(\w+)\s*;', src))) if n not in KEYWORDS}
 
 
 def externs(idents, src):
