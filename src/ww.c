@@ -824,8 +824,11 @@ extern unsigned char *palptr;
 void getpalette(void);
 void spr_grab(void);
 
-/* differs (6 rows, all the pal/lineptr frame-slot pair: game lineptr [esp+0x508] (sprptr store
-   0x1172b), pal [esp+0x50c] (palptr store 0x11618, fwrite 0x117e3); ours the reverse). Iter 102
+/* MATCH (iter 118, wcperm.py): the decls in the order line, hdr, name, lineptr, pal, digits, q, n,
+   len, j, i, v, x, run, palbuf, y, hp, f (len/j and x/run split) put pal/lineptr in the game's
+   slots; body unchanged. Iter 102's decl-swap tied because it swapped only the pair - the whole
+   declaration order + palbuf late is what binds. Was differs: 6 rows, all the pal/lineptr slot pair
+   (game lineptr [esp+0x508], pal [esp+0x50c]; ours the reverse). Iter 102
    vbatch 11 variants (.work/vbatch/screenshot.py: assign-swap 8, decl-swap, both-swap 8,
    decl-init-lineptr 8, pal-late 8, n-first 11, hp-first, decl-lineptr-after-n, pal-comma-q,
    drop-lineptr 27): the slot BINDING does not move - swapping the declarations leaves the bytes
@@ -841,19 +844,21 @@ void spr_grab(void);
    works when the permuted locals are the function's ONLY spilled ones. */
 void screenshot(void)
 {
-    unsigned char palbuf[800];
     unsigned char line[324];
     struct pcxhdr hdr;
     char name[20];
-    char digits[16];
     unsigned char *lineptr;
     unsigned char *pal;
+    char digits[16];
     unsigned char *q;
     int n;
-    short len, j;
+    short len;
+    short j;
     short i;
     short v;
-    short x, run;
+    short x;
+    short run;
+    unsigned char palbuf[800];
     short y;
     char *hp;
     FILE *f;
