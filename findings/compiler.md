@@ -334,10 +334,16 @@ variant), so that search is a permuter's job now, not a night's.
   compile finish (tieforce `del`, pos -1; >200 s where the baseline takes seconds) - the list is
   load-bearing beyond SortConflicts.
 
-So pcx_load stays a dead end at C level with the cause proven: every IR this body can produce
-leaves the list fixed, and the game's list is not among them. The tooling outlives the row:
-tieforce's list mode is the sub-second vtrace replacement, and the force mode proves cause for
-any coin-flip line.
+So pcx_load stayed a dead end at C level with the cause proven — as far as hand spellings went:
+every IR those produced left the list fixed. **Iter 114 reversed the verdict**: with the
+decomp-permuter driver ported to wcc95emu (`tools/wc/wcperm.py`, redcat's wcperm adapted; alone
+compiles ~0.7 s), its randomizer found in 108 s the spelling the hand searches missed — split
+declarations (`long new_var; long t; long size;`) *and* a temp for the size load
+(`new_var = datdir[datidx].size; size = new_var - 0x380;`), flipsim's extra conflict at a winning
+position. Verified in place in ww.c (0 rows, full `src/check.sh` MATCH, 218/285). The lesson is
+in GOTCHAS: a coin-flip line with the cause proven is a permuter search, not a dead end —
+the search space includes declaration splits hand variants rarely combine. tieforce's list mode
+is the sub-second vtrace replacement, and the force mode proves cause for any coin-flip line.
 
 Traps on the way, for anyone hooking wcc95emu: unicorn's `hook_add(UC_HOOK_CODE, cb, user_data,
 begin, end)` takes user_data third — passing the range positionally makes the hook fire on every

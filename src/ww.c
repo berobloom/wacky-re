@@ -12512,18 +12512,26 @@ void read_line(char *s, FILE *f)
  * iter 105: 25 more, each traced (findings/compiler.md "iter 105"): every spelling, K&R parameters,
  * inner blocks, do/while(0) give the same allocator input; flipsim.py: n must gain savings, size lose
  * some, or one temp appear at list positions 2..9 / id27 vanish. Callee knowledge (datfind defined
- * before/after, its declaration, modify pragmas on the four callees): never under 5 rows. */
+ * before/after, its declaration, modify pragmas on the four callees): never under 5 rows.
+ * iter 114 MATCH (wcperm.py, the decomp-permuter driver ported to wcc95emu): the winning spelling is
+ * split declarations plus a temp for the size load - `long new_var; long t; long size;` and
+ * `new_var = datdir[datidx].size; size = new_var - 0x380;` (108 s alone, verified in place). The temp
+ * is the extra conflict flipsim's winning positions needed; the hand searches never split the
+ * declaration and took the temp in one. */
 extern char *p6a978s[];
 #pragma aux p6a978s "_p6a978"
 
 void pcx_load(char *name, int n)
 {
     char hdr[200];
-    long t, size;
+    long new_var;
+    long t;
+    long size;
 
     datfind(name);
     t = ftell(datfile);
-    size = datdir[datidx].size - 0x380;
+    new_var = datdir[datidx].size;
+    size = new_var - 0x380;
     fseek(datfile, t, SEEK_SET);
     fread(hdr, 0x80, 1, datfile);
     fread(p6a978s[n], size, 1, datfile);

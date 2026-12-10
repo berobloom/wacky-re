@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **217 of 285 functions byte-identical** (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **218 of 285 functions byte-identical** (iter 114 +1 pcx_load, wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -54,10 +54,12 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    other Watcom projects: QUESTIONS "Leads from other Watcom matching projects" - the tie-order lead
    is now tested (iter 111): `tools/wcc95/tieforce.py` forces the allocator's conflict order inside
    the real compiler under wcc95emu, and pcx_load's 5 rows are byte-for-byte the n/size allocation
-   order (findings/compiler.md "tieforce"). The search that followed ran the same session and was
-   negative: 23 more spellings, the whole-file list, and the one lever (`char **p6a978s`, which
-   flips the pairing but breaks the game's addressing) - pcx_load is a dead end at C level with
-   the cause proven. The tooling outlives the row: tieforce's list mode is the sub-second vtrace
+   order (findings/compiler.md "tieforce"). The hand search that followed was negative (23 more
+   spellings, the whole-file list, the `char **p6a978s` lever that breaks the addressing), but
+   iter 114 ported redcat's wcperm.py driver onto wcc95emu (item 6) and it found the winning
+   spelling in 108 s: split declarations + a `new_var` temp for `datdir[datidx].size` — pcx_load
+   is MATCH, 218/285. The coin-flip class is a permuter search, not a dead end. The tooling
+   outlives the row: tieforce's list mode is the sub-second vtrace
    replacement, and its force mode proves cause for any coin-flip line. Both named successors are
    now closed: net_recv's crc home (iter 108/109 - the 0-row lever is a late-folded branch on a
    local's address, forbidden as a source by MATCHING.md 7b), and drawsprite_clip's EAX/EBX
@@ -89,11 +91,13 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    backend, so the whole compile pipeline (`src/check.sh`, astperm, permlib, slotroles, vbatch,
    build.sh) runs on the emulator: `WCC_EMU=1 src/check.sh` reproduces the established 217/285 MATCH,
    68 differ, asm byte-identical, ASS 283/285, compiling all of ww.c in ~2 min with no DOSBox/X.
-   Next: port redcat's `wccslots.py --regs` / `wcperm.py` hooks (ConfBefore tie list, stack-slot
-   sorts, the decomp-permuter loop) onto `Wcc95Emu` to attack the "order equal, homes permuted"
-   register-allocation dead end (item 2) — now with sub-second variant compiles. First piece landed
-   iter 111: `tieforce.py` (force the allocator's order; pcx_load CONFIRMED, findings/compiler.md
-   "tieforce").
+   `tieforce.py` landed iter 111 (force the allocator's order; findings/compiler.md "tieforce").
+   Iter 114 landed the rest: `tools/wc/wcperm.py` (redcat's wcperm: upstream decomp-permuter driver
+over wcc95emu, in-place by default at ~2.5 min/try or --alone at ~0.7 s) found pcx_load's MATCH
+in 108 s alone, verified in place; and `tools/wcc95/wcc95slots.py` (redcat's wccslots under
+wcc95emu, slottrace's log format, slotsim-verified) replaces the DOSBox slottrace. Next candidates
+for wcperm: the other coin-flip lines (drawsprite_clip is savings-ordered - the permuter may
+still reach it through IR changes; voices_reset, com_expect, fn_182d0).
 
 ## BLOCKED
 
