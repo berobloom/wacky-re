@@ -394,6 +394,49 @@ reload competing for EAX, so the savings tie never arises. 0 rows alone in under
 in place and by the full check (219/285). As with pcx_load: the coin-flip verdicts were about the
 spellings tried, and a permuter changing the IR beats forcing the allocation.
 
+### wcperm: the decomp-permuter driver on wcc95emu — four coin flips MATCH (iters 114-119)
+
+`tools/wc/wcperm.py` (redcat's wcperm ported) runs the upstream permuter over the 9.5b emulator:
+`--alone` compiles a candidate with just its extracted externs/structs (~0.7 s), in-place splices
+the body into a ww.c copy (~2.4 min). Before trusting an alone run, its base score must equal the
+in-place row count (fndiff on the setup's base.c): pcx_load (5), drawsprite_clip (3), voices_reset
+(4), screenshot (6), fn_182d0 (2 alone / 3 in place) qualify; **com_expect (22 vs 4), com_wait_byte
+(23 vs 8) and net_recv (43 vs 4) do not — their callees (com_getc, crcupdate) inline in ww.c**, so
+alone compiles a different function. Those three need astperm/permlib's batched in-place search.
+
+MATCHES (each verified in place: 0 rows in a whole-ww.c compile, then full `src/check.sh`;
+218 -> 221/285):
+
+- **pcx_load** (iter 114): split declarations + `new_var = datdir[datidx].size; size = new_var - 0x380;`
+  — flipsim's extra conflict. See "tieforce" above.
+- **drawsprite_clip** (iter 115): `volatile int last; int k;` declared but never stored;
+  `(spr_y + (h - 1)) > 199` inline; `c = (new_var = (short)(((h - 1) + spr_y) - 199))`. The
+  savings tie is bypassed by removing the reload, not by forcing the allocation.
+- **voices_reset** (iter 116): `new_var = -1;` as a separate assignment *before* the `if`
+  (iter 94's `int m = -1` initializer propagated and kept the swapped EBX/EDX constant homes).
+- **screenshot** (iter 118): the whole declaration order — line, hdr, name, lineptr, pal, digits,
+  q, n, len, j, i, v, x, run, palbuf (late), y, hp, f, with len/j and x/run split — binds
+  pal/lineptr to the game's slots. Iter 102's pair-only decl-swap tied (bytes identical):
+  slot binding follows the full declaration sequence here, a combination hand variants missed.
+
+Negatives: **fn_182d0** — 2864 alone iterations, nothing better than base (the dead a3 copy stays
+folded). **shots_move** — no candidate under base 7 in fndiff rows; the permuter's weight score
+improved while rows worsened (12 kept): its weights (5/60/100) are not row counts, which is why
+`run` recounts every kept candidate with fndiff.
+
+Rejected leads (0 or better rows only via a no-op lever, per the iter 108/109 precedent —
+net_recv's empty test stayed a lead, not a source): **view_at_curpos** reaches 0 alone *and in
+place* only via `vec_kx + ((0, view_x))`; natural probes (`+ 0`, `^ 0`, `0 +`, a temp) all stay
+6 rows. **in_sector** improves 10 -> 8 alone only with an empty `if ((!v88b22) && (!v88b22)) {}`
+plus `return r & 0xFFFF;`. Both recorded on their nearmiss lines as leads: they prove which
+value's live range decides the allocation, not what the original source said.
+
+Tool traps hit on the way (all fixed in wcperm.py): the permuter needs `toml` in the venv;
+`typedef_names` captured C keywords after `}` (`typedef int break;`) and killed the parse;
+struct extraction by regex was swallowed by an earlier definition (`struct shot` missing) —
+now brace-matched, with `#pragma pack(1)` preserved around the three packed regions in ww.c
+(extracted structs otherwise shift member offsets and alone scores lie).
+
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
 
 Tools: `tools/wcc95/slottrace.py` (breaks below, about 6 min for a probe cut after the target),

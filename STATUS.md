@@ -88,15 +88,19 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
    EN.C/T.C compile clean (findings/compiler.md "wcc95emu"). `tools/wc/wcc.sh` grows a `WCC_EMU=1`
    backend, so the whole compile pipeline (`src/check.sh`, astperm, permlib, slotroles, vbatch,
-   build.sh) runs on the emulator: `WCC_EMU=1 src/check.sh` reproduces the established 217/285 MATCH,
-   68 differ, asm byte-identical, ASS 283/285, compiling all of ww.c in ~2 min with no DOSBox/X.
+   build.sh) runs on the emulator: `WCC_EMU=1 src/check.sh` reproduces the established 221/285 MATCH,
+   64 differ, asm byte-identical, ASS 283/285, compiling all of ww.c in ~2 min with no DOSBox/X.
    `tieforce.py` landed iter 111 (force the allocator's order; findings/compiler.md "tieforce").
    Iter 114 landed the rest: `tools/wc/wcperm.py` (redcat's wcperm: upstream decomp-permuter driver
 over wcc95emu, in-place by default at ~2.5 min/try or --alone at ~0.7 s) found pcx_load's MATCH
 in 108 s alone, verified in place; and `tools/wcc95/wcc95slots.py` (redcat's wccslots under
-wcc95emu, slottrace's log format, slotsim-verified) replaces the DOSBox slottrace. Next candidates
-for wcperm: the other coin-flip lines (drawsprite_clip is savings-ordered - the permuter may
-still reach it through IR changes; voices_reset, com_expect, fn_182d0).
+wcc95emu, slottrace's log format, slotsim-verified) replaces the DOSBox slottrace. Results (iters 114-119, 217 -> 221/285): pcx_load, drawsprite_clip, voices_reset and
+screenshot MATCH via wcperm (mechanisms in findings/compiler.md "wcperm"); fn_182d0 (2864
+iterations) and shots_move negative; view_at_curpos (comma lever) and in_sector (empty test)
+0-row/better only via rejected no-op levers - leads recorded on their nearmiss lines.
+com_expect, com_wait_byte and net_recv cannot use --alone (their callees inline in ww.c:
+alone bases 22/23/43 vs in-place 4/8/4) - they are astperm/permlib's batched in-place search.
+Next candidates: fn_1c0f4 (8), kart_move (10), com_open (10), fn_1bf00 (9).
 
 ## BLOCKED
 
