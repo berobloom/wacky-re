@@ -385,6 +385,15 @@ allocation. The game's pairing needs a list the original source's savings produc
 allocated ahead of `last` without shifting the rest), and neither the 16 spellings (iter 95) nor any
 list change here reaches it.
 
+**Iter 115 reversed this too** (`tools/wc/wcperm.py`, the permuter ported in iter 114): the
+winning source never stores `last` at all — `volatile int last; int k;` are declared but unused
+(the volatile declaration alone yields the game's `sub esp,4` frame), the compare is
+`(spr_y + (h - 1)) > 199` inline, and the clip amount goes through a `short new_var` temp
+(`c = (new_var = (short)(((h - 1) + spr_y) - 199))`). With no `last = h` store there is no slot
+reload competing for EAX, so the savings tie never arises. 0 rows alone in under 15 min, verified
+in place and by the full check (219/285). As with pcx_load: the coin-flip verdicts were about the
+spellings tried, and a permuter changing the IR beats forcing the allocation.
+
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
 
 Tools: `tools/wcc95/slottrace.py` (breaks below, about 6 min for a probe cut after the target),

@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **218 of 285 functions byte-identical** (iter 114 +1 pcx_load, wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **219 of 285 functions byte-identical** (iter 114 +1 pcx_load, iter 115 +1 drawsprite_clip, wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -63,9 +63,8 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    replacement, and its force mode proves cause for any coin-flip line. Both named successors are
    now closed: net_recv's crc home (iter 108/109 - the 0-row lever is a late-folded branch on a
    local's address, forbidden as a source by MATCHING.md 7b), and drawsprite_clip's EAX/EBX
-   pairing (iter 112 - a savings-ordered tie, spr_y's conflict s0 vs `last`'s s16, so no position
-   move reaches it; tieforce's new `id!SAV` savings lever + LO-HI line filter scramble the whole
-   allocation, 3 -> 23 rows - a dead end harder than pcx_load, findings/compiler.md "tieforce on
+   pairing (iter 112 - a savings-ordered tie; iter 115 wcperm.py bypassed it by changing the IR:
+   `last`/`k` declared but never stored, `new_var` temp — MATCH, findings/compiler.md "tieforce on
    drawsprite_clip"). What is left for the class is the full permuter of item 6.
 3. `src/wwasm.asm`: every routine and branch target named (iters 91, 104, 105), except the
    compare-chain arms of `rect_overlap` 0x36d69 and `surface_at_7c` 0x37a6c (`.L<address>` on purpose).
