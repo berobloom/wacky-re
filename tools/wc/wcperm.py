@@ -57,15 +57,35 @@ WATCOM_WORDS = re.compile(r'\b(?:__interrupt|__far|__near|__huge|__pascal|__cdec
 
 def func_span(src, func):
     """(start, end) of FUNC's definition in SRC text: signature line to the matching close brace.
-    A prototype or call cannot match: [^;{]* between the parens and the brace stops at ';'."""
+    A prototype or call cannot match: stops at ';' before '{'."""
+    # First try the original regex (fast path for simple cases)
     m = re.search(r'^[A-Za-z_][^\n;]*\b%s\s*\([^;{]*\)\s*\{' % re.escape(func), src, re.M)
-    if not m:
-        raise SystemExit('wcperm: definition of %s not found' % func)
-    i, depth = m.end(), 1
-    while depth:
-        depth += {'{': 1, '}': -1}.get(src[i], 0)
-        i += 1
-    return m.start(), i
+    if m:
+        i, depth = m.end(), 1
+        while depth:
+            depth += {'{': 1, '}': -1}.get(src[i], 0)
+            i += 1
+        return m.start(), i
+    # Fallback: find the function definition in original source (second occurrence after prototype)
+    # Search for 'return_type func(' pattern
+    pattern = r'\b[A-Za-z_][\w\s*]*\b%s\s*\(' % re.escape(func)
+    matches = list(re.finditer(pattern, src))
+    for m in matches:
+        # Check if this is a definition (has { before ;) or prototype
+        after_paren = src[m.end():]
+        # Find the next { or ;
+        brace_pos = after_paren.find('{')
+        semi_pos = after_paren.find(';')
+        if brace_pos >= 0 and (semi_pos < 0 or brace_pos < semi_pos):
+            # This is a definition - find the matching }
+            # First find the opening {
+            abs_brace = m.end() + brace_pos
+            i, depth = abs_brace + 1, 1
+            while depth and i < len(src):
+                depth += {'{': 1, '}': -1}.get(src[i], 0)
+                i += 1
+            return m.start(), i
+    raise SystemExit('wcperm: definition of %s not found' % func)
 
 
 def cname_of(src, func):
