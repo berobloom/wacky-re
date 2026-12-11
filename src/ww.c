@@ -16055,12 +16055,14 @@ extern int v7ea68;
 
 int com_wait_byte(int esc)
 {
-    int t0, c, d;
+    int t0;
+    int c;
+    int d;
 
     t0 = ticks;
     for (;;) {
         c = com_getc();
-        if (c != -1)
+        if (c != ((-1) & 0xFFFFFFFFFFFFFFFFu))
             break;
         if (!esc) {
             d = ticks - t0;
