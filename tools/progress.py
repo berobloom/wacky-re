@@ -113,10 +113,12 @@ def logo_png():
         return base64.b64encode(f.read()).decode()
 
 
-def write_html(path, allf, sub_of, order, al, head):
+def write_html(path, allf, sub_of, order, al, head, gated=()):
     fs = []
     for a, n, s in allf:
         f = {'a': a, 'n': n, 's': s, 'sub': sub_of.get(n, 'unsorted')}
+        if s == 'near' and n in gated:
+            f['rw'] = 1
         if s == 'near' and a in al:
             f.update(al[a])
         elif s == 'near':
@@ -178,6 +180,11 @@ def main():
             missing[a] = named.get(a, 'f%x' % a)
     asm_found = sum(ASM_START <= a < LIB_START for a in found)
 
+    # the second, separate count: near misses gated by recorded rewrites (src/rewrites.txt, MATCHING.md)
+    rwc = run([PY, 'tools/wc/rewrite.py', 'check'])
+    gated = set(re.findall(r'^(\S+)\s+ok\s', rwc, re.M))
+    stale = len(re.findall(r'^\S+\s+STALE\s', rwc, re.M))
+
     al = align_all({a: n for a, (n, _, ok) in funcs.items() if not ok})
     rows = {a: v['d'] for a, v in al.items()}
 
@@ -192,6 +199,7 @@ def main():
     total = len(allf)
     done = sum(1 for _, _, s in allf if s == 'match')
     near = sum(1 for _, _, s in allf if s == 'near')
+    ngated = sum(1 for _, n, s in allf if s == 'near' and n in gated)
     head = run(['git', 'rev-parse', '--short', 'HEAD']).strip()
 
     def pct(a, b):
@@ -206,6 +214,11 @@ def main():
     w('measured at commit `%s`.' % head)
     w('')
     w('**%d of the game\'s %d C functions compile to the original\'s exact bytes (%s).**' % (done, total, pct(done, total)))
+    w('')
+    w('Separately, %d of the near misses become the game\'s code under recorded rewrites that each prove' % ngated)
+    w('they compute the same thing (instruction order, a mirrored compare, register choice in a region;')
+    w('`src/rewrites.txt`, `tools/wc/rewrite.py`%s). They are not counted above: their C is unchanged.'
+      % (', %d STALE' % stale if stale else ''))
     w('')
     w('@@SUMMARY@@')
     w('')
@@ -226,8 +239,8 @@ def main():
     def num(x):
         return '{:,}'.format(x)
 
-    w('| The game\'s C, `src/ww.c` | 0x%05X-0x%05X, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
-      % (C_START, ASM_START - 1, num(ASM_START - C_START), done, total, pct(done, total), near, total - done - near))
+    w('| The game\'s C, `src/ww.c` | 0x%05X-0x%05X, %s bytes | %d of %d functions byte-identical (%s), %d near misses (%d of them gated by recorded rewrites), %d not written yet |'
+      % (C_START, ASM_START - 1, num(ASM_START - C_START), done, total, pct(done, total), near, ngated, total - done - near))
     asmok = run([PY, 'tools/asm/asmcheck.py']).startswith('OK')
     if asmok:
         src = open(os.path.join(ROOT, 'src', 'wwasm.asm')).read()
@@ -312,14 +325,16 @@ def main():
         st = {'match': 'byte-identical', 'none': 'not in src/ww.c yet'}.get(s)
         if s == 'near':
             st = 'near miss, %s instructions differ' % rows[a] if rows.get(a) is not None else 'near miss'
+            if n in gated:
+                st += '; gated by recorded rewrites'
         w('| 0x%05X | `%s` | %s | %s |' % (a, n, sub_of.get(n, 'unsorted'), st))
     w('')
     text = '\n'.join(L).replace('@@SUMMARY@@\n\n', ''.join(x + '\n\n' for x in summary))
     open(out, 'w').write(text)
-    write_html(os.path.join(ROOT, 'docs', 'WWPROGRESS.HTML'), allf, sub_of, order, al, head)
+    write_html(os.path.join(ROOT, 'docs', 'WWPROGRESS.HTML'), allf, sub_of, order, al, head, gated)
     write_svg(os.path.join(ROOT, 'docs', 'WWPROGRESS.SVG'), done, total)
-    print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
-          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, total - done - near))
+    print('%s: %d of %d byte-identical (%s), %d near misses (%d gated by rewrites), %d not written'
+          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, ngated, total - done - near))
 
 
 if __name__ == '__main__':
