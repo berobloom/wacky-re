@@ -1,0 +1,18 @@
+# Recorded rewrites (tools/wc/rewrite.py): near misses whose compiled code becomes the game's under
+# proof-gated transforms. NOT matches: src/ww.c is unchanged for these and the MATCH count does not
+# include them. `tools/wc/rewrite.py check` replays every line on .work/src/WW.OBJ; a line that stops
+# applying (the C changed) is STALE and must be searched again or removed.
+# address name ops (applied in order; indices are instruction positions at the time of each op)
+0x012b44 car_laps             mirror(185)
+0x019eac classes_menu         move(110,100)
+0x02e008 com_expect           rename(32,35,eax=ecx,ecx=eax)
+0x02df70 com_wait_byte        rename(23,26,eax=ecx,ecx=eax)
+0x02e348 demo_play            move(7,6)
+0x02b5e8 duck_screen          move(40,42)
+0x01bf00 fn_1bf00             rename(6,32,ecx=esi,esi=ecx); move(6,4)
+0x024a08 in_sector            move(8,7); move(12,16); move(4,15); move(12,16); move(8,14)
+0x011884 music_jingle         move(3,1)
+0x0218a4 shot_hit             move(211,208)
+0x025e6c shot_step            move(58,57)
+0x0124e8 track_setup          move(4,3)
+0x011f98 voices_load          rename(26,50,ebx=ecx,ecx=ebx)

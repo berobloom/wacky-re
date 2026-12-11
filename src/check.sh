@@ -14,3 +14,5 @@ for c in WW EXTRA; do
 done
 .work/venv/bin/python tools/asm/asmcheck.py     # src/wwasm.asm: the assembler module 0x36A4E-0x409EE
 .work/venv/bin/python tools/ass/asscheck.py | tail -1
+# the second, separate count: near misses gated by recorded rewrites (src/rewrites.txt; not MATCHes)
+.work/venv/bin/python tools/wc/rewrite.py check | tail -1 || true

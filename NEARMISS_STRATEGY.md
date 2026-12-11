@@ -45,12 +45,24 @@ isle's LEGO1.DLL is byte-identical through ReproBit's recorded "interventions" (
 ww.c compile byte-identical to the control (`tools/wcc95/entropy.py`, findings/compiler.md "No
 hidden state across declarations"). Donor compiles cannot fix any near miss here.
 
-**Track 2 is open, and it is the human's decision** (MATCHING.md: the counting rule): a checked
-rewrite stage that leaves ww.c unchanged and logs each rewrite, counted separately from the source
-MATCH count. Our dead-end classes line up with isle's rewrites: car_laps maps to a mirrored compare;
-the register-home cases (com_open, fn_1bf00, net_recv, com_expect) to register swaps; the load and
-store order cases (track_setup, shot_step, demo_play) to instruction reordering; and kart_move and
-fn_1c0f4 to slot resizing.
+**Track 2 built (human approved, 2026-12-11): 13 near misses gated** (`tools/wc/rewrite.py`,
+`src/rewrites.txt`, tests `tools/wc/test_rewrite.py`; MATCHING.md "second, separate count").
+ww.c is unchanged and the MATCH count stays 221.
+
+| Kind | Functions |
+|---|---|
+| move (independent instructions, one across a jcc) | music_jingle, track_setup, shot_hit, shot_step, duck_screen, demo_play, classes_menu (across two inlined strcpy copies), in_sector (5 moves) |
+| mirror (cmp operands + condition) | car_laps |
+| rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
+| rename + move | fn_1bf00 |
+
+Not reachable with these four kinds (next transforms, if wanted):
+- **Copy placement / web recolour**: net_recv (the loop carries crc in another register, the copy
+  sits elsewhere) and view_at_curpos (ours has an extra store/load pair through `[esp]`). These are
+  isle's `web_recolour`: they need value-level equivalence, not a permutation.
+- **Stack slots**: fn_1c0f4, kart_move (frame size and slot permutation; isle's `same_slot_resize`).
+- **Larger functions** (11+ rows): mixes of the above; the search is greedy (each step must lower
+  the row count), so a sequence that has to pass a worse state is not found.
 
 ---
 

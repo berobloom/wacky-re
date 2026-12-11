@@ -98,6 +98,13 @@ change (section 6).
 **Changing the counting rule is the human's decision.** On 2026-11-19 comparing branches between our
 own functions by target rather than distance (reccmp-style) was asked first and done after a yes (+3:
 demo_rec, pic_show, fade_out; `test_objmatch.py` shifts one branch by 4 to prove the rule can fail).
+On 2026-12-11 the human approved a **second, separate count**: near misses whose compiled code
+becomes the game's under recorded, condition-checked rewrites (`src/rewrites.txt`,
+`tools/wc/rewrite.py`, isle's ReproBit "retail_exact" class). A rewrite is not a MATCH, the
+MATCH count and `src/matched.baseline` never include it, and `src/ww.c` is not changed for it.
+`src/check.sh` prints the second number last (`rewrites: N functions gated, M stale`). A line goes
+STALE when the C changes under it: search it again (`rewrite.py search NAME 0xADDR --write`) or
+delete it. A C change that turns a gated function into a MATCH removes its line in the same commit.
 Two such changes are pending (QUESTIONS, "Undecided by the human"): asm stand-ins, a patched compiler.
 
 ## 5. Matching one function

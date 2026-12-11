@@ -527,6 +527,23 @@ condition left to search: neither "donor" compiles nor reconstructing the origin
 them. Not tested: declarations a function actually uses (a used extern's type, prototypes of its
 callees), which is ordinary source shape and the permuter's ground.
 
+### 13 near misses are scheduling or register choice only (CONFIRMED, 2026-12-11, rewrite gate)
+
+`tools/wc/rewrite.py` turns our compiled code into the game's for 13 near misses. Its transforms
+each carry a checked condition (src/rewrites.txt; isle's "retail_exact" class). The gate is
+instruction-level equality, with branch and table targets by index, calls by callee name and
+every absolute operand by address (CONST through the link base 0x60004). So for these functions the
+C in ww.c has the game's instructions, and only these differ:
+- the order of independent instructions: music_jingle, track_setup, shot_step, duck_screen,
+  demo_play; shot_hit (one lifted across a jcc); classes_menu (a store across two inlined strcpy
+  copies); in_sector (5 moves);
+- a mirrored compare: car_laps;
+- a register over a region: com_wait_byte, com_expect, voices_load; fn_1bf00 (plus one move).
+
+This confirms GOTCHAS' "coin flip" verdicts for these lines: no transform changed what is computed.
+Still open, because they are not permutations: net_recv and view_at_curpos (where a copy sits),
+and fn_1c0f4 and kart_move (stack slots).
+
 ## Defaults of 9.5b that another compiler must copy (CONFIRMED, iter 105, the port)
 
 Probe `struct { char a; int b; short c; char d; double e; }` and `int f(char *p) { return *p; }`
