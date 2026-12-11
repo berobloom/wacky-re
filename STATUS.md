@@ -17,7 +17,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
   `src/check.sh`; mutations in `test_asmcheck.py`) checks the bytes with -DBIN and the 1567 fixup sites
   of the OMF build. `tools/link/build.sh` links it instead of the game's bytes (`DELINK_ASM=0` = old
   way); RACETEST OK. Every routine named (iter 91, findings/video.md); branch targets `L_xxxxx`.
-- **Second count, rewrites (2026-12-11): 13 near misses gated** by recorded, condition-checked
+- **Second count, rewrites (2026-12-11/12): 16 near misses gated** by recorded, condition-checked
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.

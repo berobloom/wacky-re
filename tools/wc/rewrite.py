@@ -9,14 +9,16 @@ is the only route past a coin flip that no C reaches. **It does not change src/w
 count as a MATCH**: its count is a second number, "byte-identical after recorded rewrites"
 (src/rewrites.txt, MATCHING.md).
 
-  rewrite.py search NAME 0xADDR [--write]   find a sequence that turns ours into the game's
+  rewrite.py search NAME 0xADDR [--beam] [--write]   find a sequence that turns ours into the game's
+                                            (greedy; --beam: then a beam search when greedy fails)
   rewrite.py check                          replay src/rewrites.txt on .work/src/WW.OBJ, gate each line
   rewrite.py show NAME 0xADDR               both sides as the gate sees them (debugging)
 
 Rewrites, each applied only when its condition holds on OUR code:
   move(i,j)        instruction i moved to position j by adjacent swaps; every swap needs no register,
                    flag or memory dependency between the pair, no control transfer, no branch target
-                   on either instruction (the stack and absolute addresses are told apart by
+                   on the second (one on the first moves to the new first instruction; the stack
+                   and absolute addresses are told apart by
                    offset/symbol, anything else through memory conflicts).
   rename(s,e,P)    registers renamed by the bijection P over instructions [s,e): no renamed register
                    is live into s or live out of any exit from the region, no branch enters the
@@ -26,6 +28,9 @@ Rewrites, each applied only when its condition holds on OUR code:
                    the needed byte form (esi, edi) refuses.
   mirror(i)        `cmp a,b; jcc` -> `cmp b,a; jcc'` (l<->g, le<->ge, b<->a, be<->ae) or `test a,b`
                    -> `test b,a`; flags dead after the jcc, no branch target on the jcc.
+  swapblocks(i,j,k) the adjacent groups [i,j) and [j,k) exchanged: no control transfer or inner
+                   branch target, neither reads what the other writes, no memory conflict, and a
+                   register or flag both write is dead after k.
   swapsaved(r,q)   the whole function with registers r and q exchanged, pushes and pops included:
                    neither is EAX, read before written (an argument), nor an implicit operand
                    anywhere, and each is either never written or saved by a prologue push and
@@ -278,6 +283,7 @@ def ours_function(name, addr, symmap):
     raw = bytes(buf[off:end])
     filled = bytes(b if not mask[off + k] else 0x90 for k, b in enumerate(raw))
     pub_at = {o: M.plain(nm) for s, o, nm in pubs if s == seg}
+    OUR_PUBS.update(M.plain(nm) for s, o, nm in pubs)
     fix = {}
     for s, at, loc, selfrel, kind, nm, disp in L.fixups_of(recs):
         if s != seg or not (off <= at < end) or loc != 9:
@@ -305,6 +311,7 @@ def ours_function(name, addr, symmap):
 
 
 _GAME = {}
+OUR_PUBS = set()      # plain public names of our OBJ: the preferred name when an address has several
 
 
 def game_sites():
@@ -327,7 +334,11 @@ def game_function(addr, span, known):
     cbase = meta['objects'][0]['base']
     raw = code[addr - cbase:addr - cbase + span]
     sites = game_sites()
-    byaddr = {v: k for k, v in known.items()}
+    byaddr = {}
+    for k, v in sorted(known.items()):
+        # an address with several names (an alias row in the names file): our OBJ's name wins
+        if v not in byaddr or (k in OUR_PUBS and byaddr[v] not in OUR_PUBS):
+            byaddr[v] = k
     fix = {}
     filled = bytearray(raw)
     for q in range(span - 3):
@@ -631,8 +642,10 @@ def is_jcc(i):
     return not i.data and i.mn.startswith('j') and i.mn != 'jmp' and i.target is not None
 
 
-def can_swap(ins, k, live_in, S, labels):
-    """adjacent ins[k], ins[k+1] may exchange places"""
+def can_swap(ins, k, live_in, S, labels, first_label=False):
+    """adjacent ins[k], ins[k+1] may exchange places. first_label: a branch target on ins[k] is
+    allowed (the caller moves the label to the new first instruction: the jump path then runs both
+    in the new order, as the fall-through path does)"""
     a, b = ins[k], ins[k + 1]
     if a.data or b.data:
         return False
@@ -655,7 +668,7 @@ def can_swap(ins, k, live_in, S, labels):
         return True
     if a.mn in CONTROL or b.mn in CONTROL or a.mn.startswith('j') or b.mn.startswith('j'):
         return False
-    if id(a) in labels or id(b) in labels:
+    if (id(a) in labels and not first_label) or id(b) in labels:
         return False
     da, db = a.deff - {'flags'}, b.deff - {'flags'}
     ua, ub = a.use - {'flags'}, b.use - {'flags'}
@@ -687,10 +700,17 @@ def do_move(ins, i, j, live=None):
         lo = min(k, k + step)
         if lo < 0 or lo + 1 >= len(cur):
             return None
-        if not can_swap(cur, lo, live_in, S, labels):
+        if not can_swap(cur, lo, live_in, S, labels, first_label=True):
             return None
         crossed = is_jcc(cur[lo]) or is_jcc(cur[lo + 1])
-        cur[lo], cur[lo + 1] = cur[lo + 1], cur[lo]
+        relabel = id(cur[lo]) in labels
+        a_, b_ = cur[lo], cur[lo + 1]
+        cur[lo], cur[lo + 1] = b_, a_
+        if relabel:
+            m = {id(a_): b_}
+            cur = [x if x.target is None or id(x.target) not in m else _retgt(x, m) for x in cur]
+            labels = labels_of(cur)
+            crossed = True                   # the CFG changed: recompute liveness
         if crossed or STRICT:
             live_in, S = liveness(cur)
             live_in = list(live_in)
@@ -834,6 +854,55 @@ def do_mirror(ins, k):
     return retarget(ins, out)
 
 
+def group_io(g):
+    """upward-exposed uses and all definitions of a straight group of instructions"""
+    use, defs = set(), set()
+    for i in g:
+        use |= (i.use - defs)
+        defs |= i.deff | i.kill
+    return use, defs
+
+
+def do_swapblocks(ins, i, j, k, live=None):
+    """exchange the adjacent groups [i,j) and [j,k): no control transfer or branch target inside
+    (the first instruction may be a target: the jump then lands on the new first group, which runs
+    before the old one exactly as on the fall-through path), neither group reads what the other
+    writes, their memory accesses do not conflict, and a register or flag both write is dead after
+    k (its final value now comes from the other group)."""
+    if not (0 <= i < j < k <= len(ins)):
+        return None
+    labels = labels_of(ins)
+    G1, G2 = ins[i:j], ins[j:k]
+    for n, x in enumerate(G1 + G2):
+        if x.data or x.mn in CONTROL or x.mn.startswith('j') or (n > 0 and id(x) in labels):
+            return None
+    u1, d1 = group_io(G1)
+    u2, d2 = group_io(G2)
+    if u2 & d1 or u1 & d2:
+        return None
+    for a in G1:
+        for b in G2:
+            if a.mem and b.mem and mem_conflict(a, b):
+                return None
+    live_in, S = live or liveness(ins)
+    both = d1 & d2
+    after = live_in[k] if k < len(ins) else ALLPARTS
+    if both & after:
+        return None
+    out = ins[:i] + G2 + G1 + ins[k:]
+    if id(ins[i]) in labels:
+        # the label belonged to the old first instruction: give it to the new first one
+        m = {id(ins[i]): out[i]}
+        out = [x if x.target is None or id(x.target) not in m else _retgt(x, m) for x in out]
+    return out
+
+
+def _retgt(x, m):
+    c = clone(x)
+    c.target = m[id(x.target)]
+    return c
+
+
 def do_swapsaved(ins, r, q):
     if 'eax' in (r, q) or 'esp' in (r, q):
         return None
@@ -969,6 +1038,24 @@ def candidates(ins, game):
                     for tgt in (base - 1, base, base + 1):
                         if 0 <= tgt < len(ins) and tgt != k:
                             out.append(('move', (k, tgt)))
+    # two adjacent groups in the other order (exact texts: equal-looking loads of other globals)
+    EA, EB = exact_texts(ins, game)
+    _, eops = rows(EA, EB)
+    starts = set()
+    for tag, i1, i2, j1, j2 in eops:
+        if tag != 'equal':
+            starts.update(range(max(0, min(i1, j1) - 5), max(i1, j1) + 1))
+    for i1 in [None]:
+        for i in sorted(starts):
+            for a_ in range(1, 6):
+                for b_ in range(1, 6):
+                    if i + a_ + b_ > len(EA) or i + a_ + b_ > len(EB):
+                        continue
+                    if all(eq(x, y) for x, y in zip(EA[i:i + a_ + b_], EB[i:i + a_ + b_])):
+                        continue
+                    seq = EA[i + a_:i + a_ + b_] + EA[i:i + a_]
+                    if all(eq(x, y) for x, y in zip(seq, EB[i:i + a_ + b_])):
+                        out.append(('swapblocks', (i, i + a_, i + a_ + b_)))
     for r in SAVED:
         for q in SAVED:
             if r < q:
@@ -986,36 +1073,46 @@ def apply(ins, op, args):
         return do_mirror(ins, *args)
     if op == 'swapsaved':
         return do_swapsaved(ins, *args)
+    if op == 'swapblocks':
+        return do_swapblocks(ins, *args)
     raise ValueError(op)
 
 
+def expand(cur, game):
+    """every applicable rewrite of one state: [(score, size, (op, args), new list)]"""
+    trials = []
+    live = liveness(cur)
+    seen = set()
+    for op, args in candidates(cur, game):
+        key = fmt((op, args)) if op != 'renamearound' else repr(args)
+        if key in seen:
+            continue
+        seen.add(key)
+        if op == 'renamearound':
+            lo, hi, P = args
+            for s in range(lo, max(-1, lo - 40), -1):
+                for e in range(hi, min(len(cur), hi + 40) + 1):
+                    r = do_rename(cur, s, e, P, live)
+                    if r is not None:
+                        trials.append((score(r, game), e - s, ('rename', (s, e, P)), r))
+                        break
+        else:
+            r = (do_move(cur, *args, live=live) if op == 'move' else
+                 do_swapblocks(cur, *args, live=live) if op == 'swapblocks' else apply(cur, op, args))
+            if r is not None:
+                trials.append((score(r, game), 0, (op, args), r))
+    return trials
+
+
 def search(ins, game, maxsteps=8, log=print):
+    """greedy: each step must lower the score"""
     done = []
     cur = ins
     best = score(cur, game)
     for step in range(maxsteps):
         if best == 0 and exact_rows(cur, game) == 0:
             break
-        trials = []
-        live = liveness(cur)
-        seen = set()
-        for op, args in candidates(cur, game):
-            key = fmt((op, args)) if op != 'renamearound' else repr(args)
-            if key in seen:
-                continue
-            seen.add(key)
-            if op == 'renamearound':
-                lo, hi, P = args
-                for s in range(lo, max(-1, lo - 40), -1):
-                    for e in range(hi, min(len(cur), hi + 40) + 1):
-                        r = do_rename(cur, s, e, P, live)
-                        if r is not None:
-                            trials.append((score(r, game), e - s, ('rename', (s, e, P)), r))
-                            break
-            else:
-                r = do_move(cur, *args, live=live) if op == 'move' else apply(cur, op, args)
-                if r is not None:
-                    trials.append((score(r, game), 0, (op, args), r))
+        trials = expand(cur, game)
         if not trials:
             break
         trials.sort(key=lambda t: (t[0], t[1]))
@@ -1026,6 +1123,43 @@ def search(ins, game, maxsteps=8, log=print):
         done.append(opargs)
         cur, best = r, sc
     return cur, done
+
+
+def beam(ins, game, width=6, depth=14, slack=1000, seconds=240, log=print):
+    """beam search: keeps the `width` best states per step and lets a step be up to `slack` worse
+    than its parent (1000 = one row), so a sequence that must pass a worse state is found. The
+    states are deduplicated by their exact text. Stops at a gated state, the depth or the time."""
+    import time
+    t0 = time.time()
+    sig = lambda x: '\n'.join(texts(x))
+    start = (score(ins, game), ins, [])
+    states, seen, best = [start], {sig(ins)}, start
+    for step in range(depth):
+        kids = []
+        for sc0, cur, ops in states:
+            if time.time() - t0 > seconds:
+                break
+            for sc, size, opargs, r in expand(cur, game):
+                if sc > sc0 + slack:
+                    continue
+                k = sig(r)
+                if k in seen:
+                    continue
+                seen.add(k)
+                kids.append((sc, size, r, ops + [opargs]))
+        if not kids:
+            break
+        kids.sort(key=lambda t: (t[0], t[1], len(t[3])))
+        states = [(sc, r, ops) for sc, _, r, ops in kids[:width]]
+        if states[0][0] < best[0]:
+            best = states[0]
+            log('  depth %d: %d rows (%s)' % (step + 1, best[0], '; '.join(fmt(o) for o in best[2])))
+        if best[0] == 0 and gate(best[1], game, None)[0]:
+            break
+        if time.time() - t0 > seconds:
+            log('  time limit')
+            break
+    return best[1], best[2]
 
 
 def fmt(opargs):
@@ -1093,6 +1227,8 @@ def main():
             return 0
         print('%s: %d rows before (%d instructions, %d in the game)' % (name, exact_rows(ours, game), len(ours), len(game)))
         cur, done = search(ours, game)
+        if not gate(cur, game, span)[0] and '--beam' in a:
+            cur, done = beam(ours, game)
         ok, why = gate(cur, game, span)
         print('%s: %s; %s' % (name, 'GATED' if ok else 'not gated', why))
         if ok and done:

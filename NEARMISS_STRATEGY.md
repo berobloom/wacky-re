@@ -45,7 +45,9 @@ isle's LEGO1.DLL is byte-identical through ReproBit's recorded "interventions" (
 ww.c compile byte-identical to the control (`tools/wcc95/entropy.py`, findings/compiler.md "No
 hidden state across declarations"). Donor compiles cannot fix any near miss here.
 
-**Track 2 built (human approved, 2026-12-11): 13 near misses gated** (`tools/wc/rewrite.py`,
+**Track 2 built (human approved, 2026-12-11): 16 near misses gated** (13 on 2026-12-11; net_input,
+demo_mode, race_records_menu on 2026-12-12 after a beam search (`--beam`), a group swap
+(`swapblocks`) and moves of a branch-target instruction) (`tools/wc/rewrite.py`,
 `src/rewrites.txt`, tests `tools/wc/test_rewrite.py`; MATCHING.md "second, separate count").
 ww.c is unchanged and the MATCH count stays 221.
 
@@ -54,15 +56,19 @@ ww.c is unchanged and the MATCH count stays 221.
 | move (independent instructions, one across a jcc) | music_jingle, track_setup, shot_hit, shot_step, duck_screen, demo_play, classes_menu (across two inlined strcpy copies), in_sector (5 moves) |
 | mirror (cmp operands + condition) | car_laps |
 | rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
-| rename + move | fn_1bf00 |
+| rename + move | fn_1bf00, race_records_menu |
+| moves (a branch target moved; beam) | demo_mode |
+| moves + group swap (two load/store pairs through AL) | net_input |
 
 Not reachable with these four kinds (next transforms, if wanted):
 - **Copy placement / web recolour**: net_recv (the loop carries crc in another register, the copy
   sits elsewhere) and view_at_curpos (ours has an extra store/load pair through `[esp]`). These are
   isle's `web_recolour`: they need value-level equivalence, not a permutation.
-- **Stack slots**: fn_1c0f4, kart_move (frame size and slot permutation; isle's `same_slot_resize`).
-- **Larger functions** (11+ rows): mixes of the above; the search is greedy (each step must lower
-  the row count), so a sequence that has to pass a worse state is not found.
+- **Stack slots**: fn_1c0f4, kart_move, time_str (4 rows after moves: a slot `[esp+4]` vs
+  `[esp+8]` and a value in EBP instead of a slot; isle's `same_slot_resize`).
+- **Larger functions** (11+ rows): the beam search (width 6, one row of slack, 240 s) lowers most of
+  them but gates none; what is left is mostly copies, slots and allocation that are not
+  permutations.
 
 ---
 

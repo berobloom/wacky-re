@@ -16,3 +16,6 @@
 0x025e6c shot_step            move(58,57)
 0x0124e8 track_setup          move(4,3)
 0x011f98 voices_load          rename(26,50,ebx=ecx,ecx=ebx)
+0x02f4a8 net_input            move(73,72); move(75,73); move(77,74); move(84,86); swapblocks(94,96,98)
+0x01e2e4 demo_mode            move(123,129); move(123,129); move(144,130); move(130,127); move(145,131)
+0x01d13c race_records_menu    rename(16,21,eax=edx,edx=eax); move(25,38); move(22,34)

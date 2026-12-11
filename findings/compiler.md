@@ -527,9 +527,11 @@ condition left to search: neither "donor" compiles nor reconstructing the origin
 them. Not tested: declarations a function actually uses (a used extern's type, prototypes of its
 callees), which is ordinary source shape and the permuter's ground.
 
-### 13 near misses are scheduling or register choice only (CONFIRMED, 2026-12-11, rewrite gate)
+### 16 near misses are scheduling or register choice only (CONFIRMED, 2026-12-11/12, rewrite gate)
 
-`tools/wc/rewrite.py` turns our compiled code into the game's for 13 near misses. Its transforms
+`tools/wc/rewrite.py` turns our compiled code into the game's for 16 near misses (the three added
+on 12-12: net_input with moves and a swap of two load/store pairs, demo_mode with moves,
+race_records_menu with a rename and moves). Its transforms
 each carry a checked condition (src/rewrites.txt; isle's "retail_exact" class). The gate is
 instruction-level equality, with branch and table targets by index, calls by callee name and
 every absolute operand by address (CONST through the link base 0x60004). So for these functions the

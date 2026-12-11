@@ -93,4 +93,23 @@ assert not ok(R.do_swapsaved(t, 'ebx', 'esi')), 'ebx is an argument'
 t = code('push esi\nmov esi, 1\nmov edi, 2\nadd eax, edi\npop esi\nret')
 assert not ok(R.do_swapsaved(t, 'esi', 'edi')), 'edi written without a save'
 
+# swapblocks: two groups through the same register swap only if it is dead afterwards
+t = code('mov al, [esp]\nmov [esp+4], al\nmov al, [esp+8]\nmov [esp+12], al\nxor eax, eax\nret')
+assert ok(R.do_swapblocks(t, 0, 2, 4)), 'al is overwritten after the pairs'
+t = code('mov al, [esp]\nmov [esp+4], al\nmov al, [esp+8]\nmov [esp+12], al\nmov [esp+16], al\nret')
+assert not ok(R.do_swapblocks(t, 0, 2, 4)), 'al is read after the pairs'
+t = code('mov al, [esp]\nmov [esp+8], al\nmov al, [esp+8]\nmov [esp+12], al\nxor eax, eax\nret')
+assert not ok(R.do_swapblocks(t, 0, 2, 4)), 'the second pair reads what the first stores'
+t = code('mov eax, 1\nmov edx, eax\nmov ebx, 2\nret')
+assert not ok(R.do_swapblocks(t, 0, 1, 3)), 'the second group reads eax from the first'
+
+# a branch target on the moved instruction: the label goes to the new first instruction
+t = code('test eax, eax\nje l\nmov ebx, 1\nl: mov word [esp+8], 5\nmov ax, [esp+4]\nret')
+r = R.do_move(t, 3, 4)
+assert ok(r) and r[1].target is r[3], 'je now lands on the load, which runs first'
+t = code('test eax, eax\nje l\nmov ebx, 1\nl: mov word [esp], 5\nmov ax, [esp]\nret')
+assert not ok(R.do_move(t, 3, 4)), 'the load reads the stored slot'
+t = code('test eax, eax\nje l\nmov word [esp], 5\nl: mov ax, [esp+4]\nret')
+assert not ok(R.do_move(t, 2, 3)), 'a label on the second instruction refuses'
+
 print('test_rewrite: all assertions hold')
