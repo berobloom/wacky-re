@@ -73,6 +73,12 @@ it can be copied back into DREA.
   entries use DPL3; `x86 not` does not set flags. The runtime passes the **DTA flat in DX** to
   AH=1A and calls 4E/4F without re-passing it. Profile with `UC_HOOK_BLOCK` — a per-instruction
   Python hook is ~100x slower.
+- **A timed-out wcc95emu run used to look like success** (fixed in `tools/wc/wcc.sh`, 2026-12-11): the
+  emulator stops at `WCC_EMU_SECONDS` (default 600) and leaves a truncated OBJ, newer than the stamp,
+  so wcc.sh exited 0. A whole ww.c compile takes ~2.5 min alone but ~10 min with 4 in parallel, so
+  parallel whole-file runs crossed the budget: 36 of 41 entropy variants came back 8-200 KB instead of
+  293 KB and "changed all 283 functions". wcc.sh now deletes the OBJ when WCC.OUT says `did not exit`;
+  for parallel whole-file runs also raise `WCC_EMU_SECONDS`, and trust only a WCC.OUT with `Code size`.
 
 - **A function-local `static` has no game home in the hybrid** (iter 110): WLINK gives it storage
   of its own, above the game's data object, so `difffn.py` reads a write the game cannot make -

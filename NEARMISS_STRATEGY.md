@@ -29,6 +29,31 @@
 
 ---
 
+## isle's 100% and what it means here (2026-12-11)
+
+isle's LEGO1.DLL is byte-identical through ReproBit's recorded "interventions" (isle repo,
+`reprobit/interventions/`, 806 records), not through C alone:
+
+1. **Donor compiles** (most functions): declaration-only headers that move MSVC 4.2's hidden state,
+   with each function's body taken from the matching variant.
+2. **Checked object rewrites** (the last ~45, where their register and stack ties went): register
+   swaps across a region, mirrored compares, register reassignment, instruction runs taken from
+   another compile, and stack-slot resizing. Each one is gated on literal equality with retail.
+3. Linker repacks and image metadata.
+
+**Track 1 tested and closed:** 9.5b has no such hidden state. 43 declaration-carrier variants of
+ww.c compile byte-identical to the control (`tools/wcc95/entropy.py`, findings/compiler.md "No
+hidden state across declarations"). Donor compiles cannot fix any near miss here.
+
+**Track 2 is open, and it is the human's decision** (MATCHING.md: the counting rule): a checked
+rewrite stage that leaves ww.c unchanged and logs each rewrite, counted separately from the source
+MATCH count. Our dead-end classes line up with isle's rewrites: car_laps maps to a mirrored compare;
+the register-home cases (com_open, fn_1bf00, net_recv, com_expect) to register swaps; the load and
+store order cases (track_setup, shot_step, demo_play) to instruction reordering; and kart_move and
+fn_1c0f4 to slot resizing.
+
+---
+
 ## Verified Results (from Theme Hospital MATCHING.md + tieforce + permuter)
 
 ### ✅ Real Improvement

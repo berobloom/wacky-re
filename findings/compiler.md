@@ -502,6 +502,31 @@ handle 0xA59, temp id 6, savings 4332) is given AX, 12th in order, after `n` too
 why AX scores best for it (GiveBestReg's per-register move counts, `CountRegMoves`), and what
 in the game's source made CX win. Next probe: the scores inside GiveBestReg 0x440B4.
 
+### No hidden state across declarations: isle's "entropy" lever does not exist in 9.5b (CONFIRMED, 2026-12-11)
+
+Why: isle (LEGO Island, MSVC 4.2) reached byte identity for ~350 functions by compiling each file
+with generated declaration-only headers that emit nothing but move MSVC's hidden bookkeeping state,
+then taking each function's body from the variant that matches retail (isle's
+`reprobit/interventions/`: `forward_declaration_run`, `declaration_shape`, `pad_shape`, then
+`equal_body_strict`). The test: does 9.5b have such state?
+
+`tools/wcc95/entropy.py` inserts declaration-only carriers into a copy of `src/ww.c` and compiles
+each variant whole in wcc95emu with the game's options (`-s -3r -oneatx`). 43 variants plus 2
+controls: extern ints, prototypes, struct tags, typedefs, enums, a mix (counts 1, 3, 13, 100, 1000)
+and macros (100), after the includes. Also 31-character names (externs and prototypes, 13 and 100),
+and 3 or 100 carriers at top level before `shot_hit` (line ~9575, the middle of the file).
+
+**Result: every variant's OBJ is byte-identical to the controls**. That covers code, data, fixups,
+publics and externs: all records except THEADR and COMENT, which hold only the file name and path.
+Every OBJ is 293,050 bytes. So whatever 9.5b breaks ties on (the pre-sort conflict order, savings
+and temp ids above), it is not changed by declarations it does not use. Front-end handle numbers
+shift, but only by a constant, so their order within a function stays the same. With iter 111
+(pcx_load's whole-file pre-sort list = the probe's) and iter 109 (functions inserted before
+music_jingle changed nothing), the near misses are decided by the function's own source. No outside
+condition left to search: neither "donor" compiles nor reconstructing the original headers can move
+them. Not tested: declarations a function actually uses (a used extern's type, prototypes of its
+callees), which is ordinary source shape and the permuter's ground.
+
 ## Defaults of 9.5b that another compiler must copy (CONFIRMED, iter 105, the port)
 
 Probe `struct { char a; int b; short c; char d; double e; }` and `int f(char *p) { return *p; }`

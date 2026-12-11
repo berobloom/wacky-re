@@ -28,6 +28,8 @@ if [ -n "${WCC_EMU:-}" ] && [ "$exe" = WCC386 ]; then
     if [ ! -e "$src/$base.OBJ" ] && [ -e "$src/$base.obj" ]; then
         mv -f "$src/$base.obj" "$src/$base.OBJ"
     fi
+    # a timed-out run leaves a truncated OBJ that is still newer than $stamp: drop it so we fail
+    if grep -q 'did not exit' "$src/WCC.OUT"; then rm -f "$src/$base.OBJ" "$src/$base.obj"; fi
 else
     SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 300 dosbox -noconsole -exit \
         -c "mount c \"$wc\"" -c "mount d \"$src\"" -c "set WATCOM=C:\\" -c "set INCLUDE=C:\\H" \
