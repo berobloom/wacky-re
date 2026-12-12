@@ -164,6 +164,21 @@ def structs(text, src):
     return out
 
 
+def macros_for(body, src):
+    """SRC's column-0 object-like and function-like #defines that BODY uses (and the ones those
+    use), in source order: alone mode has no ww.c, so `CR->f04` must find its macro in header.h"""
+    defs = {}
+    for k, m in enumerate(re.finditer(r'^#define\s+(\w+)(.*(?:\\\n.*)*)$', src, re.M)):
+        defs.setdefault(m.group(1), (k, m.group(0)))
+    want, todo = set(), set(re.findall(r'\b\w+\b', body)) & set(defs)
+    while todo:
+        t = todo.pop()
+        if t not in want:
+            want.add(t)
+            todo |= set(re.findall(r'\b\w+\b', defs[t][1].split(None, 2)[-1])) & set(defs)
+    return [defs[t][1] for t in sorted(want, key=lambda t: defs[t][0])]
+
+
 def stubs_for(body, src):
     ext = externs(set(re.findall(r'\b\w+\b', body)), src)
     strs = structs(body + '\n'.join(ext), src)
@@ -189,7 +204,7 @@ def setup(a):
     # alone mode's header: the same structs/externs (no typedef-int stand-ins: real types must compile)
     plain_typedefs = [l for l in top_lines(src) if l.startswith('typedef ') and l.rstrip().endswith(';')]
     open(os.path.join(d, 'header.h'), 'w').write(
-        ''.join(x + '\n' for x in plain_typedefs + strs + ext))
+        ''.join(x + '\n' for x in plain_typedefs + strs + ext + macros_for(body, src)))
     hdr = bytearray(52)
     hdr[0:4] = b'\x7fELF'
     hdr[4], hdr[5], hdr[6] = 1, 1, 1
