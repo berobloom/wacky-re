@@ -50,7 +50,10 @@ def tieforce(probe, name, addr, spec=None):
     args = [PY, 'tools/wcc95/tieforce.py', probe, name, '0x%x' % addr] + ([spec] if spec else [])
     if spec and spec != 'list' and not spec.startswith('list') and rng:
         args.append(rng)
-    r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    try:
+        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return 'timeout'
     return r.stdout + r.stderr
 
 
@@ -73,12 +76,12 @@ def func_defs(src):
     """[(name, sig_start, body_open, body_end)] of SRC's top-level function definitions: a line at
     brace depth 0 that ends a parameter list and is followed by `{` (no `=`, so no initialisers)"""
     out, depth, i, n = [], 0, 0, len(src)
-    starts = [m for m in re.finditer(r'^[A-Za-z_][\w \t\*]*?\b(\w+)\s*\(([^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*\{',
-                                     src, re.M)]
     # depth at each candidate: count braces outside comments/strings up to it
     clean = re.sub(r'/\*.*?\*/', lambda m: ' ' * len(m.group(0)), src, flags=re.S)
     clean = re.sub(r'"(?:\\.|[^"\\\n])*"', lambda m: '"' + ' ' * (len(m.group(0)) - 2) + '"', clean)
     clean = re.sub(r"'(?:\\.|[^'\\\n])+'", lambda m: ' ' * len(m.group(0)), clean)
+    starts = [m for m in re.finditer(r'^[A-Za-z_][\w \t\*]*?\b(\w+)\s*\(([^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*\{',
+                                     clean, re.M)]
     pos = 0
     for m in starts:
         if m.group(1) in ('if', 'while', 'for', 'switch', 'return', 'sizeof') or '=' in m.group(0):
@@ -102,9 +105,12 @@ def func_defs(src):
 def module_probe(name, probe):
     """src/ww.c with every function body replaced by its prototype except NAME's and those of the
     functions NAME calls (two levels: -oe inlines a callee defined earlier in the module)"""
+    import wcperm as W
     src = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
     defs = func_defs(src)
     by = {d[0]: d for d in defs}
+    if name not in by:
+        name = W.cname_of(src, name)        # the C name behind a `#pragma aux C "sym_"` alias
     if name not in by:
         return False
     keep, frontier = {name}, {name}
@@ -124,9 +130,9 @@ def module_probe(name, probe):
     out.append(src[last:])
     text = ''.join(out)
     open(probe, 'w', encoding='latin-1').write(text)
-    m = re.search(r'^[^\n]*\b%s\s*\([^;{]*\)\s*\{' % re.escape(name), text, re.M)
-    if m:
-        _, s0, o, e = next(d for d in func_defs(text) if d[0] == name)
+    hit = [d for d in func_defs(text) if d[0] == name]
+    if hit:
+        _, s0, o, e = hit[0]
         LINES[probe] = '%d-%d' % (text.count('\n', 0, s0) + 1, text.count('\n', 0, e) + 1)
     return True
 
@@ -183,7 +189,7 @@ def sweep(name, addr, inplace=None, log=print):
         for p in range(0, n, step):
             specs.append('%d:%d' % (i, p))
         s = ids[i]
-        for v in sorted({max(0, s - 1), s + 1, 2 * s + 1, 0}):
+        for v in sorted({max(0, s - 1), s + 1, 0}):     # (x2 sent some compiles past 300 s)
             if v != s:
                 specs.append('%d!%d' % (i, v))
     done = 0
@@ -227,13 +233,19 @@ def main():
         lp = os.path.join(ROOT, 'src', 'rewrites.txt')
         if os.path.exists(lp):
             gated = {l.split()[1] for l in open(lp) if l.startswith('0x')}
+        os.makedirs(OUT, exist_ok=True)
+        rp = os.path.join(OUT, 'results.tsv')
+        done = set()
+        if os.path.exists(rp):                     # keep finished lines; redo errors and misses
+            keep = [l for l in open(rp) if ' in-place ' in l and 'error' not in l]
+            done = {l.split()[0] for l in keep}
+            open(rp, 'w').write(''.join(keep))
         todo = []
         for l in open(os.path.join(ROOT, '.work', 'rewrite', 'ranked.txt')):
             r, ad, nm = l.split()
-            if nm not in gated and r.isdigit() and int(r) <= 60:
+            if nm not in gated and nm not in done and r.isdigit() and int(r) <= 60:
                 todo.append((nm, int(ad, 16), int(r)))
-        os.makedirs(OUT, exist_ok=True)
-        resf = open(os.path.join(OUT, 'results.tsv'), 'w')
+        resf = open(rp, 'a')
 
         def one(t):
             try:

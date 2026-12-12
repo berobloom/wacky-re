@@ -21,6 +21,9 @@ Short: where the project stands, and what is next. History is in git; no diary.
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.
+- **Next (2026-12-12, paused mid-run):** finish the allocation-order sweep (`tools/wcc95/tiesweep.py
+  --all --jobs 4`; 9 of 48 done, findings/compiler.md "tiesweep"), then a C search on the functions
+  that reach 0 under a forced order (view_at_curpos so far; fn_19db8 18 -> 2).
 - Near misses: `src/nearmiss.txt` is the work list (ranked by `tools/wc/nearmiss.sh`; status
   column MATCH / SKIP: cause / LAYOUT / empty = open). Each function's causes and tried spellings
   are in its `differs:` note in `src/ww.c`.

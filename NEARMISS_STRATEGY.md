@@ -70,6 +70,12 @@ Not reachable with these four kinds (next transforms, if wanted):
   them but gates none; what is left is mostly copies, slots and allocation that are not
   permutations.
 
+**Source track, next (2026-12-12):** sort the near misses with `tools/wcc95/tiesweep.py` first
+(findings/compiler.md "tiesweep"). Where a forced order reaches 0, run a C search for that order (as
+pcx_load's was found); where nothing moves, stop register-order spellings. Done so far: 9 of 48;
+view_at_curpos is a pure order tie, fn_19db8 nearly one (18 -> 2), and time_str, com_open, fn_182d0,
+net_recv, kartsets_load and shots_move are not order ties.
+
 ---
 
 ## Verified Results (from Theme Hospital MATCHING.md + tieforce + permuter)

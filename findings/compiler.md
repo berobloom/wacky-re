@@ -546,6 +546,28 @@ This confirms GOTCHAS' "coin flip" verdicts for these lines: no transform change
 Still open, because they are not permutations: net_recv and view_at_curpos (where a copy sits),
 and fn_1c0f4 and kart_move (stack slots).
 
+### tiesweep: which near misses are an allocation-ORDER tie (2026-12-12, partial: 9 of 48)
+
+`tools/wcc95/tiesweep.py` forces, inside the real 9.5b compiler (tieforce), each conflict of the
+function to each pre-sort position and each conflict's savings to s-1 / s+1 / 0. It keeps the best
+combination over up to 3 rounds and compiles only moves whose simulated sort outcome is new
+(shellsort.py). The probe is src/ww.c with every function body except the target's and its
+callees' cut to a prototype, and moves are filtered to the target's source lines. Its baseline
+equals the in-place row count on every function tried (com_expect and net_recv included, which the
+old alone probes could not do). A forced order is not C: it says whether a C search for an order
+can succeed at all.
+
+| Function | Rows | Best forced | Verdict |
+|---|---|---|---|
+| view_at_curpos | 6 | **0** (`1:9`: temp id1, a compiler temp, to position 9) | pure order tie. The C that reaches it is still unknown (30+ spellings; the permuter's only 0 is the no-op `(0, view_x)`) |
+| fn_19db8 | 18 | 2 (`4!33,1:1`) | mostly an order tie |
+| time_str | 29 | 19 (`1!0,2:0,34!0`); no position move alone changes it | not an order tie: t's EBX/EBP comes from GiveBestReg's scoring, not the sort |
+| com_open, fn_182d0, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
+
+Not run yet: the other 39 near misses (fn_19db8 and time_str came from the first run, whose alone
+probes matched in place). Resume with `tools/wcc95/tiesweep.py --all --jobs 4`, about 1-7 s per
+compile. It keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors.
+
 ## Defaults of 9.5b that another compiler must copy (CONFIRMED, iter 105, the port)
 
 Probe `struct { char a; int b; short c; char d; double e; }` and `int f(char *p) { return *p; }`
