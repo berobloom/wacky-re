@@ -567,7 +567,7 @@ can succeed at all.
 | credits_screen | 11 | 11 (`baseline`; 92 conflicts, 3276 compiles) | not an order tie |
 | showlines | 13 | 13 (`baseline`; 35 conflicts, 1254 compiles) | not an order tie |
 | enter_name | 19 | 19 (`baseline`; 58 conflicts, 1805 compiles) | not an order tie (as slottrace/slotsim predicted for its frame) |
-| draw_status | 17 | **4** (`4:37`: conflict 4 to pre-sort position 37; 54 conflicts, 5731 compiles) | an ORDER TIE - worth a C search (wcperm in-place) |
+| draw_status | 17 | **4** (`4:37`: conflict 4 to pre-sort position 37; 54 conflicts, 5731 compiles) | an ORDER TIE - the C search is live: wcperm in place (1.2 h, 2 jobs) kept 1 candidate at 12 rows, a no-op local passed as print_at's 0 argument; no MATCH |
 | fn_16f24 | 26 | 2, but the probe is invalid (`ALONE 2 != in-place 26`) | callees inline in ww.c, so alone is another function (like com_expect/net_recv); needs wcperm in-place |
 
 Running (2026-12-13): `tools/wcc95/tiesweep.py --all --jobs 4` over the 39 open lines (fn_19db8 and
