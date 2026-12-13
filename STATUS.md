@@ -21,14 +21,15 @@ Short: where the project stands, and what is next. History is in git; no diary.
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.
-- **Next (2026-12-13, PAUSED 11:45):** allocation-order sweep (`tools/wcc95/tiesweep.py --all
+- **Next (2026-12-13, PAUSED 17:14):** allocation-order sweep (`tools/wcc95/tiesweep.py --all
   --jobs 6`, findings/compiler.md "tiesweep") SIGSTOPped to free the CPU with its in-flight functions
-  intact; `.work/tiesweep/RESUME.md` has the `kill -CONT` line. 5 of the 39 open lines landed:
-  fn_1c0f4, credits_screen, showlines, enter_name = not an order tie; fn_19db8 contradicted (QUESTIONS 32).
-  A compile is 3-13 s (one wcc95emu start per spec) and the big functions need hours each, so at
-  6 jobs it is an overnight batch. Harvest `.work/tiesweep/results.tsv` into the table; the run
-  keeps finished lines, so it is safe to kill and resume. Then a C search on the functions that
-  reach 0 under a forced order (view_at_curpos so far; not fn_19db8, QUESTIONS 32).
+  intact; `.work/tiesweep/RESUME.md` has the `kill -CONT` line and the state. 9 of the 39 open lines
+  landed: draw_status is the one ORDER TIE (17 -> 4, `4:37`), fn_1c0f4/credits_screen/showlines/
+  enter_name/time_str are not order ties, fn_16f24 and players_ahead have probes that do not match
+  in place (ALONE 25-2 vs in-place 26), fn_19db8 contradicts the 2026-12-12 run (QUESTIONS 32).
+  A compile is 3-13 s (one wcc95emu start per spec), so it is an overnight batch. Then: a targeted
+  C search for draw_status's conflict-4 tie (wcperm in place 1.2 h gave only a rejected no-op lever
+  at 12 rows) and a C search on whatever else reaches 0.
 - Near misses: `src/nearmiss.txt` is the work list (ranked by `tools/wc/nearmiss.sh`; status
   column MATCH / SKIP: cause / LAYOUT / empty = open). Each function's causes and tried spellings
   are in its `differs:` note in `src/ww.c`.
