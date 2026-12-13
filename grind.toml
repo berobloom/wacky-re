@@ -1,0 +1,18 @@
+# grind (../grind-machine/app): decomp-permuter runs here (`grind run`) or on the grind machine
+# (`grind submit`, `status`, `pull`, `cancel`). NEARMISS_STRATEGY.md, tools/README.md.
+[target]
+format = "le"
+image = ".work/le/ww"
+names = "analysis/ww_names.txt"
+
+[compiler]
+id = "watcom-9.5b"
+path = ".work/toolchains/inst/WC95B"
+options = ["-s", "-3r", "-oneatx"]
+
+[grind]
+work = ".work/perm"
+permuter = ".work/decomp-permuter"
+
+[remote]
+host = "grind@grindmachine.retrodecomps.nl"

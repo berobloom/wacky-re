@@ -56,6 +56,24 @@ else
     note "skipped: needs python3 with venv"
 fi
 
+echo "== grind (decomp-permuter runs; grind.toml)"
+GRIND_APP=${GRIND_APP:-$ROOT/../grind-machine/app}
+if [ -x "$ROOT/.work/venv/bin/grind" ]; then
+    ok "grind"
+elif [ -d "$GRIND_APP" ] && [ -x "$ROOT/.work/venv/bin/python" ]; then
+    "$ROOT/.work/venv/bin/python" -m pip install -q -e "$GRIND_APP" \
+        && ok "grind (installed from $GRIND_APP)" || { note "grind install failed"; problems=1; }
+else
+    note "grind-machine not found at $GRIND_APP (set GRIND_APP): no grind run/submit"
+fi
+if [ -f "$ROOT/.work/decomp-permuter/permuter.py" ]; then
+    ok "decomp-permuter"
+elif have git; then
+    git clone -q https://github.com/simonlindholm/decomp-permuter "$ROOT/.work/decomp-permuter" \
+        && git -C "$ROOT/.work/decomp-permuter" checkout -q 860b6d95b5350c2677c89b0c195c7bf3bb6bad0b \
+        && ok "decomp-permuter (cloned)" || { note "decomp-permuter clone failed"; problems=1; }
+fi
+
 echo "== dos-re-suite ($SUITE)"
 suite_bin="$SUITE/.work/dosbox-x-remotedebug/src/dosbox-x"
 if [ ! -d "$SUITE" ]; then

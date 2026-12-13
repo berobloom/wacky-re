@@ -437,6 +437,17 @@ struct extraction by regex was swallowed by an earlier definition (`struct shot`
 now brace-matched, with `#pragma pack(1)` preserved around the three packed regions in ww.c
 (extracted structs otherwise shift member offsets and alone scores lie).
 
+**2026-12-13: wcperm.py is replaced by grind** (../grind-machine, `grind.toml`; tools/README.md). Parity
+with wcperm (grind-machine app/tests/parity_wacky.py): src/ww.c compiled by grind's watcom-9.5b backend
+(this repo's wcc95emu, paths taken out) gives the same bytes as .work/src/WW.OBJ (real compiler, DOSBox)
+for all 283 functions, and the same fndiff rows. Alone mode differs on purpose, on 16 near misses:
+grind's alone header also carries ww.c's `#pragma aux` lines and its own prototypes of the called
+functions (wcperm's had neither): classes_menu alone 0 -> 2 (= in place; the 0 was a false match),
+car_laps 53 -> 2 (= in place), duck_screen, demo_play and track_pics_load now compile alone (wcperm's
+did not); net_recv 43 -> 45 (in place 4: its callees inline, alone stays invalid). anim_tick, songs_load,
+msgbox, fn_1c994, pal_shift and track_pics_load score 0 alone AND in place (.work/src/WW.OBJ): their
+nearmiss.txt counts (3-6) are stale. CONFIRMED (2026-12-13)
+
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
 
 Tools: `tools/wcc95/slottrace.py` (breaks below, about 6 min for a probe cut after the target),

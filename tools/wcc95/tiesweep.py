@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tiesweep.py: which near misses are an allocation-ORDER tie? (tieforce over every conflict move)
 
-For one function: set up its alone probe (tools/wc/wcperm.py setup --alone), dump the pre-sort
+For one function: build its module probe (src/ww.c with every body but its own and its callees' as a
+prototype, module_probe below), dump the pre-sort
 conflict lists (tools/wcc95/tieforce.py list), then compile once per single move (each conflict to
 each position) and per savings nudge (each conflict's savings -1, +1, x2, 0), and record the best
 row count; up to ROUNDS rounds, each keeping the best combination so far and sweeping the rest. If some forced order reaches 0 rows, the function is a pure order tie and a C search
@@ -57,21 +58,6 @@ def tieforce(probe, name, addr, spec=None):
     return r.stdout + r.stderr
 
 
-def write_probe(pdir, probe):
-    """the alone probe exactly as `wcperm.py cc` builds it (struct copies stripped from base.c,
-    repeated typedefs dropped, the six headers ww.c includes, then header.h)"""
-    import shutil
-    import wcperm as W
-    text = W.STRUCT.sub('', open(os.path.join(pdir, 'base.c')).read())
-    typedefs = set(re.findall(r'typedef\s[^;{]*?\b(\w+)\s*;', text))
-    text = '\n'.join(l for l in text.splitlines()
-                     if not (l.startswith('typedef ') and set(re.findall(r'\b(\w+)\s*;', l)) & typedefs
-                             and 'typedef int' in l))
-    shutil.copyfile(os.path.join(pdir, 'header.h'), os.path.join(os.path.dirname(probe), 'header.h'))
-    open(probe, 'w').write('#include <stdio.h>\n#include <conio.h>\n#include <dos.h>\n#include <i86.h>\n'
-                           '#include <string.h>\n#include <stdlib.h>\n#include "header.h"\n%s\n' % text)
-
-
 def func_defs(src):
     """[(name, sig_start, body_open, body_end)] of SRC's top-level function definitions: a line at
     brace depth 0 that ends a parameter list and is followed by `{` (no `=`, so no initialisers)"""
@@ -105,12 +91,12 @@ def func_defs(src):
 def module_probe(name, probe):
     """src/ww.c with every function body replaced by its prototype except NAME's and those of the
     functions NAME calls (two levels: -oe inlines a callee defined earlier in the module)"""
-    import wcperm as W
+    from grind.csrc import cname_of
     src = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
     defs = func_defs(src)
     by = {d[0]: d for d in defs}
     if name not in by:
-        name = W.cname_of(src, name)        # the C name behind a `#pragma aux C "sym_"` alias
+        name = cname_of(src, name)          # the C name behind a `#pragma aux C "sym_"` alias
     if name not in by:
         return False
     keep, frontier = {name}, {name}

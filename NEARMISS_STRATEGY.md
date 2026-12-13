@@ -160,10 +160,11 @@ The overnight runs confirm: all functions either tie base or hit documented dead
 | Stack trace (probe) | `tools/wcc95/slottrace.py PROBE.C` |
 | Stack simulation | `tools/wcc95/slotsim.py trace.log --want FRAME` |
 | Stack map (ours vs game) | `tools/wc/stackmap.py .work/src/WW.OBJ ww NAME -v` |
-| Permuter setup | `tools/wc/wcperm.py setup src/ww.c NAME 0xADDR 0xEND [--alone]` |
-| Permuter run | `tools/wc/wcperm.py run --hours H --jobs N [--alone] SRC:NAME:0xADDR:0xEND` |
-| In-place compile test | `.work/perm/NAME/compile.sh CAND.c -o /tmp/test.obj` |
-| fndiff verify | `tools/wc/fndiff.py ww /tmp/test.obj NAME 0xADDR` |
+| Permuter setup | `.work/venv/bin/grind setup [--alone] src/ww.c:NAME` |
+| Permuter run, here | `.work/venv/bin/grind run --hours H --jobs N [--alone] src/ww.c:NAME` (or a run dir: grind on in it) |
+| Permuter run, grind machine | `grind submit --hours H [--cores N] [--alone] src/ww.c:NAME`; `grind status`, `grind pull`, `grind cancel ID` |
+| Score a candidate | `grind score .work/perm/NAME CAND.c` (compiles it as the run does: in place, or alone) |
+| fndiff verify | `tools/wc/fndiff.py ww /tmp/test.obj NAME 0xADDR` (`grind fndiff OBJ NAME_` counts the same) |
 | Behaviour diff | `tools/wc/difffn.py ww .work/src/WW.OBJ NAME 0xADDR SEED=...` |
 | Coverage | `tools/wc/fncov.py 0xADDR-0xEND CALLS=...` |
 
