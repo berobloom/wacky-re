@@ -21,9 +21,13 @@ Short: where the project stands, and what is next. History is in git; no diary.
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.
-- **Next (2026-12-12, paused mid-run):** finish the allocation-order sweep (`tools/wcc95/tiesweep.py
-  --all --jobs 4`; 9 of 48 done, findings/compiler.md "tiesweep"), then a C search on the functions
-  that reach 0 under a forced order (view_at_curpos so far; fn_19db8 18 -> 2).
+- **Next (2026-12-13):** allocation-order sweep running (`tools/wcc95/tiesweep.py --all --jobs 4`,
+  started 00:54, findings/compiler.md "tiesweep"): 39 open lines queued in row order, 1 landed
+  (fn_1c0f4 = baseline, so not an order tie - off the wcperm list). The four big ones
+  (kart_move, kart_draw, credits_screen, intro) take hours each (a compile is 3-13 s: one
+  wcc95emu start per spec). Harvest `.work/tiesweep/results.tsv` into the table; the run keeps
+  finished lines, so it is safe to kill and resume. Then a C search on the functions that reach 0
+  under a forced order (view_at_curpos so far; fn_19db8 18 -> 2).
 - Near misses: `src/nearmiss.txt` is the work list (ranked by `tools/wc/nearmiss.sh`; status
   column MATCH / SKIP: cause / LAYOUT / empty = open). Each function's causes and tried spellings
   are in its `differs:` note in `src/ww.c`.
@@ -107,7 +111,8 @@ iterations) and shots_move negative; view_at_curpos (comma lever) and in_sector 
 0-row/better only via rejected no-op levers - leads recorded on their nearmiss lines.
 com_expect, com_wait_byte and net_recv cannot use --alone (their callees inline in ww.c:
 alone bases 22/23/43 vs in-place 4/8/4) - they are astperm/permlib's batched in-place search.
-Next candidates: fn_1c0f4 (8), kart_move (10), com_open (10), fn_1bf00 (9).
+Next candidates: kart_move (10), fn_1bf00 (9); com_open (10) and fn_1c0f4 (8) are off it - tiesweep
+shows neither is an allocation-order tie.
 
 ## BLOCKED
 
