@@ -21,13 +21,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.
-- **Next (2026-12-13):** allocation-order sweep running (`tools/wcc95/tiesweep.py --all --jobs 4`,
-  started 00:54, findings/compiler.md "tiesweep"): 39 open lines queued in row order, 1 landed
-  (fn_1c0f4 = baseline, so not an order tie - off the wcperm list). The four big ones
-  (kart_move, kart_draw, credits_screen, intro) take hours each (a compile is 3-13 s: one
-  wcc95emu start per spec). Harvest `.work/tiesweep/results.tsv` into the table; the run keeps
-  finished lines, so it is safe to kill and resume. Then a C search on the functions that reach 0
-  under a forced order (view_at_curpos so far; fn_19db8 18 -> 2).
+- **Next (2026-12-13, PAUSED 11:45):** allocation-order sweep (`tools/wcc95/tiesweep.py --all
+  --jobs 6`, findings/compiler.md "tiesweep") SIGSTOPped to free the CPU with its in-flight functions
+  intact; `.work/tiesweep/RESUME.md` has the `kill -CONT` line. 5 of the 39 open lines landed:
+  fn_1c0f4, credits_screen, showlines, enter_name = not an order tie; fn_19db8 contradicted (QUESTIONS 32).
+  A compile is 3-13 s (one wcc95emu start per spec) and the big functions need hours each, so at
+  6 jobs it is an overnight batch. Harvest `.work/tiesweep/results.tsv` into the table; the run
+  keeps finished lines, so it is safe to kill and resume. Then a C search on the functions that
+  reach 0 under a forced order (view_at_curpos so far; not fn_19db8, QUESTIONS 32).
 - Near misses: `src/nearmiss.txt` is the work list (ranked by `tools/wc/nearmiss.sh`; status
   column MATCH / SKIP: cause / LAYOUT / empty = open). Each function's causes and tried spellings
   are in its `differs:` note in `src/ww.c`.
