@@ -560,7 +560,7 @@ can succeed at all.
 | Function | Rows | Best forced | Verdict |
 |---|---|---|---|
 | view_at_curpos | 6 | **0** (`1:9`: temp id1, a compiler temp, to position 9) | pure order tie. The C that reaches it is still unknown (30+ spellings; the permuter's only 0 is the no-op `(0, view_x)`) |
-| fn_19db8 | 18 | 2 (`4!33,1:1`) | mostly an order tie |
+| fn_19db8 | 18 | 2 (`4!33,1:1`) under the 2026-12-12 probe | CONTRADICTED 2026-12-13: the same tool on the module probe gives 18 (`baseline`, 13 conflicts, 102 compiles). Two probes, two answers - one of them is not fn_19db8's allocation (QUESTIONS 32) |
 | time_str | 29 | 19 (`1!0,2:0,34!0`); no position move alone changes it | not an order tie: t's EBX/EBP comes from GiveBestReg's scoring, not the sort |
 | com_open, fn_182d0, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
 | fn_1c0f4 | 8 | 8 (`baseline`; 14 conflicts, 196 compiles) | not an order tie |

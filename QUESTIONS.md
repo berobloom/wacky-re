@@ -211,6 +211,8 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
     `src/ass/_BLASTER.H:58-59` define as 0x2 and 0x1, the bits DOSBox-X returns from mixer register 0x82
     (LIKELY: DOSBox-X's values read from its source in that session).
 
+32. **The tiesweep probe decides its own answer (2026-12-13).** fn_19db8 forced an order to 2 rows in the first sweep (2026-12-12) and to nothing at all in the 2026-12-13 `--all` run (best = baseline 18, 13 conflicts, 102 compiles), with the tool unchanged in between. Both runs report `alone=in-place` (baseline equal to the in-place row count), so a wrong baseline does not explain it: the probes' bodies/callee sets must differ, and a forced order that is reachable in one is not in the other. `sweep()` always builds a module probe (`module_probe`, src/ww.c with other bodies cut to prototypes), so the 2026-12-12 number came from a path that no longer exists or from a different fn_19db8 text. What would settle it: rebuild both probes for fn_19db8 on today's src/ww.c and diff their function body and callee set, then force `4!33,1:1` in each. Until then treat `best = baseline` from tiesweep as a module-probe verdict only, and the earlier 'mostly an order tie' as unverified.
+
 ## Hypotheses
 
 - LIKELY: <claim>. For: <evidence>. Against / gap: <what is missing>.
