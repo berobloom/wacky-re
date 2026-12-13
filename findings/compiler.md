@@ -569,9 +569,11 @@ can succeed at all.
 | enter_name | 19 | 19 (`baseline`; 58 conflicts, 1805 compiles) | not an order tie (as slottrace/slotsim predicted for its frame) |
 | draw_status | 17 | **4** (`4:37`: conflict 4 to pre-sort position 37; 54 conflicts, 5731 compiles) | an ORDER TIE - the C search is live: wcperm in place (1.2 h, 2 jobs) kept 1 candidate at 12 rows, a no-op local passed as print_at's 0 argument; no MATCH |
 | fn_16f24 | 26 | 2, but the probe is invalid (`ALONE 2 != in-place 26`) | callees inline in ww.c, so alone is another function (like com_expect/net_recv); needs wcperm in-place |
+| time_str (re-run) | 29 | 19 (`1!0,2:0,34!0`; 13 conflicts, 322 compiles) | confirms the first run: savings nudges, no position move; not an order tie |
+| players_ahead | 26 | 17 (`2!0,37!1,34!0`; 57 conflicts, 6829 compiles) | probe suspect (`ALONE 25 != in-place 26`) - a lead, not a verdict |
 
 Running (2026-12-13): `tools/wcc95/tiesweep.py --all --jobs 4` over the 39 open lines (fn_19db8 and
-time_str came from the first run, whose alone probes matched in place); fn_1c0f4, credits_screen, showlines, enter_name, draw_status and fn_16f24 landed, 6 of the
+time_str came from the first run, whose alone probes matched in place); fn_1c0f4, credits_screen, showlines, enter_name, draw_status, fn_16f24, time_str and players_ahead landed, 8 of the
 39. The big functions need hours each (a compile is 3-13 s: tieforce starts wcc95emu per spec, and
 `kart_move`, `intro`, `credits_screen`, `kart_draw` were still on their first round after 2 h). It
 keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors. The verdict only decides
