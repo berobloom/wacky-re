@@ -16,3 +16,7 @@ permuter = ".work/decomp-permuter"
 
 [remote]
 host = "grind@grindmachine.retrodecomps.nl"
+
+[volunteers]                       # volunteers' machines (grind worker) may run shards of its jobs
+allow = true
+name = "wacky-re"
