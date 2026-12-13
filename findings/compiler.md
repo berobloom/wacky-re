@@ -565,9 +565,10 @@ can succeed at all.
 | com_open, fn_182d0, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
 | fn_1c0f4 | 8 | 8 (`baseline`; 14 conflicts, 196 compiles) | not an order tie |
 | credits_screen | 11 | 11 (`baseline`; 92 conflicts, 3276 compiles) | not an order tie |
+| showlines | 13 | 13 (`baseline`; 35 conflicts, 1254 compiles) | not an order tie |
 
 Running (2026-12-13): `tools/wcc95/tiesweep.py --all --jobs 4` over the 39 open lines (fn_19db8 and
-time_str came from the first run, whose alone probes matched in place); fn_1c0f4 and credits_screen landed, 2 of the
+time_str came from the first run, whose alone probes matched in place); fn_1c0f4, credits_screen and showlines landed, 3 of the
 39. The big functions need hours each (a compile is 3-13 s: tieforce starts wcc95emu per spec, and
 `kart_move`, `intro`, `credits_screen`, `kart_draw` were still on their first round after 2 h). It
 keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors. The verdict only decides
