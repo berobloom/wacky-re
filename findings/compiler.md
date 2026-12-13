@@ -563,10 +563,15 @@ can succeed at all.
 | fn_19db8 | 18 | 2 (`4!33,1:1`) | mostly an order tie |
 | time_str | 29 | 19 (`1!0,2:0,34!0`); no position move alone changes it | not an order tie: t's EBX/EBP comes from GiveBestReg's scoring, not the sort |
 | com_open, fn_182d0, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
+| fn_1c0f4 | 8 | 8 (`baseline`; 14 conflicts, 196 compiles) | not an order tie |
 
-Not run yet: the other 39 near misses (fn_19db8 and time_str came from the first run, whose alone
-probes matched in place). Resume with `tools/wcc95/tiesweep.py --all --jobs 4`, about 1-7 s per
-compile. It keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors.
+Running (2026-12-13): `tools/wcc95/tiesweep.py --all --jobs 4` over the 39 open lines (fn_19db8 and
+time_str came from the first run, whose alone probes matched in place); fn_1c0f4 landed, 1 of the
+39. The big functions need hours each (a compile is 3-13 s: tieforce starts wcc95emu per spec, and
+`kart_move`, `intro`, `credits_screen`, `kart_draw` were still on their first round after 2 h). It
+keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors. The verdict only decides
+where a C search is worth it: `best == baseline` = register-order spellings are wasted, `best == 0`
+= pure order tie.
 
 ## Defaults of 9.5b that another compiler must copy (CONFIRMED, iter 105, the port)
 
