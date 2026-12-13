@@ -546,16 +546,17 @@ This confirms GOTCHAS' "coin flip" verdicts for these lines: no transform change
 Still open, because they are not permutations: net_recv and view_at_curpos (where a copy sits),
 and fn_1c0f4 and kart_move (stack slots).
 
-### tiesweep: which near misses are an allocation-ORDER tie (2026-12-12, partial: 9 of 48)
+### tiesweep: which near misses are an allocation-ORDER tie (2026-12-12/13, partial: 15 lines)
 
 `tools/wcc95/tiesweep.py` forces, inside the real 9.5b compiler (tieforce), each conflict of the
 function to each pre-sort position and each conflict's savings to s-1 / s+1 / 0. It keeps the best
 combination over up to 3 rounds and compiles only moves whose simulated sort outcome is new
 (shellsort.py). The probe is src/ww.c with every function body except the target's and its
 callees' cut to a prototype, and moves are filtered to the target's source lines. Its baseline
-equals the in-place row count on every function tried (com_expect and net_recv included, which the
-old alone probes could not do). A forced order is not C: it says whether a C search for an order
-can succeed at all.
+equals the in-place row count on most functions tried (com_expect and net_recv included, which the
+old alone probes could not do) - **not all**: fn_16f24 (ALONE 2 vs in-place 26) and players_ahead
+(25 vs 26) fail it, so a line whose `alone` column is not flagged `alone=in-place` is no verdict.
+A forced order is not C: it says whether a C search for an order can succeed at all.
 
 | Function | Rows | Best forced | Verdict |
 |---|---|---|---|
@@ -572,13 +573,15 @@ can succeed at all.
 | time_str (re-run) | 29 | 19 (`1!0,2:0,34!0`; 13 conflicts, 322 compiles) | confirms the first run: savings nudges, no position move; not an order tie |
 | players_ahead | 26 | 17 (`2!0,37!1,34!0`; 57 conflicts, 6829 compiles) | probe suspect (`ALONE 25 != in-place 26`) - a lead, not a verdict |
 
-Running (2026-12-13): `tools/wcc95/tiesweep.py --all --jobs 4` over the 39 open lines (fn_19db8 and
-time_str came from the first run, whose alone probes matched in place); fn_1c0f4, credits_screen, showlines, enter_name, draw_status, fn_16f24, time_str and players_ahead landed, 8 of the
-39. The big functions need hours each (a compile is 3-13 s: tieforce starts wcc95emu per spec, and
-`kart_move`, `intro`, `credits_screen`, `kart_draw` were still on their first round after 2 h). It
-keeps finished lines in `.work/tiesweep/results.tsv` and redoes errors. The verdict only decides
-where a C search is worth it: `best == baseline` = register-order spellings are wasted, `best == 0`
-= pure order tie.
+PAUSED (2026-12-13 17:14, 9 of the 39 open lines): `tools/wcc95/tiesweep.py --all --jobs 6` is
+SIGSTOPped with its in-flight functions' rounds intact; `.work/tiesweep/RESUME.md` has the resume
+line, the state and the verdicts. Landed: fn_1c0f4, credits_screen, showlines, enter_name, time_str
+and players_ahead, plus the older view_at_curpos/com_open/fn_182d0/net_recv/kartsets_load/shots_move;
+one ORDER TIE so far (**draw_status**) and two probes that do not match in place (fn_16f24,
+players_ahead). A compile is 3-13 s (one wcc95emu start per spec) and the big functions need hours
+each, so the rest is an overnight batch; it keeps finished lines in `.work/tiesweep/results.tsv`
+and redoes errors. The verdict only decides where a C search is worth it: `best == baseline` =
+register-order spellings are wasted, `best == 0` (or a clear drop, draw_status 17 -> 4) = order tie.
 
 ## Defaults of 9.5b that another compiler must copy (CONFIRMED, iter 105, the port)
 
