@@ -4624,12 +4624,12 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
    race (1..3), v88b88 the sound card (1..5); netgame 1/2 exchange keys via
    net_key. Returns with p7d718 = the worked palette and v88b9e set when the
    player enters (joy88b40) or navigates out.
-   differs (33 rows, 2026-12-23; all but one of them only stack-slot numbers): rewritten from the game's code.
-   The input block stands in both netgame branches, net_key and its error box once after them. After a push the
-   offsets are 4 higher, which had hidden which flag is which: a remembered cup (v7ecf0) sets s350 (0x187b7),
-   so the menu goes straight on to the cup choice; the cup's highlight blinks with s360 and s358 (0x18f8a).
-   Left: `mov ebx,1` and `s364 = 0` the other way round at 0x18f32, and the order of the frame. The up and down
-   self-copies and the short t for the palette index are stand-ins that give the game's registers. */
+   MATCH (2026-12-23): rewritten from the game's code. The input block stands in both netgame branches, net_key
+   and its error box once after them. After a push the offsets are 4 higher, which had hidden which flag is which:
+   a remembered cup (v7ecf0) sets s350 (0x187b7), so the menu goes straight on to the cup choice; the cup's
+   highlight blinks with s360 and s358 (0x18f8a). s364 and s354 are cleared after `dac_count = 1`; the compiler
+   moves the stores up to 0x18f37. The `{ short c = x; x = c; }` self-copies make no code: they are stand-ins
+   for the use weights that order the frame, like the declaration order. */
 
 extern int v7c658, v7ecf0, v7ec80, v7ec9c, v7e574;
 extern short dac_first, dac_count, v88b88, v88c58;
@@ -4648,24 +4648,24 @@ void trial_book(int a, int b, int show);
 
 void fn_1832c(void)
 {
-    char pal[0x300];            /* esp+0x000: working palette */
+    short j;
     char pcx[0x14];             /* esp+0x300: "SB1.PCX" dat name */
-    char num[0x14];             /* esp+0x314 */
+    short i;
     char card[0x14];            /* esp+0x328: "B" or "" */
     char fname[0x14];           /* esp+0x33c */
     short s360;
-    short s354;
-    short i;
-    short s358;
+    short nav;
+    char num[0x14];             /* esp+0x314 */
+    short n;
     short down;
     short k;
-    short n;
-    short j;
+    char pal[0x300];            /* esp+0x000: working palette */
+    short s358;
     short up;
     short card_n;
     short s350;
     short s364;
-    short nav;
+    short s354;
 
     v7ecc4 = 0;
     v7ed20 = 0x440;
@@ -4712,6 +4712,7 @@ retry:
         strcat(fname, "SB");
         strcat(fname, num);
         strcat(fname, ".PCX");
+        { short c = s360; s360 = c; }
         pcx_load(fname, 2);
         v88b4a = 0;
         {
@@ -4721,6 +4722,7 @@ retry:
             pcx_blit();
             page_draw = fs;
         }
+        { short c = s350; s350 = c; } { short c = s350; s350 = c; }
         page_draw = page_draw + 16000;
     }
     page_draw = (v88bb6 - 1) * 16000;
@@ -4808,7 +4810,8 @@ mainloop:
             key88cd6 = 1;
         if (netgame && joy88b40 && v7ec9c == 1 && v88bb6 > 1)
             joy88b40 = 0;
-        v88cf0 = v88cf3 = 0;
+        v88cf0 = 0;
+        v88cf3 = 0;
         v7ecc0 = v88cec;
         if (key88cd6)
             v88cf0 = 1;
@@ -4872,7 +4875,7 @@ mainloop:
             v88cec = 0;
     }
 merged:
-    { short c = up; up = c; } { short c = up; up = c; } if (joy88b40 || up || down || v88cec)
+    if (joy88b40 || up || down || v88cec)
         wait_or_key(20);
     s354++;
     if (s354 > 12) {
@@ -4939,10 +4942,10 @@ joyloop:
                         ;
                     palptr = pal;
                     dac_first = v88b88 + 4;
-                    s364 = 0;
-                    s354 = 0;
                     fn_182d0(pal, dac_first, 1, 0, (int)pal7d84c);
                     dac_count = 1;
+                    s364 = 0;
+                    s354 = 0;
                     dac_load();
                     goto mainloop;
                 }
@@ -4973,6 +4976,7 @@ joyloop:
                 down = 1;
             if (key88cdd || v7b6db)
                 up = 1;
+            { short c = up; up = c; }
             if (down || up)
                 n = 1;
             if (joy88b40 || n)
@@ -4992,6 +4996,7 @@ joyloop:
                 dac_load();
                 goto retry;
             }
+            { short c = n; n = c; }
             if (n) {
                 palptr = pal;
                 dac_first = v88b88 + 4;
@@ -5030,6 +5035,7 @@ joyloop:
         fn_182d0(pal, dac_first, 1, 0, (int)pal7d84c);
         dac_load();
     }
+    { short c = up; up = c; }
     if (up) {
         v88bb6++;
         if (v88bb6 > 3)
@@ -5051,6 +5057,7 @@ joyloop:
         p7d718[k] = pal[k];
     v88b9e = 1;
 }
+
 
 
 
