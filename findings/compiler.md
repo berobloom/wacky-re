@@ -871,6 +871,13 @@ single spellings.
   steps of 40 to 16000 gave 107 in 48,000. Those hits take registers from other variables unless these get weight too.
 - **Stores to locals are moved up across a call.** `s364 = 0; s354 = 0;` stand after `dac_count = 1` in fn_1832c's source and
   before the call in its code (0x18f37, 0x18f67). If two stores will not come in the game's order, try them below the call.
+- **An empty `if (x) ;` ends a block, and that alone does four things** (main_menu, CONFIRMED, each needed): a constant kept in
+  a variable is no longer folded (`mov edx,9` 0x1f950 and `movsx eax,dx` at each use); two equal tails stay apart
+  (0x1ff96 and 0x20096); a load and store in the middle of constant stores stay where they stand (0x20105: 18 rows); a
+  `switch` works on its variable in place (`dec esi` 0x1fa6b). What the original had there is not known.
+- **The order of the game's blocks shows where a label stands.** `out:` followed the failed-sync code and the success path
+  came after it, so the label is inside that branch. With the label at the end the masked rows were 0, but one `jne` was
+  long instead of short and every later address was 4 off: after 0 masked rows, compare the addresses too.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.

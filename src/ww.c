@@ -3600,7 +3600,7 @@ void detail2_menu(void)
         v774de = r;
 }
 
-short baud_menu(void)
+int baud_menu(void)
 {
     int r;
 
@@ -8338,23 +8338,13 @@ void main_menu_names(void)
  * famous drivers, credits), 8 the demo, 9 return (the jump table sends 9 to engines_menu's identical
  * epilogue at 0x16978: GOTCHAS cross-function epilogue merge). v88bd4 != 0 shows the menu once with
  * the palette reloaded and item 1 forced.
- * differs (near-miss, 1265 vs 1265 insns, 58 diff blocks; variants.py 360 instrdiffs, most of them
- * one shifted alignment): (a) the game keeps the item count 9 in a short local in EDX (`mov edx,9`
- * before ents_init, `movsx eax,dx` at the three menu(9) calls) and saves page_draw in the same DX around
- * every pcx_blit fade; our build folds the 9 into `mov eax,9` and saves page_draw in BX (8 fade sites). One
- * shared local m, separate locals, and six declaration orders (M00-M05) all fold it; (b) case 9's
- * `return` is engines_menu's epilogue in the game (jump table entry 0x16978), our build emits its own
- * (also with `goto leave` and with main_menu moved to its address position in the file);
- * (c) `dec esi; cmp esi,8` switch vs our `lea eax,[esi-1]`; (d) the CHECK.PCX block of the race
- * loop is laid out before the `v88b88++` block in the game, after it in ours (a goto/if-else shape
- * makes 9.5b merge it into the first CHECK.PCX block instead). Case 7 before case 6 in the source
- * gives the game's layout (360 vs 596 instrdiffs). Iter 40: `net_key(v7eca0, 0, 0)` without the
- * `& 0xff` (the unsigned char parameter truncates; the game's one `movzx eax, byte [v7eca0]` 0x20c3c)
- * 92 -> 79 rows, tools/wc/fndiff.py; the case 3/4 `v7eca8 = v7ee5a; v7ee5a = 2;` pair through an int
- * temp (t) is worse: 79 -> 99 (9.5b sinks the load+stores past the five constant stores either way).
- * nmrefs iter 40: ours carries 765 of the game's 773 references; the game has one more each to
- * fade_out_screen, p7d718, page_draw and v88bda, all inside blocks one side only (4 of them) - a block-order lead
- * for (d), not a missing statement. */
+ * MATCH (2026-12-24; 62 -> 0 rows). What was wrong before: each failure of the modem branches closes the port
+ * itself (`if (comopen)` stands four times: 0x20993, 0x209ff, 0x20a24, 0x20b33), and `out:` stands inside the
+ * failed-sync branch, before the success path 0x20b84 (a `fail:` label at the end gave 0x20b27 a long jump);
+ * baud_menu returns an int; FADE stores p7d714 before it reads page_draw and has its own variable each time.
+ * Stand-ins, all needed: five empty `if (k) ;` that end a block (without the first two the 9 of `m` is folded;
+ * the one after the second CHECK.PCX keeps the two copies 0x1ff96 and 0x20096 apart), two self-copies of m,
+ * and the address of a phone book entry worked out in an int. */
 struct cfgp {                       /* 0x774e4, 0x74 bytes, [0] one-player and [1] split-screen saved game */
     int on;
     int myplayer, f08, laps, f10, f14, f18;
@@ -8379,15 +8369,28 @@ void faces_reset(void);
 void duckfame_write(void);
 short net_sync(void);
 
-#define FADE() { m = page_draw; page_draw = 0x7d00; p7d714 = p6a978; pcx_blit(); page_draw = m; }
+#define FADE(v) { p7d714 = p6a978; v = page_draw; page_draw = 0x7d00; pcx_blit(); page_draw = v; }
 #define WAIT300() { ticks = 0; ticks2 = 0; while (ticks <= 0x12c) ; }
 #define PALSAVE() { save_a = page_draw; save_b = page_from; save_c = page_to; page_to = 48000; page_draw = page_shown; page_from = page_shown; page_copy(); }
 #define PALREST() { page_from = 48000; page_draw = page_shown; page_to = page_shown; page_copy(); page_from = save_b; page_to = save_c; page_draw = save_a; }
 
 void main_menu(void)
 {
-    short i, j, k, s7, s6, m;
-    int sel, a, t;
+    short i;
+    short s6;
+    short d1;
+    short k;
+    short m;
+    short d2;
+    short s7;
+    short d3;
+    short d4;
+    short d5;
+    int sel;
+    short d6;
+    int t;
+    int a;
+    short j;
 
     v88bda = 0;
     net88c22 = 0;
@@ -8435,6 +8438,7 @@ void main_menu(void)
                 }
             } else {
                 main_menu_names();
+                if (k) ;
                 sel = menu(m, v88bda, 0, 0);
                 if (v7ed0c >= 500) {
                     demo_mode(3);
@@ -8445,9 +8449,11 @@ void main_menu(void)
                 v88bda = 0;
         } else {
             v88bd4 = 0;
+            if (k) ;
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
+            { short c = m; m = c; } { short c = m; m = c; }
             sel = menu(m, 1, 0, 0);
             if (v7ed0c >= 500) {
                 demo_mode(3);
@@ -8474,7 +8480,7 @@ void main_menu(void)
             v88b88 = 1;
             v88b9e = 0;
             v88b4a = 0;
-            FADE();
+            FADE(d1);
             w88c98 = 0;
             if (netgame == 0) {
                 if (splitscreen) {
@@ -8492,7 +8498,7 @@ void main_menu(void)
                 v88bb0 = 0xd;
                 v88c80 = menu(2, 0, 0, 0);
                 v88b4a = 0;
-                FADE();
+                FADE(d2);
                 if (v88c80 == 2) {
                     cfgs[w88c98 - 1].on = 0;
                     w88c98 = 0;
@@ -8508,7 +8514,7 @@ void main_menu(void)
                     v88bb0 = 0xd;
                     v88c80 = menu(2, 0, 0, 0);
                     v88b4a = 0;
-                    FADE();
+                    FADE(d3);
                     if (v7ecc0)
                         v88b9e = 1;
                     if (v88b9e)
@@ -8555,7 +8561,7 @@ void main_menu(void)
                 if (v88b9e == 0 && w88c98 == 0) {
                     v88b4a = 0;
                     v88c68 = myplayer;
-                    FADE();
+                    FADE(d4);
                     v88b7e = 1;
                     cars_menu();
                     v88c6a = myplayer;
@@ -8606,6 +8612,7 @@ void main_menu(void)
                         page_draw = 0;
                         fade_out_screen_call();
                         v88bda = 1;
+            if (k) ;
                         break;
                     }
                     v88b88++;
@@ -8622,12 +8629,13 @@ void main_menu(void)
             net88c22 = 0;
             v7eca8 = v7ee5a;
             v7ee5a = 2;
+            if (k) ;
             w88bce = 1;
             v88c96 = 6;
             v88c58 = 0;
             v88b9e = 0;
             v88b4a = 0;
-            FADE();
+            FADE(d5);
             v684e0 = 0;
             v685e4 = 0;
             twoplayer = 1;
@@ -8638,14 +8646,14 @@ void main_menu(void)
                 detail_lvl = v774de;
             if (v88b9e == 0) {
                 v88b4a = 0;
-                FADE();
+                FADE(d2);
                 v88b7e = 0;
                 fn_1a2f8();
                 cars_menu();
                 if (v88b9e == 0) {
                     v88b4a = 0;
                     v88c68 = myplayer;
-                    FADE();
+                    FADE(d6);
                     v88b7e = 1;
                     cars_menu();
                     v88c6a = myplayer;
@@ -8694,19 +8702,20 @@ void main_menu(void)
             detail_lvl = v7ee58;
             v7eca8 = v7ee5a;
             v7ee5a = 2;
+            if (k) ;
             w88bce = 1;
             v88c96 = 6;
             v88c58 = 0;
             v88b9e = 0;
             v88b4a = 0;
-            FADE();
+            FADE(d6);
             v684e0 = 0;
             v685e4 = 0;
             netvoices = 1;
             v7ec90 = 1;
             if (v88b9e == 0) {
                 v88b4a = 0;
-                FADE();
+                FADE(d4);
                 v88b7e = 0;
                 fn_1a2f8();
                 cars_menu();
@@ -8736,7 +8745,7 @@ void main_menu(void)
                 getpalette();
                 fade_out(pal7d850);
                 datfind("CARS.SP");
-                fread(v7d708, 0x18f00, 1, datfile);
+                { char *p = v7d708; fread(p, 0x18f00, 1, datfile); }
                 faces_reset();
                 page_draw = 0;
                 v88bda = 1;
@@ -8791,7 +8800,7 @@ void main_menu(void)
                         for (;;) {
                             for (j = 1; j <= 6; j++) {
                                 strcpy(mrows[j], " ");
-                                strcat(mrows[j], pbook[j].name);
+                                { int p = j; p *= 0x30; p += (int)pbook; strcat(mrows[j], (char *)p + 4); }
                                 while (strlen(mrows[j]) < 20)
                                     strcat(mrows[j], " ");
                             }
@@ -8805,7 +8814,7 @@ void main_menu(void)
                                 v88b9e = 1;
                             if (v88b9e || k == 7)
                                 goto out;
-                            strcpy(phone, pbook[k].number);
+                            { int p = k * 0x30; p += (int)pbook; p += 0x1a; strcpy(phone, (char *)p); }
                             if (phone[0])
                                 break;
                             fn_1c068();
@@ -8826,8 +8835,13 @@ void main_menu(void)
                 connected = 1;
                 v7ebb4 = pbook[k].f00;
                 if (linktype == 1) {
-                    if (modem(0) == 0)
-                        goto fail;
+                    if (modem(0) == 0) {
+                        if (comopen) {
+                            com_close();
+                            comopen = 0;
+                        }
+                        goto out;
+                    }
                     fn_1c068();
                     msgbox("MODEM INITIALIZED", 0);
                     WAIT300();
@@ -8835,11 +8849,19 @@ void main_menu(void)
                     if (netgame == 1) {
                         if (dial() == 0) {
                             modem(0);
-                            goto fail;
+                            if (comopen) {
+                                com_close();
+                                comopen = 0;
+                            }
+                            goto out;
                         }
                     } else if (answer_call() == 0) {
                         modem(1);
-                        goto fail;
+                        if (comopen) {
+                            com_close();
+                            comopen = 0;
+                        }
+                        goto out;
                     }
                 }
                 PALSAVE();
@@ -8853,7 +8875,19 @@ void main_menu(void)
                     fn_1c0ac();
                     if (linktype == 1)
                         modem(1);
-                    goto fail;
+                    if (comopen) {
+                        com_close();
+                        comopen = 0;
+                    }
+                out:
+                    if (musicpaused) {
+                        music_resume();
+                        musicpaused = 0;
+                    }
+                    net88c22 = 0;
+                    netgame = 0;
+                    net7ed78 = 0;
+                    break;
                 }
                 PALREST();
                 connected = 0;
@@ -8881,8 +8915,8 @@ void main_menu(void)
                     net7ed78 = 0;
                     break;
                 }
-                v7ec9c = v7eca0;
                 a = 0;
+                v7ec9c = v7eca0;
                 if (v88cef != v7ec9c)
                     a = 1;
                 if (v88cef < v7eca0)
@@ -8905,20 +8939,6 @@ void main_menu(void)
                 break;
             }
             goto out;
-        fail:
-            if (comopen) {
-                com_close();
-                comopen = 0;
-            }
-        out:
-            if (musicpaused) {
-                music_resume();
-                musicpaused = 0;
-            }
-            net88c22 = 0;
-            netgame = 0;
-            net7ed78 = 0;
-            break;
         case 7:
             v88bda = 0;
             s7 = 1;
@@ -9001,8 +9021,8 @@ void main_menu(void)
                 strcpy(&mnames[0], " GRAPHIC DETAIL LEVELS ");
                 strcpy(&mnames[0x3c], " VOLUME LEVELS         ");
                 strcpy(&mnames[0x78], " RACE SCREEN OPTIONS   ");
-                v88bb0 = 0xd;
                 v88c80 = s6;
+                v88bb0 = 0xd;
                 strcpy(&mnames[0xb4], " LEAVE THIS MENU       ");
                 v88b9e = 0;
                 s6 = menu(4, 0, 0, 0);
