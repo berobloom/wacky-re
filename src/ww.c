@@ -12719,27 +12719,10 @@ void track_load(void)
  * 0x3491a, 0x34e95): with `one`, ACTION.SP (0x5e2 bytes into p6a980) and the single set 251X6.INF;
  * else the six sets named in kartset[]. Each set is 10 frames: w, h (shorts) then (h + 1) * w * 4
  * bytes; tab6e470[set * 20 + frame] points at each.
- * differs (26 rows, iter 36: 48 -> 26): only stack slots left (the game has its three loop temps -
- * name pointer, row offset, n * 0x50 - at esp+0/4/8, `one` at 0xc, w/h at 0x10/0x14; ours another
- * permutation, the dead-end class), one entry load order (0x2806a) and where `p7d838 += 2` lands.
- * What fixed the rest: datfind in an if/else instead of a ternary argument (9.5b then strength-
- * reduces k away like the game, 48 -> 36), p7d838 += sz through an int alias (`add [p7d838],eax`,
- * 31) and the table store written before `p = p7d838` (load into EDX, copy to ESI, 26). Tried:
- * a 1-D `tab6e470[k * 20 + i]` index (steps by 0x14, not 0x50), `n > k`, w/h declared first or
- * after p, `p = kartfr[k][i] = p7d838`, `int wh[2]` (24 rows but at esp+0, not the game's 0x10).
- * 2026-11-27, 20 -> 12 rows: p, w, h, sz declared in the inner loop's block (in that order) put the
- * two loop temps where the game has them (k*0x50 [esp+4], name [esp]) and move `one`/n to the top;
- * left is w/h (game 0x14/0x10, ours 8/0xc) against one/n (game 0xc/8, ours 0x14/0x10), the entry
- * load order and the `p7d838 += 2` position. Slot per variable for 27 variants:
- * .work/vbatch/kartsets4-6.py with tools/wc/slotroles.py. No gain: a copy `int o = one` (15; without the
- * block scope 22-25), w/h alone in either loop's block (23), inner order `int w, h` first (20) or
- * `h, w` (16), w/h in the k loop (16), outer order of n, k, i (12, same bytes).
- * Later the same day (.work/vbatch/kartsets7-10.py, 45 more): all 24 orders of the four block-local
- * declarations (best 12, the current one); `short w, h` in the block is 12 too and gets the game's
- * top three slots (w 0x14, h 0x10, one 0xc) but then n/k50/name sit 4/0/8 against the game's 8/4/0;
- * no outer declaration of n/k moves those three (12), and naming the loop temps as C pointers (a
- * walked `char *nm`, `short **row`, a `struct kartset *` in the k loop) costs 18-42. The two 4-byte
- * temps are the compiler's strength-reduced pointers, so their order is not a source position. */
+ * MATCH (2026-12-23), no stand-ins. The levers: datfind in an if/else, not a ternary argument (9.5b then strength-reduces k
+ * away); p7d838 += sz through an int alias; the block-local declarations with h before w. The frame's last rotation was
+ * one compiler temporary too many (the slot sort simulated: any one of ten entries less gives the game's order), and
+ * `p = kartfr[k][i] = p7d838` with sz read back through p (0x28121) makes one less. */
 struct kartset { int f00; char name[0x12]; };
 extern struct kartset kartsets[];
 #pragma aux kartsets "_arr7d8b4"
@@ -12758,9 +12741,11 @@ void kartsets_load(int one)
     if (one) {
         n = 1;
         datfind("ACTION.SP");
-{ char *b_ = p6a980; FILE *f_ = datfile; fread(b_, 0x5e2, 1, f_); }
-        /* 0x2806a: loaded before datfile */
-
+        {
+            char *buf = p6a980;       /* 0x2806a: loaded before datfile */
+            FILE *f = datfile;
+            fread(buf, 0x5e2, 1, f);
+        }
     } else
         n = 6;
     for (k = 0; k < n; k++) {
@@ -12770,17 +12755,17 @@ void kartsets_load(int one)
             datfind(kartsets[k].name);
         for (i = 0; i <= 9; i++) {
             short *p;
-            short w, h;
+            short h, w;
             short sz;
 
-            kartfr[k][i] = p7d838;
-            p = p7d838;
+            p = kartfr[k][i] = p7d838;
             fread(&w, 2, 1, datfile);
             *p++ = w;
             fread(&h, 2, 1, datfile);
             *p = h;
             p7d838 += 2;
-            sz = (h + 1) * w * 4;
+            sz = *p;                      /* 0x28121: h, read back through p */
+            sz = (sz + 1) * w * 4;
             fread(p7d838, sz, 1, datfile);
             a7d838x += sz;
         }

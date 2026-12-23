@@ -491,7 +491,8 @@ Facts this settles:
   (two pair swaps, cx/lim and y/xc), and the savings that give it need cx at 21..23 - one reference in
   the loop where the game's code has six. So the game's function reached the slot sort with a list
   that differs in more than one of these inputs at once.
-- **kartsets_load 0x28038 likewise** (STRONGLY SUPPORTED, iter 106): its address-taken `w`, `h`
+- **kartsets_load 0x28038 likewise** (iter 106; true of that C only, the function MATCHES since 2026-12-23 with one
+  compiler temporary less, see "A whole frame in the wrong order"): its address-taken `w`, `h`
   (`fread(&w, ..)`) have no conflict, so RoughSortTemps orders them by temp id behind every name
   that has one (`one`, savings 22), and the size sort leaves ours one, id62, w, h, id59, id56 top
   down against the game's h, w, one, id62, id59, id56. Of the 720 orders of those six in the rough
@@ -812,6 +813,14 @@ single spellings.
   single assignments through an `int` or `short` temporary, trace each one that keeps the code, and search again (one
   temporary: about 180 hits). What can still go wrong with a hit: a copy where the value is dead is deleted and adds no
   weight, and an added weight can move registers (`changed` took EAX until the switch value got weight too).
+- **Entries that must go, not come** (kartsets_load, CONFIRMED: 10 -> 0): on a short list, simulate every single insertion and
+  removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
+  chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.
+- **ents_project's last 4 rows** (`id`/`sy` in each other's slot): any of four `int` temporaries in the CR-> stores
+  (`{ int w = spr_h; CR->f00 = w; }`) gives the game's frame, at the price of a `movsx` the game does not have; one weighted
+  copy of `n` also gives it but then `dy` is spilled, not `sy`. LIKELY: one more 4-byte name at a place where the
+  game already sign-extends. Not it: declaration orders and weights (48,000 simulated), one or two temporaries on whole
+  assignments (142 and 932 compiled), one named operand inside an expression or condition (1,352), 2,600 weighted pairs.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
   skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
   each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.

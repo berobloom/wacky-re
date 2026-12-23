@@ -77,7 +77,9 @@ Given that:
 4. **Stack simulation (slotsim.py)** says fn_1c0f4/enter_name/kartsets_load are out of reach
 5. **GOTCHAS documents these exact classes as dead ends**
 
-**The correct strategy is to verify and document, not chase new fixes.**
+**Superseded (2026-12-23):** this advice is wrong. fn_1c0f4 and kartsets_load (point 4) match now, and so do 48 functions in
+all since it was written off here. "Out of reach" held for declaration orders and weights only; the C needed a temporary
+more or less. Current method: findings/compiler.md "Stack slots" and `tools/wcc95/slotsearch.py`.
 
 ---
 

@@ -332,7 +332,8 @@ def main():
             todo.append(n)
     direct = set(re.findall(r'\b(\w+)\s*\(', F)) & bodies
     near = set(names[max(0, at - 1):at + 2])
-    for keep in ({cname}, near, direct | {cname}, direct | near, need, need | near, set(names[:at + 1])):
+    for keep in ({cname}, near, direct | {cname}, direct | near, need, need | near,
+                 *({cname} | set(names[max(0, at - k):at + k]) for k in (4, 8, 16)), set(names[:at + 1])):
         t = csrc.without_bodies(src, keep)
         o = compiled(t)
         if not isinstance(o, str) and body(o, a.name) == want:
