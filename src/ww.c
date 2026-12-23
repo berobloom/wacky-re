@@ -16656,10 +16656,16 @@ void race_run(void)
 {
     char buf[0x28];
     short placed[10];           /* [esp+0x28]; frame 0x44 with two slots from 0x3c (0x2fe4d) */
-int first, oldclock, go, crash, saverace;
-    short i, sel;
-    struct surf *sp;
-    int j, k;
+    int first;
+    int oldclock;
+    int go;
+    int crash;
+    int saverace;
+    short i;
+    short sel;
+    struct surf * sp;
+    int j;
+    int k;
 
     v7ec88 = 0x4b0;
     racetime = 0;
@@ -16682,7 +16688,7 @@ int first, oldclock, go, crash, saverace;
     curkart->f6c = 3;
     if (i) ;
     fn_16ca0();
-    { unsigned v_ = 7; nplayers = v_; }
+    nplayers = 7;
     if (twoplayer)
         nplayers = 1;
     if (splitscreen) {
@@ -16880,7 +16886,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     }
     if (twoplayer || splitscreen) {
         curpos = players[1].pos;
-v7d690 = (int *)v7d6a0 + curpos * 2;
+{ int t_ = curpos * 8; t_ += (int)v7d6a0; v7d690 = (int *)t_; }
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
@@ -16999,7 +17005,7 @@ probe_x = v88ca2 + vec_kx;
         curkart = kart7d5bc;
         curpos = v7d5dc;
         v7d678 = curpos;
-v7d690 = (int *)v7d6a0 + curpos * 2;
+{ int t_ = curpos; t_ *= 8; v7d690 = (int *)(t_ + (char *)v7d6a0); }
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
@@ -17029,7 +17035,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     vec_y = *v7d690--;
     vec_scale();
     probe_x = view_x + vec_kx;
-    probe_y = view_y + vec_ky;
+    { int t_ = view_y; t_ += vec_ky; probe_y = t_; }
     surface_at();
     v88b68 = probe_x;
     v88b6a = probe_y;
@@ -17040,8 +17046,8 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     sp = &surfs[surf_class];
     curkart->f76 = sp;
     v7d89c = sp;
-    curkart->f72 = sp;
     v7ed18 = surf_class;
+    curkart->f72 = sp;
     curkart->f56 = surf_class;
     if (!netvoices) {
         for (v88b72 = 0; v88b72 <= nplayers; v88b72++) {
@@ -17065,7 +17071,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        curkart->f4e = (int *)(curkart->f1a * 8 + (int)tb7b518 + v88b7e * 4);
+        { int t_ = v88b7e * 4; curkart->f4e = (int *)(t_ + (char *)tb7b518[curkart->f1a]); }
         curkart++;
     }
     v88b7e = 0;
@@ -17082,7 +17088,6 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-if (v88b7e) ;
         curkart->f4e = (int *)(curkart->f1a * 8 + (int)tb7b518 + v88b7e * 4);
         curkart++;
     }
@@ -17187,12 +17192,13 @@ loop:
             } else {
                 if (karts[0].f7e && players[0].f56 > 0xc) {
                     strcpy(buf, pnames[myplayer]);
-                    if (i) ;
+                    
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
                 }
                 if (karts[1].f7e && players[1].f56 > 0xc) {
                     strcpy(buf, pnames[v88c6a]);
+if (i) ;
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
                 }
@@ -17346,7 +17352,8 @@ loop:
                         else
                             strcpy(mnames, " TRY AGAIN      ");
                         if (w88c98) {
-                            sel = menu(3, 0, 1, 0);
+                            short r_ = menu(3, 0, 1, 0);
+sel = r_;
                             v7ecc4 = 2;
                             key88cc3 = 0;
                             key88ccc = 0;
@@ -17365,7 +17372,7 @@ loop:
                             joy88b44 = 0;
                             joy88b46 = 0;
                             v88cec = 0;
-                            if (sel == 3) {
+                            if (r_ == 3) {
                                 if (splitscreen) {
                                     ctl775cc = splitscreen;
                                     ctl775d8 = v7ee5a;
@@ -17515,8 +17522,7 @@ loop:
                     page_draw = sel;
                 }
             }
-            { int v_ = demo7d9a0[v7d994].k; v88cef = v_; }
-            v88cca = v88cef;
+            v88cca = v88cef = demo7d9a0[v7d994].k;
             netkeys_in_x();
             if (--v7e564 <= 0) {
                 v7d994++;

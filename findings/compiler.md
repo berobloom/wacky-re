@@ -843,11 +843,14 @@ single spellings.
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
   both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. Not tried: slotsearch.py restricted by a
   simulation of the register list.
-- **race_run, 31 rows left** (CONFIRMED by compiling): `nplayers = 7;`, `if (i) ;` after `v88ce0 = 0;` in the
-  `menu(3, 0, 1, 0)` copy, and `v88cca = v88cef = demo7d9a0[v7d994].k;` each fix their own site but swap EAX/EDX in the
-  repeated path-walk and camera blocks (75, 72 and 57 rows). LIKELY they belong together with other spellings of those
-  blocks; the combination is not searched yet. A first vevo.py model (`.work/vfast/evo/rr_model.py`, not committed)
-  started from 1,437 rows, so its two runs say nothing: its base text is wrong, although each rename alone gives 31.
+- **race_run, 48 -> 22 rows** (CONFIRMED by compiling). An empty `if (i) ;` anywhere before a site can swap EAX/EDX in
+  all the repeated path-walk and camera blocks at once, so a spelling that fixes its own site may raise the total from 31
+  to 75 and still be right. What worked: switch such fixes on together (`nplayers = 7;`, `v88cca = v88cef = ...`), then
+  coordinate descent over the other sites. A register that differs because another value is still live means another
+  statement order (surface block: `v7ed18 = surf_class` before `f72 = sp`, 6 rows). `cmp ax` right after a copy to DX:
+  the call's result has its own variable (`short r_ = menu(...); sel = r_; ... if (r_ == 3)`).
+  (vevo.py's first two runs here scored 1,437 rows because it cut the game's bytes at 0x30aae, a false function start in
+  ww_funcs.tsv; fixed.)
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.

@@ -66,7 +66,7 @@ def main():
             if ln.startswith('0x') and ln.split()[1:2] == [a.name]][-1]
     end = vfast.function_end(a.name, addr)
     base = json.load(open(os.path.join(ROOT, '.work/le/ww.json')))['objects'][0]['base']
-    game = open(os.path.join(ROOT, '.work/le/ww.obj1.bin'), 'rb').read()[addr - base:end - base]
+    game = open(os.path.join(ROOT, '.work/le/ww.obj1.bin'), 'rb').read()[addr - base:]    # not cut at end: ww_funcs.tsv has false starts
 
     def text(g):
         t = m['TAIL']; decl = ''
