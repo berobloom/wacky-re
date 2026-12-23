@@ -132,4 +132,5 @@ def main():
     print('int subsets: %d hits' % hits)
 
 
-main()
+if __name__ == '__main__':
+    main()

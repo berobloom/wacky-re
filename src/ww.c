@@ -7801,22 +7801,10 @@ void fn_1e6dc(void)
         v7eaf8 = FX_PlayVOC(p7abc0, 0, fxvol, fxvol, fxvol, 1, 0);   /* fxvol 0x77428, not sfxvol */
 }
 
-/* differs: near miss, 48 rows (iter 38: an explicit row pointer `r`, declared after vol and set in the
- * for header, 64 -> 50 -> 48 and blink takes the game's 0x110; `barx = (spr_h - 2) + spr_x` loads
- * spr_h first, 3 rows). Left: 30 rows of scalar-slot permutation (dead end), the game's pointer
- * init inside the n >= 1 guard (`mov esi,esp; add esi,0x28`; ours hoists `lea esi,[esp+0x28]`
- * above it), the barx add direction (`add edx,eax` vs ours `add eax,edx`, every spelling) and:
- * Older note (1921 of the game's 1922 bytes, 402 vs 403 instructions), two causes:
- * 1. the frame wait (0x1ecba): the game loads both operands, `mov eax,[v7e724]; mov edx,[ticks];
- *    sub edx,eax`, ours `mov ebx,[ticks]; sub ebx,[v7e724]`. cars_menu's identical-looking
- *    `ticks - v7ea70` loop (0x1a9f7) matches, but there no call sits in the loop. Tried: volatile
- *    v7e724 (6 blocks), `for (;;)` + break, `0xe > ...`, `ticks < v7e724 + 0xe` and a leading
- *    `while` (all worse or equal).
- * 2. (fixed iter 36: 0x1e816 is a short save of page_draw around `void pcx_blit(void)`; the slot
- *    permutation re-shuffled with it, 53 -> 64 rows; `int fs` at function level 57 but `movzx`.)
- * The levers that did matter: `k = kind[i]` read first and compared as a register, `spr_h = vol * 4`
- * before the other three sprite stores, `ys[i]` before `spr_x = 10`, `vol < 0` (not < 1) and
- * `spr_x + (spr_h - 2)`. */
+/* MATCH (2026-12-23): written plainly (`rows[i]`, `i <= n`) every instruction was the game's and only the frame order was
+ * not. The order came from the slot sort: the int `x` of the first centred line adds the list entries that let the loop
+ * limit and `step` change places, and the declaration order and the copies below were found with tools/wcc95/slotsearch.py.
+ * The self-copies are weight stand-ins without code; the 1994 declaration order is not known from this. */
 /* ---- 0x1e760, 1922 bytes: the SOUND VOLUMES screen (caller 0x21198 in fn_1f858). Rows are indexed
  * from 1 like mrows: MUSIC when musicready, SOUND FX and ENGINE FX when sfxsoft, kind[] 1/2/3.
  * Each row's volume is a bar of (vol / 5) clamped to 1..0x33, times 4 pixels (box_draw); a blinking
@@ -7827,16 +7815,19 @@ extern int v7e724;                    /* 0x7e724: ticks at the start of a frame 
 
 void volume_menu(void)
 {
-    char buf[0x50]; int k; int sel; int barx; char rows[4][0x28]; int textx; int kind[4]; int i; int changed; int vol; char *r; int n; int ys[4]; int blink;
-        /* esp+0x00, rows[1..3] */
-        /* esp+0xa0: the centred help lines */
-        /* esp+0xf0: each row's y */
-        /* esp+0x100: 1 music, 2 sound fx, 3 engine */
-        /* esp+0x110 */
-        /* esp+0x114: x after the label text */
-        /* esp+0x118 */
-        /* esp+0x128 */
-        /* EBP, ESI, ECX, EDX, EAX */
+    int n;
+    int textx;                        /* esp+0x114: x after the label text */
+    char rows[4][0x28];               /* esp+0x00, rows[1..3] */
+    int i;
+    int barx;                         /* esp+0x118 */
+    int ys[4];                        /* esp+0xf0: each row's y */
+    int sel;
+    int kind[4];                      /* esp+0x100: 1 music, 2 sound fx, 3 engine */
+    int k;
+    int vol;                          /* esp+0x128 */
+    int blink;                        /* esp+0x110 */
+    int changed;
+    char buf[0x50];                   /* esp+0xa0: the centred help lines */
 
     if (!musicready && !sfxsoft) {    /* 0x1e76c */
         fn_1c068();
@@ -7879,25 +7870,25 @@ void volume_menu(void)
     }
     strcpy(buf, "UP AND DOWN TO SELECT");
     spr_y = 0xb0;
-    spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
+    {
+        int x = (0x140 - (int)strlen(buf) * 8) / 2;
+        spr_x = x;
+    }
     print_at(spr_x, spr_y, buf, 0);   /* 0x1e903 */
     strcpy(buf, "LEFT AND RIGHT TO ADJUST. ESC TO QUIT");
-    if (blink) ;
     spr_y += 10;
-    { short v_ = (0x140 - (int)strlen(buf) * 8) / 2; spr_x = v_; }
+    spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, "SOUND VOLUMES");
     spr_y = 0x46;
     spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(spr_x, spr_y, buf, 0);   /* 0x1e9b6 */
     spr_y += 0x14;
-    for (i = 1; n >= i; i++) {
-        char *q = rows[0];
-        /* 0x1e9c3-0x1ea63 */
+    for (i = 1; i <= n; i++) {
         ys[i] = spr_y;
         spr_x = 10;
-        textx = spr_x + strlen(q + 0x28 + (i - 1) * 0x28) * 8;
-        print_at(spr_x, spr_y, q + 0x28 + (i - 1) * 0x28, 0);
+        textx = spr_x + strlen(rows[i]) * 8;
+        print_at(spr_x, spr_y, rows[i], 0);
         spr_y += 0x14;
     }
     page_to = 0xbb80;                   /* 0x1ea65 */
@@ -7918,7 +7909,6 @@ void volume_menu(void)
         v7e724 = ticks;               /* 0x1eada */
         page_to = page_draw;
         page_copy();
-        { int c_ = n; n = c_; }
         for (i = 1; i <= n; i++) {    /* 0x1eafa-0x1ebeb */
             k = kind[i];
             spr_x = textx;
@@ -7942,10 +7932,7 @@ void volume_menu(void)
             if (i == sel)
                 { int q = spr_x; barx = q + (spr_h - 2); }
         }
-        { int v_ = barx; spr_x = v_; }
-{ int c_ = barx; barx = c_; }
-{ int c_ = barx; barx = c_; }
-{ int c_ = barx; barx = c_; }
+        spr_x = barx;
         /* 0x1ebf1 */
         spr_y = ys[sel] - 8;
         if (blink) {
@@ -7982,10 +7969,15 @@ void volume_menu(void)
         ctl_setup(0);
         buttons_poll();                     /* 0x1ecf0 */
         changed = 0;
-        switch (kind[sel]) {          /* 0x1ecfe */
-        case 1: vol = musicvol; break;
-        case 2: vol = fxvol; break;
-        case 3: vol = enginevol; break;
+        {
+            int kd = kind[sel];
+            { int c_ = kd; kd = c_; }
+            { int c_ = kd; kd = c_; }
+            switch (kd) {          /* 0x1ecfe */
+            case 1: vol = musicvol; break;
+            case 2: vol = fxvol; break;
+            case 3: vol = enginevol; break;
+            }
         }
         if (key88cd5 || v7b6d9) {     /* left */
             vol -= 5;
@@ -8001,6 +7993,7 @@ void volume_menu(void)
             if (vol > 0xff)
                 vol = 0xff;
         }
+        { int c_ = changed; changed = c_; }
         if (changed) {                /* 0x1edac */
             switch (kind[sel]) {
             case 1:
@@ -8034,8 +8027,6 @@ void volume_menu(void)
         }
         if (key88cd3 || key_down) {   /* down, 0x1ee73 */
             blink = 0;
-            { int c_ = n; n = c_; }
-            { int c_ = n; n = c_; }
             if (sel < n)
                 sel++;
         }

@@ -34,6 +34,7 @@ python. Every tool prints its usage with no arguments.
 | `wc/vauto.py` | variants file for `vfast.py --search` that finds its own places: block cuts, extra uses, locals, declaration orders at every line |
 | `wc/nmgrind.py [NAMES]` | grind (../grind-machine) over the near misses, one after the other; results in `.work/nmgrind.tsv` |
 | `wcc95/wcc95slots.py FILE.C OUT` | slottrace's log under wcc95emu instead of DOSBox/GDB (redcat's wccslots ported): same PASS/PRE/POST/LOC format, `slotsim.py` consumes either; probed OBJ checked byte-identical to a plain compile [wacky, from redcat-rrr-re] |
+| `wcc95/slotsearch.py LOG FN DECL [WANT]` | searches declaration orders and use weights in slotsim's simulation for a wanted stack frame; hits are predictions, compile them |
 | `wc/astperm.py NAME 0xADDR 0xEND` (+ `wc/permlib.py`) | Syntax-tree permuter: decomp-permuter's randomization passes (temp for a subexpression, split/chained assignments, no-op blocks, ...) on one function of `src/ww.c` parsed with pycparser after `cpp` with the WC95B headers; body spliced under the original signature, scored and walked by `permlib.py` (shared with `wc/permute.py`). `--check LIST` proves the print round trip in place. MATCHING.md 7b [wacky] |
 | `wc/jumpland.py PROG OBJ [NAME..]` | near-miss jumps whose target is not the game's (both followed through fndiff's alignment): missed `continue`/`break`/`goto`, merged tails; no names = every open nearmiss.txt line. fndiff prints targets as `@` and cannot show these [wacky] |
 

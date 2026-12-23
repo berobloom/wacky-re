@@ -806,6 +806,12 @@ single spellings.
 - **Order of two equal-size locals in the frame:** `wcc95native --slot-out FILE` writes the list the slot sort gets (id, size,
   symbol, usage, flags) in the time of a compile, and `tools/wcc95/wcc95slots.py` on a module cut down to one body takes
   seconds. slotsim.py's two sorts on that list then say which weights or extra names would turn the pair (ents_project).
+- **A whole frame in the wrong order** (volume_menu, CONFIRMED: 38 rows of slot numbers -> 0): start from the plainest C with
+  the game's instructions. `tools/wcc95/slotsearch.py` tries declaration orders and weights in simulation, a few hundred a
+  second, and its predictions held against real compiles. When it finds nothing (56,000 tries here) the C lacks a name: put
+  single assignments through an `int` or `short` temporary, trace each one that keeps the code, and search again (one
+  temporary: about 180 hits). What can still go wrong with a hit: a copy where the value is dead is deleted and adds no
+  weight, and an added weight can move registers (`changed` took EAX until the switch value got weight too).
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
   skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
   each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.
