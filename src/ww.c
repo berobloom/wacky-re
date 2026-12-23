@@ -3702,17 +3702,8 @@ void zones_menu(int which, int bonus)
     }
 }
 
-/* differs: 32 rows, all one register home: the game keeps the value that reaches the shared tail
- * (v7ecb8/records_load/v7ee5a/v7ea58) in EDX across the three paths (`test edx,edx` 0x1685b,
- * `movsx edx,[0x7ee5a]` 0x1685f, frame 8), 9.5b puts it in [esp+8] (frame 0xc). 25 spellings in
- * three probe compiles (.work/probe_em, control 27): gotos vs if/else-if/else, declaration order
- * and `register`, `unsigned`/`long`/`enum`, the zero chained into u, the menu result through t, and
- * the zero hoisted above the early returns. `short edxv` DOES get EDX but then the ops are 16-bit
- * (`test dx,dx`) and t/u swap slots - 22 rows of a different shape, not taken. Kept: the arms
- * reassign the parameter (the game's `mov ebp,eax` is in the prologue 0x167e1, and `xor ebp,eax`
- * 0x16820 zeroes it with the still-live incoming value): 34 -> 32 rows.
- * BEHAV iter 57: nmrefs' `#0xc` ours / `#0x8` game is that frame size (`sub esp,0xc` 0x167de vs the
- * game's `sub esp,8`) - same-shape, no behaviour item. */
+/* MATCH (2026-12-23), from 21 rows: the final choice between edxv and the saved t is made in a local of its own, so edxv
+ * stays in EDX and needs no stack slot; the block cut after it is a stand-in. */
 void engines_menu(int a)
 {
     int edxv, t, u;
@@ -3764,10 +3755,16 @@ domenu:
 setr:
     v7ecb8 = edxv;
     records_load(edxv);
+    {
+        int w = edxv;                 /* the result: EDX (0x16915) */
+
+        if (a)
+            w = t;
+        v7ee5a = w;
+        v7ea58 = (short)w;
+    }
     if (a)
-        edxv = t;
-    v7ee5a = edxv;
-    v7ea58 = (short)edxv;
+        ;                             /* no code; ends the block, the key stores stay below (0x16933) */
     key88cd5 = 0;
     key88cdd = 0;
     key88cd6 = 0;
@@ -7212,20 +7209,9 @@ void scores_screen(void)
  * Each row shows that class's record table: fn_1d704(class, v7ecb4 + choice), so v7ecb4 (0 regular,
  * 3 bonus pack, zones_menu) selects the group of tbl77758. v7ecb4 != 0 prefixes the item names with
  * " BONUS" (the names are built by strcat on top of that prefix). */
-/* differs: near miss, 512 of the game's 516 bytes; two Watcom choices, each one register wide.
- * (1) The game keeps the pooled "" byte of the fall-through arm in EDX (0x1d178 `mov dl,[0x600ac]`
- * then four `88 15` stores at 0x1d17e-0x1d190) and the BONUS arm's fourth strcpy in AL (load 0x1d1be
- * `a0`, store 0x1d1c7 `a2`). We get AL in both arms, 9.5b then CSEs the two loads into one value and
- * tail-merges the two fourth strcpy's, so one store at the join serves both arms (504 bytes). Writing
- * the else arm's `strcpy(&mnames[0xb4], "")` first in that arm un-merges them (512 bytes, 13 -> 12
- * rows) but puts that store at the head of the arm, 0x1d193/0x1d1a2, where the game has it at
- * 0x1d1be/0x1d1c7. Swapping the arms (`if (v7ecb4 != 0) {BONUS} else {"" x4}`) keeps four stores in
- * one arm only at the cost of moving the whole BONUS block: 504 bytes, 20 rows. (2) AL-vs-DL, 5 rows:
- * 11 probe spellings (.work/probe_rrm/R.C, control scores 6 there but 13 whole-file, so probes do not
- * rank this function) - `char c; c = *"";` plus four byte stores (folds to `mov byte [abs],0`), int c,
- * `"\0"` (copies 2 bytes), an `if (v7ecb4) {}` in the arm, both store orders in each arm - none gets
- * EDX. The sibling 0x1d340 has our merged shape in the game itself: its if arm stores three
- * (0x1d386-0x1d390) and the fourth sits at the join, 0x1d3c6, loaded into AL. */
+/* * MATCH (2026-12-23), from 10 rows: the "" arm keeps the empty string's byte in one char (DL), so its last store does
+ * not merge with the BONUS arm's (AL), which can then stand last; the allocator oracle named the value. The self-copy
+ * is a stand-in. */
 void race_records_menu(int mode)              /* arg1 = eax (0x1d145: mov ebp,eax) */
 {
     int saved = v88c80;                       /* 0x1d147-0x1d153, the esp slot restored at 0x1d32b */
@@ -7236,16 +7222,19 @@ void race_records_menu(int mode)              /* arg1 = eax (0x1d145: mov ebp,ea
         v88b9e = 0;                           /* 0x1d15f */
         v88c80 = sel;                         /* 0x1d168 (1 on the first pass) */
         if (v7ecb4 == 0) {                    /* 0x1d16f: cmp/jne, the "" block falls through */
-            strcpy(&mnames[0], "");
-            strcpy(&mnames[0x3c], "");
-            strcpy(&mnames[0x78], "");
-            strcpy(&mnames[0xb4], "");
+            char c;                           /* DL (0x1d178), the other arm's copy AL (0x1d1be) */
+
+            c = *(char *)"";
+            { char k = c; c = k; }            /* a self-copy: weight for c in the allocator */
+            mnames[0] = c;
+            mnames[0x3c] = c;
+            mnames[0x78] = c;
+            mnames[0xb4] = c;
         } else {
-            strcpy(&mnames[0xb4], "");            /* first in this arm: the game keeps a copy of this
-                                                     store in each arm (0x1d1c7), 9.5b merges them */
             strcpy(&mnames[0], " BONUS");
             strcpy(&mnames[0x3c], " BONUS");
             strcpy(&mnames[0x78], " BONUS");
+            strcpy(&mnames[0xb4], "");            /* 0x1d1c7 */
         }
         strcat(&mnames[0], " BRONZE RACE     ");       /* 0x1d1cc-0x1d1fb */
         strcat(&mnames[0x3c], " SILVER RACE     ");    /* 0x1d1fc-0x1d22b */
