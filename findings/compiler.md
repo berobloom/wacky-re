@@ -772,6 +772,12 @@ single spellings.
   and an `if (v) ;` that had looked necessary went away.
 - **`mov ecx,60; xor eax,eax; add ecx,eax`** (fn_16f90): a term that is 0 in a variable that was used before in the
   function (j, the inner loops' counter). In a variable of its own it is folded away.
+- **`cmp ax,1; jb; ja` around one case** (lights_project 0x266c9): the switch has another case that does nothing.
+- **One working variable** (lights_project 83 -> 0): `t = sum >> 16; d = t; a = t * k >> 16;` and again `t = isqrt(..);
+  r = t; if (m) { t *= m; r = t >> 14; .. }`. The sign is a copy (`mov esi,edx`) of a value that is worked on afterwards.
+- **A global loop pointer kept in a register, with stores before calls and reloads after them** (shots_project v7d874):
+  the pointer is the global itself, and the skips step it themselves (`v7d874++; continue;`, as anim_tick does); with the
+  step in the `for` the pointer has too few uses and stays in memory.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

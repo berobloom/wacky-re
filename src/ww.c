@@ -11944,32 +11944,9 @@ void shots_project(void)
  * since v7eba8 and to 2 after 0x22, which also starts the race (v88c44 = 2) with voice 10; then the
  * lights at (v88c4a, v88c4c) are projected like a shot (tab6e470 sizes, gn7eb40[v88c5e]) and
  * v88c38 stays set only while they are on screen. LIKELY: "lights" from the 3 frames and the timing.
- * differs (85 rows, ours 920 bytes vs the game's 916): the countdown test is `cmp ax,1; jb; ja` in
- * the game (a switch range check; ours `jne`) and the rest is the projection's register homes and
- * product scheduling (game ECX/EDX/EBX/EDI, ours ECX/EBX/ESI/EDI; iter 41 probe .work/probe_lp/:
- * four product operand orders 82/82/82 vs control 82, `case 0: break;` 99, `if (sy > dy)` 104,
- * `short side` 93). ticks2 - v7eba8 is the inlined since2(): `(m = v7eba8, ticks2 - m)` gives its
- * load order. What fixed 112 -> 85: `short sy` (the game's `cmp ax,word [esp+4]` 0x267db is a
- * 16-bit compare of two slot values) and `short a` (the game's `test di,di` 0x267e9 +
- * `movsx ebx,di` + `idiv ebx` 0x26803; `idiv dword [esp]` was ours), plus `spr_h = *p7d764++`
- * instead of an `h` local + store (gives the game's second load through the updated pointer,
- * `mov ax,word [eax]` 0x268c6). Same three spellings are open in the sibling projections players_project and shots_project.
- *
- * iter 64 BEHAV census (globrefs: `counts 0x7d838 ours x5 game x4`, `counts 0x88b36 spr_h ours x8 game
- * x7`, every other address the same count): BOTH SAME, no store missing, the exit value of both globals
- * is the same. (1) p7d838: the game advances the c<0 adjustment with one in-place read-modify-write
- * `add dword [p7d838],eax` 0x2692e (one address), our build does `mov eax,[p7d838]` 0x16659 +
- * `mov [p7d838],eax` 0x16660; the other four sites match one for one (store 0x268aa/0x165d0, `add
- * [p7d838],4` 0x268ba/0x165e0 = `p7d838 += 2` on a short *, final read 0x26a00/0x16731 for CR->f08),
- * and the game's 16-bit truncation `movsx eax,bx` 0x2692b is our `(short)(c * (spr_w + 1) * 4)`. (2)
- * spr_h: the game keeps h in SI from `mov si,[eax]` 0x268b4 and reuses it for `c -= spr_h >> 1`
- * (`movsx eax,si` 0x268ec + `sar esi,1` 0x268f4) and for the second arm's bound (`dec eax; add eax,esi`
- * 0x2693b/0x2693c, EAX still = h); our build re-reads the word at 0x16613 and 0x16676. Between the
- * store `mov [spr_h],si` 0x268c9 and those reads nothing writes [0x88b36] (the neighbours spr_w
- * 0x88b26 / spr_y 0x88b34 are distinct words), so the value is identical. The one-sided verbose branch
- * line (the range-check block 0x88b20/0x88b22/0x88c16/0x88c4a/0x88c4c) is a jmp-vs-conditional flag
- * difference only - `jump-target blocks one side only: 0` means both sides jump to that same block. No
- * BUG, no code change. */
+ * MATCH 2026-12-23, no stand-ins. One working variable t from the first product to the distance (d and a are copies
+ * of it), `side * side + d * d`, and `case 2: break;` for the game's `jb`/`ja` (any second case above 1 gives that; which
+ * one stood there is SPECULATIVE). */
 extern short v88c5e, v88c4a, v88c4c;
 extern int v7eba8;
 extern char *lights[];
@@ -11978,7 +11955,7 @@ extern char *lights[];
 void lights_project(void)
 {
     short sy, dy, k, sx, n, c, h, a;
-    int d, side, m, t;
+    int d, side, m, t, r;            /* t: the value being worked on, all the way */
 
     if (v88c44)
         v88c38 = 0;
@@ -11992,6 +11969,8 @@ void lights_project(void)
         } else if (t >= 0x11)
             v88c5e = 1;
         break;
+    case 2:
+        break;
     }
     v88b20 = v88c4a;
     v88b22 = v88c4c;
@@ -12001,25 +11980,28 @@ void lights_project(void)
         return;
     sx = v88b20 - view_x;
     sy = v88b22;
-    dy = v88b22 - view_y;
-    d = (v7d614 * sx + v7d5e4 * dy) >> 16;
-    a = (d * 0x93cd) >> 16;
+    dy = sy - view_y;
+    t = (v7d614 * sx + v7d5e4 * dy) >> 16;
+    d = t;
+    a = t * 0x93cd >> 16;
     side = (dy * v7d614 - sx * v7d5e4) >> 16;
     if (dy < sy)
         a = -a;
     c = 0xa0;
-    if ((short)a != 0)
-        c = 0xa0 - side * 0xa0 / (short)a;
+    if (a != 0)
+        c = 0xa0 - side * 0xa0 / a;
     if (c < 0 || c > 0x13f)
         return;
-    d = isqrt(d * d + side * side);
+    t = isqrt(side * side + d * d);
     m = tb6b7f8[c];
+    r = t;
     if (m) {
-        t = d * m;
-        d = t >> 14;
-        if (t - (d << 14) >= 0x1fa0)
-            d++;
+        t *= m;
+        r = t >> 14;
+        if (t - (r << 14) >= 0x1fa0)
+            r++;
     }
+    d = r;
     if (d < 0x50 || d > 0x462)
         return;
     k = (d - 0x7c) / 0x46;
@@ -12030,10 +12012,10 @@ void lights_project(void)
     spr_y = tb6bd00[d];
     p7d838 = tab6e470[k];
     p7d764 = p7d838;
-    spr_h = *p7d764++;
     p7d838 += 2;
-    spr_y -= *p7d764;
+    spr_h = *p7d764++;
     spr_w = *p7d764;
+    spr_y -= spr_w;
     if (spr_y > 0xc7)
         return;
     c -= spr_h >> 1;
@@ -12043,14 +12025,17 @@ void lights_project(void)
         spr_h -= c;
         if (spr_h <= 0)
             return;
-        p7d838 = (short *)((char *)p7d838 + (short)(c * (spr_w + 1) * 4));
+        c *= spr_w + 1;
+        c <<= 2;
+        *(char **)&p7d838 += c;
         c = 0;
-    } else if (c + spr_h - 1 > 0x13f) {
-        spr_h -= spr_h - 1 + c - 0x13f;
+    } else if (spr_h - 1 + c > 0x13f) {
+        n = spr_h - 1 + c - 0x13f;
+        spr_h -= n;
         if (spr_h <= 0)
             return;
     }
-    if (spr_y + spr_w - 1 > 0xc7) {
+    if (spr_w - 1 + spr_y > 0xc7) {
         n = spr_w - 1 + spr_y - 0xc7;
         spr_w -= n;
         if (spr_w <= 0)
