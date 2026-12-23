@@ -7101,47 +7101,27 @@ struct score {                        /* 0x2e = 46 bytes, 24 per row of 0x450 */
     char name[20];                    /* +0x1a */
 };
 
-/* differs: near miss, 793 of the game's 807 bytes and 97 aligned instruction diffs
- * (tools/wc/fndiff.py). Five causes, all slot/register noise, no semantic difference:
- * 1. the game's j is in esp+0x50 and which in esp+0x54, ours the other way round (6 sites). The
- *    frame size (0x58), the array slots and each variable's own access shape (`mov dword [slot],0`
- *    / `movsx` / `inc dword` / `cmp word`) are the game's; moving the declarations does not flip
- *    the two scalar slots (GOTCHAS "does not allocate scalar stack slots in declaration order").
- *    `int k`, not `short k`, is what keeps the frame at 0x58 and puts k in ECX (0x1cf8c).
- * 2. in the three sc[] loops the game forms the row product first (0x1cea6-0x1ceb3) where ours
- *    forms i*0x2e first, and in groups 2 and 3 its eax/edx/ecx roles are swapped (11 sites).
- * 3. in the shift and insert blocks the game holds the record pointer in EAX and the 16-bit temp in
- *    EDX (0x1cfb4, 0x1d03b), ours the other way round, and its EAX died in the first inlined
- *    strcpy so the second one reloads v7d8a8 (0x1cff3/0x1cffc) where ours has one lea (20 sites);
- *    spelling the reload in the source does not bring it back.
- * 4. the game's k loop is rotated: `mov ecx,3` + `jmp` to its tail test (0x1cf8c-0x1cf91), whose j
- *    bound is recomputed with movsx+inc (0x1d01e-0x1d024); ours falls into the body and compares
- *    against a live register. The do/while form costs 157 diffs and the `for (;;)` + break form 113,
- *    this plain `for (k = 3; k > j; k--)` 97.
- * 5. (fixed iter 36: the 0x1ce57 `mov dx` is a short save of page_draw around `void pcx_blit(void)`; the
- *    switch cases at 0x1cea6-0x1cf2d re-colour with it, 98 -> 118 rows.) */
+/* MATCH (2026-12-23), from 36 rows (chained searches). What the source says: k is an int and its loop ends at
+ * `k >= j + 1` (the inc at 0x1d023), name before stamp, and each sc[] loop takes the record's row and column offsets
+ * apart (row * 0x450 in EDX, i * 0x2e in ECX, 0x1ceb3-0x1cebf). Stand-ins for the allocator: the self-copies
+ * `{ T c = v; v = c; }`, the short temps for row and player, and the two `if (dst) ;` block cuts. */
 
 void scores_screen(void)
 {
     long sc[10];                      /* esp+0x00-0x27: only sc[0..3] are read or written
                                      * (0x1cebc-0x1cf57), but the game's frame puts the next array at
                                      * esp+0x28, so its array is 40 bytes wide */
-    char stamp[0x14];                 /* the game's name is at esp+0x28 (the enter_name argument, the
-                                     * lea at 0x1ce68) and its stamp at esp+0x3c (the fn_1c994
-                                     * argument, 0x1cf5b); declaring name first lands the two the
-                                     * other way round, so the stamp is declared first */
-    char name[0x14];
-    short which;                      /* esp+0x50 in our build, the game's esp+0x54 (0x1ce83) */
-    short j, i;                       /* j: the game's esp+0x50 (0x1cf5f); i stays in BX (0x1ceb9) */
-    short k;                          /* short again (permute.py iter 56, 51 -> 44 rows with the
-                                     * (v7ecb4 + v88bb6) and `better != 0` spellings); alone, short k
-                                     * took a stack slot and grew the frame to 0x5c */
+    char name[0x14];                  /* esp+0x28 (0x1ce68) */
+    char stamp[0x14];                 /* esp+0x3c (0x1cf5b) */
+    short which;                      /* esp+0x54 (0x1ce83) */
+    short j, i;                       /* j: esp+0x50 (0x1cf5f); i: BX (0x1ceb9) */
+    int k;                            /* ECX (0x1cf8c) */
     int better;                       /* 0x1cf2f/0x1cf44/0x1cf4d: the game's temp is ECX, not CX */
     struct score *dst;                /* the source and the new entry are v7d8a8 itself: the game
                                      * re-reads it for each strcpy (0x1cff3, 0x1d08c; nmrefs) */
 
     pcx_load("LEAD.PCX", 2);     /* 0x1ce1c-0x1ce26, the string 0x60dc4 */
-    palptr = pal7d850;                /* 0x1ce2b-0x1ce30 */
+    { char *v = pal7d850; palptr = v; }           /* 0x1ce2b-0x1ce30 */
     getpalette();                     /* 0x1ce35 */
     fade_out(pal7d850);                 /* 0x1ce3a-0x1ce44 */
     v88b4a = 0;                       /* 0x1ce49 */
@@ -7157,16 +7137,34 @@ void scores_screen(void)
     switch (which) {                  /* 0x1ce87-0x1ce9e: the compare chain 2 / <2 / 3; the other
                                      * cases jump straight to 0x1cf2f with sc[] untouched */
     case 1:
-        for (i = 0; i <= 3; i++)      /* 0x1cea6-0x1ced1, the displacement 0x7775c */
-            sc[i] = *(short *)(tbl77758 + (v88bb6 + v7ecb4) * 0x450 + i * 0x2e + 4);
+        for (i = 0; i <= 3; i++) {      /* 0x1cea6-0x1ced1, the displacement 0x7775c */
+            int n, row, col;
+
+            row = (v88bb6 + v7ecb4) * 0x450;
+            n = i;
+            col = n * 0x2e;
+            sc[n] = *(short *)(row + (tbl77758 + col) + 4);
+        }
         break;
     case 2:
-        for (i = 0; i <= 3; i++)      /* 0x1ced5-0x1cf00, the displacement 0x778cc */
-            sc[i] = *(short *)(tbl77758 + (v88bb6 + v7ecb4) * 0x450 + 0x170 + i * 0x2e + 4);
+        for (i = 0; i <= 3; i++) {      /* 0x1ced5-0x1cf00, the displacement 0x778cc */
+            int n, row, col;
+
+            row = (v88bb6 + v7ecb4) * 0x450;
+            n = i;
+            col = n * 0x2e;
+            sc[n] = *(short *)(row + (tbl77758 + col) + 0x170 + 4);
+        }
         break;
     case 3:
-        for (i = 0; i <= 3; i++)      /* 0x1cf04-0x1cf2d, the displacement 0x77a3c */
-            sc[i] = *(short *)(tbl77758 + (v7ecb4 + v88bb6) * 0x450 + 0x2e0 + i * 0x2e + 4);
+        for (i = 0; i <= 3; i++) {      /* 0x1cf04-0x1cf2d, the displacement 0x77a3c */
+            int n, row, col;
+
+            row = (v7ecb4 + v88bb6) * 0x450;
+            n = i;
+            col = n * 0x2e;
+            sc[n] = *(short *)(row + (tbl77758 + col) + 0x2e0 + 4);
+        }
         break;
     }
     better = 1;                       /* 0x1cf2f */
@@ -7179,17 +7177,25 @@ void scores_screen(void)
     for (j = 0; j <= 3; j++) {        /* 0x1cf72, the inc test at 0x1d0b9-0x1d0c3 */
         if (v7ed5c >= sc[j]) {        /* 0x1cf77-0x1cf7a */
             if (j != 3)               /* 0x1cf80-0x1cf86 */
-                for (k = 3; k > j; k--) {   /* 0x1cf8c-0x1cf91: k in ECX */
+                for (k = 3; k >= j + 1; k--) {   /* 0x1cf8c-0x1cf91: k in ECX */
+                    { short c = which; which = c; }
                     fn_1cad0(which, k);       /* 0x1cf9b-0x1cf9f */
                     dst = (struct score *)v7d8a8;             /* 0x1cfa9 */
                     fn_1cad0(which, k - 1);   /* 0x1cfa4-0x1cfaf */
+                    { short c = which; which = c; }
+                    { short c = which; which = c; }
+                    if (dst)
+                        ;
                     dst->score = ((struct score *)v7d8a8)->score;  /* 0x1cfb9-0x1cfbd */
-                    dst->row = ((struct score *)v7d8a8)->row;      /* 0x1cfc1-0x1cfc4 */
-                    dst->player = ((struct score *)v7d8a8)->player;                /* 0x1cfca-0x1cfd1 */
+                    { short v = ((struct score *)v7d8a8)->row; dst->row = v; } /* 0x1cfc1-0x1cfc4 */
+                    { short v = ((struct score *)v7d8a8)->player; dst->player = v; } /* 0x1cfca-0x1cfd1 */
                     strcpy(dst->name, ((struct score *)v7d8a8)->name);             /* 0x1cfd5-0x1cff2, +0x1a first */
+                    if (dst)
+                        ;
                     strcpy(dst->stamp, ((struct score *)v7d8a8)->stamp);           /* 0x1cff3-0x1d01d, +6 second */
                 }
             fn_1cad0(which, j);       /* 0x1d02c-0x1d036 */
+            { short c = j; j = c; }
             ((struct score *)v7d8a8)->score = v7ed5c;        /* 0x1d040-0x1d047 */
             ((struct score *)v7d8a8)->row = v88bb6 + v7ecb4; /* 0x1d04b-0x1d05d */
             ((struct score *)v7d8a8)->player = myplayer;     /* 0x1d060-0x1d06a */
@@ -7209,7 +7215,7 @@ void scores_screen(void)
  * Each row shows that class's record table: fn_1d704(class, v7ecb4 + choice), so v7ecb4 (0 regular,
  * 3 bonus pack, zones_menu) selects the group of tbl77758. v7ecb4 != 0 prefixes the item names with
  * " BONUS" (the names are built by strcat on top of that prefix). */
-/* * MATCH (2026-12-23), from 10 rows: the "" arm keeps the empty string's byte in one char (DL), so its last store does
+/* MATCH (2026-12-23), from 10 rows: the "" arm keeps the empty string's byte in one char (DL), so its last store does
  * not merge with the BONUS arm's (AL), which can then stand last; the allocator oracle named the value. The self-copy
  * is a stand-in. */
 void race_records_menu(int mode)              /* arg1 = eax (0x1d145: mov ebp,eax) */

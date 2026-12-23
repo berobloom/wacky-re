@@ -743,6 +743,9 @@ single spellings.
   iter 57 had the other half). grind: `botharms`.
 - **A value that stays in memory although a register is free, and is reused later in the same slot:** one variable for
   both (kart_state's t, kart_move's t).
+- **A table index `t + row*A + col*B` with the wrong registers for the two products:** each product in an int of its own,
+  row first, and the same form in every sibling loop (scores_screen: one loop alone 3 rows, all three 0). A compare with an
+  extra `inc` (0x1d023) is `k >= j + 1`, not `k > j`; it moved registers elsewhere until the sibling loops had the form.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).
