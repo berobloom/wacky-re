@@ -836,6 +836,13 @@ single spellings.
   `tools/wc/vevo.py` does this by evolution (grouping, order, weights and spellings together, from a small model file):
   kart_bump went from 36 rows to 2 and its frame came out exact without a slot search (CONFIRMED). The search
   settles in local bests: start a second seed from the merged results, and cross the last statement by hand.
+- **kart_bump's last 2 rows** (0x22cdf, 0x22ce5): two texts each miss one half (CONFIRMED). The committed one has the exact
+  frame and the ox sum in EDX. The other (`.work/vfast/evo/kart_bump_regs_exact.c`, not committed) has every register and
+  only `sy`, `oy` and `i` in each other's slots (8 rows): ox as `z + ((CR->f00 >> 1) - 1)` with `int z = CR->f04`, the
+  faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + v88b7e]`. Order and weights decide both
+  lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
+  both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. Not tried: slotsearch.py restricted by a
+  simulation of the register list.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.

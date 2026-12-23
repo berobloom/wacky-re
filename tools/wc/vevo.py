@@ -135,9 +135,9 @@ def main():
             todo = [g for g in dict.fromkeys(todo) if g not in pool]
             pool.update(zip(todo, ex.map(score, todo)))
             seen = collections.Counter(); best = []
-            for g in ranked():          # at most 4 with the same rows left, or it settles too early
+            for g in ranked():          # at most 4 with the same rows left, or it settles too early; not once only slots are
                 seen[pool[g][2]] += 1
-                if seen[pool[g][2]] <= 4:
+                if seen[pool[g][2]] <= (4 if pool[g][2] else 40):
                     best.append(g)
                 if len(best) >= 50:
                     break
