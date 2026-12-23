@@ -19085,20 +19085,10 @@ void tiles_setup(void)
  * eight karts driving past one by one (players_ahead, voice 8 as each starts) until the last is
  * gone, 0x3c ticks and a key. Ends with the WINTRO palette copied to v7d858 and CHECK.PCX loaded
  * (palette into v7d85c). v7d998 is 1 during the fly-over and restored after.
- * differs (15 rows, iter 36): the fread buffer is loaded before its size in the game (0x3499a);
- * music88bcc = 0 sinks below the inlined music_start loads (0x34c5e, the zero-argument dead end); the
- * game hoists v7ea70 into EAX above the wait loop (0x3515d) where ours reads it in the loop; and the
- * `k + 1 == j` compare has its operands swapped (0x351ae `cmp esi,ecx`). The page_draw save went with
- * `void pcx_blit(void)` (21 -> 17) and `k + 1 == j` (was `j == k + 1`) fixed the homes (17 -> 15).
- * Tried iter 36: `t = v7ea70;` + `ticks - t` (37), `-v7ea70 + ticks` (15), `< 9` (38), `t = v7eb00`
- * for the fread buffer (31), `(int)` casts on k or j (15). Iter 48 (12 rows now): `j == k + 1` again
- * in a probe (14 - .work/probe_in) - 9.5b gives a comparison's source-LEFT operand both the cmp
- * destination AND the first register home (ECX here, EAX in car_laps), so flipping the C operands
- * swaps the two temps and leaves the emitted `cmp` alone; the other rows are the moved fread load,
- * the zero sink, that hoist, and the padding/epilogue rows at 0x3526a and 0x352d4.
- * 2026-11-27: the hoist is the one jump tools/wc/jumpland.py finds here (the game's `jle 0x35162`
- * lands below its one load of v7ea70). The same C hoists in both builds in cars_menu 0x1a9f7 and
- * 0x1a762, so this is register pressure in this loop, not the wait loop's spelling. */
+ * MATCH (2026-12-23), from 12 rows: the fread buffer in a local (0x3499a); MUSIC_ONCE for music_start(v7eb00, 0)
+ * (0x34c5c); v7ea70 in a local with one self-copy in the wait loop (EAX, the difference EDX, 0x3515d); `j == k + 1`
+ * once that was right; y and w declared before lift and dist; two self-copies of oldmode for the frame order. The
+ * self-copies are stand-ins for weight the source had by other means. */
 void vram_clear(void);
 void rows_restore(void);
 extern int v7aa98;
@@ -19108,12 +19098,14 @@ void intro(void)
     char buf[20];
     int oldmode, first, n, fly;
     short done;
-    int lift, dist, y, w, snd, t;
+    int y, w, lift, dist, snd, t;
     short i, k, j;
     char *pal;
 
     v88bd4 = 1;
     oldmode = v7d998;
+    { int c = oldmode; oldmode = c; } /* self-copies: they order the frame slots, see the note */
+    { int c = oldmode; oldmode = c; }
     if (v7ecbc) {
         kartsets_load(0);
         goto out;
@@ -19218,7 +19210,7 @@ void intro(void)
         else
             page_draw = 0;
         if (first) {
-            music_start(v7eb00, 0);
+            MUSIC_ONCE(v7eb00);
             dac_count = 0x100;
             dac_first = 0;
             first = 0;
@@ -19374,13 +19366,20 @@ void intro(void)
             page_draw = 0x3e80;
         else
             page_draw = 0;
-        while (ticks - v7ea70 <= 8)
-            ;
+        {
+            int t0 = v7ea70;
+
+            while (ticks - t0 <= 8) {
+                int c = t0;           /* a self-copy: t0 gets EAX, the difference EDX (0x35162) */
+
+                t0 = c;
+            }
+        }
         for (v7d800 = players, j = 0; j <= 7; j++, v7d800++) {
             done = v7d800->f00 == 2;
             if (v7d800->f00)
                 v7d800->y += 0x1c;
-            if (!v7d800->f00 && k + 1 == j && abs(v7d800->y - players[k].y) >= 400) {
+            if (!v7d800->f00 && j == k + 1 && abs(v7d800->y - players[k].y) >= 400) {
                 if (sfxon) {
                     if (FX_SoundActive(v7aa98))
                         FX_StopSound(v7aa98);
