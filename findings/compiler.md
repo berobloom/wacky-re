@@ -806,6 +806,9 @@ single spellings.
 - **Order of two equal-size locals in the frame:** `wcc95native --slot-out FILE` writes the list the slot sort gets (id, size,
   symbol, usage, flags) in the time of a compile, and `tools/wcc95/wcc95slots.py` on a module cut down to one body takes
   seconds. slotsim.py's two sorts on that list then say which weights or extra names would turn the pair (ents_project).
+- **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
+  skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
+  each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).
