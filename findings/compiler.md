@@ -854,6 +854,10 @@ single spellings.
   - The last 3 rows (0x30b0c, 0x3161d) are ties between values of equal priority: +8 on one value mends each. The compare is
     then `fb2 == nlaps + 1`, although `nlaps + 1 == fb2` has fewer rows now. No single empty `if`, 436 pairs of them, or
     single neutral change tried so far mends both and keeps the rest.
+- **A global the game keeps in a register over whole blocks, and we do not** (fn_193a8 61 -> 0, CONFIRMED by the match):
+  look for what holds that register in ours. There it was the constant 20 of a wait loop in EBP, because one block of the
+  source stood before an `if` where the game has it twice, once in each branch. Code that the game has twice is written
+  twice; the compiler does not copy it. `mov edi,1` before a call is a statement before that call.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.

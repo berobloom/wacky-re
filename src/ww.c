@@ -4650,6 +4650,8 @@ extern char p6aaae[];
 extern int v684e0, v685e4;
 extern char str7c854[], str7c890[], str7c8cc[];
 void pal_6bit(unsigned char *p);
+void pal_6bit_x(unsigned char *p);      /* the same, not inlined */
+#pragma aux pal_6bit_x "pal_6bit_"
 void wait_release(short flag);
 void dac_load(void);
 void trial_book(int a, int b, int show);
@@ -5101,34 +5103,9 @@ joyretry:
    Exits set p7d718 = the worked palette and v88b9e = 1, except the joy88b40 entry
    path, which returns without them. The wait at 0x199c7 is wait_or_key's body, which
    the game has inline here (no call to 0x14c7c anywhere in this function).
-   behaviour pass (iter 59, nmrefs items): every item is SAME-shape, no bug. (i) the `game more`
-   set ctl_setup, buttons_poll, v7d8ac, v7d8a4, v7b6dc x2, v7b6dd and one joy88b40 store: the game
-   duplicates that whole prologue-of-the-input-block in both arms (netgame == 0 at 0x19686, after
-   `cmp netgame,0; jne 0x19733`, and netgame != 0 at 0x19733), we hoisted it to one copy above the
-   `if (netgame == 0)` (src/ww.c:5180-5184), so each arm still runs it once; the arms' bodies agree line by line
-   (0x196c0-0x1972e vs 0x1976d-0x197e5, incl. `if (netgame && v7ec9c == 1 && v88c96 > 7)` =
-   0x197eb-0x19808). (ii) v88b9e `game more 1x`: our three identical exit tails (the pal -> p7d718
-   copy, v88b9e = 1, return) merge into one block at our 0x19bd8 - the two early ones jump there
-   (0x1962c, 0x198cc) - where the game has two copies (0x1991c, 0x19c44). (iii) pal7d848 `ours more
-   1x`: the game loads it once into EBX (0x194b1) and passes it to readdat from EBX (0x194d9) and to
-   pal_6bit (0x194e0); we read the global twice. (iv) `game only 1x pal_6bit` 0x194e7: -oe inlines
-   pal_6bit for us (below). (v) the v7ebc0 deltas are cause (a).
-   differs (near-miss): (a) the game's build caches the global v7ebc0 (connected) in EBP
-   across the menu's loops - 10 loads at loop entries and 5 stores at loop exits, ~90
-   bytes, none of which our 9.5b build emits for this function (it does the same dance
-   for wait_or_key itself, whose body this inlines); (b) gone since iter 42 - the frame gap was the
-   name buffer: `char name[0x28]` (pal 0x300 + name 0x28 + flash at esp+0x328 = the game's 0x32c; the
-   code only ever writes 12 of those 40 bytes, which is why no [esp+0x30c..0x327] reference appears);
-   (c) i lands in
-   EDI and idx in a stack slot for us (SI/DI in the game), so the flash-toggle slot
-   encodings at 0x19a19 differ; (d) the telldat/datsize/seekdat/readdat expression at
-   0x194bc accumulates in EAX in the game and in EDX for us; (e) gone since iter 36 (`void pcx_blit(void)`,
-   the DX save of page_draw). Blocks that do reproduce the game's bytes: the three message
-   copies, the palette copy loops, the fn_182d0 flash loops, the input blocks for
-   netgame 0/1/2, the net_key/v7ecc4 block, the two error/escape blocks and the two
-   nav blocks. nmrefs: the one DIFFER is the game's pal_6bit call at 0x194e7, which -oe inlines for
-   us; calling it through the pal_6bit_x alias was tried (nmrefs goes clean) and costs 10 rows - 148 ->
-   158, ours 2048 bytes. */
+   MATCH (2026-12-23). The input block (v7d8a4 to the v7b6dd test) stands in both netgame branches, as
+   the game has it: with it once in front, the constant 20 took EBP, where the game keeps v7ebc0.
+   pal7d848 is read into a local before datfind; pal_6bit is called through its alias. */
 
 extern char *pal7d848;
 extern short v88c96;
@@ -5142,7 +5119,7 @@ void fn_193a8(void)
     char pal[0x300];            /* esp+0x000: working palette */
     char name[0x28];            /* esp+0x300: "(B)SBCS.PCX"; 0x28 = the game's frame (flash at esp+0x328) */
     short flash;                  /* esp+0x328: fn_182d0 a4 toggle */
-    short i, idx, enter;
+    short i, idx;
 
     v7ecc4 = 0;
     v7ed20 = 0x550;
@@ -5161,10 +5138,11 @@ void fn_193a8(void)
         strcpy(name, "BSBCS.PCX");
     else
         strcpy(name, "SBCS.PCX");
-    datfind(name);
+    { char *p_ = pal7d848; datfind(name);
     seekdat(telldat() + datsize() - 0x300);
-    readdat(pal7d848, 0x300);
-    pal_6bit(pal7d848);
+    readdat(p_, 0x300);
+    pal_6bit_x((void *)p_); }
+
     pcx_load(name, 2);
     v88b4a = 0;
     {
@@ -5192,10 +5170,11 @@ void fn_193a8(void)
     v88b9e = 0;
     ticks = 0;
     ticks2 = 0;
+    i = 0;
     dac_count = 1;
     palptr = pal;
     if (netgame && net88c14) {
-        for (i = 0; i <= 0x2ff; i++)
+        for (; i <= 0x2ff; i++)
             p7d718[i] = pal[i];
         v88b9e = 1;
         return;
@@ -5210,12 +5189,12 @@ mainloop:
             break;
         }
     }
+    if (netgame == 0) {
     v7d8a4 = v7d8ac;
     ctl_setup(0);
     buttons_poll();
     if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
         joy88b40 = 0;
-    if (netgame == 0) {
         if (key_select)
             joy88b40 = 1;
         if (v7b6d9)
@@ -5228,6 +5207,11 @@ mainloop:
             key88cd5 = 1;
         goto joined;
     }
+    v7d8a4 = v7d8ac;
+    ctl_setup(0);
+    buttons_poll();
+    if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
+        joy88b40 = 0;
     if (netgame == 1) {
         if (key_select)
             joy88b40 = 1;
@@ -5293,7 +5277,7 @@ joined:
                 v7ebb0 = 1;
                 break;
             }
-        } while (20 > ticks);
+        } while (ticks < 20);
     }
     idx = v88c96 - 1;
     i++;
@@ -5335,13 +5319,13 @@ joined:
     }
     if (joy88b40) {
         voice_play(0x12);
-        enter = 0;
+        idx = 0;
         if (netgame == 0 && v7e574 && v88c96 > 7) {
             voice_play(0x1a);
+            idx = 1;
             showlines(3, 1, 0);
-            enter = 1;
         }
-        if (enter == 0)
+        if (idx == 0)
             return;
     }
     if (v88cec == 0)
