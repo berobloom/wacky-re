@@ -9161,28 +9161,36 @@ void main_menu(void)
 /* ---- 0x21310, 221 bytes: loads the sprites the level's entities use (callers 0x21504, 0x2152c in
  * ents_load 0x21490). For each SPRITE.ATR record i that some ents[j].id names, w*h*nframes bytes are
  * read from the DAT entry named at +0x10 into the running buffer v7eb4c (from v7eb20), and the first
- * kind-2 record (+0) is remembered in v7eda4. */
+ * kind-2 record (+0) is remembered in v7eda4.
+ * 2026-12-23, 11 rows: only registers left (i in EDI, the id and nents temporaries in ESI). i set twice in the loop keeps
+ * 9.5b from stepping `i * 0x28` as a pointer; the copy n = size before fread is the game's stack slot 0x21395. */
 extern char *v7eb20, *v7eb4c;
 extern int v7eda4;
 
 void ent_sprites_load(void)
 {
+    extern struct attr attrs[];
     int i, j, size;
     struct attr *a;
 
+    int n;
     v7eda4 = -1;
     v7eb4c = v7eb20;
     for (i = 0; i < nsprattr; i++) {
         for (j = 0; j < nents; j++) {
+            { int c_ = i; i = c_; }
             if (ents[j].id == i) {
-                a = (struct attr *)sprattr + i;
-                size = a->w * a->h * a->nframes;
-                a->data = v7eb4c;
-                datfind(a->f10);
-                fread(a->data, size, 1, datfile);
-                if (a->kind == 2 && v7eda4 == -1)
-                    v7eda4 = i;
-                v7eb4c += size;
+                size = attrs[i].w * attrs[i].h * attrs[i].nframes;
+                attrs[i].data = v7eb4c;
+                datfind(attrs[i].f10);
+                n = size;
+                fread(attrs[i].data, n, 1, datfile);
+                if (attrs[i].kind == 2 && v7eda4 == -1)
+                    { v7eda4 = i;
+                    { int c_ = i; i = c_; }
+                    }
+                { int c_ = n; n = c_; }
+                v7eb4c += n;
                 break;
             }
         }
@@ -18757,44 +18765,34 @@ void players_ahead(void)
 /* ---- 0x343a0, 184 bytes (caller 0x348f4 at 0x34c08): draws the p6a980 picture at the scale of
  * distance d (row tb6bd00[d], frame size tab6e470[(d - 0x7c) / 0x46, 0..9]), lifted by `lift` and
  * centred on x.
- * differs (32 rows, .work/probe_pa 13 spellings, two compiles, control 32): three homes and one
- * statement. The game homes lift in ECX, x in ESI and spills d to its own slot (`mov [esp],eax`
- * 0x343a9, frame 4, two pushes) and reloads it for tb6bd00[d] (0x343cf); ours keeps d in ECX,
- * lift in ESI, x in EDI (three pushes, no slot) - the documented home coin flip. The row IS a
- * local in the game: `mov ax,[eax*2+0x6bd00]; mov ebx,eax` (0x343d2) then 32-bit `sub ebx,eax`,
- * `sub ebx,ecx` and one spr_y store (0x34439), plus a dead `mov bx,[spr_y]` after the call; an
- * `int y` local reproduces all of that but moves k from DX to AX (`cmp ax,9` vs the game's
- * `cmp dx,9`) and drops the dead reload - 33 rows; `short y` gives 16-bit arithmetic (`sub dx,
- * word [spr_w]`) 35 rows; a local copy of d takes the slot but turns the division into
- * `idiv dword [esp]` 31 rows of a worse shape. Also tried: int/short h, a w temp, a row pointer,
- * y declared first, `y -= spr_w; y -= lift;`, the two pointer statements in the other order (32,
- * but 180 bytes vs the game's 184). Nothing kept.
- * BEHAV iter 57: no behaviour bug, three same-shape items. `+0x2` (ours) vs `#0x2` (the game) is one
- * pointer step over the frame header: we `lea edx,[eax+2]` 0x343f8 and read `[eax]`/`[edx]`, the game
- * `mov dx,[eax]` 0x34410 then `add eax,2` 0x34413 and `mov ax,[eax]` 0x34425 - h and w, same two
- * shorts. The extra spr_w / spr_y reads are our `spr_y = spr_y - spr_w - lift`: the game holds the
- * row in EBX and w in EAX and stores spr_y once (0x34439), we store tb6bd00[d] early and re-read it;
- * no call sits between the two stores, so no other code sees the intermediate value. */
+ * spr_y itself is the register value (BX): stored before the call, loaded again after it, 0x3444b. c is a copy of d used
+ * once, so it lives in a stack slot (0x343a9). Stand-ins without code: the empty ifs and the self-copies. */
 void pic_at(int d, int lift, short x)
 {
-    short k, h;
+    short k, y; int n, c;
+    c = d;
+    if (c) ;
 
     k = (d - 0x7c) / 0x46;
     if (k < 0)
         k = 0;
+    { short c_ = k; k = c_; }
     if (k > 9)
         k = 9;
-    spr_y = tb6bd00[d];
+    { short v_ = tb6bd00[c];
+    { short c_ = spr_y; spr_y = c_; }
+    spr_y = v_; }
+    if (k) ;
     p7d838 = tab6e470[k];
     sprptr = p6a980;
     v7d878 = 0;
     p7d764 = p7d838;
     p7d838 += 2;
-    h = *p7d764++;
-    spr_h = h;
+    spr_h = *p7d764++;
     spr_w = *p7d764;
-    spr_y = spr_y - spr_w - lift;
-    spr_x = x - (h >> 1);
+    spr_y -= spr_w;
+    spr_y -= lift;
+    spr_x = x - (spr_h >> 1);
     spr_draw_scaled();
 }
 

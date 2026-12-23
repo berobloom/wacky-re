@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **262 of 285 functions byte-identical** (2026-12-23 +41, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **263 of 285 functions byte-identical** (2026-12-23 +42, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -123,11 +123,10 @@ shows neither is an allocation-order tie.
   EAX/pushed-register coin flip, straight-line scheduling, folded
   address constants. QUESTIONS.md 1, 2, 3, 9, 10.
 
-## Left off 2026-12-23 (near misses; best texts and search scripts in `.work/vfast/keep/`, not committed)
+## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- `tools/link/build.sh` fails: `DISAGREE intro_ observed 0x274a4 names 0x348f4`. Until it is fixed `difffn.py` compares an
-  old image (2026-12-23 08:51), so its verdicts do not cover fn_16f90, lights_project, shots_project or players_project.
-- race_run 48 rows (`rr48.c`; source still 120): path walk as `(int *)v7d6a0 + curpos * 2`, 15 separate small places.
-- volume_menu 7 (`vm8.c` with `n >= i`), line_points 4, leaderboard 12, overlay_draw 15, kart_move 4: read before use.
-- ents_project is the last projection sibling: start from shots_project / players_project (global pointer, working variable).
+- 22 near misses left, rows in `src/nearmiss.txt`. Closest: kart_move 4, players_project 5, ents_project 7, volume_menu 7
+  (two loop temporaries in each other's slot), kartsets_load 10 (slots), ent_sprites_load 11 (registers).
+- `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
+  new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
 - fn_1d704: `sp7c800[(row - n) * 2]` gives the game's `imul eax,edx,8`.
