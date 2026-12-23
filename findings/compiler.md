@@ -710,3 +710,25 @@ hang forever" was the AH=43 temp-name loop above, not speed. Before blaming the 
 hang, check that every int 21h the runtime issues has a correct answer (a CF-cleared or garbage
 return can park the compiler in a retry loop that looks like infinite work). The per-instruction
 Python hook costs ~100x — profile with `UC_HOOK_BLOCK`, not `UC_HOOK_CODE`.
+
+## Levers of 2026-12-23 (CONFIRMED: five MATCHes, `src/check.sh`)
+
+`tools/wc/vfast.py` scores a spelling in place in about 0.05 s with the native compiler (`tools/wcc95/wcc95native.c`;
+its OBJ equals the emulator's except the header's time and checksum), so combinations can be searched, not only
+single spellings.
+
+- **Search places together.** com_open was 10 rows, with every single change equal or worse in the older notes; a joint
+  search over 9 places reached 0 in 565 tries. time_str: 27 -> 2 in about 730.
+- **Ask the allocator oracle which value is wrong** (`vfast.py NAME --oracle SECONDS`: it changes one value's savings
+  before the sort at image 0x44AC3 and scores the result). shots_move: 0 rows when one of several values moved, among
+  them the index of `players[v7d874->owner].f12--`; `n = owner; players[n].f12--;` was the match. When no nudge helps,
+  the C has another structure (shots_move before `x = *p++; y = *p;`).
+- **One variable instead of two** (`sec = t / 10; min = sec / 60; sec %= 60;`; fn_182d0 `a3 = a3 * 3;`), or a value
+  through a block local (com_open's divisor and mask: at function level the same locals cost 16 rows).
+- **`& ~0x1b` is not `& 0xe4`** to 9.5b, and `x = e; x &= k;` is not `x = e & k;` (com_open).
+- **A self-copy** `{ int k = v; v = k; }` emits nothing and adds a use (car_laps). It reproduces the bytes; that the
+  original had it is SPECULATIVE.
+- **0 rows is not a match:** rows mask addresses. A 0-row view_at_curpos loaded the wrong variables; vfast compares the
+  references too.
+- From redcat-rrr-re (its MATCHING.md): the self-copies, the oracle and "question the structure" carry over to 9.5b.
+  Not tried here yet: an empty second `case`, merged `return K;`, unreferenced labels.

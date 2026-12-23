@@ -82,29 +82,14 @@ void disable_ints(void);
 void enable_ints(void);
 void TS_SetTaskRate(int, int);
 
-/* differs (11 rows, 1 = the masked `[ecx*2 +/- @]` fixup): iter 39 made `rate` one unsigned variable
- * for the rate and the divisor (the game compares ECX = rate, not baud, with 0x3840 at 0x1039a and puts
- * the quotient back in ECX 0x103ba) and passes it to outp uncast: 13 -> 11. Left: the divisor byte
- * (`movzx eax,cl` 0x103d4 vs our `mov al,cl`), the MCR extend (`cwde` 0x1045d vs our `movzx eax,al`),
- * _dos_setvect's arg order (`movsx eax,[comvec]` 0x104ae after the isr choice, ours before) and the
- * IMR mask `1 << comirq` in EBX instead of EAX (no `mov ecx,eax` copy 0x104ca), plus one trailing nop.
- * Tried iter 39 (all worse or equal): `(unsigned char)rate`, `rate & 0xff`, `int`/`unsigned long`/
- * `unsigned short rate`, `short mcr`, `mcr |= 0x0b`, `iir` reused for the MCR (24), an isr pointer
- * local, `~(1 << comirq) & inp(0x21)`, the mask in `rate`; permute.py 20 rounds x 30: no gain.
- * Before: `rate == 14400` alone (18), `baud == 14400L` and `signed char mcr` (no change), an
- * `int imask` local (23), and parameters (port, irq, comnum, baud): 4 slot rows disappear but INT 14h
- * DX and the divisor swap (link_open's fixups flag it - findings/serial.md).
- * Iter 103 whole-file vbatch (.work/vbatch/com_open.py, control 10) of the two extending moves -
- * the divisor byte (`mov al,cl` 0x103d4 vs the game's `movzx eax,cl`) and the MCR write (`movzx
- * eax,al` vs the game's `cwde` 0x1045d, which reads as a short -> int conversion): `short mcr` 21,
- * `int mcr` 17, `unsigned short rate` 16, both together 18, and a `short cv` local written between
- * _dos_getvect and _dos_setvect (to move the `movsx eax,[comvec]` 0x104ae below the isr choice) 26.
- * Neither extension follows from the type of our local; all three rows are allocation. */
+/* MATCH (2026-12-23): 10 rows closed by five things at once: the divisor byte and the IRQ mask as block
+ * locals, `mcr &= ~0x1b` on an unsigned short (the `cwde` 0x1045d), `iir` reused for mcr | 0x0b, and an
+ * if/else for the two _dos_setvect calls (the vector's load comes after the isr choice, 0x104ae). */
 void com_open(short port, short irq, short baud, short comnum)
 {
     unsigned rate;
     short iir;
-    char mcr;
+    unsigned short mcr;
 
     mk_crctbl(0x1021);
     txcount = 0;
@@ -124,7 +109,11 @@ void com_open(short port, short irq, short baud, short comnum)
     rate = 1843200UL / (rate * 16);
     outp(comport + 3, 0x80);
     outp(comport + 1, 0);
-    outp(comport, rate);
+    {
+        int divisor = (unsigned char)rate;
+
+        outp(comport, divisor);
+    }
     outp(comport + 3, 3);
     outp(comport + 2, 0x41);
     iir = inp(comport + 2) & 0xf8;
@@ -137,14 +126,23 @@ void com_open(short port, short irq, short baud, short comnum)
         outp(comport + 2, 0);
     }
     outp(comport + 1, 0);
-    mcr = inp(comport + 4) & 0xe4;
-    outp(comport + 4, mcr | 0x0b);
+    mcr = inp(comport + 4);
+    mcr &= ~0x1b;
+    iir = mcr | 0x0b;
+    outp(comport + 4, iir);
     inp(comport);
     inp(comport + 2);
     comvec = comirq + 8;
     oldcomvec = _dos_getvect(comvec);
-    _dos_setvect(comvec, !hasfifo ? com_isr : com_isr_fifo);
-    outp(0x21, inp(0x21) & ~(1 << comirq));
+    if (!hasfifo)
+        _dos_setvect(comvec, com_isr);
+    else
+        _dos_setvect(comvec, com_isr_fifo);
+    {
+        int mask = ~(1 << comirq);
+
+        outp(0x21, inp(0x21) & mask);
+    }
     disable_ints();
     outp(comport + 1, 7);
     outp(0x20, 0xc2);
@@ -1791,30 +1789,11 @@ extern int laptimes[];
 void FX_StopSound(int handle);
 void car_finished(int i);
 
-/* differs (65 rows, 63 of them the masked `[reg +/- @]` fixups; 2 real): iter 39 29 -> 2 real rows.
-   The laptimes index is a block-local `int k` (the game's temp in EAX, value in EDX 0x12c0f, size
-   back to the game's 1084), the backward score2 is `(lap - 1) * ncells` (the shared imul tail
-   0x12e1e takes lap-1 in EDI), and the lap cap is written `nlaps + 1 > players[i].lap` (the game
-   loads nlaps first 0x12ed0). Left: that compare's operand pair only - game `cmp edi,eax; jge`
-   0x12ee0, ours `cmp eax,edi; jle`, same two loads, same `add eax,edx` 0x12ede. Twenty-one more
-   spellings in one probe compile (.work/probe_cl2) never break it, and the rule explains why: 9.5b
-   gives the source comparison's LEFT operand both the cmp destination and the first-loaded value's
-   home, so the lap-left forms (`lap < nlaps + c`, `!(lap >= nlaps + 1)`, `lap < nlaps + 1`) emit the
-   game's cmp and `jge` but swap the two movsx homes and the add (4 rows), while every sum-left form
-   keeps the game's homes with our cmp direction (2). Also tried: `nlaps + c > lap`, `c + nlaps`,
-   `lap - nlaps < c` (2 rows of `sub edi,eax` + `cmp edi,edx` instead), `c > lap - nlaps` (3),
-   `lap - c < nlaps` (4), `nlaps + c >= lap + 1` and `lap + 1 <= nlaps + c` (12, 13), a local for the
-   sum (4), `players[i].lap = players[i].lap + 1` (11), a `struct player *pp` for the row (35 rows,
-   1073 bytes), `1 + nlaps`, casts either side, plus iter 47's `lap <= nlaps`/`nlaps >= lap` (21 each)
-   and permute.py 20 rounds: dead end (GOTCHAS "coin flip"). The game's `add eax,edx` is no evidence
-   its source added `c`: 9.5b proves c == 1 at 0x12eba and reuses EDX for our literal 1.
-   The game inlines since2(cars[i].f82) (argument in EAX, ticks2 - t in EDX) where our -oe keeps
-   the call: written out with a temp, `(t = cars[i].f82, ticks2 - t)`, that site matches.
-   iter 99 vbatch (.work/vbatch/car_laps.py, 6 variants, whole file, so the probe rule is confirmed
-   outside the probe): `players[i].lap < nlaps + 1` [4], `(nlaps + 1)` [4], `!(lap >= nlaps + 1)` [4]
-   - each emits the game's `cmp edi,eax; jge` and pays two swapped `movsx` homes plus the `add` -
-   `while (nlaps + 1 > lap)` [80], a `short cap = nlaps + 1` local compared on the left [17], and a
-   `short lp` copy of the lap [21]. Nothing under 2. */
+/* MATCH (2026-12-23): the lap cap goes through a local, `last = nlaps + 1`, copied once more
+   (`k = last; last = k;`: no code, one more use), so the allocator serves it before the lap: the game's
+   `cmp edi,eax; jge` 0x12ee0 with both loads in place. The 21 one-line spellings tried before could
+   not reach it. The laptimes index is a block-local `int k` (0x12c0f), the backward score2 is
+   `(lap - 1) * ncells` (the shared imul tail 0x12e1e takes lap-1 in EDI). */
 void car_laps(void)
 {
     int n;
@@ -11921,6 +11900,7 @@ void shot_step(short move)
 void shots_move(void)
 {
     short i;
+    int x, n;
 
     for (v7d874 = shots, i = 0; i <= 0x3c; v7d874++, i++) {
         if (v7d874->f04 == 0)
@@ -11948,10 +11928,10 @@ void shots_move(void)
                 if (v7d874->dir >= 0x780)
                     v7d874->dir -= 0x780;
                 v7d690 = (int *)v7d6a0 + v7d874->dir * 2;
+                x = *v7d690++;
+                vec_y = *v7d690;
+                vec_x = x;
                 vec_k = v7d874->speed;
-                vec_x = v7d690[0];
-                vec_y = v7d690[1];
-                v7d690++;
                 vec_scale();
                 v7d874->x = v7d874->x + vec_kx;
                 v7d874->y = v7d874->y + vec_ky;
@@ -11960,7 +11940,8 @@ void shots_move(void)
         }
         if (v88bae) {
             voice_play(0x12);
-            players[v7d874->owner].f12--;
+            n = v7d874->owner;
+            players[n].f12--;
             if (players[v7d874->owner].f12 < 0)
                 players[v7d874->owner].f12 = 0;
             v7d874->f06 = 0xff;
@@ -14153,15 +14134,13 @@ void minimap(void)
 
 /* ---- 0x2a618, 224 bytes: formats a race time t (tenths) as "MM:SS:T" into out (callers 0x2a9a4,
  * 0x2aa19 in 0x2a92c); a time over 0x8ca0 (one hour) shows as 0 and clears racetime.
- * differs (near-miss, 31 rows, registers and slots only): the game keeps t in EBP and the divisor
- * 10 in EBX, ours t in EBX and 10 in EBP, and the two int locals land in [esp+4]/[esp+0xc] where the
- * game has [esp+0xc]/[esp+8]. Tried: 24 declaration orders, a separate t/10 local, nested divisions,
- * long t, statement orders, buf sizes. New here (kept, 33 -> 31): `char buf[4]` - the largest itoa
- * writes is "599"+NUL - and the frame becomes the game's 0x10 instead of 0x14. SKIP at 1 variant:
- * the rest is the documented register-home / slot dead ends (GOTCHAS "Dead ends", QUESTIONS 1/2/9/10). */
+ * differs (2 rows, 1 instruction out of place): 27 -> 2 (2026-12-23) with `buf[6]` (5 to 8 give the
+ * game's frame) and `sec = t / 10; min = sec / 60; sec %= 60;` (one variable, not t then sec). Left:
+ * the game's `xor ebp,eax` 0x2a62b (part of t = 0) comes before the store to racetime, ours after it.
+ * Statement order, `t = racetime = 0`, blocks, labels and a volatile store do not move it. */
 void time_str(int t, char *out)
 {
-    char buf[4];                   /* 0x8ca0/60 = 599 is the largest itoa writes here: 3 + NUL */
+    char buf[6];                   /* 5 to 8 give the game's frame (0x10) */
     int sec, tenths, min;
 
     if (t > 0x8ca0) {
@@ -14169,9 +14148,9 @@ void time_str(int t, char *out)
         racetime = 0;
     }
     tenths = t % 10;
-    t /= 10;
-    min = t / 60;
-    sec = t % 60;
+    sec = t / 10;
+    min = sec / 60;
+    sec %= 60;
     strcpy(out, "00:00:0");
     itoa(min, buf, 10);
     if (buf[1] == 0) {

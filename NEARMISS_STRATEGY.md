@@ -1,28 +1,28 @@
 # Near-Miss Fix Strategy for Wacky Wheels (221/285 MATCH)
 
+> **"DEAD END" below is not proven (2026-12-23).** car_laps, fn_182d0, view_at_curpos, shots_move and com_open
+> carried it (or "register homes only") and match now; time_str went 27 -> 2. Those verdicts came from trying one
+> spelling at a time. What closed them is in findings/compiler.md "Levers of 2026-12-23". Read "DEAD END" as
+> "single spellings tried", not as a reason to skip the function.
+
 ## Current State (from `nearmiss.sh`)
 
 | Diffs | Function | Addr | Status |
 |------|----------|------|--------|
 | 2 | music_jingle | 0x011884 | **DEAD END**: inlined `music_start` zero-sink (coin-flip) |
 | 2 | track_setup | 0x0124e8 | **DEAD END**: load order, hoisted switch load |
-| 2 | car_laps | 0x012b44 | **DEAD END**: cmp operand order (coin-flip) |
 | 2 | classes_menu | 0x019eac | **DEAD END**: inline strcpy store placement |
 | 2 | shot_hit | 0x0218a4 | **DEAD END**: hoisted `movsx edx,cx` |
 | 2 | shot_step | 0x025e6c | **DEAD END**: load emission order (coin-flip) |
 | 2 | duck_screen | 0x02b5e8 | **DEAD END**: inlined `music_start` zero-sink |
 | 2 | demo_play | 0x02e348 | **DEAD END**: slot/store order (coin-flip) |
-| 3 | fn_182d0 | 0x0182d0 | **DEAD END**: dead copy folded (coin-flip) |
 | 4 | net_recv | 0x02db00 | **DEAD END**: crc accumulator home (coin-flip) |
 | 4 | com_expect | 0x02e008 | **DEAD END**: elapsed temp home (coin-flip) |
-| 6 | view_at_curpos | 0x02f408 | **DEAD END**: vec_kx spill vs view_y slot (coin-flip) |
-| 7 | shots_move | 0x02602c | **DEAD END**: p+1 copy (coin-flip) |
 | 8 | fn_1c0f4 | 0x01c0f4 | **STACK PERMUTATION** (simulated: out of reach) |
 | 8 | demo_mode | 0x01e2e4 | **DEAD END**: frame gap, schedule |
 | **4** | **com_wait_byte** | **0x02df70** | **✅ IMPROVED: 8→4 diffs** (split decls + explicit unsigned `-1`) |
 | 8 | net_input | 0x02f4a8 | **DEAD END**: bit-split scheduling |
 | 9 | fn_1bf00 | 0x01bf00 | **DEAD END**: pushed-register mirror |
-| 10 | com_open | 0x0102f4 | Register homes only (dead end) |
 | 10 | kart_move | 0x0237e4 | Spill slot count (frame 4 vs 8) - dead end |
 | 10 | in_sector | 0x024a08 | **DEAD END**: scheduler rotation (load hoisting) |
 | 11+ | (larger functions) | | Stack slots, frame gaps, emission order |
@@ -54,7 +54,6 @@ ww.c is unchanged and the MATCH count stays 221.
 | Kind | Functions |
 |---|---|
 | move (independent instructions, one across a jcc) | music_jingle, track_setup, shot_hit, shot_step, duck_screen, demo_play, classes_menu (across two inlined strcpy copies), in_sector (5 moves) |
-| mirror (cmp operands + condition) | car_laps |
 | rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
 | rename + move | fn_1bf00, race_records_menu |
 | moves (a branch target moved; beam) | demo_mode |
@@ -90,26 +89,20 @@ net_recv, kartsets_load and shots_move are not order ties.
 |----------|-------|-------|----------|
 | music_jingle | 2 | Coin-flip | tieforce: force modes don't improve |
 | track_setup | 2 | Coin-flip | tieforce: force modes don't improve |
-| car_laps | 2 | Coin-flip | tieforce: force modes don't improve |
 | classes_menu | 2 | Coin-flip | 72 store placements tried |
 | shot_hit | 2 | Coin-flip | tieforce: force modes don't improve |
 | shot_step | 2 | Coin-flip | tieforce: force modes don't improve |
 | duck_screen | 2 | Coin-flip | Same class as music_jingle |
 | demo_play | 2 | Coin-flip | tieforce: force modes don't improve |
-| fn_182d0 | 3 | Coin-flip | Dead copy folded |
 | net_recv | 4 | Coin-flip | CRC accumulator home |
 | com_expect | 4 | Coin-flip | Elapsed temp home |
-| view_at_curpos | 6 | Coin-flip | vec_kx spill |
-| shots_move | 7 | Coin-flip | p+1 copy |
 | demo_play | 2 | Coin-flip | slot/store order |
 | fn_1bf00 | 9 | Pushed-register mirror | tieforce: coin-flip |
-| car_laps | 2 | Coin-flip | cmp operand order |
 | in_sector | 10 | Scheduler rotation | Statement reordering failed |
 | fn_1c0f4 | 8 | Stack permutation | Simulated: out of reach |
 | demo_mode | 8 | Frame gap/schedule | Permuter tied base |
 | net_input | 8 | Bit-split scheduling | Permuter tied base |
 | kart_move | 10 | Spill slot count | Permuter tied base |
-| com_open | 10 | Register homes | Permuter worse than base |
 
 ---
 
