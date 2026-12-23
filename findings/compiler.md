@@ -732,3 +732,23 @@ single spellings.
   references too.
 - From redcat-rrr-re (its MATCHING.md): the self-copies, the oracle and "question the structure" carry over to 9.5b.
   Not tried here yet: an empty second `case`, merged `return K;`, unreferenced labels.
+
+### The scheduler's rule, and the empty `if` that cuts a block (CONFIRMED, 2026-12-23)
+
+ScheduleIns is at image 0x318A8 of WCC386 9.5b (its stall cost at 0x315E8), the same algorithm as Open Watcom's
+`bld/cg/c/inssched.c`. It fills one basic block from the end; at each step it takes, of the instructions that are ready:
+
+1. the least stall cost against what is already placed below;
+2. then the greatest height (the longest chain above it);
+3. then the most "stallable": 3 for each indexed operand, 2 for a register, 1 for memory, 0 for a constant;
+4. then the highest id, the last in the source order.
+
+A block of one or two instructions is not scheduled. `vfast.py NAME --sched SECONDS` prints, for each choice that would
+lower the rows, both instructions with these numbers.
+
+So "one instruction in another place" is not a coin flip, and when the game has a block in plain source order, the
+block was shorter there. **`if (v) ;` leaves no code but ends the block** (`if (1) ;`, a label, `do {} while (0)` and `{}`
+do not). That closed track_setup, time_str, music_jingle, shot_step and demo_play, all 2 rows with "DEAD END" notes,
+and took out two `volatile` stand-ins. The `if` reproduces the block's end; what stood there in 1994 (a test whose
+body was compiled out, an inlined call) is SPECULATIVE. This replaces iter 101's "closed classes" above and
+GOTCHAS' "Scheduling the game does differently".

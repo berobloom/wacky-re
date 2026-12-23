@@ -970,19 +970,17 @@ void music_start(int song, int loop)
     }
 }
 
-/* differs: the game loads the inlined loop argument (edx) before the stores; an explicit copy does not help.
- * Every inlined music_start(x, 0) in the game does this (0x11891, 0x2b6a3, 0x2cae2, 0x2e735) while an
- * inlined music_start(x, 1) keeps mov edx,1 early in ours too, so -oe only sinks the zero constant.
- * Tried: int/short/register local for the argument, local used by both calls, second (unused) parameter,
- * spelling the inline out by hand, swapping the two stores in music_start, #pragma aux parm [eax] [edx],
- * for(;;) wait loop - all produced the same 116 bytes with xor edx,edx after the cursong store.
- * Iter 100 whole-file vbatch (.work/vbatch/music_jingle.py, control 2): local-loop-zero,
- * local-two-steps, stores-swapped, nonconst-loop (`song && 0`), const-expr (`2 - 2`) all fold to the
- * same 116 bytes with the xor sunk, local-both-calls 9, if-wrap 5, short-proto 9 - a zero argument is
- * 9.5b's own deferred `xor reg,reg` whatever the caller writes. */
+/* MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
+ * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
+ * Here it keeps the inlined loop argument, a zero, ahead of the stores (`xor edx,edx` 0x11885). Inside
+ * music_start itself the cut breaks the callers that pass 1. */
 void music_jingle(int song)
 {
-    music_start(song, 0);
+    int loop = 0;
+
+    if (song)
+        ;                           /* no code; cuts the block, see the note */
+    music_start(song, loop);
     while (MUSIC_SongPlaying())
         ;
     music_start(menusong, 1);
@@ -1414,23 +1412,17 @@ void logerr(char *s)
 extern unsigned track;
 extern int trk7ebc8, trk7ec44, trk7ebc4, trk7ec40;
 
-/* differs: one moved load - the game loads x (ebx) at +8 and the switch subject (eax) at +14, ours
- * hoists the switch subject above the x load. Tried x/y assignment order, `int y, x;` declaration order
- * (that changes the register choice, 13 diffs), `register`, `unsigned`, switching on a local copy, and
- * compiling with -3 instead of -3r (identical object): all give these same 212 bytes. Iter 49: permute.py
- * 4 rounds x 30 copies (seed 11) - best 2 = control, no mutation sinks the `mov eax,[track]`.
- * Iter 101 vbatch (.work/vbatch/track_setup.py, 9 whole-file spellings, control 2): declaration order
- * is what homes y in EDX and x in EBX - `int y, x;` with the two statements reversed and
- * `int y = trk7ec44, x = trk7ebc8;` give 12 diffs, while the comma form `y = trk7ec44, x = trk7ebc8;`,
- * `int x = trk7ebc8, y = trk7ec44;`, two-step copies through a third local, an unused third local and
- * two case-label orders are all byte-identical to the control: nothing reaches the order of the three
- * independent loads. */
+/* MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
+ * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
+ * Here the loads of y, x and track then keep the source's order (0x124ea-0x124f6). */
 void track_setup(void)
 {
     int x, y;
 
     y = trk7ec44;
     x = trk7ebc8;
+    if (track)
+        ;                           /* no code; cuts the block, see the note */
     switch (track) {
     case 3:
     case 4:
@@ -11772,46 +11764,15 @@ void ents_project(void)
  * 1 left, 2 right by 0x1e of 0x780); a kind > 1 that does not move stays put; else the step
  * v7d6a0[v7eb9c] * speed through vec_scale gives lx1/ly1. With move, shot_line tests the segment and the
  * shot stops at lx0/ly0 unless it is a kind 1 that hit (v88bae == 3).
- * differs (2 rows, probes .work/probe_ss/F,G,H): `volatile int t` gives the game's frame (`sub esp,4`)
- * and its spill of t (`mov [esp],eax; mov ebx,[esp]`) - 11 rows -> 2. What is left is the order of the
- * two loads: the game reloads t into EBX (0x25f46) and only then loads v7d6a0 into EAX (0x25f49),
- * ours the other way round. `p = t; v7d690 = (int *)(p + v7d6a0);` flips the order but swaps the
- * registers (the EAX/EBX coin flip, 3 rows); `char *b` for the base, `v7d690++` as its own statement,
- * `*(v7d690 + 1)` and the inline product without t (7 rows, no slot) do not close it. Probe I (20 more
- * spellings, .work/probe_ss/I.C) splits the two axes: every single-expression form (both operand orders,
- * `(char *)`/int-typed global, `&v7d6a0[t]`, a `char *b` or `int *base` local, a comma assignment) keeps
- * our order - global into EAX, then `mov ebx,[esp]`; every form with `p = t;` in its own statement gets
- * the game's order but pairs EAX with the slot and EBX with the global (3 rows). Same slot in
- * kart_move 0x237e4. Fixed earlier: lx1 = lx0 as its own statement lets the ly1 store be shared.
- * Iter 49: permute.py 5 rounds x 30 copies (seed 7) - best 3 = control (probe 3, fndiff 2), no
- * permutation puts the `[esp]` reload above the v7d6a0 load in their current homes. Iter 54: an
- * `extern char *volatile v7d6a0v` / `#pragma aux v7d6a0v "_v7d6a0"` alias on the other load (so both
- * memory reads are volatile) keeps our order - Watcom schedules volatile reads freely, so it pins
- * nothing here (2 rows, the two loads merely shift by 3 bytes).
- * Iter 102 vbatch 7 variants (.work/vbatch/shot_step.py): an int alias `extern int v7d6a0i;`
- * + `#pragma aux v7d6a0i "_v7d6a0"` on the base, `&v7d6a0[t]`, `(int)v7d6a0` and `t = v7eb9c << 3`
- * all emit the same 2 rows, `p = t;` in either operand order is 3 and the alias with the operands
- * reversed is 11 (440 bytes). Both builds keep t in EBX and the base in EAX, so only the schedule of
- * the two independent loads is at issue - GOTCHAS "Line up the two listings' loads before probing".
- * Behaviour pass (iter 63), 1 item: the one-sided jump-target block is SAME-shape - the game
- * tail-merges the two store pairs (the lx0 arm 0x25ff1 stores x, then `jmp 0x26021` 0x26008 into the
- * shared y store that the lx1 arm 0x2600f falls into), so the block its `je 0x2600f` 0x25fef lands on
- * uses only lx1/ly1 and RET; our `return` inside `if (v88bae != 3 || kind != 1)` jumps to the
- * epilogue instead and our tail block reads v7d874 again. Same three paths and values: 0x25fe3
- * `cmp word [0x88bae],3; jne 0x25ff1` then 0x25fea `cmp word [eax+2],1; je 0x2600f` is our
- * `!= 3 ||` short-circuit, and 0x25f07/0x25f0c `test dx,dx` + `test bx,bx` are `if (move && stay)`.
- * refs 44/44 and the consts already matched, so nothing else was open.
- * 2026-11-27 (tools/wc/jumpland.py; fndiff prints jump targets as @ and could not see this): the
- * kind == 1 path's `je` 0x25fef landed on our reload of v7d874 (0x2600a), the game's on the lx1 store
- * behind it (0x2600f). Writing the lx1/ly1 store a second time inside `if (move)` (+ return) lets
- * 9.5b cross-jump into the shared store like the game; else-arm, `==`/`&&` and no-return spellings
- * do the same (.work/vbatch/shot_step2.py). Still 2 rows: the load order above. */
+ * MATCH (2026-12-23): `if (v) ;` ends the block between t and its use, so t is loaded before v7d6a0
+ * (0x25f46) and gets the game's slot; it replaces a `volatile int t` (findings/compiler.md "The scheduler's
+ * rule"). That the original had such a test is SPECULATIVE. */
 extern int v7d5d0;
 
 void shot_step(short move)
 {
     short stay;
-    volatile int t;
+    int t;
 
     stay = 0;
     if (v7d874->kind >= 1 && v7d874->kind != 5) {
@@ -11841,6 +11802,8 @@ void shot_step(short move)
         ly1 = ly0;
     } else {
         t = v7eb9c * 8;
+        if (t)
+            ;                       /* no code; cuts the block, see the note */
         v7d690 = (int *)(t + v7d6a0);
         vec_x = *v7d690++;
         vec_y = *v7d690;
@@ -11873,30 +11836,8 @@ void shot_step(short move)
  * kind 1 bounces back (dir + 0x3c0) on v88bae 1 or 2, kinds 0 and 5 run out after range. A hit
  * (v88bae) plays voice 0x12, releases one of the owner's shots (players[].f12) and turns the shot
  * into the 3-frame hogdata explosion. v7d874 is kept in ECX (by our build too).
- * differs (near-miss, 109 vs 109 insns, 7 blocks): the bounce's vector load - the game puts dir*8 in
- * EDX and the base in EBX, reads both words before storing; ours swaps EBX/EDX and stores each in turn.
- * Tried: five forms of the load, three of the base+index, statement order. Found on the way: the kind
- * test is `kind != 1` first (kind-1 block in the else), `(int *)v7d6a0 + dir * 2` gives the game's
- * `imul edx,[ecx+0x1e],8`, `x = x + vec_kx` its load/add/store.
- * Iter 28: 20 more whole-file spellings (see nearmiss.txt) - the a6a0 int alias index-first/index-last
- * that makes track_here match, `int *p`/`*q`/`*b` locals, `t = dir`, `*p` + `[1]` instead of `*p++`,
- * `short sp`, every store order - leave this block byte-identical except for that home, so it is a
- * Watcom colouring coin-flip like net_recv's crc accumulator, not a spelling.
- * Iter 94 (tools/wcc95/vbatch.py, 10 spellings): the INDEXED pair `vec_x = v7d690[0]; vec_y =
- * v7d690[1]; v7d690++;` names the walked global's home EBX as the game has it - 12 -> 7 rows, whole
- * check unchanged at 211. Left: the p+1 copy (game `mov edx,ebx` + `add edx,4` 0x2612e/0x26136, ours
- * `lea eax,[ebx+4]` 0x26136) and the two load homes, plus the 2 tail rows. Not taken: `vec_k` moved
- * above the pointer or below the loads (79 - its position feeds the imul), `*++v7d690` and
- * `v7d690 = v7d690 + 1` (13), `*v7d690++` with `v7d690[0]` (13), `(int *)((char *)v7d6a0 + dir*8)`
- * (16, +8 bytes), a local `int *q` (22, -4 bytes).
- * Iter 95 (vbatch, 8 spellings: inc-between, inc-between-deref, postinc-pair, prefixinc-pair,
- * inc-first-neg, local-p, two-store-plus-plus, idx-pair-prefix): the game reads its second element
- * through the incremented pointer (`add edx,4` 0x26136 then `mov edx,[edx]` 0x26141) and stores the
- * global twice (0x26130, 0x2613b). Every spelling that does that - increment between the two reads,
- * `*v7d690++`/`*v7d690` (the shape shot_step 0x25f6f uses), `*++v7d690`, increment first with
- * `v7d690[-1]`, `v7d690 = v7d690 + 1` between, an `int *p` local (9) - scores 13 or worse; only the
- * indexed pair with `v7d690++` after (and `++v7d690`, same 7) keeps the walked global in EBX. The
- * doubled store and the `[edx]` load are allocator output, not source shape: left at 7. */
+ * MATCH (2026-12-23): the pair is `x = *v7d690++; y = *v7d690;` with vec_x stored last (6 -> 3 rows), and
+ * the f12-- indexes through a local `n = owner` (3 -> 0, the value the allocator oracle named). */
 void shots_move(void)
 {
     short i;
@@ -14134,10 +14075,10 @@ void minimap(void)
 
 /* ---- 0x2a618, 224 bytes: formats a race time t (tenths) as "MM:SS:T" into out (callers 0x2a9a4,
  * 0x2aa19 in 0x2a92c); a time over 0x8ca0 (one hour) shows as 0 and clears racetime.
- * differs (2 rows, 1 instruction out of place): 27 -> 2 (2026-12-23) with `buf[6]` (5 to 8 give the
- * game's frame) and `sec = t / 10; min = sec / 60; sec %= 60;` (one variable, not t then sec). Left:
- * the game's `xor ebp,eax` 0x2a62b (part of t = 0) comes before the store to racetime, ours after it.
- * Statement order, `t = racetime = 0`, blocks, labels and a volatile store do not move it. */
+ * MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
+ * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
+ * Here t = 0 stays before the store to racetime (0x2a62b). 27 -> 2 rows before that: `buf[6]` (5 to 8 give the
+ * frame) and `sec = t / 10; min = sec / 60; sec %= 60;`. */
 void time_str(int t, char *out)
 {
     char buf[6];                   /* 5 to 8 give the game's frame (0x10) */
@@ -14145,6 +14086,8 @@ void time_str(int t, char *out)
 
     if (t > 0x8ca0) {
         t = 0;
+        if (t)
+            ;                       /* no code; cuts the block, see the note */
         racetime = 0;
     }
     tenths = t % 10;
@@ -16158,9 +16101,6 @@ extern struct demorun demo7d9a0[];
 extern int v7d994, v7e564;
 extern FILE *v7eb68;
 extern unsigned char v88cca;
-extern volatile unsigned char v88ccav;    /* the same byte, declared volatile: demo_play's store
-                                             must not be deferred (0x2e361); the alias keeps _v88cca */
-#pragma aux v88ccav "_v88cca"
 
 /* 0x2e238, 145 bytes (caller 0x30f77): record: opens <level>.MAC for writing; play: first run. */
 void demo_start(void)
@@ -16198,27 +16138,19 @@ void demo_rec(void)
 }
 
 /* 0x2e348, 169 bytes (no caller found): sets this frame's controls from the current run.
- * differs (4 rows): the game's byte is loaded into BL, k's home, and its store to v88cca sits at
- * 0x2e361, between the copy `mov al,bl` (0x2e35f) and `and al,1` (0x2e367). Writing the load and the
- * store as two statements makes 9.5b load into BL and store from BL (172 bytes, the game's length);
- * v88ccav (v88cca declared volatile, aliased to _v88cca) keeps that store there, and the one row
- * left is the copy one slot late: 9.5b emits store,copy,and, the game copy,store,and. Tried: the
- * chained forms both ways, char/short/int/unsigned k, register, a second byte local carrying the
- * first mask (7 spellings: it copies too early or late), mask1 through a temp, mask1 with the store
- * inside the AND's left or right operand (comma forms), a local pointer to v88cca, the store at
- * every one of the nine source positions, and a read of v88cca after the loop (46 spellings, six
- * probe compiles, .work/probe_dplay). Iter 100 whole-file vbatch (.work/vbatch/demo_play.py, control
- * 2) adds store-after-cd5, store-after-cdd, chain-load, chain-load-rev, plain-store (non-volatile 4),
- * register-k, mask-temp, comma-in-cd5, k-unsigned-int (40), store-before-if (4): the copy stays put in
- * every position, ten spellings leave the same 2 rows (GOTCHAS "Scheduling the game does
- * differently": store hoisted/sunk out of a group). */
+ * MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
+ * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
+ * Here the store to v88cca must stay with the copy before the first mask (0x2e35f-0x2e367). */
 void demo_play(void)
 {
-    unsigned char k;
+    unsigned char k, j;
 
     k = demo7d9a0[v7d994].k;
-    v88ccav = k;
-    key88cd5 = k & 1;
+    j = k;
+    v88cca = k;
+    if (k)
+        ;                           /* no code; cuts the block, see the note */
+    key88cd5 = j & 1;
     key88cdd = k & 2;
     joy88b40 = k & 4;
     joy88b42 = k & 8;

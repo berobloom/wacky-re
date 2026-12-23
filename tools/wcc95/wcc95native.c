@@ -60,6 +60,9 @@ static unsigned short host_gs, host_fs;
 static char out[1 << 20];
 static size_t nout;
 static FILE *ra_out;
+static struct { int step; unsigned id; } sf[64];
+static int nsf, sched_step;
+static FILE *sched_out;
 
 static void die(const char *what, greg_t *g)
 {
@@ -146,6 +149,8 @@ static void dos(greg_t *g)
 #define EBX g[REG_EBX]
 #define ECX g[REG_ECX]
 #define EDX g[REG_EDX]
+#define ESI g[REG_ESI]
+#define EDI g[REG_EDI]
 #define OK  (g[REG_EFL] &= ~1)
 #define ERR(c) do { EAX = (c); g[REG_EFL] |= 1; return; } while (0)
 #define STR(a) ((const char *)at((a), 260, g))
@@ -254,6 +259,7 @@ static void dos(greg_t *g)
     case 0x4C: {
         size_t i, k = 0;
         if (ra_out) fclose(ra_out);
+        if (sched_out) fclose(sched_out);
         for (i = 0; i < nout; i++) if (out[i] != '\r') out[k++] = out[i];
         if (write(1, out, k) != (long)k) _exit(97);
         dprintf(2, "exit %u\n", al);
@@ -304,7 +310,40 @@ static int seg_load(greg_t *g)
 static struct { int pass, pos, delta; } ra[64];
 static int nra, ra_pass;
 
+/* ScheduleIns (Open Watcom's bld/cg/c/inssched.c): fills a block from its end; each step takes the ready instruction
+ * with the least stall cost, then the greatest height, the most stallable, the last in the source */
+#define SCHED_COST 0x3190Fu         /* `mov [ebp-14h],eax`: EAX = the stall cost of candidate ECX */
+#define SCHED_PICK 0x31984u         /* `test esi,esi`: ESI = the choice, EDI = the ready list */
 static uint32_t d32(uint32_t a, greg_t *g) { uint32_t v; memcpy(&v, at(a, 4, g), 4); return v; }
+
+static void dag_line(const char *what, uint32_t d, int cost, greg_t *g)
+{
+    uint32_t ins = d32(d + 4, g);
+    fprintf(sched_out, "%s %d id %u op %u line %u cost %d height %u stallable %u\n", what, sched_step,
+            *(uint16_t *)at(ins + 0x34, 2, g), mem[ins + 0x22], *(uint16_t *)at(ins + 0x20, 2, g), cost,
+            *(uint16_t *)at(d + 0x14, 2, g), mem[d + 0x10]);
+}
+
+static void on_cost(greg_t *g)
+{
+    if (sched_out) dag_line("ready", ECX, (int)EAX, g);
+    memcpy(at(g[REG_EBP] - 0x14, 4, g), &EAX, 4);
+    g[REG_EIP] = SCHED_COST + 3;
+}
+
+static void on_pick(greg_t *g)
+{
+    uint32_t d;
+    int k;
+    for (k = 0; k < nsf; k++)
+        if (sf[k].step == sched_step)
+            for (d = EDI; d; d = d32(d + 0xc, g))
+                if (!(mem[d + 0x11] & 1) && *(uint16_t *)at(d32(d + 4, g) + 0x34, 2, g) == sf[k].id) { ESI = d; break; }
+    if (sched_out && ESI) dag_line("pick", ESI, (int)d32(g[REG_EBP] - 0x10, g), g);
+    sched_step++;
+    if (ESI) g[REG_EFL] &= ~0x40; else g[REG_EFL] |= 0x40;
+    g[REG_EIP] = SCHED_PICK + 2;
+}
 
 static void on_sort(greg_t *g)
 {
@@ -339,6 +378,8 @@ static void on_segv(int sig, siginfo_t *si, void *ctx)
     if ((g[REG_CS] & 0xffff) != CODE_SEL) { dprintf(2, "wcc95native: fault in the runner itself\n"); _exit(99); }
     if ((uint32_t)g[REG_EIP] >= MEM_SIZE - 8) die("jump out of memory", g);
     if (sig == SIGTRAP && (nra || ra_out) && g[REG_EIP] == SORT_CALL + 1) { on_sort(g); return; }
+    if (sig == SIGTRAP && (nsf || sched_out) && g[REG_EIP] == SCHED_PICK + 1) { on_pick(g); return; }
+    if (sig == SIGTRAP && sched_out && g[REG_EIP] == SCHED_COST + 1) { on_cost(g); return; }
     b = mem + g[REG_EIP];
     if (sig == SIGSEGV && b[0] == 0xCD && (b[1] == 0x21 || b[1] == 0x31)) {
         if (b[1] == 0x21) dos(g); else dpmi(g);
@@ -381,6 +422,16 @@ int main(int argc, char **argv)
         if (i + 1 >= (unsigned)argc) { fprintf(stderr, "%s needs a value\n", argv[i]); return 95; }
         if (!strcmp(argv[i], "--exe")) exe = argv[i + 1];
         else if (!strcmp(argv[i], "--ra-out")) { if (!(ra_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
+        else if (!strcmp(argv[i], "--sched-out")) { if (!(sched_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
+        else if (!strcmp(argv[i], "--sched")) {         /* STEP:ID,...: at that step take the instruction with that id */
+            char *q = argv[i + 1];
+            int used;
+            while (nsf < 64 && sscanf(q, "%d:%u%n", &sf[nsf].step, &sf[nsf].id, &used) == 2) {
+                nsf++; q += used;
+                if (*q == ',') q++;
+            }
+            if (*q) { fprintf(stderr, "bad --sched: %s\n", q); return 95; }
+        }
         else if (!strcmp(argv[i], "--ra")) {
             char *q = argv[i + 1];
             int used;
@@ -407,6 +458,12 @@ int main(int argc, char **argv)
     if (nra || ra_out) {
         if (mem[SORT_CALL] != 0xE8) { fprintf(stderr, "no call at SortConflicts' SortList site\n"); return 95; }
         mem[SORT_CALL] = 0xCC;
+    }
+    if (nsf || sched_out) {
+        if (memcmp(mem + SCHED_PICK, "\x85\xf6", 2) || memcmp(mem + SCHED_COST, "\x89\x45\xec", 3)) {
+            fprintf(stderr, "ScheduleIns is not where it should be\n"); return 95; }
+        mem[SCHED_PICK] = 0xCC;
+        if (sched_out) mem[SCHED_COST] = 0xCC;
     }
     memcpy(mem, "\xcd\x21", 2);
     *(uint16_t *)(mem + 0x2C) = ENV_SEL;

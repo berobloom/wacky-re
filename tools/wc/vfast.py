@@ -18,6 +18,9 @@ With --oracle SECONDS (VARIANTS then being a function text such as .work/vfast/N
 the compiler's allocator is nudged: every value's priority (its weighted use count) up and down, the nudges that
 lower the rows printed with their source line, then combined. 0 rows: the C is right but for those use counts (a
 copy `{ int c = v; v = c; }` adds uses and no code). No nudge helps: the C itself is another one.
+With --sched SECONDS the instruction scheduler is forced instead: at every step where it had a choice, each other ready
+instruction. It fills a block from its end and takes the least stall cost, then the greatest height, the most
+stallable, the highest id (the last in the source order), so the line printed says which of those the C has to change.
 A winner still has to go through src/check.sh, and its behaviour through difffn.py."""
 import argparse
 import itertools
@@ -226,6 +229,47 @@ def search(F, C, one, a, src):
             print('- %s\n+ %s' % (t, alts[k]))
 
 
+def sched(text, name, a, slim, s, e, score):
+    """which single choices of the instruction scheduler would make the function match, and why it chose otherwise"""
+    mod = slim[:s] + text + slim[e:]
+    lo = mod[:s].count('\n') + 1
+    hi = lo + text.count('\n')
+    obj, dump = compiled(mod, ['--sched-out', '@W/s.txt'], OPTS + ['-d1'], 's.txt')
+    base = score(obj)[0]
+    steps = {}
+    for ln in dump.split('\n'):
+        f = ln.split()
+        if f:
+            d = dict(zip(f[2::2], map(int, f[3::2])))
+            st = steps.setdefault(int(f[1]), dict(ready=[], pick=None))
+            if f[0] == 'pick':
+                st['pick'] = d
+            else:
+                st['ready'].append(d)
+    src = mod.split('\n')
+
+    def show(d):
+        return 'id %d cost %d height %d stallable %d, line %d %s' % (
+            d['id'], d['cost'], d['height'], d['stallable'], d['line'], src[d['line'] - 1].strip()[:50] if d['line'] else '')
+    jobs = [(k, d) for k, st in steps.items() if st['pick'] and (lo <= st['pick']['line'] <= hi or any(
+        lo <= d['line'] <= hi for d in st['ready'])) for d in st['ready'] if d['id'] != st['pick']['id']]
+    print('base %d rows, %d other choices' % (base, len(jobs)))
+
+    def run(j):
+        o = compiled(mod, ['--sched', '%d:%d' % (j[0], j[1]['id'])], OPTS + ['-d1'])
+        return 99999 if isinstance(o, str) else score(o)[0]
+    end = time.time() + a.sched
+    res = []
+    with ThreadPoolExecutor(a.jobs) as ex:
+        for k in range(0, len(jobs), 32):
+            if time.time() > end:
+                print('stopped at %d of %d' % (k, len(jobs)))
+                break
+            res += zip(ex.map(run, jobs[k:k + 32]), jobs[k:k + 32])
+    for n, (k, d) in sorted((r for r in res if r[0] < base), key=lambda r: r[0])[:a.top]:
+        print('%5d rows  step %d: take   %s\n%22s    not %s' % (n, k, show(d), '', show(steps[k]['pick'])))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('name')
@@ -234,6 +278,7 @@ def main():
     ap.add_argument('--top', type=int, default=15)
     ap.add_argument('--search', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--oracle', type=float, default=0, metavar='SECONDS')
+    ap.add_argument('--sched', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--diff', help='print the diff of the variant with this label')
     a = ap.parse_args()
     addr = [int(ln.split()[0], 16) for ln in open(os.path.join(ROOT, 'analysis/ww_names.txt'))
@@ -258,7 +303,7 @@ def main():
     names = csrc.definitions(src)
     at = names.index(a.name)
     whole = compiled(src)
-    if not a.variants and not a.oracle:
+    if not a.variants and not a.oracle and not a.sched:
         n, pairs, size = score(whole)
         print(asm.format_diff(a.name, size, n, pairs))
         return
@@ -272,9 +317,9 @@ def main():
     else:
         print('note: only the whole file gives the same code; 2.5 s a variant')
     s, e = csrc.func_span(slim, a.name)
-    if a.oracle:
+    if a.oracle or a.sched:
         text = open(a.variants, encoding='latin-1').read().rstrip() if a.variants else F
-        return oracle(text, a.name, a, slim, s, e, score)
+        return (sched if a.sched else oracle)(text, a.name, a, slim, s, e, score)
     env = dict(F=F, V=[], C=[], r=replace, cross=cross)
     exec(compile(open(a.variants).read(), a.variants, 'exec'), env)
 

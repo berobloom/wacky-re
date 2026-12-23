@@ -9,13 +9,9 @@
 
 | Diffs | Function | Addr | Status |
 |------|----------|------|--------|
-| 2 | music_jingle | 0x011884 | **DEAD END**: inlined `music_start` zero-sink (coin-flip) |
-| 2 | track_setup | 0x0124e8 | **DEAD END**: load order, hoisted switch load |
 | 2 | classes_menu | 0x019eac | **DEAD END**: inline strcpy store placement |
 | 2 | shot_hit | 0x0218a4 | **DEAD END**: hoisted `movsx edx,cx` |
-| 2 | shot_step | 0x025e6c | **DEAD END**: load emission order (coin-flip) |
 | 2 | duck_screen | 0x02b5e8 | **DEAD END**: inlined `music_start` zero-sink |
-| 2 | demo_play | 0x02e348 | **DEAD END**: slot/store order (coin-flip) |
 | 4 | net_recv | 0x02db00 | **DEAD END**: crc accumulator home (coin-flip) |
 | 4 | com_expect | 0x02e008 | **DEAD END**: elapsed temp home (coin-flip) |
 | 8 | fn_1c0f4 | 0x01c0f4 | **STACK PERMUTATION** (simulated: out of reach) |
@@ -53,7 +49,6 @@ ww.c is unchanged and the MATCH count stays 221.
 
 | Kind | Functions |
 |---|---|
-| move (independent instructions, one across a jcc) | music_jingle, track_setup, shot_hit, shot_step, duck_screen, demo_play, classes_menu (across two inlined strcpy copies), in_sector (5 moves) |
 | rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
 | rename + move | fn_1bf00, race_records_menu |
 | moves (a branch target moved; beam) | demo_mode |
@@ -87,16 +82,10 @@ net_recv, kartsets_load and shots_move are not order ties.
 ### ❌ Confirmed Dead Ends (per GOTCHAS + tieforce + permuter)
 | Function | Diffs | Class | Evidence |
 |----------|-------|-------|----------|
-| music_jingle | 2 | Coin-flip | tieforce: force modes don't improve |
-| track_setup | 2 | Coin-flip | tieforce: force modes don't improve |
 | classes_menu | 2 | Coin-flip | 72 store placements tried |
 | shot_hit | 2 | Coin-flip | tieforce: force modes don't improve |
-| shot_step | 2 | Coin-flip | tieforce: force modes don't improve |
-| duck_screen | 2 | Coin-flip | Same class as music_jingle |
-| demo_play | 2 | Coin-flip | tieforce: force modes don't improve |
 | net_recv | 4 | Coin-flip | CRC accumulator home |
 | com_expect | 4 | Coin-flip | Elapsed temp home |
-| demo_play | 2 | Coin-flip | slot/store order |
 | fn_1bf00 | 9 | Pushed-register mirror | tieforce: coin-flip |
 | in_sector | 10 | Scheduler rotation | Statement reordering failed |
 | fn_1c0f4 | 8 | Stack permutation | Simulated: out of reach |
