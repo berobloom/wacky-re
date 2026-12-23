@@ -10011,6 +10011,8 @@ void kart_anim0(void)
  * `(char *)tb7b448 + t + pl * 4` at 0x22660) DOES give the game's 4-byte frame and `[esp]` spill,
  * but the whole function is then 42 rows - the `pl * 4` (`lea edx,[edx*4]` 0x225ab) is still late
  * and a named local for it is worse (55); dropping `t` from the tick test is 101.
+ * 2026-12-23, from a grind run: `f = v88c54; v88b92 = f;` in the f3c == 1 arm, 39 -> 18 rows. The
+ * same in the f3c == 2 arm 29, through `t` 22, through `pl` 43. Left: the 8-byte frame (cause 1).
  * Levers that mattered: calling kart_anim2 through an aux alias (-oe inlined it: 395 -> 369
  * instructions) and the `pl = v88b7e` local (the game keeps it in EDX for players[] and the row). */
 /* ---- 0x224ec, 1799 bytes: per-frame kart state (caller 0x297c9 in 0x290a0); runs only while the
@@ -10136,7 +10138,8 @@ void kart_state(void)
                 curkart->f18 = 1;
                 curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
                 curkart->f32 = ticks2;
-                v88b92 = v88c54;
+                f = v88c54;          /* through f: 39 -> 18 rows; the v88b90 twin below is direct */
+                v88b92 = f;
             }
         } else {
             if (curkart->f24 >= curkart->f3e) {

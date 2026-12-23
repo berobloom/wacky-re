@@ -1097,6 +1097,9 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   CONFIRMED (2026-11-21)
 - **Several `-c` commands to stock DOSBox did not all run** (2 of 18 module compiles); one batch file
   with a single `-c` ran all 18. Names longer than 8.3 need short aliases. LIKELY [generic]
+- **A link map can hold non-ASCII bytes after a `WCC_EMU=1` build** (`Module: WW.OBJ(D:\<ac d9 06>\WW.C)`
+  in WWNEW.MAP); difffn.py died with UnicodeDecodeError. It now reads the map as latin1. CONFIRMED
+  (2026-12-23) [generic]
 
 ## Working with agents
 

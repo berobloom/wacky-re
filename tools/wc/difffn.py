@@ -341,7 +341,7 @@ def map_publics(path, lnk):
     """a WLINK map -> ({segment class}, {symbol: (seg, off)}, {segment name: (seg, off, size)});
     WW.LNK's `alias a=b` adds a's name for the game's old spelling of one of our functions"""
     cls, pubs, segs = {}, {}, {}
-    for line in open(path):
+    for line in open(path, encoding='latin1'):    # WCC_EMU=1 leaves junk bytes in the module path
         m = re.match(r'^(\S+)\s+(CODE|DATA)\s+\S*\s+(\d+):([0-9a-f]{8})\s+([0-9a-f]{8})\s*$', line)
         if m:
             cls[m.group(3)] = m.group(2)
