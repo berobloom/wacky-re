@@ -7289,7 +7289,7 @@ void fn_1d704(short which, int row)
     char num[0x14];                           /* esp+0x78, itoa 0x1d9d8 */
     short i, y, ystamp, ypts;                 /* edi, esi, esp+0x98, esp+0x90: i first keeps the
                                                * game's register order (21 -> 17 diffs) */
-    short sx;                                 /* esp+0x8c */
+    short sx, cls_no;                                 /* esp+0x8c */
 
     pcx_load("LEAD.PCX", 2);    /* 0x1d71f-0x1d72b */
     v88b4a = 0;
@@ -7314,6 +7314,8 @@ void fn_1d704(short which, int row)
     else
         page_draw = 0;
     wait_release(0);                                /* 0x1d7b0 */
+    { short c_ = which; which = c_; }
+    cls_no = which;                           /* 0x1d7b5: the copy stays in memory */
     page_from = 0x7d00;
     page_to = page_draw;
     page_copy();                             /* 0x1d7d1 */
@@ -7321,8 +7323,8 @@ void fn_1d704(short which, int row)
         strcat(cls[which - 1], " 12 HP");
     else
         strcat(cls[which - 1], " 6 HP");
-    msgbox(cls[which - 1], 0x32);             /* 0x1d865 */
-    switch (which) {                          /* 0x1d875: the tree 2 / <2 / 3 */
+    msgbox(cls[cls_no - 1], 0x32);             /* 0x1d865 */
+    switch (cls_no) {                          /* 0x1d875: the tree 2 / <2 / 3 */
     case 1: v7d8a8 = tbl77758 + row * 0x450; break;
     case 2: v7d8a8 = tbl77758 + row * 0x450 + 0x170; break;
     case 3: v7d8a8 = tbl77758 + row * 0x450 + 0x2e0; break;
