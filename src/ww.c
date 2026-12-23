@@ -16612,15 +16612,11 @@ void race_frame2(void)
  * to qualify (place > 3) loses a life (f6c) and gets the TRY AGAIN menu. Demo record (v7d998 1)
  * and playback (2, 3; v88c8e picks the shown record) are inlined (demo_rec, demo_play). Esc
  * gives the in-race menu (BACK TO RACE / LEAVE RACE / SAVE AND QUIT / RESTART RACE).
- * differs (120 rows, ours 10808 bytes vs the game's 10834): the EAX/EDX roles of the temporaries
- * are the mirror image of the game's in the repeated blocks - the path-vector walk (`imul eax,eax,8`
- * + `add edx,eax` 0x3066d-0x30682, ours `lea edx,[eax*8]` + `add eax,edx`) and the camera sums
- * (`movsx edx,[v88ca2]` / `movsx eax,[vec_kx]` / `add edx,eax` 0x306af-0x306bd) - plus a few store
- * orders and load placements. What fixed 128 -> 120: `short placed[10]` sized from the frame (the
- * game's array base is [esp+0x28] at 0x30192 and its two scalar slots are [esp+0x3c]/[esp+0x40], so
- * 0x44 - 0x28 - 8 = 20 bytes; the largest index used is v88b72 <= 7). Tried at all 4 walk sites
- * (probe .work/probe_rr/, control 136): product operand order swapped, `curpos << 3`, a `k` local
- * for the product, the pointer walk spelled as four statements - all equal the control. */
+ * differs (3 rows, 2026-12-23): the camera sum at 0x30b0c and the compare at 0x3161d have EAX and EDX swapped. Both are
+ * ties between values of equal priority: raising one value by 8 in the allocator (vfast.py --oracle) mends each, so the
+ * statements are right (LIKELY) and only the order in the compiler's sort is left. The `if (i) ;` and `sel = sel` lines
+ * stand for something that changes that order (findings/compiler.md "race_run"). `placed[10]` is sized from the frame:
+ * its base is [esp+0x28] at 0x30192, the two scalar slots are [esp+0x3c] and [esp+0x40]. */
 #pragma pack(1)
 struct rsave {
     int myplayer, other, laps, cls, metal, track;

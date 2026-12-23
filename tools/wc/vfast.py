@@ -107,7 +107,8 @@ def cross(texts, *choices):
 
 def function_end(name, addr):
     """the start of the next function (.work/le/ww_funcs.tsv, and the names file for what it lacks)"""
-    starts = sorted([int(ln.split()[0], 16) for ln in open(os.path.join(ROOT, '.work/le/ww_funcs.tsv')) if ln.startswith('0x')] +
+    starts = sorted([int(ln.split()[0], 16) for ln in open(os.path.join(ROOT, '.work/le/ww_funcs.tsv'))
+                     if ln.startswith('0x') and ln.split('\t')[1] != '0'] +   # 0 callers: a jump target, not a start
                     [int(ln.split()[0], 16) for ln in open(os.path.join(ROOT, 'analysis/ww_names.txt')) if ln.startswith('0x')])
     return next(s for s in starts if s > addr)
 

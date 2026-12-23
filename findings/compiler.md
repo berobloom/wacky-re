@@ -843,14 +843,17 @@ single spellings.
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
   both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. Not tried: slotsearch.py restricted by a
   simulation of the register list.
-- **race_run, 48 -> 22 rows** (CONFIRMED by compiling). An empty `if (i) ;` anywhere before a site can swap EAX/EDX in
-  all the repeated path-walk and camera blocks at once, so a spelling that fixes its own site may raise the total from 31
-  to 75 and still be right. What worked: switch such fixes on together (`nplayers = 7;`, `v88cca = v88cef = ...`), then
-  coordinate descent over the other sites. A register that differs because another value is still live means another
-  statement order (surface block: `v7ed18 = surf_class` before `f72 = sp`, 6 rows). `cmp ax` right after a copy to DX:
-  the call's result has its own variable (`short r_ = menu(...); sel = r_; ... if (r_ == 3)`).
-  (vevo.py's first two runs here scored 1,437 rows because it cut the game's bytes at 0x30aae, a false function start in
-  ww_funcs.tsv; fixed.)
+- **race_run, 48 -> 3 rows** (CONFIRMED by compiling; `tools/wc/vdesc.py`).
+  - An empty `if (i) ;` (or any change of the value list) can swap EAX/EDX in all the repeated path-walk and camera blocks at
+    once, so a spelling that is right in its own place may raise the total (31 -> 75). Hold such spellings fixed together
+    and descend over the other sites. Class results by which 64-byte blocks are left, not by the total.
+  - Only about 24 of 400 places for an empty `if` change anything; a scan of all takes a minute.
+  - A register that differs because another value is still live means another statement order: `v7ed18 = surf_class` before
+    `f72 = sp` (6 rows). `cmp ax` right after a copy to DX: the call's result has a variable of its own
+    (`short r_ = menu(...); sel = r_; ... if (r_ == 3)`).
+  - The last 3 rows (0x30b0c, 0x3161d) are ties between values of equal priority: +8 on one value mends each. The compare is
+    then `fb2 == nlaps + 1`, although `nlaps + 1 == fb2` has fewer rows now. No single empty `if`, 436 pairs of them, or
+    single neutral change tried so far mends both and keeps the rest.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
