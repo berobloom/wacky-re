@@ -827,6 +827,12 @@ single spellings.
 - **A value spilled to the stack while a register looks free** (ent_sprites_load, CONFIRMED: 11 -> 0 rows): the register is not
   free, a variable that the listing seems to be done with is still live. After `id == i` the compiler may use either name
   for the other, so `attrs[id].w` prints as an index by i, and only the occupied ESI tells which one the C wrote.
+- **One loop of several identical ones has its counter and steps in each other's registers** (overlay_draw, CONFIRMED: 15 -> 0
+  rows): equal savings, so the unstable sort decides, and changes that keep the code (temporaries on assignments, 2,400
+  combinations) do not even reach the allocator's list. Counting one or more of the loops with another variable does:
+  0.3% of random loop/declaration mixes were right in every register. Score those with stack slots masked, then let
+  slotsearch.py order the frame and compile all its hits: 2 of 2,200 had frame and registers right together. The
+  solution is not unique, so such a match says nothing about which variable the original used.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).

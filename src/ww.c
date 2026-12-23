@@ -14028,13 +14028,10 @@ void lap_banner(void)
  * toward 2 * f26; the place icons (0x6e6ec); the pickup counts karts[].f6a; the blinking light
  * f96/f98 (lp6e720/lp6e724); in v7d998 modes 2/3 the ofont2 panel instead of the rest; else
  * lap_banner and LAP n / LAST LAP! / FINISHED! (v88c3c) while f94, unless banner fd4 runs.
- * differs (46 rows; iter 39 62 -> 46): the frame is the game's 0x34 with `buf[0xc]` (the game has buf
- * at [esp+0x14] and its dword slots from 0x20; 0x14 for both arrays gave 0x3c and moved every slot),
- * the pitch is `f26 * 0x14 - 0x708` (the game's `imul; lea edx,[eax-0x708]` 0x2ad2c, size back to
- * 2372), the banner index is written into the sp6a538 subscript (no k), and `up, down` are declared in
- * that order. Left, register / stack-slot choice only: the banner's `f + 3 - (f + f)` (EAX/EBX
- * swapped), the scalar slots (game lim at [esp+0x20], down at 0x30; ours 0x30 and 0x24), the pitch's
- * EAX vs our EDX, and the loop counters (EBP/ESI, EDX/ECX, EBX/ECX in the later loops). */
+ * MATCH (2026-12-23): the last loop counts with t, not i. With i in all six loops the allocator's ties fall the other way
+ * in the place-icon loop (0x2af07), whatever the declaration order; a second counter turns them. That it is t and only the last loop
+ * is one of several solutions, and the declaration order was found with tools/wcc95/slotsearch.py: neither is known to be
+ * the 1994 text. The three self-copies are weight stand-ins without code. */
 extern int v7eccc, v7ec88, v7ec84;
 extern short v88c48, v88b66;
 extern char str6aa18[];
@@ -14047,10 +14044,19 @@ void FX_SetPitch(int handle, int pitchoffset);
 
 void overlay_draw(void)
 {
+    int n;
+    char buf[0xc];                    /* esp+0x14 */
+    int t;                            /* a time, then the counter of the last loop (esp+0x28) */
     char str[0x14];
-    char buf[0xc];
-    char c;
-    int v, n, t, s, one, f, k, i, up, lim, down;
+    int down;
+    int s;
+    int i;
+    int one;                          /* esp+0x2c */
+    int lim;                          /* esp+0x20 */
+    int up;                           /* esp+0x30 */
+    int k;
+    int f;
+    int v;
 
     minimap();
     one = 1;
@@ -14082,7 +14088,9 @@ void overlay_draw(void)
         spr_w = 9;
         itoa(v7edb4, buf, 10);
         if (buf[1] == 0) {
- buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
+                buf[1] = buf[0];
+                buf[2] = 0;
+                buf[0] = '0';
         }
         spr_y = 0x20;
         spr_x = 0x1a;
@@ -14097,7 +14105,7 @@ void overlay_draw(void)
         print_at(v88b66, 0x64, str6aa18, 1);
     if (twoplayer || splitscreen) {
         spr_x = 0x8d;
-        for (i = 0; i <= 1; i++) { ;
+        for (i = 0; i <= 1; i++) {
             n = cars[i].fb0;
             if (n == 0)
                 continue;
@@ -14106,9 +14114,12 @@ void overlay_draw(void)
             --n;
             f = cars[i].fb8;
             if (cars[i].fb4)
-                { int l_ = f + f, v_; v_ = f + 3;
-                { int c_ = v_; v_ = c_; }
-                sprptr = sp6a538[v_ - l_]; }
+            {
+                int twice = f + f, ix;
+                ix = f + 3;
+                { int c_ = ix; ix = c_; }
+                sprptr = sp6a538[ix - twice];
+            }
             else
                 sprptr = sp7b210[n] + f * 0x688;
             if (v88bde) {
@@ -14179,7 +14190,9 @@ void overlay_draw(void)
             if (i == 1)
                 spr_y -= p2offset;
             if (buf[1] == 0) {
- buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
+                buf[1] = buf[0];
+                buf[2] = 0;
+                buf[0] = '0';
             }
             spr_x = 0;
             spr_h = 0x2a;
@@ -14208,8 +14221,8 @@ void overlay_draw(void)
                 karts[i].f28 = s;
         }
     }
-{ int c_ = one; one = c_; }
-{ int c_ = one; one = c_; }
+    { int c_ = one; one = c_; }
+    { int c_ = one; one = c_; }
     if (one) {
         spr_h = 0x16;
         spr_w = 0x1d;
@@ -14218,7 +14231,7 @@ void overlay_draw(void)
             spr_y = 0x6f;
         else
             spr_y = 0xc;
-        for (i = 0; i <= 1; i++) { ;
+        for (i = 0; i <= 1; i++) {
             if (viewer7eb80[i]) {
                 sprptr = sp6e6ec[cars[i].place];
                 if (i == 1)
@@ -14240,11 +14253,13 @@ void overlay_draw(void)
     }
     spr_h = 0xa;
     spr_w = 9;
-    for (i = 0; i <= 1; i++) { ;
+    for (i = 0; i <= 1; i++) {
         if (viewer7eb80[i]) {
             itoa(karts[i].f6a, buf, 10);
             if (buf[1] == 0) {
- buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
+                buf[1] = buf[0];
+                buf[2] = 0;
+                buf[0] = '0';
             }
             if (v7d998 == 0 || v7d998 == 3) {
                 if (i == 1)
@@ -14264,7 +14279,7 @@ void overlay_draw(void)
     spr_w = 0x11;
     spr_x = 0x78;
     spr_y = 0xb6;
-    for (i = 0; i <= 1; i++) { ;
+    for (i = 0; i <= 1; i++) {
         if (cars[i].f96) {
             if (cars[i].f98) {
                 sprptr = lp6e724;
@@ -14292,24 +14307,24 @@ void overlay_draw(void)
     }
     lap_banner();
     spr_y = 0xa4;
-    for (i = 0; i <= 1; i++) { ;
-        if (cars[i].f94 == 0)
+    for (t = 0; t <= 1; t++) {
+        if (cars[t].f94 == 0)
             continue;
-        if (cars[i].lap >= nlaps) {
+        if (cars[t].lap >= nlaps) {
             if (v88c3c)
                 strcpy(str, "FINISHED!");
             else
                 strcpy(str, "LAST LAP!");
         } else {
             strcpy(str, "LAP ");
-            itoa(cars[i].lap, buf, 10);
+            itoa(cars[t].lap, buf, 10);
             strcat(str, buf);
         }
-        if (viewer7eb80[i]) {
+        if (viewer7eb80[t]) {
             spr_x = 4;
-            if (1 == i)
+            if (1 == t)
                 spr_y -= p2offset;
-            if (cars[i].fd4 == 0)
+            if (cars[t].fd4 == 0)
                 print_at(spr_x, spr_y, str, 0);
         }
     }

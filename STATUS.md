@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **270 of 285 functions byte-identical** (2026-12-23 +49, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **271 of 285 functions byte-identical** (2026-12-23 +50, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -125,8 +125,8 @@ shows neither is an allocation-order tie.
 
 ## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- 15 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 4
-  (two loop temporaries in each other's slot), overlay_draw 7 (one loop's registers).
+- 14 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 4
+  (two loop temporaries in each other's slot), enter_name 19 (slots).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
 - ents_project: only the `id`/`sy` slot swap is left. A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
