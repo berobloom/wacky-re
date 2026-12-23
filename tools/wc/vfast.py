@@ -233,6 +233,8 @@ def search(F, C, one, a, src):
         with open(os.path.join(ROOT, '.work/vfast', a.name + '.c'), 'w', encoding='latin-1') as f:
             f.write(text(best))
     n, size, _, pairs = one(('', text(best)))
+    if pairs is None:
+        pairs = []
     print(asm.format_diff(a.name, size, n, pairs[:60]))
     for (pos, t, alts), k in zip(spans, best):
         if k:

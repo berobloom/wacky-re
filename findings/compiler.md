@@ -746,6 +746,11 @@ single spellings.
 - **A table index `t + row*A + col*B` with the wrong registers for the two products:** each product in an int of its own,
   row first, and the same form in every sibling loop (scores_screen: one loop alone 3 rows, all three 0). A compare with an
   extra `inc` (0x1d023) is `k >= j + 1`, not `k > j`; it moved registers elsewhere until the sibling loops had the form.
+- **A global kept in a register over a whole function, with dead reloads before the exits** (kart_fire's v7eb9c in ECX):
+  not a compiler difference. One loop used the global as its working value: `g = base; if (..) g += n; else g -= n;`
+  instead of `g = base + n` in each arm. That one edit took kart_fire from 254 against 229 instructions to a near match.
+- **Slot order of locals follows weight** (leaderboard, volume_menu; STRONGLY SUPPORTED by weight series): of several
+  same-size locals in memory the lighter ones get the lower slots, so a self-copy moves a local's slot upwards too.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

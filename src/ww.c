@@ -10804,20 +10804,10 @@ void kart_boost(void)
  * sets the shot sprite v7eb04, its mode v88bc0 and the shot's track position v7eb9c (read by
  * shot_fire from memory) and launches shot_fire(kind, player); then the weapon voice and f16 = 0 or
  * f6a--. players[].f12 blocks firing until the shot is gone.
- * differs (near-miss, 254 vs 229 insns, 22 diff blocks): the game's build keeps the global v7eb9c in ECX for the
- * whole function (load at entry, a store before every call and every exit, a reload after each
- * call), ~25 instructions our 9.5b build does not emit; with ECX taken, the voice number v is in SI
- * (ours CX) and ticks2 - f8e goes through EBX. Everything else lines up block for block.
- * iter 39: the load sits at entry (0x24368) and again after the first return test (0x24388) though
- * nothing loops back there, and every exit reloads ECX from v7eb9c just before `pop ecx` (0x247fe,
- * 0x24827): dead loads. `static int v7eb9c` (no address taken, so pointer stores cannot alias it):
- * no change. Not the minimap lever (the source already computes in the global).
- * iter 67 compared the 9 arm blocks of jt_24340 (0x24340) with `fixsites.py --arms kart_fire`: 0 bugs. The
- * pairs differ only in the register that holds v (ESI in the game), in the game carrying the stored value in
- * ECX (`mov ecx,1` 0x2459c then `mov [v7eb9c],ecx` 0x245bb after the call in between, where we store the
- * immediate before it; the value each call sees is the same), in its one hoisted
- * `mov ecx,[curpos]` 0x24613 above the i test our C evaluates inside the branch, and in the order of the two
- * independent stores to v88bc0 and v7eb04; table slots 7 and 8 are the same target, the default 0x247c4. */
+ * jt_24340 slots 7 and 8 are the same target, the default 0x247c4.
+ * MATCH (2026-12-23), from 61 rows. What the source says: case 4 sets v7eb9c = curpos before the i test and adds or
+ * subtracts in place (0x24613); that is what puts v7eb9c in ECX everywhere, with its reloads before the exits; the tick
+ * test keeps f8e in t (0x2440c). Stand-ins for the allocator: the self-copy of t and the four one-line temps. */
 extern int v7eb9c;
 extern char *v7eb04;
 extern short v88bc0;
@@ -10826,6 +10816,7 @@ void shot_fire(short kind, short player);
 void kart_fire(void)
 {
     short k, i, v, a;
+    int t;
 
     if (joy88b42 != 0 && curkart->f7e != 0)
         return;
@@ -10836,10 +10827,10 @@ void kart_fire(void)
     if (joy88b42 != 0) {
         if (curkart->f80 == 0) {
             curkart->f80 = 1;
-            curkart->f8e = ticks2;
+            { int now = ticks2; curkart->f8e = now; }
         } else
             joy88b42 = 0;
-        if (ticks2 - curkart->f8e >= 0x14) {
+        if (ticks2 - (t = curkart->f8e) >= 0x14) {
             curkart->f8e = ticks2;
             if (curkart->f16 != 8 && v7e574 == 0) {
                 voice_play(myplayer);
@@ -10851,6 +10842,7 @@ void kart_fire(void)
     if (joy88b42 == 0 || curkart->f0a != 0 || players[v88b7e].f12 != 0)
         return;
     a = 0;
+    { int c = t; t = c; }
     if (curkart->f16 != 0 || curkart->f6a != 0)
         a = 1;
     if (a != 0) {
@@ -10878,8 +10870,8 @@ void kart_fire(void)
             v7eb9c = 0;
             shot_fire(0, v88b7e);
             v88bc0 = 1;
-            v7eb04 = hm7d73c;
             v7eb9c = 1;
+            { char *w = hm7d73c; v7eb04 = w; }
             shot_fire(0, v88b7e);
             v7eb9c = 2;
             shot_fire(0, v88b7e);
@@ -10889,12 +10881,13 @@ void kart_fire(void)
         case 4:
             v = 0x17;
             for (i = 1; i <= 2; i++) {
+                v7eb9c = curpos;
                 if (i == 1) {
-                    v7eb9c = curpos + 0x1e0;
+                    v7eb9c += 0x1e0;
                     if (v7eb9c >= 0x780)
                         v7eb9c -= 0x780;
                 } else {
-                    v7eb9c = curpos - 0x1e0;
+                    v7eb9c -= 0x1e0;
                     if (v7eb9c < 0)
                         v7eb9c += 0x780;
                 }
@@ -10920,7 +10913,7 @@ void kart_fire(void)
             if (v7eb9c >= 0x780)
                 v7eb9c = curpos - 0x3c0;
             v88bc0 = 1;
-            v7eb04 = hm7d730;
+            { char *w = hm7d730; v7eb04 = w; }
             shot_fire(3, v88b7e);
             players[v88b7e].f12 = 0;
             break;
@@ -10930,7 +10923,7 @@ void kart_fire(void)
             if (v7eb9c >= 0x780)
                 v7eb9c = curpos - 0x3c0;
             v88bc0 = 1;
-            v7eb04 = hm7d72c;
+            { char *w = hm7d72c; v7eb04 = w; }
             shot_fire(4, v88b7e);
             players[v88b7e].f12 = 0;
             break;
