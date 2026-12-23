@@ -800,6 +800,12 @@ single spellings.
   runs, so the order of plain stores in the listing is close to the source order: put that right first, accept the worse
   count, then run `--oracle` and `vauto.py` from there. When the oracle names one value among several of equal savings,
   the cause is the order of a tie, and an unrelated neutral change (a self-copy elsewhere) can turn it.
+- **A register stored to a slot in mid-function and read from the slot afterwards** (fn_1d704 0x1d7b5, CONFIRMED: 14 -> 0
+  rows) is a second variable assigned there. If the two come out the wrong way round (the first in memory, the second in
+  the register), the C is right and only the weights are not: one self-copy of the first turned it.
+- **Order of two equal-size locals in the frame:** `wcc95native --slot-out FILE` writes the list the slot sort gets (id, size,
+  symbol, usage, flags) in the time of a compile, and `tools/wcc95/wcc95slots.py` on a module cut down to one body takes
+  seconds. slotsim.py's two sorts on that list then say which weights or extra names would turn the pair (ents_project).
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).

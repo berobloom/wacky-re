@@ -7266,23 +7266,10 @@ void trial_records_menu(void)
  * (its 0x170-byte third of the tbl77758 row): name at y, face sprite, stamp, metal sprite
  * sp7c800[(row - v7ecb4 - 1) * 2] and the two-digit score; "POINTS" over the first score. Waits for
  * key88cd0 to drop after the fade. Callers: race_records_menu 0x1d321, scores_screen 0x1d12d. */
-/* differs: near miss, 930 of the game's 955 bytes, 214 vs 215 instructions (the missing one is the
- * spill store); 7 diff blocks, two of them linker-filled displacements, and two causes (QUESTIONS 12):
- * 1. the game spills `which` to esp+0x94 after f278c4 (0x1d7b5: `mov [esp+0x94],ebx`, its frame is
- *    0x9c) and reads that slot for the msgbox row (0x1d843) and the three switch compares
- *    (`cmp word [esp+0x94],N`, 0x1d875-0x1d88f); ours keeps it in BX (frame 0x98, `cmp bx,N`). The
- *    23 bytes are those encodings. A K&R definition (short or int), a short local copy, an int
- *    copy, casts and moving the declarations do not spill it.
- * 2. (fixed iter 36: 0x1d73e is a short save of page_draw around `void pcx_blit(void)`; now 29 rows, the
- *    rest is cause 1 and the registers of the stamp row at 0x1d7f7.)
- * Cause 1 was probed again (iter 32, 11 spellings in two probe compiles, control 17 rows): a separate
- * local copy of `which` assigned at that statement and used for the msgbox row and the switch - short,
- * int, `volatile short`, cast, declared first vs last, assigned before/after wait_release, after the
- * strcats, used also by the strcats. Every one allocates the slot but puts the INCOMING parameter in it
- * at 0x1d70f (`mov [esp+0x94],eax`, no `mov ebx,eax`) and reloads EBX after the call - the mirror image
- * of the game's late store; 17-22 rows. Cause 2 is a documented dead end, so no spelling of cause 1
- * reaches MATCH. The prototype above is unprototyped (`void fn_1d704();`): a `short which` prototype makes both
- * callers sign-extend (race_records_menu 504 -> 472 bytes), so the game's callers saw none. */
+/* MATCH (2026-12-23): the class goes into a second short after wait_release (0x1d7b5, esp+0x94), which msgbox and the
+ * switch read; the parameter keeps EBX and serves the two strcats. Without the self-copy (a weight stand-in, no code)
+ * the two change places: iter 32 found that mirror image and called it a dead end. The prototype above is unprototyped
+ * (`void fn_1d704();`): with a `short which` prototype both callers sign-extend, and the game's do not. */
 void fn_1d704(short which, int row)
 {
     char cls[3][40] = { "AMATEUR CLASS", "PRO CLASS", "CHAMP CLASS" };  /* 0x10184, 0x1d713 */
