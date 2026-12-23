@@ -308,17 +308,18 @@ def main():
             n = len(pairs)
         return n, pairs, len(ours)
     src = open(os.path.join(ROOT, 'src/ww.c'), encoding='latin-1', newline='').read()
-    s, e = csrc.func_span(src, a.name)
-    F = src[s:e]
     names = csrc.definitions(src)
-    at = names.index(a.name)
+    cname = a.name if a.name in names else a.name + '_def'     # showlines is defined as showlines_def
+    s, e = csrc.func_span(src, cname)
+    F = src[s:e]
+    at = names.index(cname)
     whole = compiled(src)
     if not a.variants and not a.oracle and not a.sched:
         n, pairs, size = score(whole)
         print(asm.format_diff(a.name, size, n, pairs))
         return
     want, slim = body(whole, a.name), src
-    bodies, need, todo = set(names), {a.name}, [a.name]
+    bodies, need, todo = set(names), {cname}, [cname]
     while todo:                         # what it calls may be inlined, and what that calls
         i, j = csrc.func_span(src, todo.pop())
         for n in set(re.findall(r'\b(\w+)\s*\(', src[i:j])) & bodies - need:
@@ -326,7 +327,7 @@ def main():
             todo.append(n)
     direct = set(re.findall(r'\b(\w+)\s*\(', F)) & bodies
     near = set(names[max(0, at - 1):at + 2])
-    for keep in ({a.name}, near, direct | {a.name}, direct | near, need, need | near, set(names[:at + 1])):
+    for keep in ({cname}, near, direct | {cname}, direct | near, need, need | near, set(names[:at + 1])):
         t = csrc.without_bodies(src, keep)
         o = compiled(t)
         if not isinstance(o, str) and body(o, a.name) == want:
@@ -334,7 +335,7 @@ def main():
             break
     else:
         print('note: only the whole file gives the same code; 2.5 s a variant')
-    s, e = csrc.func_span(slim, a.name)
+    s, e = csrc.func_span(slim, cname)
     if a.oracle or a.sched:
         text = open(a.variants, encoding='latin-1').read().rstrip() if a.variants else F
         return (sched if a.sched else oracle)(text, a.name, a, slim, s, e, score)

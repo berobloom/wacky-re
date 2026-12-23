@@ -5497,32 +5497,19 @@ extern char cls_name[];
 
 /* The game's jump table is at 0x19da8 (index v88bb2-1) and reads [0x19e02, 0x19e37, 0x19e6f, 0x19dde],
  * i.e. the case bodies are emitted for v88bb2 = 4,1,2,3 - which pins the labels (findings/classes.md).
- *
- * differs: one register-home flip. The game homes the local that ends in v88b84 in EDX (`mov
- * dx,[0x88b84]`, 0x19dbb) and uses EAX for the switch value (`mov ax,[0x88bb2]`, `dec eax`, `cmp
- * ax,3`, 0x19dc2); our 9.5b homes that local in EAX and puts the switch value in EDX. Every other
- * instruction of 0x19db8-0x19ea8 matches and both are 241 bytes; the swapped registers shift the jump
- * displacements. Probed without change: the local's init before/after the switch, `switch (v88bb2)`
- * with an unsigned-short global vs `(unsigned short)(v88bb2 - 1)`, short/unsigned short/int/long
- * `keep`, `register`, a comma expression inside the switch, an extra unused local, an explicit empty
- * default, per-case stores to v88b84 instead of the local (then 9.5b emits `movw $imm,disp` and no
- * entry load), both statement orders in the cases, ternary vs if/else, and every -o<letter> on top of
- * -oneatx. Same family as ctl_label's EBX-vs-EAX gap and question 1 (QUESTIONS.md 1, 2).
- * Iter 28: the homes are not arbitrary - BOTH sides put the first load in EDX and the second in EAX.
- * The game loads keep first (`mov dx,[0x88b84]` 0x19dbb) then the switch value (`mov ax,[0x88bb2]`
- * 0x19dc2); ours emits the switch's controlling expression first (`mov dx,[v88bb2]` + `dec edx`, OBJ
- * 0x9a3f) and the keep load after it (0x9a47), so the flip is the scheduler's, not the colourer's.
- * Init as its own statement, a `short`/`int` `sw` local holding v88bb2 (alone and with the init
- * statement), and `switch (v88bb2 - 1)` with renumbered cases all keep our order.
- * iter 98 vbatch (.work/vbatch/fn_19db8.py, 5 variants, rows in brackets): the arms reordered to
- * 1,2,3,4 [32], 1,4,2,3 [32], 3,4,1,2 [49], `v7ee5a` cached in a local above the switch [26] and
- * `switch ((unsigned short)v88bb2)` [18]. The arm order is not free: the written order 4,1,2,3 is
- * the best of the four tried (findings/compiler.md). */
+ * MATCH (2026-12-23): the allocator oracle asked for a heavier switch value: v88bb2 in a local with three self-copies and a
+ * block cut gets EAX (0x19dc2), and the AMATEUR line number goes through a short. Self-copies and cut are stand-ins. */
 void fn_19db8(void)
 {
     short keep = v88b84;
+    short sel = v88bb2;
 
-    switch (v88bb2) {
+    { short k = sel; sel = k; }     /* self-copies: weight for `sel` in the allocator, see the note */
+    { short k = sel; sel = k; }
+    { short k = sel; sel = k; }
+    if (sel)
+        ;                           /* no code; ends the block */
+    switch (sel) {
     case 4:                      /* TIME TRIAL (0x19eac's menu): no class line */
         v7ece0 = 20;
         keep = 0x54;
@@ -5530,7 +5517,11 @@ void fn_19db8(void)
         break;
     case 1:                      /* AMATEUR CLASS */
         v7ece0 = 8;
-        keep = 0x59 + (v7ee5a != 1);
+        {
+            short line = 0x59 + (v7ee5a != 1);
+
+            keep = line;
+        }
         strcpy(cls_name, "AMATEUR. ");
         break;
     case 2:                      /* PRO CLASS */
@@ -13934,42 +13925,33 @@ void hud_draw(void)
  * `add esi,netstats` like the game (probe: the shape needs an int index, GOTCHAS dead-end entry
  * rewritten). Left: the x/y vs n/wait slot order and the two `mov ax` loads (`int x, y` fixes the
  * loads but gives y a register: 24 rows).
- * differs (before iter 73, near-miss, 18 rows, 103 vs 104 insns, 10 blocks): the game keeps t in EBP, the line pointer in
- * ESI and i in EDI, with x/y and n/wait in stack slots (x at [esp], y [esp+4]); ours spills t and
- * orders the slots the other way. Tried: all 120 declaration orders, int x/y, an indexed loop.
- * 18 fndiff rows and 10 of them are only the slot displacements (same mnemonic), so the rest cannot
- * buy a MATCH: 2 rows are 9.5b folding `&netstats[1]` into one relocated immediate where the game
- * has `mov esi,0x3c` + `add esi,0x7c818` (0x2a359/0x2a35d), 2 are our `mov ax,word[spr_x]`/
- * `mov ax,word[spr_y]` (0x2a331/0x2a340) vs the game's `movsx eax`, 2 the tail filler.
- * Iter 65 behaviour pass (globrefs census): 0 bugs, 1 same-shape - that fold is confirmed at linked
- * level, our two fixups resolve to 0x7c854, exactly the game's `mov edi,0x7c854` 0x2a297, and both
- * sides step the record table with `add esi,0x3c` (0x19f70 / 0x2a37b), so netstats[0..n] are read in
- * the same order; nothing else in the function touches an address one side lacks. The other 2 rows,
- * our `mov ax,[spr_y]` 0x19f29 / `mov ax,[spr_x]` 0x19f38 against the game's `movsx eax`
- * 0x2a332/0x2a340, are also same-shape behaviourally: both sides re-read those slots with
- * `movsx word` on the way into print_at (ours 0x19f57/0x19f5c, the game 0x2a363/0x2a368), so the
- * high half our 16-bit store leaves dirty is never read.
- * Iter 47 (.work/probe_cl, control 16 there): an `int tv` temp (`tv = spr_y + 4; y = tv;`) scored
- * 15 in the probe but 18 -> 20 in src/ww.c (rejected, GOTCHAS "Rank in a probe, decide in
- * src/ww.c"); `(int)` casts on the two sums, `p = netstats[1];` before the for, and
- * `&netstats[1][0]` all keep the probe control's 16.
- * 2026-11-27 (.work/vbatch/showlines2.py, in src/ww.c, control 13): the ents_show parameter-copy
- * lever does not carry over. `int m = n; int w = wait;` with short x/y 17 rows (either order),
- * with `int x, y` 28, with `int y, x` 32; `int x, y` alone 24 in three declaration orders. Game
- * slots n [esp+0xc], wait [esp+8], y [esp+4], x [esp]; ours n [esp], wait [esp+4], y 0xc, x 8. */
+ * MATCH (2026-12-23): x and y are ints cast to short at print_at, i starts before the loop, page_draw is stored before
+ * page_from (0x2a2b1) and page_to (0x2a3dc), and x is mentioned first so it gets the slot at esp+0 (the self-copy is a
+ * stand-in for whatever did that). */
 void showlines_def(int n, int wait, int t);
 #pragma aux showlines_def "showlines_"
 
 void showlines_def(int n, int wait, int t)
 {
-    short h, x, y;
     int i;
+    int y;
+    int x;
+    short h;
+
+#ifdef __WATCOMC__                    /* emits nothing; the first mention of x gives it the slot at esp+0. x is not set
+                                       * yet, so other compilers must not see this */
+    {
+        int k_x = x;
+
+        x = k_x;
+    }
+#endif
 
     save_a = page_draw;
     save_b = page_from;
     save_c = page_to;
     page_to = 0xbb80;
-    page_draw = page_from = page_shown;
+    page_from = page_draw = page_shown;
     page_copy();
     h = strlen(netstats[1]) * 8 + 8;
     spr_w = n * 9 + 8;
@@ -13981,8 +13963,9 @@ void showlines_def(int n, int wait, int t)
     box_draw();
     y = spr_y + 4;
     x = spr_x + 4;
-    for (i = 1; i <= n; i++, y += 9)   /* index, not a pointer: the game's `mov esi,0x3c; add esi,netstats` */
-        print_at(x, y, netstats[i], 0);
+    i = 1;
+    for (; i <= n; i++, y += 9)   /* index, not a pointer: the game's `mov esi,0x3c; add esi,netstats` */
+        print_at((short)x, (short)y, netstats[i], 0);
     if (wait) {
         wait_release(0);
         v88b9e = wait_input(1);
@@ -13993,7 +13976,7 @@ void showlines_def(int n, int wait, int t)
             ;
     }
     page_from = 0xbb80;
-    page_draw = page_to = page_shown;
+    page_to = page_draw = page_shown;
     page_copy();
     page_from = save_b;
     page_to = save_c;
