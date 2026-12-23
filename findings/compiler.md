@@ -754,6 +754,14 @@ single spellings.
 - **A matched small function can still have the wrong line order; its inlined copies show it** (setvmode: `ah = 0` before
   `al = mode` in main's five copies, while its own body matches either way). Read the inlined copies of a small function
   before searching the caller.
+- **Suspect any C that looks like the listing** (byte cursors `eax += 4; *(int *)(t + eax)`, `q += 10` with negative
+  offsets, locals named after registers). It scores middling and stays there. Written as plain indexing fn_173c4 went
+  97 -> 53 -> 9 -> 0 without a stand-in; the strength-reduced cursors are the compiler's.
+- **A dead load of a global at the entry and one store of it at the end** (fn_173c4 v7d868, kart_fire v7eb9c, pic_at
+  spr_y): the source has no local; it steps the global itself.
+- **Load and store in an order the scheduler would swap** (`vfast --sched` names it): the two are in the same array. The
+  "save area" 0x74190 was faces[9] (0x73c08 + 9 * 0x98 + 0x30).
+- **One counter for two unrelated loops** changes registers in both; try a variable per loop (fn_173c4 7 -> 0).
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

@@ -4152,52 +4152,17 @@ void fn_16f90(void)
 
 /* ---- my DAT player record load (0x173C4) */
 
-/* differs (100 rows, 1152 vs the game's 1183 bytes; iter 45 189 -> 100): use `myplayer` itself,
-   not a `short mp` local - 9.5b then re-reads it after each call (mov di,[0x88b96] 0x17405,
-   0x17435, 0x17483) and recomputes `myplayer * 0x98` at the top of every loop like the game; a
-   local CSEs all of it away (nmrefs showed 3 extra `faces` refs, and 6 jump blocks only one side).
-   Same for the record-pointer local `rec`: written as `faces[myplayer]` inside the loops. The
-   v7d87c fan is `*q = ...; q += 2` (the game's five `add ebp,8` 0x1750f-0x1753f; the index form
-   q[0],q[2],... scores 115, `*q++` scores 110 but steps 4 bytes - wrong, rejected). The two
-   `while (i <= v88c4e/v88c52)` loops became `for (i = 1, eax = 4; ...; i++)`: 9.5b then puts the
-   test at the bottom with the global re-read (0x175d9-0x175e2), where a `while` keeps a top test.
-   Left: q homes ECX, the game EBP (14 rows); in the img[] fan blocks `myplayer * 0x98` and
-   `v88b7e` hold EAX/EDX the other way round (24 rows); the sp7b374b loop keeps its descending
-   cursor in EAX and 0x10 in EDX (the game ESI/EDX, 0x175ed-0x17623).
-   behaviour pass (iter 59), 3 BUGs, all of one class - a data address of ours that is wrong, which
-   fndiff and nmrefs cannot see (nmrefs labels an indexed access by the array it lands in, and our
-   disp32 data operands are linker fixups): the eight-write fan ending the function used `sp7b230b`,
-   which links to 0x7b230 (.work/link/symmap.txt:387), where the game writes 0x7b238..0x7b270: 0x177ac
-   `mov [eax*4+0x7b238],ebx` (bytes 89 1c 95 38 b2 07 00) through 0x17810 `mov [eax*4+0x7b270],edx`,
-   in the same img[8],9,8,4,10,11,10,4 order we use. No instruction in the image mentions 0x7b230
-   (tools/le/xref.py 0x7b230 finds nothing), while 0x7b238 is the base stored into curkart+0x4e at
-   0x3174a and walked by 0x2bff0 (xref 0x7b238) - every pair was one slot low and 0x7b270 was never
-   written. Now `lit7b238` = 0x7b238 (.work/link/symmap.txt:1024), the same symbol 0x3174a's copy
-   uses. The two record fans read the face record 8 bytes high: the sp7b324b loop read
-   faces+eax+0x44 where the game reads faces+eax+0x3c (`mov edx,[ebx+eax+0x73c44]` 0x17594, faces =
-   0x73c08) and the sp7b2d0b loop +0x60 where the game reads +0x58 (`mov ebx,[ebx+eax+0x73c60]`
-   0x175cb) - eight dwords each, so every entry was the wrong field. fndiff rows (100) and the MATCH
-   count (202) did not move for any of the three: that disp32 is a linker fixup, and libmatch reports
-   its addend as 0 while the addend (0,8,..,0x38) lives in the .OBJ bytes at the fixup location
-   (GOTCHAS). tools/wc/globrefs.py (new this iter) found all three: it resolves our ext fixups to
-   linear addresses (symmap address + the addend in the .OBJ bytes) and prints the data addresses only
-   one side touches plus equal-address count gaps; after the fixes its only line here is
-   `counts 0x7d868 ours x1 game x2`, which is the SAME below.
-   SAME: the `game more 1x v7d868` is the game's dead entry load 0x173d1 (EBP is untouched until
-   `mov ebp,[0x7d87c]` 0x17500); our 9.5b folds the `q = (int *)(size_t)v7d868` assignment away, and
-   the write-back 0x1784f `mov [0x7d868],ebp` (EBP = v7d87c+0x28) is our last statement
-   `v7d868 = (int)q`. The `consts ours only #0x28` is our one `add 0x28` for the game's five
-   `add ebp,8` 0x17551-0x1755d; `+0x4 +0xc +0x14 +0x1c +0x24 +0x2c` are our `faces` field offsets
-   (img[1],img[3],img[5],img[7],img[9],img[11] reads), the game reaching the same six addresses with
-   folded absolute operands (`mov edx,[eax+0x73c0c]` 0x17506 .. `[eax+0x73c24]` 0x17542) plus
-   `[eax+0x74190]`/`[esi+0x73c38]` 0x1782f-0x17835 in the arr7418c block, which nmrefs masks as
-   absolute. `#0x2` is our `add esi,2`
-   cursor in the sp7b374b loop against the game's `mov ebx,1` 0x17625 - the loop shape above.
-   BUG fixed (2026-11-22, found by the port crashing at a 1st-3rd finish): the second sp7b374b loop
-   restarted its destination at 0x7b378 and stepped i twice, so the face's own win frames never
-   reached 0x7b38c.. and those entries stayed 0; the game goes on from 0x14 (0x1762f `lea
-   edx,[eax*4]`, eax counted by both loops 0x1760f/0x17647) with one `inc ebx` per entry 0x1764f.
-   Written with the game's eax count: 100 -> 97 rows, MATCH count unchanged (213). */
+/* MATCH (2026-12-23), from 97 rows, no stand-ins. The earlier versions had the compiler's output written into the C
+   (byte cursors, `q += 10`, a local q). What the source says: the global v7d868 is the cursor itself over 8-byte
+   entries (EBP, with its dead load 0x173d1 and the store at the end); the save area at 0x74190 is faces[9], the spare
+   tenth record (only the same array keeps the store 0x1749f before the load 0x174a5); the tables are plain indexing,
+   and the 0x7b448 loop has a frame counter of its own (m). The old notes on three wrong data addresses (iter 59) and
+   on the win frames that a restarted n left 0 (2026-11-22) still hold: the two 0x7b378 loops share n. */
+
+struct animset { int img; short n, f6; };       /* one entry of the set v7d868 points at */
+#define SET ((struct animset *)v7d868)
+#define PTRS(t) ((char **)(t))
+#define BY_VIEW(t) ((char *(*)[2])(t))          /* image tables with a column per view (v88b7e) */
 
 extern short v88b7e;
 extern short v88c4e, v88c50, v88c52;
@@ -4205,143 +4170,114 @@ extern int v7d6c8, v7d868, v7d87c, v7d884, v7d888;
 extern char arr7bba0[];               /* per-player 12-byte DAT file names */
 extern char sp7b2d0b[], sp7b324b[], sp7b374b[];
 extern char sp7b418b[], sp7b448b[], sp7b4d8b[], sp7b518b[];
-extern char arr7418c[];
 void fn_173c4(void);
 
 void fn_173c4(void)
 {
-    int *q;
-    int eax;                       /* byte cursor (name kept: matches game shape) */
-    int i;
-    int esi, edx;
+    int i, n, m;
     char *p;
 
-    q = (int *)(size_t)v7d868;
     v7d884 = (int)(size_t)lit70660;
     v7d888 = (int)(size_t)lit6e728;
     if (v88b7e == 0) {
         datfind(arr7bba0 + myplayer * 0xc);
-        fread((void *)(size_t)v7d6c8, faces[myplayer].f94, 1, datfile);
+        {
+            void *buf = (void *)(size_t)v7d6c8;     /* 0x1741a, before the length 0x17425 */
+
+            fread(buf, faces[myplayer].f94, 1, datfile);
+        }
         v7d87c = v7d884;
     } else {
         v7d87c = (int)(size_t)lit6e728;
         p = (char *)(size_t)v7d6c8 + 0x10a0;
         datfind(arr7bba0 + myplayer * 0xc);
         fread(p, 0x10a0, 1, datfile);
-        eax = 0;
-        do {
-            eax += 4;
-            *(int *)(arr7418c + eax) = *(int *)((char *)&faces[myplayer] + eax + 0x2c);
-            *(int *)(arr7418c + eax + 8) = *(int *)((char *)&faces[myplayer] + eax + 0x34);
-        } while (eax != 8);
-        eax = 0;
-        do {
-            eax += 4;
-            *(int *)((char *)&faces[myplayer] + eax + 0x2c) = (int)p;
+        for (i = 0; i <= 1; i++) {
+            faces[9].img[12 + i] = faces[myplayer].img[12 + i];
+            faces[9].img[14 + i] = faces[myplayer].img[14 + i];
+        }
+        for (i = 0; i <= 1; i++) {
+            faces[myplayer].img[12 + i] = p;
             p += 0x428;
-        } while (eax != 8);
-        eax = 0;
-        do {
-            eax += 4;
-            *(int *)((char *)&faces[myplayer] + eax + 0x34) = (int)p;
+        }
+        for (i = 0; i <= 1; i++) {
+            faces[myplayer].img[14 + i] = p;
             p += 0x428;
-        } while (eax != 8);
+        }
     }
-    q = (int *)(size_t)v7d87c;
-    *q = (int)faces[myplayer].img[1]; q += 2;
-    *q = (int)faces[myplayer].img[2]; q += 2;
-    *q = (int)faces[myplayer].img[3]; q += 2;
-    *q = (int)faces[myplayer].img[5]; q += 2;
-    *q = (int)faces[myplayer].img[6]; q += 2;
-    *q = faces[myplayer].img[7];
-    q = (int *)(size_t)v7d87c;
-    q += 10;
-    *(short *)((char *)q - 0x24) = 0x11;
-    *(short *)((char *)q - 0x1c) = 0xa;
-    *(short *)((char *)q - 0x14) = 0;
-    *(short *)((char *)q - 0xc) = 0x12;
-    *(short *)((char *)q - 4) = 8;
-    *(short *)((char *)q + 4) = 1;
-    eax = 0;
-    do {
-        eax += 4;
-        /* faces + eax + 0x3c: the game's `mov edx,[ebx+eax+0x73c44]` 0x17594 (faces = 0x73c08) */
-        *(int *)(sp7b324b + eax) = *(int *)((char *)&faces[myplayer] + eax + 0x3c);
-    } while (eax != 0x20);
+    v7d868 = v7d87c;
+    SET->img = (int)faces[myplayer].img[1];
+    v7d868 += 8;
+    SET->img = (int)faces[myplayer].img[2];
+    v7d868 += 8;
+    SET->img = (int)faces[myplayer].img[3];
+    v7d868 += 8;
+    SET->img = (int)faces[myplayer].img[5];
+    v7d868 += 8;
+    SET->img = (int)faces[myplayer].img[6];
+    v7d868 += 8;
+    SET->img = (int)faces[myplayer].img[7];
+    v7d868 = v7d87c;
+    SET->n = 0x11;
+    v7d868 += 8;
+    SET->n = 0xa;
+    v7d868 += 8;
+    SET->n = 0;
+    v7d868 += 8;
+    SET->n = 0x12;
+    v7d868 += 8;
+    SET->n = 8;
+    v7d868 += 8;
+    SET->n = 1;
+    for (i = 0; i <= 7; i++)
+        PTRS(sp7b324b + 4)[i] = faces[myplayer].img[16 + i];
     v88c4e = faces[myplayer].f90;
-    for (i = 1, eax = 4; i <= v88c4e; i++) {
-        eax += 4;
-        /* faces + eax + 0x58: the game's `mov ebx,[ebx+eax+0x73c60]` 0x175cb */
-        *(int *)(sp7b2d0b + eax) = *(int *)((char *)&faces[myplayer] + eax + 0x58);
-    }
+    for (i = 1; i <= v88c4e; i++)
+        PTRS(sp7b2d0b + 4)[i] = faces[myplayer].img[23 + i];
     v88c52 = faces[myplayer].f92;
-    esi = 0x10;
-    eax = 0;
-    edx = 0;
-    do {
-        edx += 4;
-        eax++;
-        *(int *)(sp7b374b + edx) = *(int *)((char *)&faces[myplayer] + esi);
-        esi -= 4;
-    } while (esi != -4);
-    /* the face's own frames follow the five shared ones: edx goes on from 0x14 (0x1762f
-       `lea edx,[eax*4]`, eax = 5), one i per entry (0x1764f `inc ebx`). Restarting at 0 with i
-       stepped twice left entries 5.. at 0, and the win animation (case 10 of kart_anim, which walks
-       0x7b378 up to v88c52 = f92 + 5) drew a null sprite on finishing 1st-3rd: the port crashed. */
-    for (i = 1, esi = 4, edx = eax * 4; i <= v88c52; i++) {
-        esi += 4;
-        edx += 4;
-        eax++;
-        *(int *)(sp7b374b + edx) = *(int *)((char *)&faces[myplayer] + esi + 0x68);
-    }
-    *(int *)(sp7b518b + v88b7e * 4) = faces[myplayer].img[12];   /* +0x30 */
-    *(int *)(sp7b518b + 8 + v88b7e * 4) = faces[myplayer].img[13];
-    *(int *)(sp7b518b + 0x10 + v88b7e * 4) = faces[myplayer].img[4];
-    *(int *)(sp7b518b + 0x18 + v88b7e * 4) = faces[myplayer].img[14];
-    *(int *)(sp7b518b + 0x20 + v88b7e * 4) = faces[myplayer].img[15];
-    *(int *)(sp7b4d8b + v88b7e * 4) = faces[myplayer].img[3];
-    *(int *)(sp7b4d8b + 8 + v88b7e * 4) = faces[myplayer].img[12];
-    *(int *)(sp7b4d8b + 0x10 + v88b7e * 4) = faces[myplayer].img[13];
-    *(int *)(sp7b4d8b + 0x18 + v88b7e * 4) = faces[myplayer].img[4];
-    *(int *)(sp7b4d8b + 0x20 + v88b7e * 4) = faces[myplayer].img[14];
-    *(int *)(sp7b4d8b + 0x28 + v88b7e * 4) = faces[myplayer].img[15];
-    *(int *)(sp7b4d8b + 0x30 + v88b7e * 4) = faces[myplayer].img[5];   /* 0x1770e: 0x7b508, the 7th of sp7b4d8b */
+    n = 0;
+    for (i = 4; i >= 0; i--)
+        PTRS(sp7b374b + 4)[n++] = faces[myplayer].img[i];
+    for (i = 1; i <= v88c52; i++)
+        PTRS(sp7b374b + 4)[n++] = faces[myplayer].img[27 + i];
+    BY_VIEW(sp7b518b)[0][v88b7e] = faces[myplayer].img[12];
+    BY_VIEW(sp7b518b)[1][v88b7e] = faces[myplayer].img[13];
+    BY_VIEW(sp7b518b)[2][v88b7e] = faces[myplayer].img[4];
+    BY_VIEW(sp7b518b)[3][v88b7e] = faces[myplayer].img[14];
+    BY_VIEW(sp7b518b)[4][v88b7e] = faces[myplayer].img[15];
+    BY_VIEW(sp7b4d8b)[0][v88b7e] = faces[myplayer].img[3];
+    BY_VIEW(sp7b4d8b)[1][v88b7e] = faces[myplayer].img[12];
+    BY_VIEW(sp7b4d8b)[2][v88b7e] = faces[myplayer].img[13];
+    BY_VIEW(sp7b4d8b)[3][v88b7e] = faces[myplayer].img[4];
+    BY_VIEW(sp7b4d8b)[4][v88b7e] = faces[myplayer].img[14];
+    BY_VIEW(sp7b4d8b)[5][v88b7e] = faces[myplayer].img[15];
+    BY_VIEW(sp7b4d8b)[6][v88b7e] = faces[myplayer].img[5];
     v88c52 += 5;
-    eax = 4;
-    edx = 0;
-    do {
-        *(int *)(sp7b448b + edx + v88b7e * 4) = (int)faces[myplayer].img[eax];
-        if (++eax > 7)
-            eax = 0;
-        edx += 8;
-    } while (edx != 0x88);
-    *(int *)(sp7b418b + v88b7e * 4) = faces[myplayer].img[9];    /* +0x24 */
-    *(int *)(sp7b418b + 8 + v88b7e * 4) = faces[myplayer].img[8];
-    *(int *)(sp7b418b + 0x10 + v88b7e * 4) = faces[myplayer].img[4];
-    *(int *)(sp7b418b + 0x18 + v88b7e * 4) = faces[myplayer].img[10];
-    *(int *)(sp7b418b + 0x20 + v88b7e * 4) = faces[myplayer].img[11];
-    /* the 0x7b238 animation table, NOT 0x7b230: the game's writes carry the absolute base
-       0x7b238..0x7b270 (0x177ac `mov [eax*4+0x7b238],ebx` .. 0x17810 `mov [eax*4+0x7b270],edx`,
-       bytes 38 b2 07 00 at 0x177ac) and no code in the image mentions 0x7b230; 0x7b238 is the
-       base stored into curkart+0x4e at 0x3174a and walked by 0x2bff0 (xref 0x7b238). */
-    *(int *)(lit7b238 + v88b7e * 4) = faces[myplayer].img[8];
-    *(int *)(lit7b238 + 8 + v88b7e * 4) = faces[myplayer].img[9];
-    *(int *)(lit7b238 + 0x10 + v88b7e * 4) = faces[myplayer].img[8];
-    *(int *)(lit7b238 + 0x18 + v88b7e * 4) = faces[myplayer].img[4];
-    *(int *)(lit7b238 + 0x20 + v88b7e * 4) = faces[myplayer].img[10];
-    *(int *)(lit7b238 + 0x28 + v88b7e * 4) = faces[myplayer].img[11];
-    *(int *)(lit7b238 + 0x30 + v88b7e * 4) = faces[myplayer].img[10];
-    *(int *)(lit7b238 + 0x38 + v88b7e * 4) = faces[myplayer].img[4];
-    v88c50 = 8;
-    if (v88b7e != 0) {
-        eax = 0;
-        do {
-            *(int *)((char *)&faces[myplayer] + 0x30 + eax) = *(int *)(arr7418c + eax + 4);
-            *(int *)((char *)&faces[myplayer] + 0x38 + eax) = *(int *)(arr7418c + eax + 0xc);
-            eax += 4;
-        } while (eax != 8);
+    m = 4;
+    for (i = 0; i <= 16; i++) {
+        BY_VIEW(sp7b448b)[i][v88b7e] = faces[myplayer].img[m];
+        if (++m > 7)
+            m = 0;
     }
-    v7d868 = (int)q;
+    BY_VIEW(sp7b418b)[0][v88b7e] = faces[myplayer].img[9];
+    BY_VIEW(sp7b418b)[1][v88b7e] = faces[myplayer].img[8];
+    BY_VIEW(sp7b418b)[2][v88b7e] = faces[myplayer].img[4];
+    BY_VIEW(sp7b418b)[3][v88b7e] = faces[myplayer].img[10];
+    BY_VIEW(sp7b418b)[4][v88b7e] = faces[myplayer].img[11];
+    BY_VIEW(lit7b238)[0][v88b7e] = faces[myplayer].img[8];
+    BY_VIEW(lit7b238)[1][v88b7e] = faces[myplayer].img[9];
+    BY_VIEW(lit7b238)[2][v88b7e] = faces[myplayer].img[8];
+    BY_VIEW(lit7b238)[3][v88b7e] = faces[myplayer].img[4];
+    BY_VIEW(lit7b238)[4][v88b7e] = faces[myplayer].img[10];
+    BY_VIEW(lit7b238)[5][v88b7e] = faces[myplayer].img[11];
+    BY_VIEW(lit7b238)[6][v88b7e] = faces[myplayer].img[10];
+    BY_VIEW(lit7b238)[7][v88b7e] = faces[myplayer].img[4];
+    v88c50 = 8;
+    if (v88b7e != 0)
+        for (i = 0; i <= 1; i++) {
+            faces[myplayer].img[12 + i] = faces[9].img[12 + i];
+            faces[myplayer].img[14 + i] = faces[9].img[14 + i];
+        }
 }
 
 /* ---- centered double-print (0x17888) */

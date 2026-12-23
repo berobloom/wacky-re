@@ -2,8 +2,8 @@
 
 At every statement line: a block cut `if (v) ;` before it, one or two extra uses of a local (`{ T c = v; v = c; }`, no
 code) before or after it, `x = a op b;` in two steps, `x op= b;` spelled out; a right side, call argument or operand
-through a new local; the declarations in other orders and widths. All keep the meaning (narrower types are the
-exception: read a winner that has one). Your own text to start from: .work/vfast/NAME.start.c."""
+through a new local; the declarations in other orders and widths. All keep the meaning (a declaration made
+narrower is the exception: read a winner that has one; a temp is short only where its target is). Your own text to start from: .work/vfast/NAME.start.c."""
 import itertools
 import random
 import re
@@ -38,6 +38,21 @@ for t, star, n in re.findall(r'((?:unsigned |struct )*\w+) (\*?)(\w+)[,)]', ' '.
 INTS = {'int', 'short', 'unsigned', 'char', 'unsigned short', 'unsigned char', 'unsigned int', 'long'}
 
 
+SRC_ = open(os.path.join(ROOT, 'src/ww.c'), encoding='latin-1').read()
+
+
+def width(lv):
+    """the declared type of an assignment's target: a local, a global, or a field name with one type in every struct"""
+    m = re.match(r'^(\w+)$', lv)
+    if m and lv in types:
+        return types[lv]
+    n = re.search(r'(\w+)(?:\[[^\]]*\])*$', lv)
+    if not n:
+        return ''
+    had = {t.split()[-1] for t in re.findall(r'^\s*(?:extern )?((?:unsigned |signed )?\w+)\s[^;(]*\b%s\b[^;(]*;' % n.group(1), SRC_, re.M)}
+    return had.pop() if len(had) == 1 else ''
+
+
 def dose(v, n=1):
     return ' '.join(['{ %s c_ = %s; %s = c_; }' % (types[v], v, v)] * n)
 
@@ -64,7 +79,7 @@ for i, x in enumerate(L):
         m = re.match(r'^([\w.>\[\]-]+) = (.+);$', s)
         if m and '=' not in m.group(2).replace('==', '').replace('!=', '').replace('<=', '').replace('>=', ''):
             a, b = m.groups()
-            for t in ('int', 'short', 'unsigned'):
+            for t in ('int', 'short', 'unsigned') if width(a) in ('short', 'char') else ('int', 'unsigned'):
                 alt.append('{ %s v_ = %s; %s = v_; }' % (t, b, a))
             q = re.match(r'^([^()]+?|\([^()]*\)) ([-+*/%&|]|<<|>>) ([^()?:<>=]+)$', b)
             if q and re.match(r'^\w+$', a) and not re.search(r'\b%s\b' % a, q.group(3)) and q.group(2) in '+-*/%&|<<>>':
