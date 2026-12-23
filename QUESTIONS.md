@@ -57,6 +57,7 @@ pointer to the finding, and leave it here so the number stays valid.
    Data point (fn_16ca0 0x16CA0): every statement matches; the game's scheduler defers `sar eax,1` and
    the v88c7a store across the independent movw $0x78, and homes the v7ea58s copy in DX (reused later as
    the loop counter) while ours uses AX. Same flavor as engines_menu's EDX. Loop bodies byte-identical.
+   SOLVED for fn_16f90 (MATCH 2026-12-23: plain fields, v88b72 as every index; findings/compiler.md). The old notes:
    Data points (fn_16f90 0x16F90, near-miss 1020/1075): (a) the game CSEs the immediate 0 into %cx and
    stores it 8x as word (`mov %cx,0x6aaf2(%eax)` ...) while our -oneatx build emits `movw $0,disp` per
    store; no C form found that makes Watcom keep a zero register. (b) The game's zeroing do-while keeps a

@@ -4011,141 +4011,127 @@ void fn_16f24(void)
         fn_16d68(i, c, r);
 }
 
-/* ---- 0x16f90, 1075 bytes: pre-race player reset (net branch first).
- * differs (185 rows, the three documented classes of QUESTIONS.md): the game CSEs zero into CX
- * and stores it 9x while -oneatx emits movw $0 per store (no C form found keeps a zero register);
- * its zeroing do-while keeps a byte counter, unreduced; the order_a/order_b loads interleave
- * between stores. New this iter: `#pragma loopopt OFF` before the definition is INERT under
- * WCC386 - a WPP pragma, and the pipeline has no preprocessor.
- * iter 60 nmrefs (all SAME, checked at the instruction): `#0x2d8` is our strength-reduced byte
- * offset of the f08/f0a loop - the game recomputes it (`movsx eax,si; imul eax,eax,0x68` 0x17319)
- * and counts the value down instead (`add edx,0x3c` 0x1730b, `sub edx,0xa` 0x1732e), which is the
- * same f08 = v88b84 / f0a = v88b84 + 10j - 10 (0x6aa98 / 0x6aa9a = f08/f0a, players base 0x6aa90);
- * the same holds for the f0c loop (0x1738a `sub edx,4` + 0x173b0 `sub edx,0xa`). The one extra
- * v88b72 load is that loop's global counter (the game stores it twice per pass, 0x1738d/0x173a2).
- * The 5-vs-3 jump-target blocks are block-boundary grouping, not missing loads: nmrefs' ref counts
- * for 0x72350, 0x72354 and 0x88c04 agree on both sides (only v88b72 differs) and the game re-reads
- * 0x88c04 twice too (0x17218, 0x17237; 0x72354 loaded once at 0x171ed, 0x72350 at 0x17203). */
+/* ---- 0x16f90, 1076 bytes: pre-race player reset (net branch first).
+ * MATCH 2026-12-23. `dy * 2` on a short pointer (STRONGLY SUPPORTED): only `(x << 1) * 2` gives the game's `imul edx,edx,4`
+ * (findings/compiler.md).
+ * `j = 0` is added to the eight f0e values and to the first f0a: the loop variable of f28/f30, reused.
+ * f14 = |v88c04 - x| is read back in the race: f00 (3 or 4) picks the direction, and f14 counts down by 4. */
+#pragma intrinsic(abs)
 void fn_16f90(void)
 {
-    int ax, dx, absy;
-    int j, d;
-    short k;
-    int bx;
+    short k, d, bx, dy;
+    int j;
+    short dx;
 
     if (netvoices) {
-        v70720[0] = myplayer;
+        {
+            short me = myplayer;
+
+            v70720[0] = me;
+        }
         for (v88b72 = 0; v88b72 <= 0x17; v88b72++) {
-            k = v88b72;
-            players[k].f04 = 2;
-            players[k].f62 = 0;
-            players[k].f54 = 0;
-            players[k].f56 = 0;
-            players[k].f12 = 0;
-            players[k].f5c = 0;
-            players[k].f58 = 0;
-            players[k].f00 = 0;
-            if (k <= 7) {
-                players[k].f1c = 0;
-                players[k].x = order_a[k];
-                players[k].y = order_b[k];
-                players[k].f1a = *(short *)lit72356;
+            players[v88b72].f04 = 2;
+            players[v88b72].f62 = 0;
+            players[v88b72].f54 = 0;
+            players[v88b72].f56 = 0;
+            players[v88b72].f12 = 0;
+            players[v88b72].f5c = 0;
+            players[v88b72].f58 = 0;
+            players[v88b72].f00 = 0;
+            if (v88b72 <= 7) {
+                players[v88b72].f1c = 0;
+                players[v88b72].x = order_a[v88b72];
+                players[v88b72].y = order_b[v88b72];
+                players[v88b72].f1a = *(short *)lit72356;
             }
-            j = 0;
-            do {
-                j += 2;
-                *(short *)(lit6aab6 + j + k * 0x68) = 0;
-                *(short *)(lit6aab6 + 8 + j + k * 0x68) = 0;
-            } while (j != 4);
-            players[k].f02 = 0;
-            players[k].cell = 0;
-            players[k].place = 0;
-            players[k].lap = 0;
-            players[k].f08 = v7e794;
+            for (j = 0; j <= 1; j++) {
+                players[v88b72].f28[j] = 0;
+                players[v88b72].f30[j] = 0;
+            }
+            players[v88b72].f02 = 0;
+            players[v88b72].cell = 0;
+            players[v88b72].place = 0;
+            players[v88b72].lap = 0;
+            players[v88b72].f08 = v7e794;
         }
         fn_16f24();
         fn_1bf00();
     } else {
         if (!twoplayer) {
-            j = 4;
+            k = 4;
             bx = order_a[0] + 0x50;
             for (d = 1; d <= 8; d++) {
-                order_a[j] = bx;
-                order_b[j] = order_b[0];
+                order_a[k] = bx;
+                order_b[k] = order_b[0];
                 bx -= 0x14;
-                j--;
-                if (j <= -1)
-                    j = 7;
+                k--;
+                if (k < 0)
+                    k = 7;
             }
         }
         for (v88b72 = 0; v88b72 <= 7; v88b72++) {
-            k = v88b72;
-            players[k].f04 = 0;
-            players[k].f62 = 0;
-            players[k].f54 = 0;
-            players[k].f56 = 0;
-            players[k].f12 = 0;
-            players[k].f5c = 0;
-            players[k].f58 = 0;
-            players[k].f00 = 0;
-            j = 0;
-            do {
-                j += 2;
-                *(short *)(lit6aab6 + j + k * 0x68) = 0;
-                *(short *)(lit6aab6 + 8 + j + k * 0x68) = 0;
-            } while (j != 4);
-            players[k].x = order_a[k];
-            players[k].y = order_b[k];
-            players[k].f1a = *(short *)lit72356;
-            ax = v88c06 - players[k].y;
-            if (ax < 0)
-                ax = -ax;
-            absy = ax;
-            players[k].f1c = 0;
-            dx = v88c04 - players[k].x;
-            if (dx <= -1)
-                dx = -dx;
-            players[k].f10 = *(short *)lit72354 - absy;
-            players[k].f5e = *(int *)lit72350 + absy * 4;
-            if (players[k].x < v88c04)
-                players[k].f00 = 3;
-            if (players[k].x > v88c04)
-                players[k].f00 = 4;
-            players[k].f02 = 0;
-            players[k].cell = 0;
-            players[k].place = 0;
-            players[k].lap = 0;
-            players[k].f14 = dx;   /* BUG fixed iter 69 (difffn.py): the game stores CX here
-                                    * (0x1727b), CX = abs(v88c04 - x) computed 0x171d0-0x171e5 and
-                                    * live to that store; our C had the same abs() in dx and stored
-                                    * 0. The run leaves 20/40/60/80/60/40/20 at 0x6ab0c stride 0x68
-                                    * for the game and 0 for us. Read back in the race: f00 3/4
-                                    * (set here from v88c04 vs x) picks dir = +-f14 and `f14 -= 4`
-                                    * until it runs out (src/ww.c:13274-13281). */
-            players[k].face = v70720[k];
+            players[v88b72].f04 = 0;
+            players[v88b72].f62 = 0;
+            players[v88b72].f54 = 0;
+            players[v88b72].f56 = 0;
+            players[v88b72].f12 = 0;
+            players[v88b72].f5c = 0;
+            players[v88b72].f58 = 0;
+            players[v88b72].f00 = 0;
+            for (j = 0; j <= 1; j++) {
+                players[v88b72].f28[j] = 0;
+                players[v88b72].f30[j] = 0;
+            }
+            players[v88b72].x = order_a[v88b72];
+            players[v88b72].y = order_b[v88b72];
+            players[v88b72].f1a = *(short *)lit72356;
+            players[v88b72].f1c = 0;
+            dy = abs(v88c06 - players[v88b72].y);
+            dx = abs(v88c04 - players[v88b72].x);
+            players[v88b72].f10 = *(short *)lit72354 - dy;
+            players[v88b72].f5e = (int)(*(short **)lit72350 + dy * 2);
+            if (players[v88b72].x < v88c04)
+                players[v88b72].f00 = 3;
+            if (players[v88b72].x > v88c04)
+                players[v88b72].f00 = 4;
+            players[v88b72].f02 = 0;
+            players[v88b72].cell = 0;
+            players[v88b72].place = 0;
+            players[v88b72].lap = 0;
+            { short c_ = dx; dx = c_; }     /* stand-in, no code: dx weighs two uses more in 1994 */
+            { short c_ = dx; dx = c_; }
+            players[v88b72].f14 = dx;
+            players[v88b72].face = v70720[v88b72];
         }
-        arr16[0x173] = 60;
-        arr16[0x13F] = 58;
-        arr16[0x10B] = 50;
-        arr16[0xD7] = 40;
-        arr16[0xA3] = 34;
-        arr16[0x6F] = 30;
-        arr16[0x3B] = 28;
-        arr16[7] = 22;
-        for (j = 7; j >= 0; --j) {
-            players[j].f08 = v88b84;
-            players[j].f0a = v88b84 + j * 10 - 10;
-        }
-        arr16[3] = 24;
-        arr16[0x37] = 24;
-        arr16[0x6B] = 24;
-        arr16[0x9F] = 24;
-        arr16[0xD3] = 24;
-        arr16[0x107] = 24;
-        arr16[0x13B] = 24;
-        arr16[0x16F] = 24;
+        j = 0;
+        bx = v88b84;
+        d = bx + 60;
+        d += j;
+        players[7].f0e = 60 + j;
+        players[6].f0e = 58 + j;
+        players[5].f0e = 50 + j;
+        players[4].f0e = 40 + j;
+        players[3].f0e = 34 + j;
+        players[2].f0e = 30 + j;
+        players[1].f0e = 28 + j;
+        players[0].f0e = 22 + j;
         for (v88b72 = 7; v88b72 >= 0; v88b72--) {
-            players[v88b72].f0c = v88b84 - 4 - 10 * (7 - v88b72);
+            players[v88b72].f08 = bx;
+            players[v88b72].f0a = d;
+            d -= 10;
+        }
+        players[7].f06 = 24;
+        players[6].f06 = 24;
+        players[5].f06 = 24;
+        players[4].f06 = 24;
+        players[3].f06 = 24;
+        players[2].f06 = 24;
+        players[1].f06 = 24;
+        players[0].f06 = 24;
+        dx = v88b84 - 4;
+        for (v88b72 = 7; v88b72 >= 0; v88b72--) {
+            players[v88b72].f0c = dx;
+            dx -= 10;
         }
     }
 }

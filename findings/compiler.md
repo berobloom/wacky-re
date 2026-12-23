@@ -762,6 +762,16 @@ single spellings.
 - **Load and store in an order the scheduler would swap** (`vfast --sched` names it): the two are in the same array. The
   "save area" 0x74190 was faces[9] (0x73c08 + 9 * 0x98 + 0x30).
 - **One counter for two unrelated loops** changes registers in both; try a variable per loop (fn_173c4 7 -> 0).
+- **`imul r,r,4` or `imul r,r,8` instead of a `lea`/shift is a doubled index** (STRONGLY SUPPORTED: Open Watcom's
+  `FoldTimes`, bld/cg/c/treefold.c, and 25 forms tried on fn_16f90). `x * 4` becomes a shift at once, but
+  `(x << a) * b` is folded to `x * (b << a)` and never looked at again. So the source is `shorts + x * 2` (imul 4) or
+  `dwords[x * 2]` (imul 8, fn_1d704's `sp7c800[(row - n) * 2]`; race_run's path walk 0x3066d, 0x30aa6, 0x30bc9). It has
+  to be pointer arithmetic: the C front end folds `x * 2 * 2` between ints itself.
+- **A loop counter in the register where a global lives in the other loops** (fn_16f90, ESI = v88b72): the counter is that
+  global. 9.5b drops its stores when the next loop sets it again, so the listing shows no trace of it. 40 -> 32 rows,
+  and an `if (v) ;` that had looked necessary went away.
+- **`mov ecx,60; xor eax,eax; add ecx,eax`** (fn_16f90): a term that is 0 in a variable that was used before in the
+  function (j, the inner loops' counter). In a variable of its own it is folded away.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).
