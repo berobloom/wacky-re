@@ -1921,41 +1921,9 @@ extern int v7ec7c;
 extern char *img7eb5c, *img7eb3c, *img7d83c, *img7eb60, *img7d814, *img7d810;
 void spr_grab(void);
 
-/* differs (17 rows, 1100 bytes vs the game's 1080, 243 insns vs 246): (int) casts on both arms of the
-   v7eb80 ternary give the game's per-arm movsx (no cwde) and, as a side effect, the esi form (movsx
-   esi; imul esi; add esi,$pnames) at the first v88c6a strcpy: 48 -> 30. Left: (a) the ternary strcpy
-   and every later print_at - 9.5b hoists `mov ebx,esp` and `xor ecx,ecx` (print_at args) above the
-   inline strcpy, the game issues them after `pop edi` (0x13103/0x13123, 0x13267/0x132ff); (b) the
-   second netgame==1 if/else - the game builds v88c6a in the esi form in the first arm and myplayer in
-   the eax form in the second (0x132ba, 0x132ce; no tail merge, one pnames ref more), 9.5b selects the
-   index in each arm and shares one imul; the first pair (0x13218, 0x13237) matches byte for byte in
-   both arms, so only the second merges. Tried: 7 index spellings (all canonicalise), strcpy
-   before/between the spr stores, ternary as arms/an int or short local k (if/else and ?:),
-   single-arm casts, != 0, (int)/(short)/+0 on the netgame sites, both if/else orders, a ternary there,
-   spr_y = spr_y + 0x1E; permute.py 12 rounds. iter 46: `strcpy(buf, (char *)pnames + (int)v88c6a *
-   12)` in the then arm (canonicalises, 17), and the pointer ternary `strcpy(buf, netgame == 1 ?
-   pnames[v88c6a] : pnames[myplayer])` (17 -> 35: it also splits the FIRST pair's arms and sinks
-   print_at's args). The game's duplicated pair is 9 bytes longer than our join (246 insns vs 243)
-   while our OBJ span is 20 bytes longer overall; the last row is the game's `mov eax,eax` padding vs
-   our nop.
-   iter 64 BEHAV census (globrefs: `counts 0x7d228 ours x6 game x7`): SAME, it is cause (b). Both arms
-   give the game's index (game 0x132ba `movsx esi,[v88c6a]` in the netgame==1 arm, 0x132ce
-   `movsx eax,[myplayer]` in the else arm; ours 0x32aa / 0x32b3 into one shared `imul eax,eax,0xc`
-   0x32ba + one base load 0x32bd), pnames is read here and nowhere written, and no store is missing.
-   The `game only 0x60278 x2 / 0x60280 / 0x6028c` are the game's string literals - "SCORE" twice
-   (0x13283, 0x13316), "DEMO MODE " 0x13384, "TIME TRIAL" 0x133c1 - against our four (0x3273, 0x32fb,
-   0x3369, 0x33a6), same count, our literals are fixups globrefs skips (GOTCHAS). The one-sided branch
-   signature is the same jump landing on our shared-index block 0x32ba rather than on the game's
-   strcpy head 0x132e1 (that block uses no absolute address). No BUG, no code change.  *
- * 2026-11-27 (tools/wc/jumpland.py): the 12-byte size gap is one merge. In the second netgame
- * strcpy pair (0x132b0) the game builds each arm's source address in full (v88c6a straight into
- * ESI, myplayer through EAX) and jumps into one copy loop 0x132e1; ours gives both arms the EAX form
- * and cross-jumps from the imul on (0x132c1 `jmp 0x132ca`). The first pair (0x13218) has the same C
- * and is not merged. Tried (.work/vbatch/draw_status2-4.py, 18): arm order, braces, casts, ternaries,
- * two ifs, six address spellings of the v88c6a arm (all byte-identical: the spelling does not reach
- * the codegen), and the spr_x/spr_y statements around it - `spr_x = 4;` after the strcpy un-merges it
- * (1108 bytes) but flips an earlier pair's register forms (18 rows), and the game has that store
- * before the test. */
+/* MATCH (2026-12-23): sprptr through a local (9 rows -> 4), and after the one-player name's strcpy a block cut and buf
+ * through a local, so print_at's arguments are set up after the copy (0x13123, 0x13133). Findings/compiler.md
+ * "The scheduler's rule"; the cut reproduces a block's end, not a known source. */
 void draw_status(void)
 {
     char buf[80];
@@ -1970,7 +1938,11 @@ void draw_status(void)
         sprptr = img7eb5c;
         spr_draw();
         if (v88ca0 == 1) {
-            sprptr = img7eb3c;
+            {
+                char *img = img7eb3c;
+
+                sprptr = img;
+            }
             spr_grab();
             v88ca0 = 2;
         }
@@ -1988,8 +1960,17 @@ void draw_status(void)
         if (!twoplayer) {
             spr_x = 4;
             spr_y = 0x32;
-            strcpy(buf, pnames[v7eb80 ? (int)myplayer : (int)v88c6a]);
-            print_at(spr_x, spr_y, buf, 0);
+            if (v7eb80)
+                strcpy(buf, pnames[myplayer]);
+            else
+                strcpy(buf, pnames[v88c6a]);
+            if (twoplayer)
+                ;                       /* no code; cuts the block, see the note */
+            {
+                char *b = buf;
+
+                print_at(spr_x, spr_y, b, 0);
+            }
             spr_x = 0x11;
             spr_y = 6;
             spr_h = 0x26;

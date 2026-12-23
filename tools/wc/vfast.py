@@ -28,6 +28,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import struct
 import subprocess
@@ -222,6 +223,15 @@ def search(F, C, one, a, src):
                 cur, curn, stale = (best, bestn, 0) if rng.random() < .7 else (tuple(
                     rng.randrange(len(x[2])) for x in spans), 99999, 0)
     print('%d tries, best %d rows' % (len(seen), bestn))
+    for again in range(2):              # drop what the result does not need
+        for i in range(len(best)):
+            if best[i]:
+                p = best[:i] + (0,) + best[i + 1:]
+                if (seen[p] if p in seen else one(('', text(p)))[0]) <= bestn:
+                    best = p
+    if any(best):
+        with open(os.path.join(ROOT, '.work/vfast', a.name + '.c'), 'w', encoding='latin-1') as f:
+            f.write(text(best))
     n, size, _, pairs = one(('', text(best)))
     print(asm.format_diff(a.name, size, n, pairs[:60]))
     for (pos, t, alts), k in zip(spans, best):
@@ -308,7 +318,15 @@ def main():
         print(asm.format_diff(a.name, size, n, pairs))
         return
     want, slim = body(whole, a.name), src
-    for keep in ({a.name}, set(names[max(0, at - 1):at + 2]), set(names[:at + 1])):
+    bodies, need, todo = set(names), {a.name}, [a.name]
+    while todo:                         # what it calls may be inlined, and what that calls
+        i, j = csrc.func_span(src, todo.pop())
+        for n in set(re.findall(r'\b(\w+)\s*\(', src[i:j])) & bodies - need:
+            need.add(n)
+            todo.append(n)
+    direct = set(re.findall(r'\b(\w+)\s*\(', F)) & bodies
+    near = set(names[max(0, at - 1):at + 2])
+    for keep in ({a.name}, near, direct | {a.name}, direct | near, need, need | near, set(names[:at + 1])):
         t = csrc.without_bodies(src, keep)
         o = compiled(t)
         if not isinstance(o, str) and body(o, a.name) == want:
@@ -320,7 +338,7 @@ def main():
     if a.oracle or a.sched:
         text = open(a.variants, encoding='latin-1').read().rstrip() if a.variants else F
         return (sched if a.sched else oracle)(text, a.name, a, slim, s, e, score)
-    env = dict(F=F, V=[], C=[], r=replace, cross=cross)
+    env = dict(F=F, V=[], C=[], r=replace, cross=cross, NAME=a.name, ROOT=ROOT, os=os)
     exec(compile(open(a.variants).read(), a.variants, 'exec'), env)
 
     def one(v):
