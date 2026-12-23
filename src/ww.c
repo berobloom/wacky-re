@@ -16686,7 +16686,6 @@ void race_run(void)
     curkart->f6c = 3;
     curkart++;
     curkart->f6c = 3;
-    if (i) ;
     fn_16ca0();
     nplayers = 7;
     if (twoplayer)
@@ -17011,7 +17010,8 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_y = *v7d690--;
         vec_scale();
         probe_x = v88ca2 + vec_kx;
-        { int t_ = v88ca6; t_ += vec_ky; probe_y = t_; }
+        probe_y = v88ca6 + vec_ky;
+if (i) ;
         surface_at();
         v88b68 = probe_x;
         v88b6a = probe_y;
