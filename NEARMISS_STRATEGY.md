@@ -45,7 +45,6 @@ ww.c is unchanged and the MATCH count stays 221.
 
 | Kind | Functions |
 |---|---|
-| rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
 | moves + group swap (two load/store pairs through AL) | net_input |
 
 Not reachable with these four kinds (next transforms, if wanted):
