@@ -16837,7 +16837,7 @@ restart:
     v88b3a = 0;
     v88b38 = 0;
     v88b50 = 0;
-v7d690 = (int *)v7d6a0 + curpos * 2;
+{ int *t_ = (int *)v7d6a0; t_ += curpos * 2; v7d690 = t_; }
     vec_x = *v7d690++;
     vec_y = *v7d690--;
     curkart = kart7d5c0;
@@ -16886,7 +16886,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     }
     if (twoplayer || splitscreen) {
         curpos = players[1].pos;
-{ int t_ = curpos * 8; t_ += (int)v7d6a0; v7d690 = (int *)t_; }
+v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
@@ -17005,13 +17005,13 @@ probe_x = v88ca2 + vec_kx;
         curkart = kart7d5bc;
         curpos = v7d5dc;
         v7d678 = curpos;
-{ int t_ = curpos; t_ *= 8; v7d690 = (int *)(t_ + (char *)v7d6a0); }
+v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
         vec_scale();
         probe_x = v88ca2 + vec_kx;
-        probe_y = v88ca6 + vec_ky;
+        { int t_ = v88ca6; t_ += vec_ky; probe_y = t_; }
         surface_at();
         v88b68 = probe_x;
         v88b6a = probe_y;
@@ -17050,17 +17050,17 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     curkart->f72 = sp;
     curkart->f56 = surf_class;
     if (!netvoices) {
-        for (v88b72 = 0; v88b72 <= nplayers; v88b72++) {
-            if (v88b72) {
-                players[v88b72].cell = map_at(players[v88b72].x, players[v88b72].y);
-                players[v88b72].f0a = tbl7e730[players[v88b72].f0a];
-                players[v88b72].f08 = tbl7e730[players[v88b72].f08];
-                if (curkart->f36) {
-                    players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
-                    players[v88b72].f08 -= curkart->f36 * players[v88b72].f08 >> 16;
-                }
-            }
-        }
+for (v88b72 = 0; v88b72 <= nplayers; v88b72++) {
+if (v88b72) {
+players[v88b72].cell = map_at(players[v88b72].x, players[v88b72].y);
+players[v88b72].f0a = tbl7e730[players[v88b72].f0a];
+players[v88b72].f08 = tbl7e730[players[v88b72].f08];
+if (curkart->f36) {
+players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
+{ int t_ = players[v88b72].f08; t_ -= curkart->f36 * t_ >> 16; players[v88b72].f08 = t_; }
+}
+}
+}
     }
     for (v88b72 = 0; v88b72 <= 1; v88b72++)
         karts[v88b72].fb2 = 0;
@@ -17071,7 +17071,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        { int t_ = v88b7e * 4; curkart->f4e = (int *)(t_ + (char *)tb7b518[curkart->f1a]); }
+        { int a_ = curkart->f1a * 8; curkart->f4e = (int *)((char *)tb7b518 + a_) + v88b7e; }
         curkart++;
     }
     v88b7e = 0;
@@ -17088,7 +17088,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        curkart->f4e = (int *)(curkart->f1a * 8 + (int)tb7b518 + v88b7e * 4);
+        { int t_ = v88b7e * 4; int a_ = curkart->f1a * 8 + (int)tb7b518; curkart->f4e = (int *)(t_ + a_); }
         curkart++;
     }
     v88b7e = 0;
@@ -17192,6 +17192,7 @@ loop:
             } else {
                 if (karts[0].f7e && players[0].f56 > 0xc) {
                     strcpy(buf, pnames[myplayer]);
+if (j) ;
                     
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
@@ -17353,7 +17354,6 @@ if (i) ;
                             strcpy(mnames, " TRY AGAIN      ");
                         if (w88c98) {
                             short r_ = menu(3, 0, 1, 0);
-sel = r_;
                             v7ecc4 = 2;
                             key88cc3 = 0;
                             key88ccc = 0;
@@ -17363,6 +17363,7 @@ sel = r_;
                             key88cc7 = 0;
                             v88cdf = 0;
                             v88ce0 = 0;
+sel = r_; if (i) ;
                             key88cd5 = 0;
                             key88cdd = 0;
                             key88cd6 = 0;
@@ -17432,7 +17433,7 @@ sel = r_;
                             v7eb54 = p6a980;
                             horizon_upload();
                         }
-                        if (sel == 2)
+                         { short c_ = sel; sel = c_; } if (sel == 2)
                             goto out;
                         goto restart;
                     }
