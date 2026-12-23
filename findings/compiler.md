@@ -828,6 +828,16 @@ single spellings.
   (tools: `--ra-out` list, tie.py). No C with one less was found: 889 spellings of that block, 938 type changes, 1,250
   weights and orders, 900 further temporaries, 1,018 pairs of neutral spellings, 1,600 pairs and triples of temporaries.
   Not tried: a different shape of the angle block (another reading of `a`, `d`, `t`).
+- **Which uses share a variable is a lever of its own** (main, CONFIRMED: 26 -> 0): two register ties no spelling or weight
+  moved turned with one list entry more or less in simulation (tie3.py). So give every separate use of a local its own
+  name, group those that do not overlap at random, shuffle the declarations, and class the results by which rows are
+  left: 1 in 14 groupings cleared the tie. Then weights around the best, single changes, and one was exact at once.
+  An index order inside one store was separate: `j * 2 + i * 16` where `[i][j]` loads i first.
+- **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
+  order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
+  (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
+- **A constant set before a call in the listing is set before it in the C** (main 0x3656f): `k = 6;` after sprites_load needed
+  three weight copies to look right.
 - **Know the target order before searching a frame** (ents_project): `slotsearch.py` leaves out a local without an entry of
   its own, and a temporary (`t23`) can stand for it. Get WANT from the trace of a text whose frame is right, if there is one.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every

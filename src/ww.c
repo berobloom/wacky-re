@@ -19399,10 +19399,10 @@ void end_screen(char *name)
  * SLP), sets mode 0x13 with the BEACH.PCX palette, installs the keyboard handler, runs the
  * release check, the intro and the main menu; on the way out END1.PCX for the shareware
  * release, shuts everything down and shows the DOS end screen (WWSW.BIN / WWREG.BIN).
- * differs: near miss, 26 rows (2026-12-23, from 47). Found: setvmode sets ah before al (the inlined copies, 0x35dd0;
- * its own body matches either way), the size test is an inlined flength (0x36002), `--k < 0` (0x365a5). Left: which of
- * the inlined setvmode calls gets which 28-byte REGS slot (16 rows), `bad` through EAX (2), and i/j/v of the tab706a0
- * loop in EDI/EAX/EBX (8; the allocator oracle: one nudge on j's int copy gives 24). Self-copies are stand-ins. */
+ * MATCH (2026-12-23). `k = 6` stands before the sprites_load call (0x3656f). Which uses share a variable decided the rest:
+ * the exact text has one flag for the CD path and the VGA test, one palette pointer, `v` for the options too and `bad` as
+ * the VEL2 counter. The sharing is what the search found, not proof of the author's names. setvmode sets ah before al
+ * (0x35dd0), the size test is an inlined flength (0x36002). Self-copies and the int copies are stand-ins, no code. */
 struct task *TS_ScheduleTask(void (*f)(struct task *), int rate, int prio, void *data);
 void TS_Dispatch(void);
 void TS_Terminate(struct task *t);
@@ -19449,12 +19449,18 @@ extern short w88c46;
 
 int main(int argc, char **argv)
 {
-    char *pal, *endpal;
-    FILE *f;
-    char *env;
-    short v, j, i, k;
-    int bad, iscd, size, vga;
+    int size;
     union REGS r;
+    short v;
+    short j;
+    FILE *f;
+    int bad;
+    int flag;                        /* a CD path is set; later: the card is a VGA */
+    short k;
+    short i;
+    char *env;
+    short q;
+    char *pal;
 
     v7ebd4 = 0x2580;
     v7ecac = 0;
@@ -19497,10 +19503,11 @@ int main(int argc, char **argv)
     v7eba0 = *(int *)(cfg7ee1c + 0x14);
     strcpy(savedir, "");
     strcpy(cfgname, "");
-    iscd = 0;
-    { int c = iscd; iscd = c; }
+    flag = 0;
+    { int c = flag; flag = c; }
     env = getenv("APOGEECD");
     if (env) {
+        { char *c = env; env = c; }
         strcpy(cfgname, env);
         size = strlen(cfgname);
         if (size == 0)
@@ -19511,7 +19518,7 @@ int main(int argc, char **argv)
         printf("APOGEECD enviroment label found\n");
         printf("Path=%s\n", cfgname);
         printf("WACKY.CFG will be written here.\n");
-        iscd = 1;
+        flag = 1;
     }
     strcat(cfgname, "WACKY.CFG");
     f = fopen(cfgname, "rb");
@@ -19524,7 +19531,7 @@ int main(int argc, char **argv)
         getch();
         exit(1);
     }
-    { int c = flength(f) != 0xada; bad = c; if (c) ; }
+    { char c = flength(f) != 0xada; bad = c; }
     if (!bad) {
         fread(cfg7ee1c, 0x492, 1, f);
         fread(cfg7b6d8, 0x18, 1, f);
@@ -19549,34 +19556,36 @@ int main(int argc, char **argv)
     }
     if (!save_config_s(0))
         exit(1);
-    if (iscd)
+    { int c = flag; flag = c; }
+    { int c = flag; flag = c; }
+    if (flag)
         waitkey_x();
     v88c78 = 0;
     kfe0_684f0 = 0;
     kfe0_685f4 = 0;
     v88bea = 0;
     if (argc - 1 > 0)
-    for (i = 1; i < argc; i++) {
-        strupr(argv[i]);
-        if (!strcmp(argv[i], "TURBO"))
+    for (v = 1; v < argc; v++) {
+        strupr(argv[v]);
+        if (!strcmp(argv[v], "TURBO"))
             kfe0_684f0++;
-        if (!strcmp(argv[i], "JUMP"))
+        if (!strcmp(argv[v], "JUMP"))
             kfe0_684f0 += 2;
-        if (!strcmp(argv[i], "HOG"))
+        if (!strcmp(argv[v], "HOG"))
             kfe0_684f0 = kfe0_684f0 + 4;
-        if (!strcmp(argv[i], "ICE"))
+        if (!strcmp(argv[v], "ICE"))
             kfe0_684f0 += 8;
-        if (!strcmp(argv[i], "FIRE"))
+        if (!strcmp(argv[v], "FIRE"))
             kfe0_684f0 += 0x10;
-        if (!strcmp(argv[i], "NOW"))
+        if (!strcmp(argv[v], "NOW"))
             v7ecbc = 1;
-        if (!strcmp(argv[i], "/1"))
+        if (!strcmp(argv[v], "/1"))
             v7ed08 = 0xc;
-        if (!strcmp(argv[i], "/2"))
+        if (!strcmp(argv[v], "/2"))
             v7ed08 = 6;
-        if (!strcmp(argv[i], "/3"))
+        if (!strcmp(argv[v], "/3"))
             v7ed08 = 0;
-        if (!strcmp(argv[i], "/DEBUG")) {
+        if (!strcmp(argv[v], "/DEBUG")) {
             printf("Debug ON\n");
             v88bea = 1;
         }
@@ -19587,8 +19596,9 @@ int main(int argc, char **argv)
     setvmode_x(3);
     r.w.ax = 0x1a00;
     int386(0x10, &r, &r);
-    vga = r.h.al == 0x1a;
-    if (!vga) {
+    flag = r.h.al == 0x1a;
+    { int c = flag; flag = c; }
+    if (!flag) {
         printf("WACKY WHEELS requires a VGA card you do not seem to have one\n");
         exit(1);
     }
@@ -19635,24 +19645,18 @@ nomem:
     if (!songs_load())
         goto nomem;
     {
-        short q;
-
         for (q = 0; q <= 0x2ff; q++)
             v7d858[q] = 0;
     }
     kbd_off();
     ticks = 0;
     ticks2 = 0;
+    k = 6;                           /* 0x3656f, before the call */
     sprites_load();
-    k = 6;
-    { short c = k; k = c; }
     for (i = 0; i <= 7; i++) {
-        { short c = k; k = c; }
         v = k;
         for (j = 0; j <= 7; j++) {
-            tab706a0[i][j] = v;
-            { short c = v; v = c; }
-            { short c = v; v = c; }
+            *(short *)((char *)tab706a0 + j * 2 + i * 16) = v;    /* tab706a0[i][j], j first: 0x36583 */
             if (++v > 7)
                 v = 0;
         }
@@ -19669,8 +19673,8 @@ nomem:
     fread(vel7e8c4, 0x190, 1, datfile);
     datfind("VEL2.TAB");
     fread(vel2_7e584, 0x190, 1, datfile);
-    for (size = 0; size <= 199; size++)
-        tbl7e730[size] = vel7e8c4[size];
+    for (bad = 0; bad <= 199; bad++)
+        tbl7e730[bad] = vel7e8c4[bad];
     v88bd6 = datfind("VIEW");
     if (!v88bd6 && v88bea)
         logerr("view");
@@ -19714,8 +19718,8 @@ nomem:
     key88cdd = 0;
     key88cd0 = 0;
     v88bb2 = 4;
-    v88bb8 = 1;
     v88b86 = 1;
+    v88bb8 = 1;
     detail_lvl = v7ee58;
     v88bb6 = 1;
     v7ea58 = v7ee5a;
@@ -19728,16 +19732,16 @@ nomem:
         getpalette();
         fade_out(pal7d850);
         pcx_load("END1.PCX", 2);
-        endpal = pal7d850;
+        { int c = pal7d850; pal = c; }
         datfind("END1.PCX");
         seekdat(telldat() + datsize() - 0x300);
-        readdat(endpal, 0x300);
-        pal_6bit_x((unsigned char *)endpal);
+        readdat(pal, 0x300);
+        pal_6bit_x((unsigned char *)pal);
         v88b4a = 0;
-        i = page_draw;
+        j = page_draw;
         p7d714 = p6a980;
         pcx_blit();
-        page_draw = i;
+        page_draw = j;
         page_show();
         if (key88ccd) {
             screenshot();
