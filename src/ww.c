@@ -12723,11 +12723,14 @@ void track_load(void)
     if (v88bd6 == 0 && v88bea != 0)
         logerr(str7d7b8);
     for (row = 0x20; row != 0x60; row++) {
-        v7d688 = (int *)tilemap + v7d648 * row;
+        int o = v7d648;
+
+        o = o * row * 4;
+        v7d688 = (int *)((char *)tilemap + o);
         v7d688 += 0x20;
         for (j = 1; j <= 0x40; j++) {
             readdat_in(&c, 1);
-            *v7d688++ = (int)v7d75c + (c << 10);
+            *v7d688++ = (int)(v7d75c + (c << 10));
         }
     }
     track_pics_load();
