@@ -5,7 +5,8 @@ usage: tools/link/symmap.py [OBJ] [--out FILE]      (default .work/src/WW.OBJ, .
 
 Three sources, cross-checked:
   observed  - the game's bytes at one of our fixup sites, taken only where the 8 bytes before the
-              site agree with ours (fixup bytes masked), so the site is the same instruction;
+              site agree with ours (fixup bytes masked), so the site is the same instruction; a site in a
+              near miss of src/nearmiss.txt gives an address only when nothing else does;
   names     - analysis/ww_names.txt;
   hex       - a letter prefix, five hex digits and at most one more letter (v88cd2, fn_32e60, f37bf0,
               sp7b324b = a byte view of 0x7b324) is its address.
@@ -27,8 +28,16 @@ import objmatch as M                    # noqa: E402
 CBASE = 0x10000
 
 
-def observed(recs, code, names):
-    """{external name: Counter(target address - addend)} from sites whose context matches"""
+def near_misses():
+    """functions with differing rows in src/nearmiss.txt: at the same offset the game may have another instruction"""
+    try:
+        return {m.group(1) for m in re.finditer(r'(?m)^[1-9]\d*\s+0x\w+\s+(\w+)', open('src/nearmiss.txt', encoding='latin-1').read())}
+    except FileNotFoundError:
+        return set()
+
+
+def observed(recs, code, names, near=()):
+    """{external name: Counter(target address - addend)} from sites whose context matches, outside the functions NEAR"""
     segs = L.code_of(recs)
     pubs = sorted((off, seg, n) for seg, off, n in M.publics(recs) if seg in segs)
     out = defaultdict(Counter)
@@ -42,7 +51,7 @@ def observed(recs, code, names):
         for off, s2, n in pubs:
             if s2 == seg and off <= at:
                 fn = (off, n)
-        if not fn or M.plain(fn[1]) not in names:
+        if not fn or M.plain(fn[1]) not in names or M.plain(fn[1]) in near:
             continue
         game_at = names[M.plain(fn[1])] + at - fn[0]
         g = game_at - CBASE
@@ -84,6 +93,7 @@ def main(argv):
     code = open('.work/le/ww.obj1.bin', 'rb').read()
     names = M.names('ww')
     obs = observed(recs, code, names)
+    sure = observed(recs, code, names, near_misses())
     used = {nm for _, _, _, _, kind, nm, _ in L.fixups_of(recs) if kind == 'ext'}
     rows, bad, missing = [], [], []
     for e in externs(recs):
@@ -106,7 +116,7 @@ def main(argv):
                 missing.append(e)
             continue
         src = next(s for s in ('names', 'hex', 'observed') if s in cands)
-        if 'observed' in cands and cands['observed'] != cands[src]:
+        if e in sure and sure[e].most_common(1)[0][0] != cands[src]:
             bad.append('%s %s' % (e, ' '.join('%s 0x%x' % kv for kv in cands.items())))
         if 'names' in cands and 'hex' in cands and cands['names'] != cands['hex']:
             bad.append('%s %s' % (e, ' '.join('%s 0x%x' % kv for kv in cands.items())))

@@ -9,13 +9,7 @@
 
 | Diffs | Function | Addr | Status |
 |------|----------|------|--------|
-| 2 | shot_hit | 0x0218a4 | **DEAD END**: hoisted `movsx edx,cx` |
-| 4 | net_recv | 0x02db00 | **DEAD END**: crc accumulator home (coin-flip) |
-| 4 | com_expect | 0x02e008 | **DEAD END**: elapsed temp home (coin-flip) |
-| **4** | **com_wait_byte** | **0x02df70** | **✅ IMPROVED: 8→4 diffs** (split decls + explicit unsigned `-1`) |
-| 8 | net_input | 0x02f4a8 | **DEAD END**: bit-split scheduling |
 | 10 | kart_move | 0x0237e4 | Spill slot count (frame 4 vs 8) - dead end |
-| 10 | in_sector | 0x024a08 | **DEAD END**: scheduler rotation (load hoisting) |
 | 11+ | (larger functions) | | Stack slots, frame gaps, emission order |
 
 ---
@@ -44,7 +38,6 @@ ww.c is unchanged and the MATCH count stays 221.
 
 | Kind | Functions |
 |---|---|
-| moves + group swap (two load/store pairs through AL) | net_input |
 
 Not reachable with these four kinds (next transforms, if wanted):
 - **Copy placement / web recolour**: net_recv (the loop carries crc in another register, the copy
@@ -69,16 +62,10 @@ net_recv, kartsets_load and shots_move are not order ties.
 ### ✅ Real Improvement
 | Function | Before | After | Method |
 |----------|--------|-------|--------|
-| **com_wait_byte** | 8 diffs | **4 diffs** | Split decls + explicit unsigned `-1` (`c != 0xFFFFFFFFu`) |
 
 ### ❌ Confirmed Dead Ends (per GOTCHAS + tieforce + permuter)
 | Function | Diffs | Class | Evidence |
 |----------|-------|-------|----------|
-| shot_hit | 2 | Coin-flip | tieforce: force modes don't improve |
-| net_recv | 4 | Coin-flip | CRC accumulator home |
-| com_expect | 4 | Coin-flip | Elapsed temp home |
-| in_sector | 10 | Scheduler rotation | Statement reordering failed |
-| net_input | 8 | Bit-split scheduling | Permuter tied base |
 | kart_move | 10 | Spill slot count | Permuter tied base |
 
 ---

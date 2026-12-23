@@ -778,6 +778,16 @@ single spellings.
 - **A global loop pointer kept in a register, with stores before calls and reloads after them** (shots_project v7d874):
   the pointer is the global itself, and the skips step it themselves (`v7d874++; continue;`, as anim_tick does); with the
   step in the `for` the pointer has too few uses and stays in memory.
+- **A `test`/`cmp` far above its jump, or one that seems to do nothing: a dead store under an `if`** (in_sector 0x24a31,
+  CONFIRMED). `if (dx == 0) q = dy;` with q set again on every path: 9.5b drops the store and keeps the compare.
+- **A short-lived value in ECX/EDX where 9.5b gives EAX: another variable is still live in EAX** (com_expect,
+  com_wait_byte, net_recv; CONFIRMED that it fixes the register). No weight moves it. `c ^= c;` in place of `c = 0;` keeps c live and
+  compiles to the same `xor eax,eax`; `crc ^= crc; crc ^= o;` does it for a copy. What kept it live in 1994 is open.
+- **No `movsx` where our code has one: the variable, or the return value, is short** (line_points: `mov eax,[n]` before
+  `ret` is `short f(void)`; `mov edi,esi` is a short temporary). Two swaps want two temporaries.
+- **A `movsx idx` above an `if` it is only used under** is a named int assigned there (shot_hit `n = i;`).
+- **Several loads of one global grouped, then their masks:** the reads are plain, not `volatile` (net_input). When both
+  branches then share `g & 1` and 9.5b hoists it, only one branch reads through the volatile alias.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

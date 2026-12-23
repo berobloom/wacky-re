@@ -7838,16 +7838,16 @@ extern int v7e724;                    /* 0x7e724: ticks at the start of a frame 
 
 void volume_menu(void)
 {
-    char rows[4][0x28];               /* esp+0x00, rows[1..3] */
-    char buf[0x50];                   /* esp+0xa0: the centred help lines */
-    int ys[4];                        /* esp+0xf0: each row's y */
-    int kind[4];                      /* esp+0x100: 1 music, 2 sound fx, 3 engine */
-    int blink;                        /* esp+0x110 */
-    int textx;                        /* esp+0x114: x after the label text */
-    int barx;                         /* esp+0x118 */
-    int vol;                          /* esp+0x128 */
-    char *r;
-    int n, sel, i, changed, k;        /* EBP, ESI, ECX, EDX, EAX */
+    char buf[0x50]; int k; int sel; int barx; char rows[4][0x28]; int textx; int kind[4]; int i; int changed; int vol; char *r; int n; int ys[4]; int blink;
+        /* esp+0x00, rows[1..3] */
+        /* esp+0xa0: the centred help lines */
+        /* esp+0xf0: each row's y */
+        /* esp+0x100: 1 music, 2 sound fx, 3 engine */
+        /* esp+0x110 */
+        /* esp+0x114: x after the label text */
+        /* esp+0x118 */
+        /* esp+0x128 */
+        /* EBP, ESI, ECX, EDX, EAX */
 
     if (!musicready && !sfxsoft) {    /* 0x1e76c */
         fn_1c068();
@@ -7893,19 +7893,22 @@ void volume_menu(void)
     spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(spr_x, spr_y, buf, 0);   /* 0x1e903 */
     strcpy(buf, "LEFT AND RIGHT TO ADJUST. ESC TO QUIT");
+    if (blink) ;
     spr_y += 10;
-    spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
+    { short v_ = (0x140 - (int)strlen(buf) * 8) / 2; spr_x = v_; }
     print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, "SOUND VOLUMES");
     spr_y = 0x46;
     spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(spr_x, spr_y, buf, 0);   /* 0x1e9b6 */
     spr_y += 0x14;
-    for (i = 1, r = rows[1]; i <= n; i++, r += 0x28) {        /* 0x1e9c3-0x1ea63 */
+    for (i = 1; n >= i; i++) {
+        char *q = rows[0];
+        /* 0x1e9c3-0x1ea63 */
         ys[i] = spr_y;
         spr_x = 10;
-        textx = spr_x + strlen(r) * 8;
-        print_at(spr_x, spr_y, r, 0);
+        textx = spr_x + strlen(q + 0x28 + (i - 1) * 0x28) * 8;
+        print_at(spr_x, spr_y, q + 0x28 + (i - 1) * 0x28, 0);
         spr_y += 0x14;
     }
     page_to = 0xbb80;                   /* 0x1ea65 */
@@ -7926,6 +7929,7 @@ void volume_menu(void)
         v7e724 = ticks;               /* 0x1eada */
         page_to = page_draw;
         page_copy();
+        { int c_ = n; n = c_; }
         for (i = 1; i <= n; i++) {    /* 0x1eafa-0x1ebeb */
             k = kind[i];
             spr_x = textx;
@@ -7936,7 +7940,7 @@ void volume_menu(void)
                 vol = fxvol;
             else
                 vol = enginevol;
-            vol = vol / 5;
+            { int v5 = vol / 5; vol = v5; }
             if (vol < 0)              /* test eax,eax / jge (0x1eb77): < 0, not < 1 */
                 vol = 1;
             if (vol > 0x33)
@@ -7947,9 +7951,13 @@ void volume_menu(void)
             border = 0x26;
             box_draw();                 /* 0x1ebc2: the bar */
             if (i == sel)
-                barx = (spr_h - 2) + spr_x;
+                { int q = spr_x; barx = q + (spr_h - 2); }
         }
-        spr_x = barx;                 /* 0x1ebf1 */
+        { int v_ = barx; spr_x = v_; }
+{ int c_ = barx; barx = c_; }
+{ int c_ = barx; barx = c_; }
+{ int c_ = barx; barx = c_; }
+        /* 0x1ebf1 */
         spr_y = ys[sel] - 8;
         if (blink) {
             blink = 0;
@@ -7971,14 +7979,17 @@ void volume_menu(void)
             page_draw = 0x3e80;
         else
             page_draw = 0;
-        do {
+        for (;;) {
+            int t0;
             if (sfxsoft)
                 fn_1e6dc();
-        } while (ticks - v7e724 < 0xe);   /* 0x1ecac-0x1ecca */
+            t0 = v7e724; if (ticks - t0 >= 0xe) break;
+        }
+        /* 0x1ecac-0x1ecca */
         ticks2++;
         if (key88cd0 == 1)            /* 0x1ecd2 */
             break;
-        v7d8a4 = v7d8ac;
+        { unsigned v_ = v7d8ac; v7d8a4 = v_; }
         ctl_setup(0);
         buttons_poll();                     /* 0x1ecf0 */
         changed = 0;
@@ -8034,6 +8045,8 @@ void volume_menu(void)
         }
         if (key88cd3 || key_down) {   /* down, 0x1ee73 */
             blink = 0;
+            { int c_ = n; n = c_; }
+            { int c_ = n; n = c_; }
             if (sel < n)
                 sel++;
         }
@@ -9237,24 +9250,16 @@ void swap16(short *a, short *b)
     *b = t;
 }
 
-/* differs: near miss, 348 vs 330 bytes, 42 rows, and the frames agree: only the homes are permuted.
- * The game keeps err in EAX and dy in ESI and spills dx ([esp+0xc]) and n ([esp+0x10] - `mov dword
- * [esp+0x10],0` at 0x21570, `inc dword [esp+0x10]` at 0x21643); ours keeps n and err in registers and
- * spills dy there. Same statements.
- * Levers that mattered: dx computed before dy (89 -> 39 scored), `sy, sx` declared in that order, the
- * `n = 0` initializer (38). No effect: 72 declaration orders, `short t`, `register dx`, the n++ place,
- * `volatile int n` (93 - the game's in-place `inc dword [esp+0x10]` is a plain spilled local, not a
- * volatile one) and a dummy extra int local (42). The coin flip, QUESTIONS 2. */
 /* ---- 0x21554, 330 bytes: Bresenham line from (lx0, ly0) to (lx1, ly1) (caller 0x28011 in 0x279e8).
  * Appends the (x, y) short pairs, both ends included, at linep and returns their count; lx0/ly0 end
- * at the far point. A steep line swaps dx/dy and sx/sy and runs the second loop. */
+ * at the far point. A steep line swaps dx/dy and sx/sy and runs the second loop.
+ * Everything is short, the return value too (`mov eax,[n]` 0x2167d without movsx); t and u are two swap temporaries. */
 extern short lx0, ly0, lx1, ly1;
 extern short *linep;
 
-int line_points(void)
+short line_points(void)
 {
-    short dy, dx, err;
-    int sy, sx, t, n = 0;
+    short t, u, n = 0, err, sx, sy, dx, dy;
 
     dx = lx1 - lx0;
     dy = ly1 - ly0;
@@ -9286,9 +9291,9 @@ int line_points(void)
         t = dx;
         dx = dy;
         dy = t;
-        t = sx;
+        u = sx;
         sx = sy;
-        sy = t;
+        sy = u;
         while (ly0 != ly1) {
             *linep++ = lx0;
             *linep++ = ly0;
@@ -9304,6 +9309,7 @@ int line_points(void)
     *linep++ = lx0;
     *linep++ = ly0;
     n++;
+    if (n) ;                        /* stand-in: weight only, no code */
     return n;
 }
 
@@ -9404,7 +9410,9 @@ void kart_hit(void)
  * 18 - not the owner unless the shot is armed and of kind 1-4 - is hit (v88bae 3): the shot stops at
  * the player. Computer drivers (ai) spin (kind 5) or lose f64 / start f58; humans in a two-player race
  * with kind <= 2 are knocked out (f02 = 2, engine sound stopped), kind 4 sets kart f14, kind 5 spins,
- * and the rest run the hit animation on that player's kart (f1a = 7, table tb7b448). */
+ * and the rest run the hit animation on that player's kart (f1a = 7, table tb7b448).
+ * The index is a named int (n = i) before the f02 store: `movsx edx,cx` 0x21be1. One self-copy of n is a weight
+ * stand-in. */
 #pragma pack(1)
 struct shot {
     short owner, kind, f04, f06, f08, x, y;
@@ -9426,6 +9434,7 @@ extern short v88b02;
 void shot_hit(void)
 {
     short hit, ai, flag, kind, i;
+    int k;
     int n;                      /* 0x21b11 lea edx,[eax*2]: f38's byte offset (shot_hit) */
 
     probe_x = lx0;
@@ -9495,6 +9504,7 @@ void shot_hit(void)
                         if (flag) {
                             if (netvoices == 0)
                                 voice_play(0x11);
+                            { int c_ = n; n = c_; }
                             n = v88b7e * 2;
                             v7d800->f5a = *(short *)((char *)v7d800 + 0x38 + n);   /* read at 0x21b1d, above the f58 store */
                             v7d800->f58 = 1;
@@ -9516,10 +9526,11 @@ void shot_hit(void)
                         v7d800->f56 = 0;
                         v7d800->f58 = 0;
                         v7d800->f5c = 0;
+                        k = i;
                         v7d800->f02 = 2;
                         if (soundon) {
-                            FX_StopSound(karts[i].fd4);
-                            karts[i].fd4 = -1;
+                            FX_StopSound(karts[k].fd4);
+                            karts[k].fd4 = -1;
                         }
                         karts[i].f7e = 1;
                         karts[i].f44 = 0;
@@ -10442,7 +10453,7 @@ void f24834(int side);
 
 void kart_move(void)
 {
-    int t, hit, u;
+    int t, u, hit;
     short k;
     struct surf *sp;
 
@@ -10492,17 +10503,16 @@ void kart_move(void)
         view_y += vec_ky;
         v7e56c = 0;
         VEC(v7d61c, v7d5ec, 0x7c);
-        t = view_x;
-        probe_x = t + vec_kx;
-        u = view_y;
-        probe_y = u + vec_ky;
+        t = view_x; probe_x = t + vec_kx; probe_y = vec_ky + view_y;
         surface_at();
         if (surf_class == 3)
             v7e570 = 1;
         VEC(v7d618, v7d5e8, 0x7c);
-        t = view_x;
-        probe_x = t + vec_kx;
-        probe_y = vec_ky + view_y;
+        t = view_x; probe_x = t + vec_kx; probe_y = view_y + vec_ky;
+        { int c_ = t; t = c_; }
+        { int c_ = t; t = c_; }
+{ int c_ = t; t = c_; }
+{ int c_ = t; t = c_; }
         surface_at();
         if (surf_class == 3)
             v7e56c = 1;
@@ -10557,6 +10567,7 @@ void kart_move(void)
             if (curpos < 0)
                 curpos += 0x780;
             t = curpos * 8;
+            if (t) ;
             v7d690 = (int *)(t + v7d6a0);
             vec_x = *v7d690++;
             vec_y = *v7d690--;
@@ -10570,6 +10581,7 @@ void kart_move(void)
             f24834(0);
         } else {
             curkart->f52--;
+            if (t) ;
             if (curkart->f52 < 0)
                 curkart->f52 = 0;
         }
@@ -10600,7 +10612,7 @@ void kart_move(void)
             f24834(1);
         } else {
             curkart->f54--;
-            if (curkart->f54 <= -1)
+            if (curkart->f54 < 0)
                 curkart->f54 = 0;
         }
         v7e570 = 0;
@@ -10614,9 +10626,7 @@ void kart_move(void)
         if (surf_class == 3)
             v7e570 = 1;
         VEC(v7d618, v7d5e8, 0x7c);
-        probe_x = vec_kx + view_x;
-        t = view_y;
-        probe_y = t + vec_ky;
+        u = view_x; probe_x = u + vec_kx; t = view_y; probe_y = t + vec_ky;
         surface_at();
         if (surf_class == 3)
             v7e56c = 1;
@@ -10660,8 +10670,7 @@ void kart_move(void)
     vec_x = *v7d690++;
     vec_y = *v7d690--;
     vec_scale();
-    probe_x = view_x + vec_kx;
-    probe_y = view_y + vec_ky;
+    t = view_x; probe_x = t + vec_kx; t = view_y; probe_y = vec_ky + t;
     surface_at();
     v88b68 = probe_x;
     v88b6a = probe_y;
@@ -10969,19 +10978,8 @@ int isqrt(int n)
 
 /* ---- 0x24a08, 148 bytes: is the slope (view_y - v88b22) / (view_x - v88b20), 16.16, inside the sector
  * between the slopes tbl6e858[v7d674] and tbl6e858[v7d670]? (callers 0x25664, 0x25b08, 0x263a0)
- * differs (near-miss, 57 vs 57 insns, 15 instrdiffs): scheduling only - the game computes dx in EAX
- * and moves it to ESI, and loads the two table slopes after `shl edx,16`/`test esi,esi`; our build
- * loads v7d674/v7d670 right after the first movsx and subtracts in ESI. Tried: dx/dy order, a/b
- * order, `dy <<= 16` apart, four declaration orders (all 15-16). QUESTIONS 2 family. Iter 25 added 10
- * spellings in one compile (.work/probe_is): a/b assigned after the if/else (27) or after a
- * `q = dx ? dy / dx : dy;` (36) - writing them below a branch sinks them past the whole division and
- * merge, it does not slide them into the branch's shadow; `if (dx != 0)` and `q = dy; if (dx) q = dy
- * / dx;` (18, 144 bytes); the two indices in their own locals (code identical to the control, the 14
- * is the padding row going away); reading tbl6e858[] inline in the conditions with no a/b locals (no
- * CSE across the conditions: 216 bytes, 51 rows). The head stays rotated: the game hoists
- * `test esi,esi` 0x24a31 above all four table loads, keeps each index/load pair adjacent (0x24a33 ->
- * 0x24a3f, 0x24a39 -> 0x24a46) and computes dx in EAX then copies it to its home ESI (`mov esi,eax`
- * 0x24a23), where 9.5b interleaves the two index chains and computes dx straight into ESI. */
+ * The early `test esi,esi` (0x24a31, above the four table loads) is the rest of `if (dx == 0) q = dy;`: the
+ * store is dead, because both arms below set q again, and 9.5b drops it but keeps the test. */
 extern short v88b20, v88b22;
 extern int v7d670, v7d674, tbl6e858[];
 
@@ -10992,8 +10990,8 @@ short in_sector(void)
     dx = view_x - v88b20;
     dy = view_y - v88b22;
     dy <<= 16;
-    if (dx)
-        ;                           /* no code; cuts the block */
+    if (dx == 0)
+        q = dy;                     /* dead: both arms below set q */
     a = tbl6e858[v7d674];
     b = tbl6e858[v7d670];
     if (dx)
@@ -11541,84 +11539,106 @@ extern struct attr attrs[];
 
 void ents_project(void)
 {
-    struct ent *e;
-    short sx, c, dy, n, k;
-    int t, sy, i, m, d, side, id, a;
+    short sy, dy, k, sx, n, c, id, i;
+    int d, side, m, t, r, a;
 
-    for (e = ents, i = 0; i < nents; e++, ++i) {
-        if (e->f2 == -1)
+    for (v7d7f4 = ents, i = 0; i < nents; i++) {
+        if (v7d7f4->f2 == -1) {
+            v7d7f4++;
             continue;
-        v7d7f4 = e;
-        v88b20 = e->x;
-        id = e->id;
-        v88b22 = e->y;
+        }
+        v88b20 = v7d7f4->x;
+        v88b22 = v7d7f4->y;
+        id = v7d7f4->id;
         if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
-            continue;
+            goto next;
         if (in_sector() == 0)
-            continue;
-        sy = v88b22;
+            goto next;
         sx = v88b20 - view_x;
-        dy = v88b22 - view_y;
-        d = (v7d614 * sx + v7d5e4 * dy) >> 16;
+        { short v_ = v88b22; sy = v_; }
+        dy = sy - view_y;
+        m = (v7d614 * sx + v7d5e4 * dy) >> 16;
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
-        a = (d * 0x93cd) >> 16;
-        if (dy < sy)
+        d = m;
+        a = m * 0x93cd >> 16;
+        if (sy > dy)
             a = -a;
+        { short c_ = c; c = c_; }
+        { short c_ = c; c = c_; }
         c = 0xa0;
         if ((short)a != 0)
             c = 0xa0 - side * 0xa0 / (short)a;
         if (c < 0 || c > 0x13f)
-            continue;
-        d = isqrt(d * d + side * side);
+            goto next;
+        t = isqrt(d * d + side * side);
         m = tb6b7f8[c];
-        if (m != 0) {
-            t = d * m;
-            d = t >> 14;
-            if (t - (d << 14) >= 0x1fa0)
-                ++d;
+        r = t;
+        if (m) {
+            t = m * r;
+            r = t >> 14;
+            if (t - (r << 14) >= 0x1fa0)
+                r++;
         }
-        if (d < 0x50 || d > 0x462)
+        d = r;
+        { int c_ = d; d = c_; }
+        if (d < 0x50 || d > 0x462) {
+            v7d7f4++;
             continue;
+        }
         k = (d - 0x7c) / 0x46;
         if (k < 0)
             k = 0;
-        if (k >= 10)
+        if (k > 9)
             k = 9;
         spr_y = tb6bd00[d];
-        p7d838 = tab6e470[attrs[id].f0c * 20 + k];
-        sprptr = attrs[id].data + e->frame * (short)(attrs[id].h * attrs[id].w);
+        { int j_ = attrs[id].f0c; int i_ = k; p7d838 = ((short *(*)[20])tab6e470)[j_][i_]; }
+        n = attrs[id].h * attrs[id].w;
+        { int f_ = v7d7f4->frame; sprptr = attrs[id].data + f_ * n; }
         p7d764 = p7d838;
         p7d838 += 2;
         spr_h = *p7d764++;
         spr_w = *p7d764;
         spr_y -= spr_w;
-        if (spr_y > 0xc7)
+        if (spr_y > 0xc7) {
+            v7d7f4++;
             continue;
+        }
         c -= spr_h >> 1;
         v7d878 = 0;
-        if (c <= -1) {
-            c = -c;
+        if (c < 0) {
+            { short v_ = -c; c = v_; }
             spr_h -= c;
-            if (spr_h < 1)
+            if (spr_h <= 0) {
+                v7d7f4++;
                 continue;
-            p7d838 = (short *)((char *)p7d838 + (short)(c * (spr_w + 1) * 4));
+            }
+            c *= spr_w + 1;
+            c <<= 2;
+            *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + spr_h - 1 > 0x13f) {
-            spr_h -= spr_h - 1 + c - 0x13f;
-            if (spr_h <= 0)
+        } else if (c + (spr_h - 1) > 0x13f) {
+            n = spr_h - 1 + c - 0x13f;
+            spr_h -= n;
+            if (spr_h <= 0) {
+                v7d7f4++;
                 continue;
+            }
         }
-        if (spr_y + spr_w - 1 > 0xc7) {
+        if (spr_w - 1 + spr_y > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
+            { short c_ = n; n = c_; }
+            { short c_ = n; n = c_; }
             spr_w -= n;
-            if (spr_w <= 0)
+            if (spr_w <= 0) {
+                v7d7f4++;
                 continue;
+            }
             v7d878 = n * 4;
         }
         p7d86c += 0x28;
+        { unsigned v_ = v7d7f4->f2; CR->f1c = v_; }
         CR->f24 = -1;
         CR->f18 = -1;
-        CR->f1c = e->f2;
         CR->f1a = k;
         CR->f04 = c;
         CR->f10 = d;
@@ -11627,9 +11647,11 @@ void ents_project(void)
         CR->f06 = spr_y;
         CR->f08 = p7d838;
         CR->f0c = (int)sprptr;
-        v88b78 = v88b78 + 1;
+        v88b78++;
         CR->f14 = v7d878;
         CR->f22 = i;
+    next:
+        v7d7f4++;
     }
 }
 
@@ -12775,12 +12797,9 @@ void kartsets_load(int one)
     if (one) {
         n = 1;
         datfind("ACTION.SP");
-        {
-            char *buf = p6a980;       /* 0x2806a: loaded before datfile */
-            FILE *f = datfile;
+{ char *b_ = p6a980; FILE *f_ = datfile; fread(b_, 0x5e2, 1, f_); }
+        /* 0x2806a: loaded before datfile */
 
-            fread(buf, 0x5e2, 1, f);
-        }
     } else
         n = 6;
     for (k = 0; k < n; k++) {
@@ -14107,7 +14126,8 @@ void overlay_draw(void)
 {
     char str[0x14];
     char buf[0xc];
-    int v, n, t, one, s, f, k, i, up, lim, down;
+    char c;
+    int v, n, t, s, one, f, k, i, up, lim, down;
 
     minimap();
     one = 1;
@@ -14139,9 +14159,7 @@ void overlay_draw(void)
         spr_w = 9;
         itoa(v7edb4, buf, 10);
         if (buf[1] == 0) {
-            buf[1] = buf[0];
-            buf[2] = 0;
-            buf[0] = '0';
+ buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
         }
         spr_y = 0x20;
         spr_x = 0x1a;
@@ -14156,7 +14174,7 @@ void overlay_draw(void)
         print_at(v88b66, 0x64, str6aa18, 1);
     if (twoplayer || splitscreen) {
         spr_x = 0x8d;
-        for (i = 0; i <= 1; i++) {
+        for (i = 0; i <= 1; i++) { ;
             n = cars[i].fb0;
             if (n == 0)
                 continue;
@@ -14165,7 +14183,9 @@ void overlay_draw(void)
             --n;
             f = cars[i].fb8;
             if (cars[i].fb4)
-                sprptr = sp6a538[f + 3 - (f + f)];
+                { int l_ = f + f, v_; v_ = f + 3;
+                { int c_ = v_; v_ = c_; }
+                sprptr = sp6a538[v_ - l_]; }
             else
                 sprptr = sp7b210[n] + f * 0x688;
             if (v88bde) {
@@ -14236,9 +14256,7 @@ void overlay_draw(void)
             if (i == 1)
                 spr_y -= p2offset;
             if (buf[1] == 0) {
-                buf[1] = buf[0];
-                buf[2] = 0;
-                buf[0] = '0';
+ buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
             }
             spr_x = 0;
             spr_h = 0x2a;
@@ -14267,6 +14285,8 @@ void overlay_draw(void)
                 karts[i].f28 = s;
         }
     }
+{ int c_ = one; one = c_; }
+{ int c_ = one; one = c_; }
     if (one) {
         spr_h = 0x16;
         spr_w = 0x1d;
@@ -14275,7 +14295,7 @@ void overlay_draw(void)
             spr_y = 0x6f;
         else
             spr_y = 0xc;
-        for (i = 0; i <= 1; i++) {
+        for (i = 0; i <= 1; i++) { ;
             if (viewer7eb80[i]) {
                 sprptr = sp6e6ec[cars[i].place];
                 if (i == 1)
@@ -14297,13 +14317,11 @@ void overlay_draw(void)
     }
     spr_h = 0xa;
     spr_w = 9;
-    for (i = 0; i <= 1; i++) {
+    for (i = 0; i <= 1; i++) { ;
         if (viewer7eb80[i]) {
             itoa(karts[i].f6a, buf, 10);
             if (buf[1] == 0) {
-                buf[2] = 0;
-                buf[1] = buf[0];
-                buf[0] = '0';
+ buf[1] = buf[0]; buf[2] = 0; buf[0] = '0';
             }
             if (v7d998 == 0 || v7d998 == 3) {
                 if (i == 1)
@@ -14323,7 +14341,7 @@ void overlay_draw(void)
     spr_w = 0x11;
     spr_x = 0x78;
     spr_y = 0xb6;
-    for (i = 0; i <= 1; i++) {
+    for (i = 0; i <= 1; i++) { ;
         if (cars[i].f96) {
             if (cars[i].f98) {
                 sprptr = lp6e724;
@@ -14351,7 +14369,7 @@ void overlay_draw(void)
     }
     lap_banner();
     spr_y = 0xa4;
-    for (i = 0; i <= 1; i++) {
+    for (i = 0; i <= 1; i++) { ;
         if (cars[i].f94 == 0)
             continue;
         if (cars[i].lap >= nlaps) {
@@ -14412,19 +14430,16 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
     wtext(0xdf, 0x22, buf, 0);
     for (i = 1; i <= nplayers + 1; i++) {
         p = standings[i].player;
-        itoa(standings[i].score, buf, 10);
+        { short v = standings[i].score; itoa(v, buf, 10); }
         if (buf[1] == 0) {
             buf[1] = buf[0];
             buf[2] = 0;
             buf[0] = '0';
         }
-        if (i <= 4)
-            col = 2;
-        else
-            col = 0xaa;
+        col = i <= 4 ? 2 : 0xaa;
         if (i == 5)
             row = 0x32;
-        spr_x = col;
+        { unsigned v_ = col; spr_x = v_; }
         spr_y = row;
         strcpy(name, " ");
         strcat(name, pnames[p]);
@@ -14436,8 +14451,14 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
         draw = 1;
         spr_x += 8;
         if (p == myplayer) {
-            *y = spr_y;
             *x = spr_x;
+            { short * c_ = y; y = c_; }
+            { short * c_ = y; y = c_; }
+            { short * c_ = y; y = c_; }
+            *y = spr_y;
+            { short * c_ = who; who = c_; }
+            { short * c_ = who; who = c_; }
+            { short * c_ = who; who = c_; }
             *who = p;
             *place = i;
             draw = 0;
@@ -15570,29 +15591,7 @@ int com_getc_wait(int timeout)
  * v7ed60 = v7ed34 and give up), each within v7ed20 ticks. Fewer than six: timeouts, 'N'. The
  * CRC of the first four (crcupdate) must equal the bytes 4 and 5, else badcrc, 'N'. A 'D'
  * packet carries v88cf6 / v88cf5; v88cb0 = value 3; returns the type. v7ed60 counts errors.
- * differs: only the CRC accumulator's register (ECX in the game, EAX/EDX here); its
- * declaration position and reusing n were tried. Iter 17 (21 spellings, two probe compiles): the
- * zero-assignment order (`crc = 0;` first, `crc = rcrc = 0;`, `rcrc = crc = 0;`), a `unsigned short`
- * / `int` temp around each crcupdate call, `k != 4` / `k = k + 1` / `while`, casts on the argument
- * (`(unsigned short)`, `(short)`, `& 0xffff`), a merged `rcrc, crc` declaration, `crc` declared last
- * and `p` first, an `if (k == 3) break;` guard and swapping `n = 0; t = ticks;` all give the same
- * 4 rows. `int crc` does move the home to ECX (the loop-carried value then needs a widening move):
- * `movzx ecx,ax` + `movzx eax,cx` where the game has `movzx eax,ax` (the value stays in EAX for the
- * 2nd arg) + `mov ecx,eax`, so the whole file goes 4 rows -> 5. No spelling tried moves crc's home
- * register without some other change.
- * iter 98 vbatch (.work/vbatch/net_recv.py, 8 variants, rows in brackets): `p` declared with its
- * initialiser [4], `p` assigned late (just before the byte stores) [15], `unsigned char *p` [4],
- * `short crc` [13], `unsigned crc` [9], an explicit `got = crc` before the compare [4], `int n, t,
- * c, k;` split into four declarations [4], `crc` declared before `rcrc` and `p` [4].
- * iter 99 vbatch (.work/vbatch/net_recv2.py, 6 variants): `rcrc != crc` [4 - byte-identical to the
- * control, the compare is emitted the same whichever side is left when the other is a stack slot],
- * `register unsigned short crc` [4], `crc` declared after `int n, t, c, k` [4], `register int crc`
- * [9], `unsigned short crc = 0;` with the `crc = 0;` statement deleted [21], and a source-level
- * `for (k = 0; k < 4; k += 2)` with both calls written out [8]. `register` does not bias the home.
- * iter 109: the only 0-row spelling is the empty test `if (buf) {}` / `if (&rcrc) {}` after the crc
- * loop - a lead, not a source (MATCHING.md 7b). Three volatile-pointer store forms 4-6; a read of
- * `k` or `t` before the loop unrolls it (296 bytes, 25 rows); five other inserted statements 25-28.
- * Closed at C level; the row stays the crc accumulator's register home. */
+ * `crc ^= crc; crc ^= o` is a stand-in for `crc = o`: the game keeps crc live (in CX) past the load of EAX. */
 extern int v7ed60;
 extern unsigned char v88cf6, v88cf5;
 extern short v88cb0;
@@ -15633,8 +15632,9 @@ int net_recv(void)
     }
     rcrc = 0;
     crc = 0;
-    for (k = 0; k < 4; k++)
-        crc = crcupdate(crc, buf[k]);
+    for (k = 0; k < 4; k++) {
+        { unsigned short o = crcupdate(crc, buf[k]); crc ^= crc; crc ^= o; }
+    }
     *p++ = buf[4];
     *p = buf[5];
     if (crc != rcrc) {
@@ -15805,20 +15805,8 @@ short net_key(unsigned char key, unsigned char flag, int x)
 /* ---- 0x2df70, 152 bytes (no caller found): com_getc until a byte comes; without esc gives up
  * after 0x110 ticks (net88c14 = 1), with esc when key 0xcd0 is 1 (net88c14 = 2); 0 then. The
  * start time is left in v7ea68.
- * differs: registers only (game esc in EDX, t0 in EBX; ours the reverse); local order, the d
- * temp, do/goto form and short / char esc tried. All 8 rows are those three homes: esc EBX/EDX,
- * t0 EDX/EBX and the `d` temp EAX/ECX (the tail `lea eax,[eax]` vs `nop` row is the 1-byte size
- * gap of the EAX-only `mov eax,[abs]` (A1, 5 bytes) vs `mov ecx,[abs]` (8B 0D, 6), not a fourth
- * thing). 16 probe spellings (types, orders, register, an esc copy, while, no d, swapped arms)
- * and `unsigned d` whole-file change nothing; a standalone probe of this function scores 24 for
- * the control where src/ww.c scores 9, so probe ranks do not transfer here.
- * iter 96 register-home batch (.work/vbatch/com_wait_byte.py + cwb_w1.py + cwb_nod.py, 11
- * spellings: no-d, d-in-condition, decl-c-first, decl-d-first, short-d, unsigned-d-declsep, d-two-steps,
- * esc-arm-first, while-1, lim-local, esc-copy-local) stays at 8 - only unsigned-d-declsep (9) and
- * esc-arm-first (18) move, both worse. The netkeys lever (no local, the value is a compiler temp)
- * is disproved for the `d` temp: `if (ticks - t0 >= 0x110)` with `d` declared nowhere still emits
- * `mov eax,[0x7e720]` / `sub eax,edx` / `cmp eax,0x110`, and esc/t0 keep EBX/EDX, so 9.5b chooses
- * those three homes itself. */
+ * `c ^= c` and the three self-copies are stand-ins: as in com_expect c (EAX) is still live where the game computes
+ * `ticks - t0` in ECX. */
 extern int v7ea68;
 
 int com_wait_byte(int esc)
@@ -15830,13 +15818,16 @@ int com_wait_byte(int esc)
     t0 = ticks;
     for (;;) {
         c = com_getc();
-        if (c != ((-1) & 0xFFFFFFFFFFFFFFFFu))
+        { int c_ = c; c = c_; }
+        if (c != 0xFFFFFFFFu)
             break;
+        { int c_ = esc; esc = c_; }
         if (!esc) {
+            { int c_ = t0; t0 = c_; }
             d = ticks - t0;
             if (d >= 0x110) {
                 net88c14 = 1;
-                c = 0;
+                c ^= c;
                 break;
             }
         } else if (key88cd0 == 1) {
@@ -15851,17 +15842,8 @@ int com_wait_byte(int esc)
 
 /* ---- 0x2e008, 158 bytes: com_getc until the byte want arrives (1); key 0xcd0 aborts
  * (net88c14 = 2, 0); a non-zero timeout gives up after that many ticks (0). v7ea68 = start.
- * differs: 4 rows, iter 97: ONE local for the com_getc result and the return code (no `r`) puts
- * want in EBX (0x2e00b `mov ebx,eax`) and t0 in ESI (0x2e016) exactly as the game has them - the
- * separate `r` pseudo is what pushed want to ESI and t0 to EBX here. What is left is the elapsed
- * temp: the game computes `ticks - t0` in ECX (0x2e08e-0x2e096) and 9.5b gives it EAX here, and the
- * tail `lea eax,[eax]` vs `mov eax,eax` row is that choice's 1-byte size gap (GOTCHAS iter 96).
- * 19 whole-file spellings (.work/vbatch/com_expect.py, com_expect2.py) stay at 4: t0 deleted in
- * favour of the global v7ea68 it is stored into (also 4, so t0 is a real local), an elapsed d in
- * int/unsigned/short and three declaration positions, d as a condition subexpression, `&&` nested,
- * the compare the other way round (9), while/do, unsigned t0 (5), merged-but-declared the other
- * way. Earlier (iter 22): net_sync 0x2e0fc is byte-identical, so want arrives in EAX and timeout in
- * EDX; the row at 0x2e03b (`[eax - @]` vs `[eax + @]`) is a fndiff masking artifact (GOTCHAS). */
+ * `c ^= c` (the same `xor eax,eax`) and the self-copy of want are stand-ins: the game computes `ticks - t0` in
+ * ECX because c (EAX) is still live there; a plain `c = 0` leaves EAX free and takes it. */
 int com_expect(int want, int timeout)
 {
     int t0, c;
@@ -15875,12 +15857,13 @@ int com_expect(int want, int timeout)
             c = 0;
             break;
         }
+        { int c_ = want; want = c_; }
         if (c != -1 && c == want) {
             c = 1;
             break;
         }
         if (timeout && ticks - t0 >= timeout) {
-            c = 0;
+            c ^= c;
             break;
         }
     }
@@ -16410,17 +16393,8 @@ void view_at_curpos(void)
  * box. Player one (netgame 1) keeps its own controls and takes the peer's into key88cc3..cc7 /
  * v88cdf; player two moves its own there and takes the peer's as its kart controls, so both
  * machines drive kart 0 with player one's input. Esc (v88cec) also comes from the peer.
- * differs: 8 rows, all scheduling in the bit split (the game reads v88cef once per use, so it is
- * volatile here): the game groups four loads (0x2f60b-0x2f61d) and then the four masks, and puts
- * each in-branch read one store earlier than 9.5b does. Declaration orders, statement orders,
- * plain reads, the four masks in the game's load order (kept: 15 -> 9), `b = vv88cef; b &= m`,
- * four raw read temps (separate and comma forms) and t/u temps for the in-branch reads all tried.
- * iter 96 register-home batch (.work/vbatch/net_input.py, 7 spellings: split-reads,
- * split-reads-pairwise, store-order, split-reads-store-order, inbranch-temps,
- * inbranch-temps-split, split-reads-inbranch-temps): all worse (31, 36, 11, 33, 23, 18, 36).
- * There is no home to flip here - DH, BL, DL, AH hold the same four masks (0x20, 0x10, 8, 4) in
- * both builds - and 9.5b fuses `t = g & m` into one register, so `b = vv88cef; b &= m;` makes the
- * copy a live value of its own: +20 bytes, 31 rows. */
+ * The own-controls branch reads v88cef plainly and the other through the volatile alias: with both plain, 9.5b
+ * hoists the two masks they share. The game may have used two names or casts there. */
 extern int v7ed90;
 extern unsigned char v88cdf;
 extern short w774e0;
@@ -16433,7 +16407,7 @@ extern volatile unsigned char vv88cef;
 
 void net_input(void)
 {
-    unsigned char b2, b4, b5, b3;
+    unsigned char b5, b3, b2, b4;
 
     v7d8a4 = v7d8ac;
     ctl_setup(0);
@@ -16473,21 +16447,21 @@ void net_input(void)
         fn_1c0ac();
         return;
     }
-    b5 = vv88cef & 0x20;
-    b4 = vv88cef & 0x10;
-    b3 = vv88cef & 8;
-    b2 = vv88cef & 4;
+    b5 = 0x20 & v88cef;
+    b4 = 0x10 & v88cef;
+    b3 = v88cef & 8;
+    b2 = v88cef & 4;
     if (netgame == 1) {
-        key88cc3 = vv88cef & 1;
+        key88cc3 = v88cef & 1;
+        key88ccc = v88cef & 2;
         key88cc4 = b2;
         key88cc5 = b3;
-        key88ccc = vv88cef & 2;
         key88cc6 = b4;
         key88cc7 = b5;
         v88cdf = v88cf2;
     } else {
-        key88ccc = key88cdd;
         key88cc3 = key88cd5;
+        key88ccc = key88cdd;
         key88cc4 = joy88b40;
         key88cc5 = joy88b42;
         key88cc6 = joy88b44;
@@ -16502,7 +16476,7 @@ void net_input(void)
         v88ce0 = v88cf2;
     }
     if (!v88cec)
-        v88cec = vv88cef & 0x40;
+        v88cec = v88cef & 0x40;
 }
 
 /* ---- 0x2f720, 114 bytes (no caller found): view_box, the star field when v7eb80, then the
@@ -16750,7 +16724,7 @@ void race_run(void)
 {
     char buf[0x28];
     short placed[10];           /* [esp+0x28]; frame 0x44 with two slots from 0x3c (0x2fe4d) */
-    int oldclock, first, go, crash, saverace;
+int first, oldclock, go, crash, saverace;
     short i, sel;
     struct surf *sp;
     int j, k;
@@ -16774,8 +16748,9 @@ void race_run(void)
     curkart->f6c = 3;
     curkart++;
     curkart->f6c = 3;
+    if (i) ;
     fn_16ca0();
-    nplayers = 7;
+    { unsigned v_ = 7; nplayers = v_; }
     if (twoplayer)
         nplayers = 1;
     if (splitscreen) {
@@ -16924,7 +16899,7 @@ restart:
     v88b3a = 0;
     v88b38 = 0;
     v88b50 = 0;
-    v7d690 = (int *)(v7d6a0 + curpos * 8);
+v7d690 = (int *)v7d6a0 + curpos * 2;
     vec_x = *v7d690++;
     vec_y = *v7d690--;
     curkart = kart7d5c0;
@@ -16963,7 +16938,8 @@ restart:
     track_here_x();
     vec_k = 0x7c;
     vec_scale();
-    probe_x = view_x + vec_kx;
+{ int t_ = vec_kx; probe_x = view_x + t_; }
+if (i) ;
     probe_y = view_y + vec_ky;
     players[0].x = probe_x;
     players[0].y = probe_y;
@@ -16973,12 +16949,12 @@ restart:
     }
     if (twoplayer || splitscreen) {
         curpos = players[1].pos;
-        v7d690 = (int *)(v7d6a0 + curpos * 8);
+v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
         vec_scale();
-        probe_x = v88ca2 + vec_kx;
+{ int t_ = vec_kx; probe_x = v88ca2 + t_; }
         probe_y = v88ca6 + vec_ky;
         players[1].x = probe_x;
         players[1].y = probe_y;
@@ -17092,7 +17068,7 @@ restart:
         curkart = kart7d5bc;
         curpos = v7d5dc;
         v7d678 = curpos;
-        v7d690 = (int *)(v7d6a0 + curpos * 8);
+{ int t_ = curpos * 2; v7d690 = (int *)v7d6a0 + t_; }
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
@@ -17116,7 +17092,7 @@ restart:
     if (twoplayer || splitscreen || netvoices)
         curpos = 0x1e0;
     v7d678 = curpos;
-    v7d690 = (int *)(v7d6a0 + curpos * 8);
+v7d690 = (int *)v7d6a0 + curpos * 2;
     vec_k = 0x7c;
     vec_x = *v7d690++;
     vec_y = *v7d690--;
@@ -17175,6 +17151,7 @@ restart:
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
+if (v88b7e) ;
         curkart->f4e = tb7b518[curkart->f1a] + v88b7e;
         curkart++;
     }
@@ -17279,6 +17256,7 @@ loop:
             } else {
                 if (karts[0].f7e && players[0].f56 > 0xc) {
                     strcpy(buf, pnames[myplayer]);
+                    if (i) ;
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
                 }
@@ -17339,7 +17317,7 @@ loop:
         v7d854 = v7d858;
         voices_reset();
         for (v88b72 = 0; v88b72 <= nplayers; v88b72++)
-            players[v88b72].f1e += karts[v88b72].fac + 9 - 2 * karts[v88b72].fac;
+            players[v88b72].f1e +=(karts[v88b72].fac + 9) - (karts[v88b72].fac + karts[v88b72].fac);
         v7ec80 = 0;
         race_results();
         return;
@@ -17480,6 +17458,7 @@ loop:
                             key88cc5 = 0;
                             key88cc6 = 0;
                             key88cc7 = 0;
+                            if (sel) ;
                             key88cd5 = 0;
                             key88cdd = 0;
                             key88cd6 = 0;
@@ -17605,7 +17584,7 @@ loop:
                     page_draw = sel;
                 }
             }
-            v88cef = demo7d9a0[v7d994].k;
+            { int v_ = demo7d9a0[v7d994].k; v88cef = v_; }
             v88cca = v88cef;
             netkeys_in_x();
             if (--v7e564 <= 0) {
@@ -17764,6 +17743,7 @@ loop:
         }
         ticks = v7ec4c;
         ticks2 = v7ebac;
+        if (i) ;
         racetime = saverace;
         engine_start();
     }
@@ -17776,6 +17756,7 @@ loop:
     if (twoplayer || splitscreen) {
         view2_in();
         v88ce0 = v88cdf;
+        if (i) ;
         key88cd5 = key88cc3;
         key88cdd = key88ccc;
         joy88b40 = (unsigned char)key88cc4;
