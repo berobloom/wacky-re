@@ -738,6 +738,11 @@ single spellings.
 - **A pointer sum in two steps** `p = voicedata; p += offs[..];` weighs more than `voicedata + offs[..]` (voices_load,
   once a "register-home dead end").
 - **`ticks - t` in EDX, t in EAX:** a self-copy of t inside the wait loop's empty body (fn_1c0f4 0x1c826, intro 0x35162).
+- **A value computed above a branch that only the code after it uses** (kart_state `lea edx,[edx*4]` 0x225ab, before
+  `if (f20 == 1)`): the statement stood in both arms, and 9.5b merged the two tails (18 -> 13 rows; the note from
+  iter 57 had the other half). grind: `botharms`.
+- **A value that stays in memory although a register is free, and is reused later in the same slot:** one variable for
+  both (kart_state's t, kart_move's t).
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

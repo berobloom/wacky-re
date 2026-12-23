@@ -9914,30 +9914,10 @@ void kart_anim0(void)
     curkart->f32 = ticks2;
 }
 
-/* differs: near miss, 377 vs 374 instructions, two causes:
- * 1. the game has one 4-byte stack slot, shared by the f32 value of the tick test (0x22582) and the
- *    row spill of &tb7b448[f1a][pl] (0x2266b); a named `t` gets its own slot (frame 8). Without `t`
- *    the registers change: v88b7e lands in EBX, not EDX (6 declaration orders tried, all worse).
- *    New: one named local CAN carry both spills - `t = curkart->f1a * 8;` then
- *    `(char *)tb7b448 + t + pl * 4` at 0x22660 gives the game's 4-byte frame and its `[esp]` spill at
- *    0x2266b - but 42 rows: the `pl * 4` (`lea edx,[edx*4]` 0x225ab) stays late and a named local for
- *    it is worse (55). Dropping `t` from the tick test is 101.
- * 2. the two charge-start tails (f3a == 0) are cross-jumped in the game (0x22aeb -> 0x22bd5), with
- *    `v88b92 = 0` scheduled late; ours keeps both and schedules that store early (5 spellings tried).
- * BEHAV iter 57: no behaviour bug. The `#0x8` only we use is our frame (`sub esp,8` 0x224ef vs the
- * game's `sub esp,4` 0x224ef - cause 1 above). The extra curkart load 0x2265c is the shared tail of
- * the two kart_anim2 calls: the game lands at 0x22660 with EAX still holding curkart across
- * `call 0x22334` (0x22609, 0x22659) and never re-reads it; we reload it. kart_anim2 (0x22334,
- * src/ww.c:9675) writes curkart->fields but never curkart, so the reload reads the same pointer -
- * same-shape.
- * New this iter (0 kept, 5 probed): reusing `t` for both spills (`t = curkart->f1a * 8;` then
- * `(char *)tb7b448 + t + pl * 4` at 0x22660) DOES give the game's 4-byte frame and `[esp]` spill,
- * but the whole function is then 42 rows - the `pl * 4` (`lea edx,[edx*4]` 0x225ab) is still late
- * and a named local for it is worse (55); dropping `t` from the tick test is 101.
- * 2026-12-23, from a grind run: `f = v88c54; v88b92 = f;` in the f3c == 1 arm, 39 -> 18 rows. The
- * same in the f3c == 2 arm 29, through `t` 22, through `pl` 43. Left: the 8-byte frame (cause 1).
- * Levers that mattered: calling kart_anim2 through an aux alias (-oe inlined it: 395 -> 369
- * instructions) and the `pl = v88b7e` local (the game keeps it in EDX for players[] and the row). */
+/* MATCH (2026-12-23), from 18 rows, no stand-ins: the f4e statement stands in both arms of `if (f20 == 1)` (9.5b shares
+ * the tail and computes pl * 4 once above the branch, 0x225ab), and the row offset goes through t, like the tick test,
+ * so both spills are one variable and one slot (0x22582, 0x2266b). `f = v88c54; v88b92 = f;` in the f3c == 1 arm: a grind
+ * run, 39 -> 18. kart_anim2 is called through an aux alias (-oe would inline it); pl keeps v88b7e in EDX. */
 /* ---- 0x224ec, 1799 bytes: per-frame kart state (caller 0x297c9 in 0x290a0); runs only while the
  * player's f58 is clear and v88c44 == 2. f06 counts a short spin (v88b90/v88b92 = 0x78 one side);
  * f20 steps animation 7 (f20 1) or 9 (f20 2) back or on each tick until it ends in kart_anim2;
@@ -9993,6 +9973,8 @@ void kart_state(void)
                     kart_anim2_x();
                     goto decay;
                 }
+                t = curkart->f1a * 8;         /* 8 bytes a row: &tb7b448[f1a][pl] */
+                curkart->f4e = (int *)((char *)tb7b448 + t) + pl;
             } else {
                 v88b90 = v88c54;
                 if (++curkart->f1a > 0x10) {
@@ -10006,8 +9988,9 @@ void kart_state(void)
                     kart_anim2_x();
                     goto decay;
                 }
+                t = curkart->f1a * 8;         /* 8 bytes a row: &tb7b448[f1a][pl] */
+                curkart->f4e = (int *)((char *)tb7b448 + t) + pl;
             }
-            curkart->f4e = &tb7b448[curkart->f1a][pl];
         }
     decay:
         if (curkart->f26 > 0 && curkart->f36 != 0)
