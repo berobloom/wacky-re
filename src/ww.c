@@ -11358,27 +11358,9 @@ void sprites_draw(void)
  * tb6b7f8[x] picks the size step (tab6e470, 10 steps) and screen y tb6bd00[d]; sprite from the face
  * (f38 per viewer, f5a while f58 == 1) or gn7c7f0[f56] for kind 2; the split-screen car frame
  * override; clipped to 320x200. v7d800 walks players[].
- * differs (near-miss, 265 vs ~258 insns, ~130 instrdiffs): the game promotes the global v7d800 into
- * EBX for the whole loop (stored before in_sector/isqrt and at the exit, reloaded after them) and
- * keeps y and dy in two stack slots (`sub esp,8`); our build reads v7d800 from memory at every use,
- * which shifts the register allocation of the whole body. Bisecting the body down to the bounds test
- * and in_sector still gives no promotion, so it is not one statement (QUESTIONS 2, fn_193a8 point a; the
- * kart_fire family). Tried: loop forms (init order, increment order, explicit
- * increment), sx int, sy int (best), four declaration orders. in_sector returns short (`test ax,ax`).
- * iter 55 (.work/probe_pp, 10 variants in one compile, every one = control at 110): the init hoisted
- * out of the for header (`v7d800 = players;` then the for - the exact shape of the byte-identical
- * players_frames 0x287ec, which DOES cache it: `mov ebx,0x6aa90` 0x28875, `mov [v7d800],ebx` 0x28891,
- * reload 0x288c1), the comma init split both ways, `++v` increments, `volatile int sy, dy` in slots.
- * The promotion is not a loop-shape fact; the game does not cache the global in kart_hit 0x216a0
- * either (`mov dword [v7d800],0x6aa90` 0x21810, `add dword [v7d800],0x68` 0x2188f), so this is
- * register pressure in the big body. iter 58 nmrefs: no behaviour difference - a per-global access
- * census (absolute-address operands only) is 79/78: the v7d800 count lines are the EBX cache and its
- * write-backs (the game's `mov [v7d800],ebx` 0x25a68 where we keep it in memory and step it with
- * `add [v7d800],0x68` 0x25a44), p7d838's extra read is one `add dword [0x7d838],eax` 0x25943 that we
- * load-add-store (0x25930-0x25937, the addend in another register), v88b22's is our `sy` reload for
- * `if (dy < sy)` 0x256c3 where the game holds y and dy in its `sub esp,8` 0x255d9 frame
- * (`mov [esp],edx` 0x25694, `movsx eax,word [esp]` 0x256a6), and the game-only `#0x8` constant is
- * that frame - we spill nothing. */
+ * differs (5 rows, 2026-12-23): `add esi,eax` 0x25951 (ours adds into EAX) and the place of the f10 store 0x259f6.
+ * As in shots_project the skips step the global pointer themselves; r is the working variable; the record is stored in
+ * field order (SI is used only while c is still in CX). The self-copies are weight stand-ins, no code. */
 struct carv {                   /* the 0x104-byte car records seen from 0x68400 */
     char f00[0x1a];
     short f1a;
@@ -11405,41 +11387,51 @@ extern char *gnspr[];
 
 void players_project(void)
 {
-    short h, sx, k, n, c, dy;
-    int sy, d, side, a, m, t;
+    short sy, dy, k, sx, n, c, h;
+    int d, side, m, t, r, a;
 
-    for (v7d800 = players, v88b72 = 0; v88b72 <= nplayers; v7d800++, v88b72++) {
+    for (v7d800 = players, v88b72 = 0; v88b72 <= nplayers; v88b72++) {
         if (v88ca8 == 0 && v88b72 == v88b7e)
-            continue;
+            {v7d800++; continue; }
         v88b20 = v7d800->x;
         v88b22 = v7d800->y;
         if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
-            continue;
+            goto next;
         if (in_sector() == 0)
-            continue;
-        sy = v88b22;
+            goto next;
         sx = v88b20 - view_x;
-        dy = v88b22 - view_y;
-        d = (v7d614 * sx + v7d5e4 * dy) >> 16;
-        a = (d * 0x93cd) >> 16;
+        sy = v88b22;
+        { short c_ = sy; sy = c_; }
+        dy = sy - view_y;
+        r = (v7d614 * sx + v7d5e4 * dy) >> 16;
+        { int c_ = r; r = c_; }
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
+        { int c_ = side; side = c_; }
+        a = r * 0x93cd >> 16;
+        d = r;
+        { int c_ = d; d = c_; }
+        { int c_ = d; d = c_; }
+        { int c_ = d; d = c_; }
         if (dy < sy)
             a = -a;
         c = 0xa0;
         if ((short)a != 0)
             c = 0xa0 - side * 0xa0 / (short)a;
         if (c < 0 || c > 0x13f)
-            continue;
-        d = isqrt(d * d + side * side);
+            goto next;
+        r = isqrt(side * side + d * d);
         m = tb6b7f8[c];
+        t = r;
         if (m) {
-            t = m * d;
-            d = t >> 14;
-            if (t - (d << 14) >= 0x1fa0)
-                d++;
+            t = m * r;
+            { int c_ = t; t = c_; }
+            r = t >> 14;
+            if (t - (r << 14) >= 0x1fa0)
+                r++;
         }
+        d = r;
         if (d < 0x50 || d > 0x462)
-            continue;
+            {v7d800++; continue; }
         k = (d - 0x7c) / 0x46;
         if (k < 0)
             k = 0;
@@ -11449,21 +11441,21 @@ void players_project(void)
         p7d838 = tab6e470[k];
         if (v7d800->f02 == 2) {
             if (v7d800->f56 > 3)
-                continue;
+                {v7d800++; continue; }
             sprptr = gnspr[v7d800->f56];
-        } else if (v7d800->f58 != 0 && v7d800->f58 <= 1)
-            sprptr = faces[v7d800->face].img[v7d800->f5a];
-        else
+        } else if (v7d800->f58 == 0 || v7d800->f58 > 1)
             sprptr = faces[v7d800->face].img[v7d800->f38[v88b7e]];
+        else
+            sprptr = faces[v7d800->face].img[v7d800->f5a];
         if ((twoplayer || splitscreen) && carv[v88b72].f54 && carv[v88b72].f8e == 0) {
             p7d838 = tab6e560[k];
             sprptr = carv[v88b72].f74 + carv[v88b72].f6e * 0x300;
         }
         p7d764 = p7d838;
         h = *p7d764++;
+        p7d838 += 2;
         spr_w = *p7d764;
         spr_y -= spr_w;
-        p7d838 += 2;
         spr_h = h;
         if (carv[v88b72].f1a) {
             spr_y -= carv[v88b72].f20;
@@ -11471,42 +11463,47 @@ void players_project(void)
                 spr_y = 0x6e;
         }
         if (spr_y > 0xc7)
-            continue;
+            {v7d800++; continue; }
         c -= spr_h >> 1;
         v7d878 = 0;
         if (c < 0) {
             c = -c;
             spr_h -= c;
             if (spr_h <= 0)
-                continue;
-            p7d838 = (short *)((char *)p7d838 + (short)(c * (spr_w + 1) * 4));
+                {v7d800++; continue; }
+            c *= spr_w + 1;
+            c <<= 2;
+            *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + spr_h - 1 > 0x13f) {
-            spr_h -= spr_h - 1 + c - 0x13f;
+        } else if (c + (spr_h - 1) > 0x13f) {
+            n = spr_h - 1 + c - 0x13f;
+            spr_h -= n;
             if (spr_h <= 0)
-                continue;
+                {v7d800++; continue; }
         }
-        if (spr_y + spr_w - 1 > 0xc7) {
+        if (spr_w - 1 + spr_y > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
             spr_w -= n;
             if (spr_w <= 0)
-                continue;
+                {v7d800++; continue; }
             v7d878 = 4 * n;
         }
         p7d86c += 0x28;
         CR->f24 = 1;
         CR->f18 = v88b72;
-        CR->f1c = v7d800->f02;
-        CR->f04 = c;
         CR->f10 = d;
-        CR->f1a = k;
+        CR->f1c = v7d800->f02;
         CR->f00 = spr_h;
-        CR->f06 = spr_y;
         CR->f02 = spr_w;
+        CR->f04 = c;
+        CR->f06 = spr_y;
         CR->f08 = p7d838;
         CR->f0c = (int)sprptr;
-        v88b78 += 1;
+        v88b78++;
         CR->f14 = v7d878;
+        CR->f1a = k;
+    next:
+        v7d800++;
     }
 }
 

@@ -122,3 +122,12 @@ shows neither is an allocation-order tie.
   the spilled locals are the whole frame - see the `volatile` array lever), the
   EAX/pushed-register coin flip, straight-line scheduling, folded
   address constants. QUESTIONS.md 1, 2, 3, 9, 10.
+
+## Left off 2026-12-23 (near misses; best texts and search scripts in `.work/vfast/keep/`, not committed)
+
+- `tools/link/build.sh` fails: `DISAGREE intro_ observed 0x274a4 names 0x348f4`. Until it is fixed `difffn.py` compares an
+  old image (2026-12-23 08:51), so its verdicts do not cover fn_16f90, lights_project, shots_project or players_project.
+- race_run 48 rows (`rr48.c`; source still 120): path walk as `(int *)v7d6a0 + curpos * 2`, 15 separate small places.
+- volume_menu 7 (`vm8.c` with `n >= i`), line_points 4, leaderboard 12, overlay_draw 15, kart_move 4: read before use.
+- ents_project is the last projection sibling: start from shots_project / players_project (global pointer, working variable).
+- fn_1d704: `sp7c800[(row - n) * 2]` gives the game's `imul eax,edx,8`.
