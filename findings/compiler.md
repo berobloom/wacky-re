@@ -858,6 +858,11 @@ single spellings.
   look for what holds that register in ours. There it was the constant 20 of a wait loop in EBP, because one block of the
   source stood before an `if` where the game has it twice, once in each branch. Code that the game has twice is written
   twice; the compiler does not copy it. `mov edi,1` before a call is a statement before that call.
+- **A guessed `#pragma aux` can bar a register from every variable near the call** (fn_1832c, CONFIRMED by compiling):
+  `showlines` was declared to take and return ECX, to explain one `mov ecx,1` before a call. The function itself takes three
+  arguments and saves ECX (0x2a268). Without the pragma all 274 matches hold and ECX holds the caller's flag and its loop
+  counters, as in the game. Check a callee's own code before giving it a pragma.
+- **After a `push`, [esp+N] names the slot at N-4.** Reading a diff without that had three flags of fn_1832c mixed up.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
