@@ -11461,13 +11461,11 @@ void players_project(void)
 /* ---- 0x25a78, 1011 bytes: the same projection for the ents (callers frame_draw 0x134e6, 0x135ef;
  * 0x289be): every ent with f2 != -1 in the view box and in_sector gets a sprite record (f24 = f18 =
  * -1, f1c = f2, f22 = its index); sprite sprattr[id].data + frame * w*h, size tab6e470[f0c*20 + step].
- * differs (4 rows, 2026-12-23): `id` and `sy` stand in each other's stack slot (0x25abf, 0x25b38, 0x25b79, 0x25c43); every
- * other byte is the game's. The body is shots_project's. Cause, traced with `wcc95native --slot-out` and slotsim.py: both have
- * weight 40 in the last rough sort, so the order the first one left decides, and that is the order of an unstable sort.
- * Simulated, sy comes first with one more name in the list, or with another weight of i, id or c in the first sort.
- * Tried: 40 declaration orders, `n` split or shared with id/sx/dy/k, `short a`, natural spellings singly and in pairs, copies of
- * every local. `{ int v_ = spr_h; CR->f00 = v_; }` adds the name and gives the right slots, but also a movsx the game lacks.
- * The self-copies are weight stand-ins, no code. */
+ * differs (2 rows, 2026-12-23): only the place of one `dec`. The game loads spr_w, spr_y, decrements spr_w (0x25d82), adds;
+ * ours adds first. `spr_y + (spr_w - 1)` has the dec right and the two registers swapped (3 rows). The body is shots_project's.
+ * The frame is exact: a short temporary for f1c gives the stack list the name it lacked. That same name turns a tie of four
+ * equal values in the register list, which is what is left: with it the frame is right and the tie wrong, without it the
+ * other way round. See findings/compiler.md. The self-copies are weight stand-ins, no code. */
 extern struct attr attrs[];
 #pragma aux attrs "_sprattr"
 
@@ -11488,7 +11486,7 @@ void ents_project(void)
         if (in_sector() == 0)
             goto next;
         { short v_ = v88b20 - view_x; sx = v_; }
-        { short v_ = v88b22; sy = v_; }
+        sy = v88b22;
         dy = sy - view_y;
         t = (v7d614 * sx + v7d5e4 * dy) >> 16;
         d = t;
@@ -11559,7 +11557,7 @@ void ents_project(void)
                 continue;
             }
         }
-        if (spr_y + (spr_w - 1) > 0xc7) {
+        if (spr_y + spr_w - 1 > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
             spr_w -= n;
             if (spr_w <= 0) {
@@ -11569,7 +11567,7 @@ void ents_project(void)
             { int v_ = n * 4; v7d878 = v_; }
         }
         p7d86c += 0x28;
-        CR->f1c = v7d7f4->f2;
+        { short w_ = v7d7f4->f2; { short c_ = w_; w_ = c_; } CR->f1c = w_; }
         CR->f24 = -1;
         CR->f18 = -1;
         CR->f1a = k;

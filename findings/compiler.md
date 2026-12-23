@@ -820,11 +820,16 @@ single spellings.
 - **Entries that must go, not come** (kartsets_load, CONFIRMED: 10 -> 0): on a short list, simulate every single insertion and
   removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
   chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.
-- **ents_project's last 4 rows** (`id`/`sy` in each other's slot): any of four `int` temporaries in the CR-> stores
-  (`{ int w = spr_h; CR->f00 = w; }`) gives the game's frame, at the price of a `movsx` the game does not have; one weighted
-  copy of `n` also gives it but then `dy` is spilled, not `sy`. LIKELY: one more 4-byte name at a place where the
-  game already sign-extends. Not it: declaration orders and weights (48,000 simulated), one or two temporaries on whole
-  assignments (142 and 932 compiled), one named operand inside an expression or condition (1,352), 2,600 weighted pairs.
+- **ents_project's last 2 rows** (frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
+  have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = v88b22;` plain plus
+  `{ short w_ = v7d7f4->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
+  2248) of `if (spr_y + (spr_w - 1) > 0xc7)` come out of the sort in another order and take each other's registers. In
+  simulation, one entry less among those of `sx`, `side` and `c = 0xa0 - side * 0xa0 / (short)a` turns the tie back
+  (tools: `--ra-out` list, tie.py). No C with one less was found: 889 spellings of that block, 938 type changes, 1,250
+  weights and orders, 900 further temporaries, 1,018 pairs of neutral spellings, 1,600 pairs and triples of temporaries.
+  Not tried: a different shape of the angle block (another reading of `a`, `d`, `t`).
+- **Know the target order before searching a frame** (ents_project): `slotsearch.py` leaves out a local without an entry of
+  its own, and a temporary (`t23`) can stand for it. Get WANT from the trace of a text whose frame is right, if there is one.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
   skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
   each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.

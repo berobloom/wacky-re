@@ -125,9 +125,9 @@ shows neither is an allocation-order tie.
 
 ## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- 13 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 4
-  (two loop temporaries in each other's slot).
+- 13 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 2
+  (one `dec` before or after an add, a register tie).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
-- ents_project: only the `id`/`sy` slot swap is left. A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
+- ents_project: frame exact, a register tie left (findings/compiler.md "ents_project's last 2 rows"). A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
   (findings/compiler.md "Order of two equal-size locals"), as volume_menu was closed.
