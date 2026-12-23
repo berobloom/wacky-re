@@ -16870,8 +16870,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     track_here_x();
     vec_k = 0x7c;
     vec_scale();
-{ int t_ = vec_kx; probe_x = view_x + t_; }
-if (i) ;
+{ int t_ = view_x; t_ += vec_kx; probe_x = t_; }
     probe_y = view_y + vec_ky;
     players[0].x = probe_x;
     players[0].y = probe_y;
@@ -16886,7 +16885,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
         vec_scale();
-{ int t_ = vec_kx; probe_x = v88ca2 + t_; }
+probe_x = v88ca2 + vec_kx;
         probe_y = v88ca6 + vec_ky;
         players[1].x = probe_x;
         players[1].y = probe_y;
@@ -17000,7 +16999,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart = kart7d5bc;
         curpos = v7d5dc;
         v7d678 = curpos;
-{ int t_ = curpos * 2; v7d690 = (int *)v7d6a0 + t_; }
+v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_k = 0x7c;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
@@ -17066,7 +17065,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        curkart->f4e = tb7b518[curkart->f1a] + v88b7e;
+        curkart->f4e = (int *)(curkart->f1a * 8 + (int)tb7b518 + v88b7e * 4);
         curkart++;
     }
     v88b7e = 0;
@@ -17084,7 +17083,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
 if (v88b7e) ;
-        curkart->f4e = tb7b518[curkart->f1a] + v88b7e;
+        curkart->f4e = (int *)(curkart->f1a * 8 + (int)tb7b518 + v88b7e * 4);
         curkart++;
     }
     v88b7e = 0;
@@ -17509,9 +17508,9 @@ loop:
                 if (go) {
                     pcx_load((char *)&rec7c208[v88c8e], 1);
                     v88b4a = 0;
+                    p7d714 = p6a97c;
                     sel = page_draw;
                     page_draw = 0x7d00;
-                    p7d714 = p6a97c;
                     pcx_blit();
                     page_draw = sel;
                 }
