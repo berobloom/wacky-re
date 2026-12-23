@@ -7763,13 +7763,10 @@ void fn_1e2cc(void)
     v685e4 = 0;
 }
 
-/* differs: near miss, 1015 of the game's 1013 bytes, 221 vs 220 instructions, three causes:
- * 1. the loop top (0x1e4d2): the game loads v7ec60 and stores netvoices/v7ec90/net88c22/myplayer/
- *    w88bce before `nlaps = 10; v88b84 = 0x59`; ours emits those two constant stores first. All 28
- *    source positions of the pair, in both orders, give the same code (.work/p14/gdemo.py).
- * 2./3. (fixed iter 36: pcx_blit is pushal..popal with no arguments; `void pcx_blit(void)` and a
- *    short save of page_draw give the game's `mov dx,[page_draw]` 0x1e472 and drop the `mov edx,ebx`.)
- *    14 rows left, all cause 1. */
+/* MATCH (2026-12-23): 8 rows were instruction order in the store run at 0x1e4d2; a block cut on each
+ * side of `w88bce = 0` gives the game's order. The cuts are stand-ins: the original had block ends there,
+ * what made them is unknown (if/else with equal arms, a ternary, a one-pass loop, do-while: 1-8 rows).
+ * pcx_blit takes no arguments (pushal..popal); page_draw is saved in a short (0x1e472). */
 /* ---- 0x1e2e4, 1013 bytes: the demo races. mode 3 when the menus sit idle (v7ed0c >= 500, callers
  * 0x1faaf/0x1fb04), mode 1 from a menu entry (0x20f48). The mode picks the picture set ("OR"/"INT",
  * rec7c208[1..n] = "<set><i>.PCX" for n = 11/8/1) and the starting group/class (v7ec5c, v7ec58).
@@ -7838,7 +7835,11 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         v7ec90 = 0;
         net88c22 = 0;
         myplayer = v7ec60;
+        if (mode)
+            ;                         /* no code; ends the block, see the note */
         w88bce = 0;
+        if (mode)
+            ;
         nlaps = 10;
         v88b84 = 0x59;
         twoplayer = 0;
@@ -8210,14 +8211,16 @@ void credits_page(int n, int first)
  * (credits_page); on each, a driver's face (faces[face].img[frame], frames 0-7) walks along the
  * printed lines - right along one line, left along the next, skipping empty lines and switching to
  * the next driver at each line - then runs in place for 0x88 ticks2 or until a key or button.
- * ESC (key88cd0) leaves at any point. */
+ * ESC (key88cd0) leaves at any point.
+ * MATCH (2026-12-23): 11 rows were three scheduler ties (the later statement wins): `page = 1` after credits_page, spr_y
+ * before spr_h in both draws; plus the weight of `first` and `y` (self-copies) and spr_y through a local in the first draw.
+ * The self-copies are stand-ins for uses the source had, not known source. */
 void credits_screen(void)
 {
     int save;                         /* EDI: movzx loads (0x1efd2) */
     int first, page, dir, y;          /* esp+0x08, esp+0x00, esp+0x0c, esp+0x10: this order is the closest */
     int k, x, face, frame;            /* EDX, EBX, ESI, ECX */
 
-    page = 1;
     first = 1;
     save = page_draw;
     pcx_load("CHECK.PCX", 2);   /* 0x1efd9 */
@@ -8230,7 +8233,13 @@ void credits_screen(void)
     page_to = 0xbb80;
     page_copy();
     face = 0;
+    {
+        int k_first = first;          /* a self-copy: weight for `first` in the allocator */
+
+        first = k_first;
+    }
     credits_page(12, first);          /* 0x1f02b */
+    page = 1;                         /* 0x1efcb; the scheduler moves it up, its place breaks a tie */
     page_draw = save;
     for (;;) {
         k = 1;                        /* 0x1f037 */
@@ -8257,9 +8266,13 @@ void credits_screen(void)
             page_to = save;
             page_from = 0x7d00;
             page_copy();
+            {
+                int top = y;
+
+                spr_y = top;
+            }
             spr_h = 0x26;
             spr_w = 0x1c;
-            spr_y = y;
             sprptr = faces[face].img[frame];
             spr_x = x;
             spr_draw();             /* 0x1f121 */
@@ -8321,11 +8334,16 @@ void credits_screen(void)
             page_from = 0xbb80;
             page_to = page_draw;
             page_copy();
-            spr_h = 0x26;
-            spr_w = 0x1c;
             spr_y = y;
+            {
+                int k_y = y;          /* a self-copy, as above */
+
+                y = k_y;
+            }
             sprptr = faces[face].img[frame];
+            spr_h = 0x26;
             spr_x = x;
+            spr_w = 0x1c;
             spr_draw();
             page_show();
             if (key88ccd) {
@@ -11202,18 +11220,9 @@ void marker_draw(short n, short y, short x, short frame, short mode)
  * f126, f108 bytes apart, f112 of them) at +0x10, else marker_draw and animation 2 (f104/f12a/f114/f11e,
  * 0x18 wide ones twice with voice 0x10); k1/k2[track-1] == 3 keeps the previous one (f6e/f72). Then
  * the three tb80ae8 markers and the sparks f46/f4a. p2offset lifts everything for player 2.
- * differs (near-miss, 434 vs 434 insns, 8 blocks): 4 of the 17 rows are the masked-displacement
- * artefact (0x25056/0x25067/0x2506e/0x252d9) and 1 is tail padding. The 12 real rows are three
- * register homes: EBX/ECX for f7a and the stride in both products (0x24f53/0x24f5c); the game keeping
- * the v7d89c base in EAX while f7a already sits in EBX (0x250ff/0x25103) where ours chains
- * `mov ebx,[v7d89c]` + `movsx ebx,[ebx+0x7a]` (0x2510c); and EAX/EDX in the f46 spark x (0x2536c-
- * 0x25375). The game also keeps v7d868 in ESI (so does ours).
- * Left: register choice in the two frame*size products (game loads f7a first in both; tried all four
- * operand orders, best kept), the f46 spark x (game `lea eax,[ebx-1]`, ours `dec edx`; six forms
- * tried) and the tb80ae8 operand (probably fixup noise). New this iter: an `int h` local for
- * `CR->f00 >> 1` (so the -1 could become the game's `lea eax,[ebx-1]`) costs 12 bytes of spills and
- * takes the function 17 -> 28 rows; not kept. Fixed on the way: spr_y -= f10 written in
- * both lift arms, the f5a==1 test nested, `sprptr == sets->spr`, spr_y before spr_x. */
+ * MATCH (2026-12-23), no stand-ins: spr_w, f76, the spark pointer and the first product's frame number go through block
+ * locals (LIKELY their order of creation decides the later registers, 0x2536c), the second product is f7a * f114 with f7a first,
+ * and the track test is *(k2 + track - 1), which loads v7d89c before track (0x2508b). */
 struct sprset { char *spr; short f04, f06; };
 extern struct sprset *sets;
 #pragma aux sets "_v7d868"
@@ -11304,7 +11313,11 @@ void kart_draw(void)
                 curkart->f7a++;
                 if (curkart->f7a == v7d89c->f112)
                     curkart->f7a = 0;
-                sprptr = (char *)v7d89c->f126 + curkart->f7a * v7d89c->f108;
+                {
+                    int frame = curkart->f7a;
+
+                    sprptr = (char *)v7d89c->f126 + v7d89c->f108 * frame;
+                }
             }
             if (curkart->f26 == 0) {
                 curkart->f7a = 0;
@@ -11312,7 +11325,11 @@ void kart_draw(void)
                 spr_y = CR->f06 + 0x10;
                 spr_x = CR->f04 + sets->f04;
                 spr_h = v7d89c->f10a;
-                spr_w = v7d89c->f10c;
+                {
+                    short w = v7d89c->f10c;
+
+                    spr_w = w;
+                }
                 if (v88b7e && two)
                     spr_y -= p2offset;
                 if (v88be0)
@@ -11325,7 +11342,7 @@ void kart_draw(void)
                 spr_y -= p2offset;
             if (v88c3c == 0 && players[v88b7e].f58 == 0)
                 marker_draw(curkart->f42, spr_y, spr_x, players[v88b7e].f54, players[v88b7e].f62);
-            if (v7d89c->k2[track - 1] == 3) {
+            if (*(v7d89c->k2 + track - 1) == 3) {
                 side = curkart->f6e;
                 v7d89c = curkart->f72;
             } else
@@ -11337,7 +11354,7 @@ void kart_draw(void)
                 curkart->f7a++;
                 if (curkart->f7a == v7d89c->f11e)
                     curkart->f7a = 0;
-                sprptr = (char *)v7d89c->f12a + v7d89c->f114 * curkart->f7a;
+                sprptr = (char *)v7d89c->f12a + curkart->f7a * v7d89c->f114;
             }
             if (curkart->f26 == 0) {
                 curkart->f7a = 0;
@@ -11372,7 +11389,11 @@ void kart_draw(void)
         }
         curkart->f6e = side;
         curkart->f72 = v7d89c;
-        curkart->f76 = v7d89c;
+        {
+            struct surf *surf = v7d89c;
+
+            curkart->f76 = surf;
+        }
     }
     if (v88c8c != 0 && v88c8c != -1) {
         sprptr = gn7c52c;
@@ -11397,7 +11418,11 @@ void kart_draw(void)
             spr_x = (CR->f00 >> 1) - 1 + CR->f04;
         spr_h = 0xa;
         spr_w = 9;
-        sprptr = curkart->f4a;
+        {
+            char *spark = curkart->f4a;
+
+            sprptr = spark;
+        }
         if (v88be0)
             spr_draw();
     }
