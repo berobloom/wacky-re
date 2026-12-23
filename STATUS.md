@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **263 of 285 functions byte-identical** (2026-12-23 +42, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **264 of 285 functions byte-identical** (2026-12-23 +43, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -113,7 +113,7 @@ iterations) and shots_move negative; view_at_curpos (comma lever) and in_sector 
 0-row/better only via rejected no-op levers - leads recorded on their nearmiss lines.
 com_expect, com_wait_byte and net_recv cannot use --alone (their callees inline in ww.c:
 alone bases 22/23/43 vs in-place 4/8/4) - they are astperm/permlib's batched in-place search.
-Next candidates: kart_move (10), fn_1bf00 (9); com_open (10) and fn_1c0f4 (8) are off it - tiesweep
+Next candidates: fn_1bf00 (9); com_open (10) and fn_1c0f4 (8) are off it - tiesweep
 shows neither is an allocation-order tie.
 
 ## BLOCKED
@@ -125,7 +125,7 @@ shows neither is an allocation-order tie.
 
 ## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- 22 near misses left, rows in `src/nearmiss.txt`. Closest: kart_move 4, players_project 5, ents_project 7, volume_menu 7
+- 21 near misses left, rows in `src/nearmiss.txt`. Closest: players_project 5, ents_project 7, volume_menu 7
   (two loop temporaries in each other's slot), kartsets_load 10 (slots), ent_sprites_load 11 (registers).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).

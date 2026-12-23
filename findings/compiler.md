@@ -791,6 +791,10 @@ single spellings.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).
+- **`movsx eax,X; mov [esp],eax; mov ebx,[esp]` is the compiler's own spill in a plain sum** (kart_move, CONFIRMED: 4 -> 0
+  rows). `probe_x = view_x + vec_kx; probe_y = view_y + vec_ky;` spills at the game's places and all spills share one slot; a
+  named temporary in one of them takes a second slot. **Before the next search from a best version, score the version with
+  every stand-in and temporary taken out:** here it was at 2 rows, below everything the searches had reached from 4.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).

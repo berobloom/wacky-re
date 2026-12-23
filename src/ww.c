@@ -10430,21 +10430,9 @@ void pair_reset(void)
  * the inlined pair_reset when both or neither hit) to push the kart 0x12 track steps off the wall
  * with sparks; otherwise v88b92/v88b90 drift it along the track. Ends with the surface record.
  * The push-off tail is written in both branches: the game has two copies (2740 bytes, one copy 2351).
- * differs (near-miss, 511 vs 513 insns, 7 diff blocks): the game's frame is 4 bytes and every
- * "movsx eax,X; mov [esp],eax; mov ebx,[esp]" temporary (first wall probe x and y, second probe x,
- * the drift's curpos*8, the y of both side probes after a drift) uses that one slot; our build uses
- * a second slot [esp+4] for the second probe's x and the post-drift x, and keeps the first probe's
- * y in a register. The [esp+4] spill at 0x23eca is the compiler's own (no named temp there). Tried:
- * one t, t+u, a name per use, no temps, short/int/register hit, five declaration orders (best 19
- * instrdiffs). Same family as QUESTIONS 9/10/12. Also tried (iter 30) the shot_step lever:
- * `volatile int t` with u folded into t (39 rows), with u kept (88), t and u volatile (56); the
- * frame stays 8, so the game's [esp] slot is a compiler spill, not a named local.
- * Iter 103 vbatch (.work/vbatch/kart_move.py, control 10 rows): the only spelled comparison in the
- * 10 rows is the f54 countdown, ours `movsx ebx,word [eax+0x54]; cmp ebx,-1; jg` 0x23e7b vs the
- * game's `cmp word [eax+0x54],0; jge` 0x23e81. `curkart->f54 < 0`, `if (--curkart->f54 < 0)`,
- * `>= 0` with an empty then-arm and `!(curkart->f54 >= 0)` all give 2752 bytes and 15 rows: to get
- * the game's memory-operand compare the value would have to stay out of a register, and `<= -1` is
- * the closest of the five. */
+ * MATCH (2026-12-23): the "movsx eax,X; mov [esp],eax; mov ebx,[esp]" spills are the compiler's own and share one slot
+ * only when no named temporary stands in their places: the probes and both drifts are plain sums. A named t in any one of
+ * them took a second slot (frame 8, not 4). Only the last probe works through t (0x24152-0x24177: view_x, then vec_ky). */
 extern int v7d614, v7d5e4, vec_k, vec_x, vec_y, v7d678, v7d61c, v7d5ec, v7d618, v7d5e8;
 extern int v7d768, v7d76c, v7d798, v7d79c;
 extern int *v7d690;
@@ -10461,7 +10449,7 @@ void f24834(int side);
 
 void kart_move(void)
 {
-    int t, u, hit;
+    int t, hit;
     short k;
     struct surf *sp;
 
@@ -10511,16 +10499,14 @@ void kart_move(void)
         view_y += vec_ky;
         v7e56c = 0;
         VEC(v7d61c, v7d5ec, 0x7c);
-        t = view_x; probe_x = t + vec_kx; probe_y = vec_ky + view_y;
+        probe_x = view_x + vec_kx;
+        probe_y = view_y + vec_ky;
         surface_at();
         if (surf_class == 3)
             v7e570 = 1;
         VEC(v7d618, v7d5e8, 0x7c);
-        t = view_x; probe_x = t + vec_kx; probe_y = view_y + vec_ky;
-        { int c_ = t; t = c_; }
-        { int c_ = t; t = c_; }
-{ int c_ = t; t = c_; }
-{ int c_ = t; t = c_; }
+        probe_x = view_x + vec_kx;
+        probe_y = view_y + vec_ky;
         surface_at();
         if (surf_class == 3)
             v7e56c = 1;
@@ -10574,9 +10560,7 @@ void kart_move(void)
             curpos -= v88b92;
             if (curpos < 0)
                 curpos += 0x780;
-            t = curpos * 8;
-            if (t) ;
-            v7d690 = (int *)(t + v7d6a0);
+            v7d690 = (int *)(v7d6a0 + curpos * 8);
             vec_x = *v7d690++;
             vec_y = *v7d690--;
             path_pt_scale();
@@ -10589,7 +10573,6 @@ void kart_move(void)
             f24834(0);
         } else {
             curkart->f52--;
-            if (t) ;
             if (curkart->f52 < 0)
                 curkart->f52 = 0;
         }
@@ -10627,14 +10610,14 @@ void kart_move(void)
         v7e56c = 0;
         track_around();
         VEC(v7d61c, v7d5ec, 0x7c);
-        probe_x = vec_kx + view_x;
-        t = view_y;
-        probe_y = t + vec_ky;
+        probe_x = view_x + vec_kx;
+        probe_y = view_y + vec_ky;
         surface_at();
         if (surf_class == 3)
             v7e570 = 1;
         VEC(v7d618, v7d5e8, 0x7c);
-        u = view_x; probe_x = u + vec_kx; t = view_y; probe_y = t + vec_ky;
+        probe_x = view_x + vec_kx;
+        probe_y = view_y + vec_ky;
         surface_at();
         if (surf_class == 3)
             v7e56c = 1;
@@ -10678,7 +10661,10 @@ void kart_move(void)
     vec_x = *v7d690++;
     vec_y = *v7d690--;
     vec_scale();
-    t = view_x; probe_x = t + vec_kx; t = view_y; probe_y = vec_ky + t;
+    t = view_x;
+    probe_x = t + vec_kx;
+    t = vec_ky;
+    probe_y = view_y + t;
     surface_at();
     v88b68 = probe_x;
     v88b6a = probe_y;

@@ -9,7 +9,6 @@
 
 | Diffs | Function | Addr | Status |
 |------|----------|------|--------|
-| 10 | kart_move | 0x0237e4 | Spill slot count (frame 4 vs 8) - dead end |
 | 11+ | (larger functions) | | Stack slots, frame gaps, emission order |
 
 ---
@@ -66,7 +65,6 @@ net_recv, kartsets_load and shots_move are not order ties.
 ### ❌ Confirmed Dead Ends (per GOTCHAS + tieforce + permuter)
 | Function | Diffs | Class | Evidence |
 |----------|-------|-------|----------|
-| kart_move | 10 | Spill slot count | Permuter tied base |
 
 ---
 
