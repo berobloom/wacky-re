@@ -21,9 +21,19 @@ if [ -n "${WCC_EMU:-}" ] && [ "$exe" = WCC386 ]; then
     root=$(cd "$(dirname "$0")/../.." && pwd)
     py=${WCC_EMU_PY:-$root/.work/venv/bin/python}
     secs=${WCC_EMU_SECONDS:-600}
-    timeout $((secs + 60)) "$py" "$root/tools/wcc95/wcc95emu.py" \
-        --root "$src" --drive "C=$wc" --seconds "$secs" -- "$file" "$@" \
-        > "$src/WCC.OUT" 2>&1 || true
+    # wcc95native.c runs the same image on the CPU itself (ww.c in 2.5 s instead of 120 s, the same OBJ);
+    # WCC_EMU=unicorn, or a machine it does not run on, takes wcc95emu.py
+    nat=$root/.work/wcc95native; ncsrc=$root/tools/wcc95/wcc95native.c
+    if [ "$WCC_EMU" != unicorn ] && { [ "$nat" -nt "$ncsrc" ] ||
+        { gcc -m32 -O2 -fno-stack-protector -fno-pic -no-pie -Wl,-Ttext-segment=0x60000000 "$ncsrc" -o "$nat.$$" &&
+          mv -f "$nat.$$" "$nat"; } 2>/dev/null; } && "$nat" --probe 2>/dev/null; then
+        "$nat" --exe "$wc/BIN/WCC386.EXE" --root "$src" --drive "C=$wc" --seconds "$secs" -- "$file" "$@" \
+            > "$src/WCC.OUT" 2>&1 || true
+    else
+        timeout $((secs + 60)) "$py" "$root/tools/wcc95/wcc95emu.py" \
+            --root "$src" --drive "C=$wc" --seconds "$secs" -- "$file" "$@" \
+            > "$src/WCC.OUT" 2>&1 || true
+    fi
     # the compiler passes the OBJ with a lower-case extension (PERM.obj); callers want $base.OBJ
     if [ ! -e "$src/$base.OBJ" ] && [ -e "$src/$base.obj" ]; then
         mv -f "$src/$base.obj" "$src/$base.OBJ"

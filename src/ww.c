@@ -1904,8 +1904,14 @@ void car_laps(void)
             continue;
         c = map_at(players[i].x, players[i].y);
         if (c == 1 && players[i].cell == ncells) {
-            if (nlaps + 1 > players[i].lap)
-                players[i].lap++;
+            {
+                int last = nlaps + 1;
+
+                { int k = last; last = k; }   /* no code: one more use of the sum, which puts it in the
+                                               * register the game's cmp has first (redcat's lever) */
+                if (players[i].lap < last)
+                    players[i].lap++;
+            }
             if (players[i].lap == nlaps + 1 && players[i].place == 0) {
                 players[i].place = ++finished;
                 if (finished <= 3)
@@ -4721,47 +4727,30 @@ music:
    CORRECTION: the earlier "dead code, no reference anywhere" note was WRONG,
    xref.py finds ~22 calls inside fn_1832c/fn_193a8; it is a real call in the
    game's bytes (-oe does not inline it).
-   differs (near-miss, 3 rows, 1 real): the game has a dead register copy
-   mov esi,ebx at 0x182d4 before imul esi,ebx,3 (+2 bytes, then everything
-   shifts); every C form gets folded by 9.5b - t=a3 copy, comma, register,
-   expression in both loops, plus (iter 16, one compile, 8 spellings) lim=a3
-   then lim*=3, lim=a3 then lim=lim*3, short lim=(short)(a3*3), a long n=a3
-   used in an `if (n == a3)` guard, long t=a3 as the bound in both loops, an
-   int counter, two limit locals in the two loops. Iter 101 vbatch
-   (.work/vbatch/fn_182d0.py, 9 whole-file spellings, every one 88 bytes and 3 rows:
-   `short lim = a3; lim *= 3;`, `lim = lim * 3;`, `(short)(a3 * 3)`, k/lim and i declaration
-   orders, `int a3`, `register short lim`, `long t = a3; short lim = t * 3;`) - the whole file
-   folds the copy just as the probe did, so the probe-vs-file gap of iter 21 is not the reason
-   that probe failed; 9.5b re-materialises `imul r,r,imm` from the argument register and deletes
-   the copy a copy-then-multiply spelling produces. Iter 110 closed the Theme Hospital
-   "empty `#pragma aux ... = "" modify`" lead (.work/vbatch/P18*.C, 3 probe compiles):
-   `register`/`volatile short` copies and copy-then-aux-call all fold or cost 8..37 rows;
-   an empty-body aux does not inline in 9.5b at all (it compiles to a real call, +12..34 rows,
-   `push ebp; sub esp,8` argument staging), and `value [esi]`/`value [si]` is E1120
-   (`value [ebx]` is accepted). The dead copy is not reachable from C under 9.5b.
-   Same family as
-   music_jingle/track_setup (GOTCHAS "sinks a zero argument constant").
+   MATCH (2026-12-23): a3 is a short and is multiplied in place, `a3 = a3 * 3`. That is the game's
+   `mov esi,ebx` 0x182d4 before `imul esi,ebx,3`; a local for the product (about 30 spellings, iter
+   16-110) folds the copy away.
    a4 is a WORD in the game (`test cx,cx` 0x182e9), which is why the prototype
-   says short a4: that took the function from 4 diff rows to 3 with all ~24
-   callers unchanged (they pass 0/1 literals). The third row is the 88-vs-92
-   byte tail artifact, not a difference. */
+   says short a4: all ~24 callers pass 0/1 literals. */
 
-void fn_182d0(char *dst, short a2, long a3, short a4, int a5)
+void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
 {
-    short lim = a3 * 3;
-    long k = a2 * 3;
-    char *d = dst + k;
+    long k;
+    char *d;
     char *s;
     short i;
 
+    a3 = a3 * 3;            /* the parameter itself: a local for it lost the game's `mov esi,ebx` */
+    k = a2 * 3;
+    d = dst + k;
     if (a4 != 0) {
         s = (char *)(k + a5);
-        for (i = 1; i <= lim; i++)
+        for (i = 1; i <= a3; i++)
             *d++ = *s++;
     } else {
         s = dst;
         i = 1;
-        while (i <= lim) {
+        while (i <= a3) {
             *d++ = *s++;
             i++;
         }
@@ -16627,30 +16616,23 @@ void trial_book(int a, int b, int show)
  * (as at the end of 0x288xx's track step): the path vector at v7d6a0[curpos] scaled to 0x7c
  * (vec_scale), plus the camera view_x / view_y, into probe_x / probe_y and the shorts at
  * 0x6aaa6 / 0x6aaa8.
- * differs: one block: the game loads vec_kx first and parks view_y in a stack slot; operand
- * orders and a temp tried. SKIP (iter 20): ours spills vec_kx too (`movsx eax,[vec_kx];
- * mov [esp],eax; mov edx,[esp]` at 0x2f457, 2 insns/9 bytes too many) while the game loads it
- * straight into EDX; 30 spellings - both operand orders in both sums, sum and read-back statement
- * order, casts, a temp for the sum, temps for the first operands, and an `int y = view_y`
- * local - none drops the spill; every local costs a SECOND frame slot (`sub esp,8`) so the game
- * really has no locals, and the isolated 4-statement block spills the same way (`wd` in
- * .work/tp4/TW.C loads EDX fine with the second sum left out, so it is pure allocation).
- * iter 97 whole-file batch (.work/vbatch/view_at_curpos.py, 8 spellings: the two assignments
- * swapped, each store written right after its sum, both operand orders, an `int x` / `int y`
- * local) stays at 6 - the operand orders compile byte-identical, the swap scores 8, interleaving
- * the stores 15, and each local takes a second frame slot (164 -> 168 bytes, 10-12 rows). */
+ * MATCH (2026-12-23): view_x goes through a local read before the sum. The spill of view_y is the
+ * compiler's own; a local for view_y, or for vec_kx, takes a second slot (iter 20 and 97). */
 extern short w6aaa6, w6aaa8;
 #pragma aux w6aaa6 "_v6aaa6"
 #pragma aux w6aaa8 "_v6aaa8"
 
 void view_at_curpos(void)
 {
+    int x;
+
     v7d690 = (int *)(v7d6a0 + curpos * 8);
     vec_k = 0x7c;
     vec_x = *v7d690++;
     vec_y = *v7d690--;
     vec_scale();
-    probe_x = vec_kx + view_x;
+    x = view_x;                     /* read first, as the game does: its spill of view_y needs it */
+    probe_x = vec_kx + x;
     probe_y = view_y + vec_ky;
     w6aaa6 = probe_x;
     w6aaa8 = probe_y;

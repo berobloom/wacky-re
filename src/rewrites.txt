@@ -3,7 +3,6 @@
 # include them. `tools/wc/rewrite.py check` replays every line on .work/src/WW.OBJ; a line that stops
 # applying (the C changed) is STALE and must be searched again or removed.
 # address name ops (applied in order; indices are instruction positions at the time of each op)
-0x012b44 car_laps             mirror(185)
 0x019eac classes_menu         move(110,100)
 0x02e008 com_expect           rename(32,35,eax=ecx,ecx=eax)
 0x02df70 com_wait_byte        rename(23,26,eax=ecx,ecx=eax)
