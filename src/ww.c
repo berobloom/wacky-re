@@ -6758,14 +6758,9 @@ void fn_1cad0(int which, int rec)       /* arg1 = eax, arg2 = edx */
  * the third centred line is `t = (int)strlen(rows[10]) * 8; x = (0x140 - t) / 2;` - the temp puts
  * `lea edx,[ecx*8]` before `mov eax,0x140` AND sinks `xor ecx,ecx` before the spr_y load like the
  * game (0x1c35c, 0x1c37a; the same expression inline at the other three sites already matches);
- * and the print loop's row pointer is `for (i = 1, q = rows[0], q += 80; ...)` - the split init
- * gives the game's `mov edi,esp; add edi,0x50` (0x1c715) where one expression gives `lea edi,
- * [esp+0x50]`. Left (both scheduling/coin flip): that pair sits 9 bytes early, above the loop's
- * `mov esi,1; cmp ebp,esi; jl` (rows[1], rows[0]+80, &rows[i][0], *(rows+i), rows[0]+i*80 -> lea;
- * the same split as two statements scores the same; an `if (n >= 1)` guard around the loop costs 9
- * rows and 1952 bytes); and the 60-tick wait keeps the snapshot in EAX and the fresh ticks in EDX
- * (0x1c821-0x1c831; i/n/t as the snapshot, declaration order, unsigned, <= 59, for/break: no
- * change). */
+ * MATCH (2026-12-23), from 8 rows: the print loop's row is `q + 80 + (i - 1) * 80` with q set in the body, which gives
+ * `mov edi,esp; add edi,0x50` after the loop's entry test (0x1c715); and the wait loop has a self-copy of t (a
+ * stand-in: t gets EAX and the difference EDX, 0x1c826, the same as intro's 0x35162). */
 extern char ctl_names77432[];           /* 0x77432, inside cfg77128 (0x77128 + 0x30a) */
 extern short cfg77128w, cfg7712a;       /* 0x77128, 0x7712a: shorts inside cfg77128 */
 int wait_input(short mode);                     /* 0x27920: called with 0 wherever f278c4 is */
@@ -6879,9 +6874,10 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
             break;
         }
     }
-    for (i = 1, q = rows[0], q += 80; i <= n; i++, q += 80) {    /* 0x1c70c-0x1c746 */
+    for (i = 1; i <= n; i++) {                          /* 0x1c70c-0x1c746 */
+        q = rows[0];
         spr_x = 0x10;
-        print_at(0x10, spr_y, q, 0);
+        print_at(0x10, spr_y, q + 80 + (i - 1) * 80, 0);
         spr_y += 0xa;
     }
     strcpy(rows[10], "PRESS FIRE TO LEAVE HELP");       /* 0x1c748 */
@@ -6908,8 +6904,11 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
         wait_input(0);                                      /* 0x1c801 */
         net88c14 = net_key(v88cf0, v88cf3, 0);          /* 0x1c816-0x1c81f */
         t = ticks;                                      /* 0x1c821 */
-        while (ticks - t < 60)
-            ;
+        while (ticks - t < 60) {
+            int c = t;                                  /* a self-copy: t gets EAX, the difference EDX (0x1c826) */
+
+            t = c;
+        }
     }
     page_draw = vals[2];                                    /* 0x1c833-0x1c83c */
     page_show();                                      /* 0x1c840 */

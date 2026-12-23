@@ -12,7 +12,6 @@
 | 2 | shot_hit | 0x0218a4 | **DEAD END**: hoisted `movsx edx,cx` |
 | 4 | net_recv | 0x02db00 | **DEAD END**: crc accumulator home (coin-flip) |
 | 4 | com_expect | 0x02e008 | **DEAD END**: elapsed temp home (coin-flip) |
-| 8 | fn_1c0f4 | 0x01c0f4 | **STACK PERMUTATION** (simulated: out of reach) |
 | **4** | **com_wait_byte** | **0x02df70** | **✅ IMPROVED: 8→4 diffs** (split decls + explicit unsigned `-1`) |
 | 8 | net_input | 0x02f4a8 | **DEAD END**: bit-split scheduling |
 | 10 | kart_move | 0x0237e4 | Spill slot count (frame 4 vs 8) - dead end |
@@ -79,7 +78,6 @@ net_recv, kartsets_load and shots_move are not order ties.
 | net_recv | 4 | Coin-flip | CRC accumulator home |
 | com_expect | 4 | Coin-flip | Elapsed temp home |
 | in_sector | 10 | Scheduler rotation | Statement reordering failed |
-| fn_1c0f4 | 8 | Stack permutation | Simulated: out of reach |
 | net_input | 8 | Bit-split scheduling | Permuter tied base |
 | kart_move | 10 | Spill slot count | Permuter tied base |
 
