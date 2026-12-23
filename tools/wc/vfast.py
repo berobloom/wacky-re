@@ -8,7 +8,7 @@ VARIANTS.py is Python with the function's text from src/ww.c in F. It fills the 
 function). r(text, a, b [, a2, b2...]) replaces, and stops when a text does not occur exactly once; cross([text],
 [(label, a, b)...], ...) gives every combination of one choice from each list ('' = leave as it is).
 The compiler is the native 9.5b (wcc95native.c) on a copy of ww.c without the other bodies, used only when the copy
-gives the function the same bytes as the whole file does. Rows are `grind fndiff`'s count, which stops at the game
+gives the function the same bytes, or the same diff against the game, as the whole file does. Rows are `grind fndiff`'s count, which stops at the game
 function's end (fndiff.py's is often a few higher: it runs on into the next function). At 0 rows every fixup's target is
 compared with the game's too, and each wrong one counts as a row.
 With --search SECONDS the file fills C instead: a list of (text in F, [other texts for it]), each a place with
@@ -331,12 +331,18 @@ def main():
             need.add(n)
             todo.append(n)
     direct = set(re.findall(r'\b(\w+)\s*\(', F)) & bodies
+
+    def rows(o):                        # a call inside the module changes its distance, not the code: compare the diff
+        n, pairs, size = score(o)
+        return n, asm.format_diff(a.name, 0, n, pairs)
+    shown = rows(whole)
     near = set(names[max(0, at - 1):at + 2])
     for keep in ({cname}, near, direct | {cname}, direct | near, need, need | near,
                  *({cname} | set(names[max(0, at - k):at + k]) for k in (4, 8, 16)), set(names[:at + 1])):
         t = csrc.without_bodies(src, keep)
         o = compiled(t)
-        if not isinstance(o, str) and body(o, a.name) == want:
+        if not isinstance(o, str) and (body(o, a.name) == want or
+                                       abs(len(body(o, a.name)) - len(want)) < 4 and rows(o) == shown):
             slim = t
             break
     else:

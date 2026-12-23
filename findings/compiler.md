@@ -483,7 +483,8 @@ Facts this settles:
   (code unchanged) gives byte-identical output (vbatch, 3 variants).
 - **Stack slots are a second, separate allocator** from the register allocator's conflict sort
   (SortConflicts 0x44ac3): the same savings feed both, but through different sorts and tie orders.
-- **enter_name's frame is out of reach of single source changes** (STRONGLY SUPPORTED, simulation
+- **enter_name's frame is out of reach of single source changes** (WRONG as a verdict on the function: it MATCHES since
+  2026-12-23, see "A whole frame in the wrong order"; what follows holds for that C only. Simulation
   over the traced lists): the game's top-down cx, y, lim, nx, x, cy, xc is given by no declaration
   order of the shorts (40,320), no savings change of -2..+2 each (78,125), no subset declared `int`,
   no single temp inserted (any size, any position) or deleted, and no prefix of 10..16 compiler temps
@@ -813,6 +814,9 @@ single spellings.
   single assignments through an `int` or `short` temporary, trace each one that keeps the code, and search again (one
   temporary: about 180 hits). What can still go wrong with a hit: a copy where the value is dead is deleted and adds no
   weight, and an added weight can move registers (`changed` took EAX until the switch value got weight too).
+  The recipe again, enter_name (CONFIRMED, 19 -> 0): first the rows that are not slots (stack numbers masked), then every
+  single change that keeps that code exact (51 of 99), each traced and searched for 5 s. Four of the 51 had solutions, and
+  only `<< 3` written as `* 8` compiled to 0. So `x * 8` and `x << 3` are the same code but not the same list.
 - **Entries that must go, not come** (kartsets_load, CONFIRMED: 10 -> 0): on a short list, simulate every single insertion and
   removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
   chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.

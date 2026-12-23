@@ -6894,27 +6894,16 @@ void fn_1c968(void)
  * backspace. Enter (0xd) and Esc (0x1b) leave through kbd_on. DOS 2509h puts the keyboard vector
  * back (0x1cc2f-0x1cc5b) before kbd_off. Called from 0x1ce78, 0x2b6d7 and 0x2e769.
  *
- * differs: 28 instructions of 709, all of them stack slots (tools/wc/fndiff.py). Ours puts `n`
- * at esp+0x50 and `heading` at 0x54 like the game, and `x` at 0x60, but the other six locals
- * permute: y 0x58/0x6c, xc 0x5c/0x58, cy 0x6c/0x5c, lim 0x64/0x68, cx 0x64/0x70, nx 0x70/0x64
- * (ours/game). 27 declaration orders probed (`.work/probes/SHAPES*.C`, tools/wc/variants.py);
- * the parameter order and the frame size follow, the permutation of the seven locals does not
- * (QUESTIONS.md 9). The two palette flips are byte-identical as if/else statements - the
- * `page_draw = page_draw ? 0 : 0x3e80` form compiles to a value select in EAX, which the game never
- * emits (GOTCHAS). SKIPped iter 31 with 0 variants: every fndiff row is a slot displacement,
- * no lever outside the class in this note.
- * 2026-11-27 (.work/vbatch/enter_name2-3.py, tools/wc/slotroles.py, 16 variants, in src/ww.c): the
- * rows are two swapped pairs, xc/y (game 0x58/0x6c) and cx/lim (game 0x70/0x68). y stays at 0x58
- * in every variant: declaration swaps of xc/y and cx/lim and the game's allocation order (19-30),
- * cx/cy/i/nx/lim in a block from `cx = x + 0xa0` (24-30), and `y = 0x60` moved before strcpy,
- * wtext or center_x, or written into the print_at call (19-20; the game loads it into EDX before
- * the inline strcpy, ours stores the immediate in every position). */
+ * MATCH (2026-12-23). All the rows but five were stack slots, called out of reach since iter 106: true for declaration orders
+ * and weights of the C as it stood. `(n + 1) * 8` in place of `(n + 1) << 3` changes the compiler's list of temporaries
+ * enough, and tools/wcc95/slotsearch.py then found the order below. y reaches print_at through an int; the three
+ * self-copies are weight stand-ins without code. The order is one of several that match. */
 void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, arg3 = ebx */
 {
     char prompt[0x28];
     union REGS r;
     struct SREGS s;
-    short xc, y, cx, cy, i, nx, x, lim;     /* slots: the game's permutation, QUESTIONS.md 9 */
+    short nx, y, cx, lim, xc, cy, x, i;
     char ch;
 
     page_to = 0x7d00;                                 /* 0x1cb55 */
@@ -6922,10 +6911,17 @@ void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, a
     page_copy();                                   /* 0x1cb6c */
     xc = center_x(strlen(heading) * 11);            /* 0x1cb74-0x1cb8c (both inlined) */
     wtext(xc, 0xa, heading, 0);                     /* 0x1cba5 */
-    strcpy(prompt, "PLEASE ENTER NAME..");          /* 0x1cbbf, the literal 0x60d8c */
-    y = 0x60;
     x = 0xa;
-    print_at(x, y, prompt, 0);                      /* 0x1cbce */
+    strcpy(prompt, "PLEASE ENTER NAME..");          /* 0x1cbbf, the literal 0x60d8c */
+    {
+        int v = 0x60;                               /* 0x1cbaf */
+        y = v;
+    }
+    {
+        int py = y;                                 /* print_at takes an int y: the movsx at 0x1cbc1 */
+        { int c_ = py; py = c_; }
+        print_at(x, py, prompt, 0);                 /* 0x1cbce */
+    }
     page_show();                                       /* 0x1cbd3 */
     if (key88ccd) {                                 /* 0x1cbd8 */
         screenshot();                               /* 0x1cbe1 */
@@ -6951,7 +6947,7 @@ void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, a
     else
         strcpy(name, "            ");               /* 0x1cc8d, the literal 0x60db4 */
     cx = x + 0xa0;                                  /* 0x1cc91-0x1cc9a */
-    lim = cx + ((n + 1) << 3);                      /* 0x1cca2-0x1ccaa, 0x1ccc2 */
+    lim = cx + (n + 1) * 8;                         /* 0x1cca2-0x1ccaa, 0x1ccc2 */
     cy = y - 5;                                     /* 0x1ccac-0x1ccba */
     nx = cx;                                        /* 0x1ccbe-0x1ccc6 */
     i = 0;                                          /* EDI (0x1ccb8) */
@@ -6965,6 +6961,8 @@ void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, a
         spr_y = cy;
         spr_draw();                               /* 0x1cd16 */
         wtext(xc, 0xa, heading, 0);                 /* 0x1cd20 */
+        { short c_ = x; x = c_; }
+        { short c_ = x; x = c_; }
         print_at(x, y, prompt, 0);                  /* 0x1cd30 */
         print_at(nx, y, name, 0);                   /* 0x1cd40 */
         page_show();                                   /* 0x1cd45 */
