@@ -15925,16 +15925,11 @@ void rows_pad(int a, int n)
  * and goes into the book, trial70730[(a - 1) * 5 + b - 1]. Records are marked with a blinking
  * pointer (gn7eae4) until fire / Esc / a joystick button. The menu calls (0x1911f, 0x1d6ca)
  * only show the book.
- * differs: 121 rows, 92 of them the scalar slot permutation (dead end; frame 0x15c and the array
- * order title, name, buf, num already match the game's). The real rows: the record-row loop's two
- * homes are the mirror image of the game's (game counts in EBP and keeps the row pointer in slot
- * [esp+0x110], stepped there by 0x14 and reloaded into ESI each pass, 0x2ec8e/0x2edb4; ours keeps
- * the pointer in EBP and counts in a slot), ox/oy swap EBX/EDX (0x2f0f8), and at 0x2ed73 the game
- * tests its register counter where we reload the slot. Tried (iter 41, probe .work/probe_tb/TB.C,
- * control 155): the sounds_load pointer lever in four spellings - `char *nm` assigned before the
- * loop and stepped in the header, at the body end, in the for init, declared after the ints -
- * 256/256/279/302: the extra local re-numbers every slot (the probe control scores 155 there, so
- * probe scores rank this function badly - decide with fndiff on the whole file). */
+ * differs (85 rows, 2026-12-24): only the numbers of the scalar stack slots; size, instructions, registers and the
+ * four arrays are the game's. ny and my are plain `y - 10`: the compiler makes the stepped copies itself (0x2ec8b,
+ * 0x2eb0a). The music starts through MUSIC_ONCE (0x2e728). The loop counters are separate variables here; with one
+ * `i` for all five loops only the insertion 0x2e91a and the frame size (4 less) differ, so the original's sharing
+ * is not known. The self-copy of pos is a stand-in. */
 struct trialrec {
     char lapname[4][20];
     int lap[4];
@@ -15949,12 +15944,34 @@ void print_at_s(short x, short y, char *s, short mode);
 
 void trial_book(int a, int b, int show)
 {
+    int j;
+    int k;
+    int idx;
+    int newrace;
+    int first;
+    int oy;
+    int at;
+    int ox;
+    int done;
+    int newlap;
+    int y;
+    int pos;
+    int row;
+    int blink;
+    int ny;
+    int my;
+    int entered;
+    int i;
+    int ry;
+    int bestlap;
+    int best;
+    int mx;
+    int nx;
+    int rx;
     char title[0x50];
+    char num[0x50];
     char name[20];
     char buf[0x50];
-    char num[0x50];
-    int best, k, blink, idx, ly, y, pos, first, oy, entered, done, j, ox, i;
-    int newrace, ny, my, newlap, my2, bestlap, ry, nx, mx, rx;
 
     pcx_load("ORDER.PCX", 0);
     palptr = pal7d850;
@@ -16022,8 +16039,9 @@ void trial_book(int a, int b, int show)
             if (v7eccc <= trial70730[idx].race)
                 pos = 6;
         }
+        { int c = pos; pos = c; } { int c = pos; pos = c; } { int c = pos; pos = c; }
         if (pos != -1) {
-            music_start(v7c64c, 0);
+            MUSIC_ONCE(v7c64c);
             enter_name(name, "TIME TRIAL - HALL OF FAME!", 15);
             palptr = pal7d850;
             getpalette();
@@ -16032,24 +16050,24 @@ void trial_book(int a, int b, int show)
             page_draw = 0;
             p7d714 = p6a978;
             pcx_blit();
-            entered = 1;
             page_draw = 0;
+            entered = 1;
             if (v7eccc <= trial70730[idx].race) {
                 trial70730[idx].race = v7eccc;
                 strcpy(trial70730[idx].racename, name);
                 newrace = 1;
             }
             if (pos != 6) {
-                for (j = 0; j <= 3; j = j + 1) {
-                    if (best <= trial70730[idx].lap[j]) {
-                        if (j != 3)
-                        for (k = 3; k >= j + 1; k--) {
+                for (at = 0; at <= 3; at++) {
+                    if (best <= trial70730[idx].lap[at]) {
+                        if (at != 3)
+                        for (k = 3; k >= at + 1; k--) {
                             trial70730[idx].lap[k] = trial70730[idx].lap[k - 1];
                             strcpy(trial70730[idx].lapname[k], trial70730[idx].lapname[k - 1]);
                         }
-                        newlap = j;
-                        trial70730[idx].lap[j] = best;
-                        strcpy(trial70730[idx].lapname[j], name);
+                        newlap = at;
+                        trial70730[idx].lap[at] = best;
+                        strcpy(trial70730[idx].lapname[at], name);
                         break;
                     }
                 }
@@ -16062,20 +16080,18 @@ void trial_book(int a, int b, int show)
     wtext(spr_x, y, title, 0);
     y += 20;
     if (show) {
-        my2 = 0x12;
-        for (i = 0; i <= 5; i++) {
+        for (blink = 0; blink <= 5; blink++) {
             strcpy(buf, "LAP ");
-            itoa(i + 1, num, 10);
+            itoa(blink + 1, num, 10);
             strcat(buf, num);
             strcat(buf, " - ");
-            time_str(laptimes[i], num);
+            time_str(laptimes[blink], num);
             strcat(buf, num);
             print_at_s(center_x(strlen(buf) * 8), y, buf, 0);
-            if (bestlap == i) {
+            if (bestlap == blink) {
                 mx = 2 + spr_x;
-                my = my2;
+                my = y - 10;
             }
-            my2 += 10;
             y += 10;
         }
         strcpy(buf, "RACE - ");
@@ -16095,19 +16111,17 @@ void trial_book(int a, int b, int show)
         wtext(spr_x, y, buf, 0);
         y += 20;
     }
-    ly = y - 10;
-    for (j = 0; j <= 3; j = j + 1) {
-        strcpy(buf, trial70730[idx].lapname[j]);
+    for (row = 0; row <= 3; row = row + 1) {
+        strcpy(buf, trial70730[idx].lapname[row]);
         strcat(buf, " ");
-        time_str(trial70730[idx].lap[j], num);
+        time_str(trial70730[idx].lap[row], num);
         strcat(buf, num);
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
-        if (j == newlap) {
+        if (row == newlap) {
             nx = spr_x + 2;
-            ny = ly;
+            ny = y - 10;
         }
-        ly += 10;
         y += 10;
     }
     y += 10;
@@ -16127,7 +16141,7 @@ void trial_book(int a, int b, int show)
     spr_x = center_x(strlen(buf) * 8);
     print_at_s(spr_x, y, buf, 0);
     rx = spr_x + 2;
-    ry = y - 10;
+    ry = -10 + y;
     if (!show) {
         strcpy(buf, "SEE IF YOU CAN BEAT THESE!");
         y = 0x9e;
@@ -16138,6 +16152,7 @@ void trial_book(int a, int b, int show)
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
     }
+    if (idx) ;
     page_draw = 0;
     if (entered)
         trial_write(v7ee5a);
@@ -16155,11 +16170,11 @@ void trial_book(int a, int b, int show)
         page_to = page_draw;
         page_copy();
         if (blink) {
-            ox = oy = 2;
+            oy = ox = 2;
             blink = 0;
         } else {
             blink = 1;
-            ox = oy = 0;
+            oy = ox = 0;
         }
         spr_h = 12;
         spr_w = 13;

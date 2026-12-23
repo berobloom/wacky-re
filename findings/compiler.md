@@ -883,6 +883,20 @@ single spellings.
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
 - **A constant set before a call in the listing is set before it in the C** (main 0x3656f): `k = 6;` after sprites_load needed
   three weight copies to look right.
+- **trial_book: only the frame** (0x2e4b8, 86 -> 85 rows, but 28 of the 86 were real and none of the 85 is; CONFIRMED by vfast.py:
+  same size, `without slots 0`). What gave the instructions: `y - 10` written plainly (the compiler makes the stepped copies
+  itself, no second variable in the C), `oy = ox = ...`, and MUSIC_ONCE at 0x2e728. Left: the order of 22 scalar slots.
+  - The counters of the five loops can be shared in many ways. With one `i` for all of them only the insertion at 0x2e91a
+    (EAX and EDX swapped) and the frame size differ; every text found with the insertion right has that loop's counter on its own.
+    Which one the original had is not known.
+  - Closest found: 19 of 231 slot pairs inverted with all instructions right (frevo.py, many self-copies, 82 rows). In
+    simulation 226 of 231 with weights and 212 without (12 groupings, 30 s each), no hit. So probably a name is missing or
+    one too many (SPECULATIVE); volume_menu was closed by one temporary.
+- **A truncated trace makes the simulation lie** (CONFIRMED): wcc95slots.py stopped each list at 300 entries, and trial_book has
+  345. slotsim.py did not reproduce its frame until the limit was 4000. Check that `start` equals the traced `frame:`
+  before searching.
+- `slotsearch.py --fast` runs the same search in C (`slotfast.c`, about 6,500 tries a second against 70 to 140), and
+  `vevo.py --frame` searches grouping and frame together on frevo.py's score.
 - **Know the target order before searching a frame** (ents_project): `slotsearch.py` leaves out a local without an entry of
   its own, and a temporary (`t23`) can stand for it. Get WANT from the trace of a text whose frame is right, if there is one.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every

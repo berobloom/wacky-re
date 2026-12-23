@@ -123,13 +123,15 @@ shows neither is an allocation-order tie.
   EAX/pushed-register coin flip, straight-line scheduling, folded
   address constants. QUESTIONS.md 1, 2, 3, 9, 10.
 
-## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
+## Left off 2026-12-24 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
 - 9 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 2
   (one `dec` before or after an add, a register tie), kart_bump 2 (one sum in
   EDX for EBX), race_run 3 (48 -> 3 with `tools/wc/vdesc.py`; two ties of equal priority). fn_1832c (545 -> 0) and main_menu (62 -> 0) matched. Next:
-  trial_book 86 the same way (scan the empty-`if` places, then vdesc.py;
+  race_results 106 the same way (scan the empty-`if` places, then vdesc.py;
   when only registers and slots are left, `tools/wc/frevo.py`).
+- trial_book 85 (2026-12-24): every instruction and the four arrays right, only the scalar slots out of order
+  (findings/compiler.md "trial_book: only the frame"). Not found: a declaration order that gives the game's frame.
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
 - ents_project: frame exact, a register tie left (findings/compiler.md "ents_project's last 2 rows"). A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
