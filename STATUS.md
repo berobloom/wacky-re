@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **231 of 285 functions byte-identical** (2026-12-23 +10, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **234 of 285 functions byte-identical** (2026-12-23 +13, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -17,7 +17,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
   `src/check.sh`; mutations in `test_asmcheck.py`) checks the bytes with -DBIN and the 1567 fixup sites
   of the OMF build. `tools/link/build.sh` links it instead of the game's bytes (`DELINK_ASM=0` = old
   way); RACETEST OK. Every routine named (iter 91, findings/video.md); branch targets `L_xxxxx`.
-- **Second count, rewrites (2026-12-11/12): 11 near misses gated** by recorded, condition-checked
+- **Second count, rewrites (2026-12-11/12): 7 near misses gated** by recorded, condition-checked
   rewrites of our compiled code (`src/rewrites.txt`, `tools/wc/rewrite.py check`, last line of
   `src/check.sh`; not MATCHes, ww.c unchanged; MATCHING.md, NEARMISS_STRATEGY.md). Watcom 9.5b has
   no hidden state across declarations (findings/compiler.md), so isle's donor compiles do not apply.

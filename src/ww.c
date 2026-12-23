@@ -970,6 +970,23 @@ void music_start(int song, int loop)
     }
 }
 
+/* music_start(s, 0) as the game has it at its four sites (0x11885, 0x2b697, 0x2cad8, 0x2e728): both arguments are
+ * ready before the first store, so a block ends there, and it does not at the sites that pass 1. The `if` leaves
+ * no code. A macro or a second function in 1994 is SPECULATIVE. */
+#define MUSIC_ONCE(s) { \
+        int song_ = s; \
+        int loop_ = 0; \
+        if (song_) \
+            ; \
+        music88bcc = 0; \
+        cursong = song_; \
+        if (musicon) { \
+            if (MUSIC_SongPlaying()) \
+                MUSIC_StopSong(); \
+            music_play(loop_); \
+        } \
+    }
+
 /* MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
  * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
  * Here it keeps the inlined loop argument, a zero, ahead of the stores (`xor edx,edx` 0x11885). Inside
@@ -5591,16 +5608,9 @@ extern int v7ecc8;
  * game and the count passed to menu() drops to 4 with it; a two-player or net-voice game goes
  * straight to TIME TRIAL; splitscreen 2 offers only the first three rows; the KID MODE help goes
  * into the str7c854 line array, 9 lines 0x3c apart (findings/classes.md, findings/menus.md).
- *
- * differs: one instruction of 667. The game emits the store of v7edb0 = 1 at 0x1a05d - inside the
- * eighth help line's inline strcpy, after its mov ecx/mov edi/mov esi and before the rep movsd -
- * and ours at 0x1a080, just before the showlines call; every other instruction agrees (the v88bb2
- * store lands at 0x1a054 like the game's). Probed without change: the v88bb2/v7edb0 pair put before
- * each of the last six help lines and after all nine, in both orders (72 placements over four probe
- * compiles), each with the second store wrapped in a branch the optimizer folds away, and
- * `v7edb0 = v88bb2` to make the second store depend on the first: exactly one of two adjacent
- * stores is ever pulled into a strcpy's string-op unit, and which one it is follows the source
- * order (GOTCHAS, QUESTIONS.md 3). */
+ * MATCH (2026-12-23): two block cuts, `if (v) ;` (findings/compiler.md "The scheduler's rule"): the stores to v88bb2
+ * and v7edb0 stay above the eighth string's copy (0x1a054-0x1a05d) and showlines' 9, held in the dead `two`, above the
+ * ninth's (0x1a06b). They reproduce the block ends, not a known source. */
 void classes_menu(void)
 {
     short nrows;
@@ -5640,10 +5650,15 @@ void classes_menu(void)
                 strcpy(&str7c854[0x12c], " VEHICLE IN THIS MODE AND DOES   ");
                 strcpy(&str7c854[0x168], " NOT NEED TO ACCELERATE AS THE   ");
                 strcpy(&str7c854[0x1a4], " COMPUTER FIXES THE SPEED OF THE ");
-                strcpy(&str7c854[0x1e0], " CAR.                            ");
                 v88bb2 = 1;
                 v7edb0 = 1;
-                showlines(9, 1, 0);
+                if (nrows)
+                    ;                   /* no code; cuts the block, see the note */
+                two = 9;
+                if (nrows)
+                    ;
+                strcpy(&str7c854[0x1e0], " CAR.                            ");
+                showlines(two, 1, 0);
                 if (v88b9e)
                     return;
             }
@@ -6639,35 +6654,33 @@ extern short v7ec6c, v7ec70;            /* 0x7ec6c / 0x7ec70: read as words here
 /* ---- per-player setup (0x1bf00-0x1bf7d), called from fn_16f90 at 0x17098. The stores are
  * CONFIRMED (players[i].f64 = 1 and players[i].face = v7ec6c for the first v7eca4 + 1 rows, max
  * 0x15, and v7ec70 for the rest, i = 1..nplayers); what the two values mean is SPECULATIVE. */
-/* differs: near miss, 11 rows (was 22). The game keeps the whole store-and-continue block
- * inside each arm of the test (0x1bf36-0x1bf4c and 0x1bf5b-0x1bf6f); the per-arm shape below
- * (for(;;), exit test written per arm) now reproduces that CFG exactly, per-arm movsx+imul
- * and both cmp/jcc tails included, and puts `mov bx,[v7eca4]` on the game's byte (0x1bf0b).
- * What is left is the pushed-register mirror (GOTCHAS "coin flip"): the game keeps nplayers
- * in ESI (loaded first, 0x1bf04) and the face value in ECX (loaded inside each arm); ours
- * gives them ECX and ESI the other way round everywhere the CFG is right. 24 more shapes
- * scored (.work/n1bf/{I,J,K,K2}.C): split val into two locals, int/unsigned val, arm order
- * swap, a scratch local, the load after the clamp, ++i/do-while tests, volatile-alias reads
- * - every per-arm shape keeps the mirror; every merged shape (m1-m4, SHAPES.C) gets the
- * homes right but loses the CFG. m5 = the shape below, kept in SHAPES.C.
- * iter 96 register-home batch (.work/vbatch/fn_1bf00.py, 8 spellings: inline-face-both,
- * inline-face-storeorder, inline-face-arm1/arm2, val-int, cnt-split, ndecl-last,
- * inline-face-both-n-first) stays at 9. The netkeys lever (no local, use the global in place)
- * is disproved for this one: writing `players[i].face = v7ec6c;` in both arms adds `push edi`
- * (128 -> 136 bytes) and moves n to EDI, so the face value's register is the declared local. */
+/* MATCH (2026-12-23): a block cut after `n = nplayers` puts that load first (0x1bf04), and one more use of cnt and of
+ * val (a self-copy, no code) gives n SI and both of them CX. Found by a search over 8 places, 78 tries. */
 void fn_1bf00(void)
 {
     short n, cnt, i, val;
 
     n = nplayers;                       /* 0x1bf04 (the game's first load) */
+    if (n)
+        ;                               /* no code; cuts the block, see the note */
     cnt = v7eca4 + 1;                   /* 0x1bf0b */
     if (cnt > 0x15)
         cnt = 0x15;
     i = 1;                              /* 0x1bf1e */
     for (;;) {
         if (cnt > 0) {                  /* 0x1bf23 */
+            {                           /* no code: one more use of cnt */
+                short q = cnt;
+
+                cnt = q;
+            }
             cnt--;                      /* 0x1bf35 */
             val = v7ec6c;               /* 0x1bf2e */
+            {                           /* and of val */
+                short q = val;
+
+                val = q;
+            }
             players[i].f64 = 1;         /* 0x1bf36 */
             players[i].face = val;      /* 0x1bf40 */
             i++;
@@ -11122,9 +11135,12 @@ short in_sector(void)
 {
     int dy, a, b, q, r, dx;
 
-    a = tbl6e858[v7d674];
     dx = view_x - v88b20;
-    dy = (view_y - v88b22) << 16;
+    dy = view_y - v88b22;
+    dy <<= 16;
+    if (dx)
+        ;                           /* no code; cuts the block */
+    a = tbl6e858[v7d674];
     b = tbl6e858[v7d670];
     if (dx)
         q = dy / dx;
@@ -14631,16 +14647,7 @@ void bigdigits(int x, int y, int n)
  * the race song v7c658 again, PRESS FIRE, fade_in and wait_input. Without after the function
  * returns right after the table (0x2bad6 `je` to the epilogue 0x2bbc9): no PRESS FIRE, no fade,
  * no wait - CONFIRMED by the bytes (the caller does the rest).
- * differs (10 rows, 1520 bytes = the game's length): 8 rows are the masked-fixup artefact
- * ([reg - @] vs [reg + @]); the 2 real ones are the inlined music_start(v7c64c, 0) zero
- * constant that -oe sinks below the stores (game `mov word [0x88bcc],0` 0x2b699 after
- * `xor edx,edx`; GOTCHAS scheduling class, as music_jingle). CONFIRMED by a full dump of both
- * sides (iter 101): the second inlined music_start in the same function, the v7c658/1 call at
- * 0x2badc-0x2baf3, is byte-identical on both sides, so the sink is specific to the `0` argument's
- * fold and not to this function's schedule. Fixed this iter (48 -> 10): the
- * three centred x values outside the table loop are an int w (the game's dword slot 0xc8 +
- * movsx reload), the table loop keeps short x; arrays declared buf, name, num (buf at esp+0,
- * num at esp+0x50); `if (!after) return;`; num[1] = num[0] before num[2] = 0. */
+ * MATCH (2026-12-23): MUSIC_ONCE, music_start(x, 0) with a block's end after its arguments (0x2b692-0x2b699). */
 struct hiscore { char name[0x14]; int score; };
 extern struct hiscore duckfame[4];
 #pragma aux duckfame "_arr6e768"
@@ -14675,7 +14682,7 @@ void duck_screen(int after)
             }
         }
         if (found) {
-            music_start(v7c64c, 0);
+            MUSIC_ONCE(v7c64c);
             enter_name(name, "DUCK SHOOT HALL OF FAME", 0xf);
             palptr = pal7d850;
             getpalette();

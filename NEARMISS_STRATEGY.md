@@ -9,16 +9,13 @@
 
 | Diffs | Function | Addr | Status |
 |------|----------|------|--------|
-| 2 | classes_menu | 0x019eac | **DEAD END**: inline strcpy store placement |
 | 2 | shot_hit | 0x0218a4 | **DEAD END**: hoisted `movsx edx,cx` |
-| 2 | duck_screen | 0x02b5e8 | **DEAD END**: inlined `music_start` zero-sink |
 | 4 | net_recv | 0x02db00 | **DEAD END**: crc accumulator home (coin-flip) |
 | 4 | com_expect | 0x02e008 | **DEAD END**: elapsed temp home (coin-flip) |
 | 8 | fn_1c0f4 | 0x01c0f4 | **STACK PERMUTATION** (simulated: out of reach) |
 | 8 | demo_mode | 0x01e2e4 | **DEAD END**: frame gap, schedule |
 | **4** | **com_wait_byte** | **0x02df70** | **✅ IMPROVED: 8→4 diffs** (split decls + explicit unsigned `-1`) |
 | 8 | net_input | 0x02f4a8 | **DEAD END**: bit-split scheduling |
-| 9 | fn_1bf00 | 0x01bf00 | **DEAD END**: pushed-register mirror |
 | 10 | kart_move | 0x0237e4 | Spill slot count (frame 4 vs 8) - dead end |
 | 10 | in_sector | 0x024a08 | **DEAD END**: scheduler rotation (load hoisting) |
 | 11+ | (larger functions) | | Stack slots, frame gaps, emission order |
@@ -50,7 +47,6 @@ ww.c is unchanged and the MATCH count stays 221.
 | Kind | Functions |
 |---|---|
 | rename (region, liveness-checked) | com_wait_byte, com_expect, voices_load |
-| rename + move | fn_1bf00, race_records_menu |
 | moves (a branch target moved; beam) | demo_mode |
 | moves + group swap (two load/store pairs through AL) | net_input |
 
@@ -82,11 +78,9 @@ net_recv, kartsets_load and shots_move are not order ties.
 ### ❌ Confirmed Dead Ends (per GOTCHAS + tieforce + permuter)
 | Function | Diffs | Class | Evidence |
 |----------|-------|-------|----------|
-| classes_menu | 2 | Coin-flip | 72 store placements tried |
 | shot_hit | 2 | Coin-flip | tieforce: force modes don't improve |
 | net_recv | 4 | Coin-flip | CRC accumulator home |
 | com_expect | 4 | Coin-flip | Elapsed temp home |
-| fn_1bf00 | 9 | Pushed-register mirror | tieforce: coin-flip |
 | in_sector | 10 | Scheduler rotation | Statement reordering failed |
 | fn_1c0f4 | 8 | Stack permutation | Simulated: out of reach |
 | demo_mode | 8 | Frame gap/schedule | Permuter tied base |
