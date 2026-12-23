@@ -11350,9 +11350,10 @@ void sprites_draw(void)
  * tb6b7f8[x] picks the size step (tab6e470, 10 steps) and screen y tb6bd00[d]; sprite from the face
  * (f38 per viewer, f5a while f58 == 1) or gn7c7f0[f56] for kind 2; the split-screen car frame
  * override; clipped to 320x200. v7d800 walks players[].
- * differs (5 rows, 2026-12-23): `add esi,eax` 0x25951 (ours adds into EAX) and the place of the f10 store 0x259f6.
- * As in shots_project the skips step the global pointer themselves; r is the working variable; the record is stored in
- * field order (SI is used only while c is still in CX). The self-copies are weight stand-ins, no code. */
+ * MATCH (2026-12-23): as in shots_project the skips step the global pointer themselves; r is the working variable, and the
+ * record is stored f1c, f00, f02, f04, f10, f06 .. f1a (f10 after f04: 0x259f2, 0x259f6; stored any earlier in the source, the
+ * f10 store comes out before f1c's load). Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }` give sy, sx, r, dy, side and
+ * d the weight they had in 1994; what gave it there is open. */
 struct carv {                   /* the 0x104-byte car records seen from 0x68400 */
     char f00[0x1a];
     short f1a;
@@ -11395,9 +11396,11 @@ void players_project(void)
         sy = v88b22;
         { short c_ = sy; sy = c_; }
         dy = sy - view_y;
+        { short c_ = sx; sx = c_; } { short c_ = sx; sx = c_; }
         r = (v7d614 * sx + v7d5e4 * dy) >> 16;
         { int c_ = r; r = c_; }
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
+        { short c_ = dy; dy = c_; }
         { int c_ = side; side = c_; }
         a = r * 0x93cd >> 16;
         d = r;
@@ -11414,13 +11417,14 @@ void players_project(void)
         r = isqrt(side * side + d * d);
         m = tb6b7f8[c];
         t = r;
+        { int c_ = r; r = c_; }
         if (m) {
             t = m * r;
-            { int c_ = t; t = c_; }
             r = t >> 14;
             if (t - (r << 14) >= 0x1fa0)
                 r++;
         }
+        { int c_ = r; r = c_; }
         d = r;
         if (d < 0x50 || d > 0x462)
             {v7d800++; continue; }
@@ -11483,11 +11487,11 @@ void players_project(void)
         p7d86c += 0x28;
         CR->f24 = 1;
         CR->f18 = v88b72;
-        CR->f10 = d;
         CR->f1c = v7d800->f02;
         CR->f00 = spr_h;
         CR->f02 = spr_w;
         CR->f04 = c;
+        CR->f10 = d;
         CR->f06 = spr_y;
         CR->f08 = p7d838;
         CR->f0c = (int)sprptr;

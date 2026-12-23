@@ -795,6 +795,11 @@ single spellings.
   rows). `probe_x = view_x + vec_kx; probe_y = view_y + vec_ky;` spills at the game's places and all spills share one slot; a
   named temporary in one of them takes a second slot. **Before the next search from a best version, score the version with
   every stand-in and temporary taken out:** here it was at 2 rows, below everything the searches had reached from 4.
+- **Two causes can hide each other** (players_project, CONFIRMED: 5 -> 8 -> 0 rows). One store stood too early in our source;
+  moving it gave more rows, because another value then lost its register. Registers are given out before the scheduler
+  runs, so the order of plain stores in the listing is close to the source order: put that right first, accept the worse
+  count, then run `--oracle` and `vauto.py` from there. When the oracle names one value among several of equal savings,
+  the cause is the order of a tie, and an unrelated neutral change (a self-copy elsewhere) can turn it.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).
