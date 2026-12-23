@@ -10980,8 +10980,8 @@ void setvmode(char mode)
 {
     union REGS r;
 
+    r.h.ah = 0;                       /* first: the order of the copies inlined in main (0x35dd0) */
     r.h.al = mode;
-    r.h.ah = 0;
     int386(0x10, &r, &r);
 }
 
@@ -19597,9 +19597,10 @@ void end_screen(char *name)
  * SLP), sets mode 0x13 with the BEACH.PCX palette, installs the keyboard handler, runs the
  * release check, the intro and the main menu; on the way out END1.PCX for the shareware
  * release, shuts everything down and shows the DOS end screen (WWSW.BIN / WWREG.BIN).
- * differs: near miss, 22 blocks, all register / stack-slot choices (k in eax not edx, argv
- * pointer in ecx not esi, the two palette pointers swapped, the REGS temporaries of the inlined
- * setvmode calls in other slots, `bad` via eax); the CONST strings and the control flow agree. */
+ * differs: near miss, 26 rows (2026-12-23, from 47). Found: setvmode sets ah before al (the inlined copies, 0x35dd0;
+ * its own body matches either way), the size test is an inlined flength (0x36002), `--k < 0` (0x365a5). Left: which of
+ * the inlined setvmode calls gets which 28-byte REGS slot (16 rows), `bad` through EAX (2), and i/j/v of the tab706a0
+ * loop in EDI/EAX/EBX (8; the allocator oracle: one nudge on j's int copy gives 24). Self-copies are stand-ins. */
 struct task *TS_ScheduleTask(void (*f)(struct task *), int rate, int prio, void *data);
 void TS_Dispatch(void);
 void TS_Terminate(struct task *t);
@@ -19650,7 +19651,7 @@ int main(int argc, char **argv)
     FILE *f;
     char *env;
     short v, j, i, k;
-    int bad, iscd, size, pos, vga, n;
+    int bad, iscd, size, vga;
     union REGS r;
 
     v7ebd4 = 0x2580;
@@ -19679,6 +19680,8 @@ int main(int argc, char **argv)
     v88caa = 0;
     music88bcc = 0;
     w88bce = 0;
+    if (v)
+        ;
     if (datopen_s("WACKY.DAT") == -1) {
         setvmode(3);
         printf("\n");
@@ -19693,6 +19696,7 @@ int main(int argc, char **argv)
     strcpy(savedir, "");
     strcpy(cfgname, "");
     iscd = 0;
+    { int c = iscd; iscd = c; }
     env = getenv("APOGEECD");
     if (env) {
         strcpy(cfgname, env);
@@ -19718,11 +19722,7 @@ int main(int argc, char **argv)
         getch();
         exit(1);
     }
-    pos = ftell(f);
-    fseek(f, 0, 2);
-    bad = ftell(f);
-    fseek(f, pos, 0);
-    bad = bad != 0xada;
+    { int c = flength(f) != 0xada; bad = c; if (c) ; }
     if (!bad) {
         fread(cfg7ee1c, 0x492, 1, f);
         fread(cfg7b6d8, 0x18, 1, f);
@@ -19832,21 +19832,29 @@ nomem:
     sounds_load();
     if (!songs_load())
         goto nomem;
-    for (i = 0; i <= 0x2ff; i = i + 1)
-        v7d858[i] = 0;
+    {
+        short q;
+
+        for (q = 0; q <= 0x2ff; q++)
+            v7d858[q] = 0;
+    }
     kbd_off();
     ticks = 0;
     ticks2 = 0;
     sprites_load();
     k = 6;
+    { short c = k; k = c; }
     for (i = 0; i <= 7; i++) {
+        { short c = k; k = c; }
         v = k;
         for (j = 0; j <= 7; j++) {
             tab706a0[i][j] = v;
+            { short c = v; v = c; }
+            { short c = v; v = c; }
             if (++v > 7)
                 v = 0;
         }
-        if (--k <= -1)
+        if (--k < 0)
             k = 7;
     }
     rowtab = (int)(size_t)lit7cbe8;
@@ -19859,8 +19867,8 @@ nomem:
     fread(vel7e8c4, 0x190, 1, datfile);
     datfind("VEL2.TAB");
     fread(vel2_7e584, 0x190, 1, datfile);
-    for (n = 0; n <= 199; n++)
-        tbl7e730[n] = vel7e8c4[n];
+    for (size = 0; size <= 199; size++)
+        tbl7e730[size] = vel7e8c4[size];
     v88bd6 = datfind("VIEW");
     if (!v88bd6 && v88bea)
         logerr("view");
@@ -19877,6 +19885,7 @@ nomem:
     dac_load();
     modex_init();
     pal = v7d758;
+    { char *c = pal; pal = c; }
     datfind("BEACH.PCX");
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);

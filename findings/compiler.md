@@ -751,6 +751,9 @@ single spellings.
   instead of `g = base + n` in each arm. That one edit took kart_fire from 254 against 229 instructions to a near match.
 - **Slot order of locals follows weight** (leaderboard, volume_menu; STRONGLY SUPPORTED by weight series): of several
   same-size locals in memory the lighter ones get the lower slots, so a self-copy moves a local's slot upwards too.
+- **A matched small function can still have the wrong line order; its inlined copies show it** (setvmode: `ah = 0` before
+  `al = mode` in main's five copies, while its own body matches either way). Read the inlined copies of a small function
+  before searching the caller.
 - **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
   only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
   in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).

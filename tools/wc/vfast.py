@@ -138,7 +138,9 @@ def oracle(text, name, a, slim, s, e, score):
     def run(ch):
         o = compiled(mod, ['--ra', ','.join('%d:%d:%d' % (i, p, d) for (i, p), d in sorted(ch.items()))])
         return (99999 if isinstance(o, str) else score(o)[0]), ch
-    singles = [{(i, c[0]): d} for i in mine for c in passes[i] for d in (-10 ** 9, -200, -24, -8, 8, 24, 200, 10 ** 8)]
+    lines = mod.split('\n')
+    singles = [{(i, c[0]): d} for i in mine for c in passes[i]
+               if not a.only or c[5] and re.search(a.only, lines[c[5] - 1]) for d in (-10 ** 9, -200, -24, -8, 8, 24, 200, 10 ** 8)]
     print('base %d rows; passes %s, %d values, %d nudges' % (base, mine, sum(len(passes[i]) for i in mine), len(singles)))
     end, best = time.time() + a.oracle, (base, {})
     with ThreadPoolExecutor(a.jobs) as ex:
@@ -290,6 +292,7 @@ def main():
     ap.add_argument('--top', type=int, default=15)
     ap.add_argument('--search', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--oracle', type=float, default=0, metavar='SECONDS')
+    ap.add_argument('--only', metavar='REGEX', help='--oracle: only values whose source line matches (a big function)')
     ap.add_argument('--sched', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--diff', help='print the diff of the variant with this label')
     a = ap.parse_args()
