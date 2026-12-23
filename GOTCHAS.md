@@ -896,7 +896,8 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   rotation temp (`u` for the sx/sy swap next to `t` for dx/dy) before 9.5b lifts the `movsx edx,cx`
   above the rotation moves (0x21fad) and reads the register the game reads - with one shared temp the
   same source order sinks it below them (0x21fb3, `movsx edx,bx`), 2 -> 0 rows (iter 100). [generic]
-- **Scheduling the game does differently in one straight-line run:** a zero argument constant -oe
+- **Scheduling the game does differently in one straight-line run:** (2026-12-23: this has a rule and a lever
+  now, findings/compiler.md "The scheduler's rule"; what follows is the older record) a zero argument constant -oe
   sinks below inlined stores (music_jingle, duck_screen, race_results, trial_book: `xor edx,edx`;
   iter 100: `song && 0` and `2 - 2` fold to the same sunk xor, so a non-constant spelling is not a
   trigger either),

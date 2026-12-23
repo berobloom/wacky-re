@@ -730,6 +730,20 @@ single spellings.
   original had it is SPECULATIVE.
 - **0 rows is not a match:** rows mask addresses. A 0-row view_at_curpos loaded the wrong variables; vfast compares the
   references too.
+- **Start the next search from the best version of the last one** (CONFIRMED: kart_draw 12 -> 6 -> 2 -> 0, credits_screen
+  11 -> 6 -> 2 -> 0, intro 9 -> 7 -> 2 -> 0, fn_17928 18 -> 5 -> 0). A version with fewer rows shows the next cause clearly;
+  `tools/wc/vauto.py` finds the first step on its own, then variants written for the rows left close it.
+- **An argument loaded before the others** (`mov eax,[v7eb00]` before `mov ecx,[datfile]`): `void *buf = v7eb00;
+  fread(buf, n, 1, datfile);` (fn_17928 0x182b2, intro 0x3499a, kartsets_load 0x2806a).
+- **A pointer sum in two steps** `p = voicedata; p += offs[..];` weighs more than `voicedata + offs[..]` (voices_load,
+  once a "register-home dead end").
+- **`ticks - t` in EDX, t in EAX:** a self-copy of t inside the wait loop's empty body (fn_1c0f4 0x1c826, intro 0x35162).
+- **Stack slots of one size** come in the order the locals first turn up, not in declaration order (LIKELY; showlines:
+  only a mention of x before all else puts it at esp+0). In Open Watcom two values share a slot only when each lives
+  in one basic block and is a variable of its own (bld/cg/c/temps.c ReUsableStack).
+- **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
+  whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
+  in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).
 - From redcat-rrr-re (its MATCHING.md): the self-copies, the oracle and "question the structure" carry over to 9.5b.
   Not tried here yet: an empty second `case`, merged `return K;`, unreferenced labels.
 
