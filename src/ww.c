@@ -4624,12 +4624,12 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
    race (1..3), v88b88 the sound card (1..5); netgame 1/2 exchange keys via
    net_key. Returns with p7d718 = the worked palette and v88b9e set when the
    player enters (joy88b40) or navigates out.
-   differs (48 rows, 2026-12-23; 25 of them only stack-slot numbers): rewritten from the game's code. The
-   input block stands in both netgame branches, net_key and its error box once after them. After a push the
+   differs (33 rows, 2026-12-23; all but one of them only stack-slot numbers): rewritten from the game's code.
+   The input block stands in both netgame branches, net_key and its error box once after them. After a push the
    offsets are 4 higher, which had hidden which flag is which: a remembered cup (v7ecf0) sets s350 (0x187b7),
    so the menu goes straight on to the cup choice; the cup's highlight blinks with s360 and s358 (0x18f8a).
-   Left: `v88cf0 = 0` one instruction early (0x18a59), and which of v88bb6 + 0xe8 and (v88bb6 - 1) * 2
-   is added to the other (0x18e34, 0x192bf, 0x1934f). */
+   Left: `mov ebx,1` and `s364 = 0` the other way round at 0x18f32, and the order of the frame. The up and down
+   self-copies and the short t for the palette index are stand-ins that give the game's registers. */
 
 extern int v7c658, v7ecf0, v7ec80, v7ec9c, v7e574;
 extern short dac_first, dac_count, v88b88, v88c58;
@@ -4653,19 +4653,19 @@ void fn_1832c(void)
     char num[0x14];             /* esp+0x314 */
     char card[0x14];            /* esp+0x328: "B" or "" */
     char fname[0x14];           /* esp+0x33c */
+    short s360;
+    short s354;
     short i;
+    short s358;
     short down;
     short k;
     short n;
-    short s358;
-    short card_n;
+    short j;
     short up;
-    short s360;
+    short card_n;
     short s350;
     short s364;
     short nav;
-    short s354;
-    short j;
 
     v7ecc4 = 0;
     v7ed20 = 0x440;
@@ -4750,12 +4750,12 @@ retry:
         v88b9e = 1;
         return;
     }
-palptr = pal;
+    palptr = pal;
     v88b9e = 0;
     ticks = 0;
     ticks2 = 0;
-    s364 = 0;
     s354 = 0;
+    s364 = 0;
 mainloop:
     ticks = 0;
     page_draw = (v88bb6 - 1) * 16000;
@@ -4808,7 +4808,7 @@ mainloop:
             key88cd6 = 1;
         if (netgame && joy88b40 && v7ec9c == 1 && v88bb6 > 1)
             joy88b40 = 0;
-v88cf0 = 0;
+        v88cf0 = v88cf3 = 0;
         v7ecc0 = v88cec;
         if (key88cd6)
             v88cf0 = 1;
@@ -4872,7 +4872,7 @@ v88cf0 = 0;
             v88cec = 0;
     }
 merged:
-    { short c_ = up; up = c_; } { short c_ = up; up = c_; } if (joy88b40 || up || down || v88cec)
+    { short c = up; up = c; } { short c = up; up = c; } if (joy88b40 || up || down || v88cec)
         wait_or_key(20);
     s354++;
     if (s354 > 12) {
@@ -4910,7 +4910,7 @@ merged:
             if (v88bb2 != 4)
                 return;
             palptr = pal;
-            dac_first = (v88bb6 - 1) * 2 + (v88bb6 + 0xe8);
+            { short t = v88bb6 + 0xe8; t += (v88bb6 - 1) * 2; dac_first = t; }
             s360 = k;
             s358 = k;
             fn_182d0(pal, dac_first, 1, 1, (int)pal7d84c);
@@ -4938,9 +4938,9 @@ joyloop:
                     while (key88cd0 == 1)
                         ;
                     palptr = pal;
+                    dac_first = v88b88 + 4;
                     s364 = 0;
                     s354 = 0;
-                    dac_first = v88b88 + 4;
                     fn_182d0(pal, dac_first, 1, 0, (int)pal7d84c);
                     dac_count = 1;
                     dac_load();
@@ -5023,9 +5023,9 @@ joyloop:
         }
     }
     if (nav) {
-s364 = 0;
+        s364 = 0;
         s354 = 0;
-        dac_first = (v88bb6 - 1) * 2 + (v88bb6 + 0xe8);
+        { short t = v88bb6 + 0xe8; t += (v88bb6 - 1) * 2; dac_first = t; }
         dac_count = 1;
         fn_182d0(pal, dac_first, 1, 0, (int)pal7d84c);
         dac_load();
@@ -5051,6 +5051,7 @@ s364 = 0;
         p7d718[k] = pal[k];
     v88b9e = 1;
 }
+
 
 
 

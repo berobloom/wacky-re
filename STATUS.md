@@ -127,7 +127,7 @@ shows neither is an allocation-order tie.
 
 - 11 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 2
   (one `dec` before or after an add, a register tie), kart_bump 2 (one sum in
-  EDX for EBX), race_run 3 (48 -> 3 with `tools/wc/vdesc.py`; two ties of equal priority). fn_1832c 48 (was 545, rewritten from the game). Next:
+  EDX for EBX), race_run 3 (48 -> 3 with `tools/wc/vdesc.py`; two ties of equal priority). fn_1832c 33 (was 545, rewritten from the game). Next:
   main_menu 62, trial_book 86 the same way (scan the empty-`if` places, then vdesc.py).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
