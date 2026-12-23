@@ -824,6 +824,9 @@ single spellings.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
   skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
   each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.
+- **A value spilled to the stack while a register looks free** (ent_sprites_load, CONFIRMED: 11 -> 0 rows): the register is not
+  free, a variable that the listing seems to be done with is still live. After `id == i` the compiler may use either name
+  for the other, so `attrs[id].w` prints as an index by i, and only the occupied ESI tells which one the C wrote.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
   whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
   in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).
