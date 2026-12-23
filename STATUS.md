@@ -125,7 +125,7 @@ shows neither is an allocation-order tie.
 
 ## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- 20 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 7, volume_menu 7
+- 20 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 4, volume_menu 7
   (two loop temporaries in each other's slot), kartsets_load 10 (slots), ent_sprites_load 11 (registers).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).

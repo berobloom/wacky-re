@@ -15,6 +15,7 @@
  *   --ra-out FILE            every list SortConflicts gets, before the sort: a line `pass N`, then per conflict
  *                            `position savings temp-id symbol-handle name-class source-line` (line with -d1)
  *   --ra PASS:POS:DELTA,...  add DELTA to the savings (weighted use count) of the conflict at POS of list PASS
+ *   --slot-out FILE          the list the stack-slot sort gets: `pass N`, then per name `id size symbol usage flags`
  * One compile of a file with one function body in it has only that function's passes.
  */
 #define _GNU_SOURCE
@@ -63,6 +64,7 @@ static FILE *ra_out;
 static struct { int step; unsigned id; } sf[64];
 static int nsf, sched_step;
 static FILE *sched_out;
+static FILE *slot_out;
 
 static void die(const char *what, greg_t *g)
 {
@@ -260,6 +262,7 @@ static void dos(greg_t *g)
         size_t i, k = 0;
         if (ra_out) fclose(ra_out);
         if (sched_out) fclose(sched_out);
+        if (slot_out) fclose(slot_out);
         for (i = 0; i < nout; i++) if (out[i] != '\r') out[k++] = out[i];
         if (write(1, out, k) != (long)k) _exit(97);
         dprintf(2, "exit %u\n", al);
@@ -369,6 +372,25 @@ static void on_sort(greg_t *g)
     g[REG_EIP] = SORT_CALL + 5 + disp;
 }
 
+/* AssignOtherLocals' `call SortList`: the names that may get a stack slot, before the size sort (findings/compiler.md
+ * "Stack slots"). A line `pass N`, then per name `id size symbol usage flags` */
+#define SLOT_SORT 0x3E674u
+static void on_slot(greg_t *g)
+{
+    static int pass;
+    uint32_t t;
+    int32_t rel;
+    fprintf(slot_out, "pass %d\n", ++pass);
+    for (t = EAX; t; t = d32(t, g))
+        fprintf(slot_out, "%u %u %u %u %u\n", *(uint16_t *)at(t + 0x24, 2, g), d32(t + 8, g), d32(t + 0x14, g),
+                *(uint16_t *)at(t + 0x18, 2, g), *(uint16_t *)at(t + 0x2c, 2, g));
+    memcpy(&rel, mem + SLOT_SORT + 1, 4);                       /* do the call the breakpoint replaced */
+    g[REG_ESP] -= 4; g[REG_UESP] -= 4;
+    t = SLOT_SORT + 5;
+    memcpy(at(g[REG_UESP], 4, g), &t, 4);
+    g[REG_EIP] = SLOT_SORT + 5 + rel;
+}
+
 static void on_segv(int sig, siginfo_t *si, void *ctx)
 {
     greg_t *g = ((ucontext_t *)ctx)->uc_mcontext.gregs;
@@ -379,6 +401,7 @@ static void on_segv(int sig, siginfo_t *si, void *ctx)
     if ((uint32_t)g[REG_EIP] >= MEM_SIZE - 8) die("jump out of memory", g);
     if (sig == SIGTRAP && (nra || ra_out) && g[REG_EIP] == SORT_CALL + 1) { on_sort(g); return; }
     if (sig == SIGTRAP && (nsf || sched_out) && g[REG_EIP] == SCHED_PICK + 1) { on_pick(g); return; }
+    if (sig == SIGTRAP && slot_out && g[REG_EIP] == SLOT_SORT + 1) { on_slot(g); return; }
     if (sig == SIGTRAP && sched_out && g[REG_EIP] == SCHED_COST + 1) { on_cost(g); return; }
     b = mem + g[REG_EIP];
     if (sig == SIGSEGV && b[0] == 0xCD && (b[1] == 0x21 || b[1] == 0x31)) {
@@ -422,6 +445,7 @@ int main(int argc, char **argv)
         if (i + 1 >= (unsigned)argc) { fprintf(stderr, "%s needs a value\n", argv[i]); return 95; }
         if (!strcmp(argv[i], "--exe")) exe = argv[i + 1];
         else if (!strcmp(argv[i], "--ra-out")) { if (!(ra_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
+        else if (!strcmp(argv[i], "--slot-out")) { if (!(slot_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
         else if (!strcmp(argv[i], "--sched-out")) { if (!(sched_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
         else if (!strcmp(argv[i], "--sched")) {         /* STEP:ID,...: at that step take the instruction with that id */
             char *q = argv[i + 1];
@@ -459,6 +483,7 @@ int main(int argc, char **argv)
         if (mem[SORT_CALL] != 0xE8) { fprintf(stderr, "no call at SortConflicts' SortList site\n"); return 95; }
         mem[SORT_CALL] = 0xCC;
     }
+    if (slot_out) mem[SLOT_SORT] = 0xCC;
     if (nsf || sched_out) {
         if (memcmp(mem + SCHED_PICK, "\x85\xf6", 2) || memcmp(mem + SCHED_COST, "\x89\x45\xec", 3)) {
             fprintf(stderr, "ScheduleIns is not where it should be\n"); return 95; }

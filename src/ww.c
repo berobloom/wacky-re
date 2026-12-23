@@ -11506,32 +11506,13 @@ void players_project(void)
 /* ---- 0x25a78, 1011 bytes: the same projection for the ents (callers frame_draw 0x134e6, 0x135ef;
  * 0x289be): every ent with f2 != -1 in the view box and in_sector gets a sprite record (f24 = f18 =
  * -1, f1c = f2, f22 = its index); sprite sprattr[id].data + frame * w*h, size tab6e470[f0c*20 + step].
- * differs (175 rows; local `struct ent *e` iterator + `v7d7f4 = e;` after the f2 guard, GOTCHAS
- * local-pointer lever, 189 -> 175: the pointer rides one register, the global gets one store per
- * iteration). Left: the game reloads v7d7f4 twice more per iteration (nmrefs game-more 6x), never
- * re-reads v88b20/v88b22, and homes the iterator in ECX and sx in DI (the players_project colourer
- * case, QUESTIONS 2). Tried: store at all three body positions (equal), reading frame/f2 through
- * the global (188), `sy = e->y; v88b22 = sy;` (187), for-init order swap (175).
- * `int i, id` (the game's `inc dword [esp+0x10]`) helped.
- * Behaviour pass (iter 61), one line per nmrefs item, no bug:
- * `#0xa` ours = our `if (k >= 10) k = 9`; the game clamps `cmp si,9 / jle` 0x25c2a + `mov esi,9`
- * 0x25c30 - same 0..9 bound, and `> 9` is already in the tried list above (it costs rows). Game
- * more 6x v7d7f4: there the ent iterator rides the global (its siblings ents_flags 0x213f0,
- * kart_hit 0x216a0, shot_hit 0x218a4, kart_bump 0x22bf4 and anim_tick 0x261fc all open
- * `v7d7f4 = ents`), and the compiler keeps it in ECX, materializing it at 0x25aab / 0x25ba3 /
- * 0x25e33 / 0x25e5b and reloading after the in_sector 0x25b08 and isqrt 0x25bc7 calls at
- * 0x25b6d / 0x25bf6 / 0x25e3d. Our local `e` differs only in the value left at the loop exit
- * (the game stores the past-the-end pointer, 0x25e5b): dead - the 23 references to 0x7d7f4 in the
- * code object sit only in those five functions and here, every one of the five writes the global
- * before its first read (0x21483, 0x2176f, 0x218dc, 0x23234, 0x26317), and the only calls here are
- * in_sector and isqrt, which do not touch it. Ours more 2x v88b22: the game loads y once (0x25b2f),
- * spills it to [esp+0xc] 0x25b38 for its `dy < sy` test 0x25b79, and does the four view-box compares
- * in registers 0x25ad4-0x25afb. Ours more 1x p7d838: the game writes p7d764 twice (0x25ca5,
- * 0x25cbe) where we step the pointer. Game more 1x nents: its `cmp word [nents],0` prologue
- * 0x25a8e, our loop test. Read equality was checked instruction by instruction over
- * 0x25a9c-0x25e39: the k clamp 0x25c12-0x25c30, tb6bd00[d] short 0x25c35, tb6b7f8[c] dword 0x25bd1,
- * tab6e470[attrs[id].f0c*0x50 + k*4] 0x25c43-0x25c6d, the clipped-row skip `+= (short)(c*(spr_w+1)
- * *4)` 0x25d24-0x25d34, and the sprite record with f22 = i 0x25e39. */
+ * differs (4 rows, 2026-12-23): `id` and `sy` stand in each other's stack slot (0x25abf, 0x25b38, 0x25b79, 0x25c43); every
+ * other byte is the game's. The body is shots_project's. Cause, traced with `wcc95native --slot-out` and slotsim.py: both have
+ * weight 40 in the last rough sort, so the order the first one left decides, and that is the order of an unstable sort.
+ * Simulated, sy comes first with one more name in the list, or with another weight of i, id or c in the first sort.
+ * Tried: 40 declaration orders, `n` split or shared with id/sx/dy/k, `short a`, natural spellings singly and in pairs, copies of
+ * every local. `{ int v_ = spr_h; CR->f00 = v_; }` adds the name and gives the right slots, but also a movsx the game lacks.
+ * The self-copies are weight stand-ins, no code. */
 extern struct attr attrs[];
 #pragma aux attrs "_sprattr"
 
@@ -11539,7 +11520,6 @@ void ents_project(void)
 {
     short sy, dy, k, sx, n, c, id, i;
     int d, side, m, t, r, a;
-
     for (v7d7f4 = ents, i = 0; i < nents; i++) {
         if (v7d7f4->f2 == -1) {
             v7d7f4++;
@@ -11552,27 +11532,29 @@ void ents_project(void)
             goto next;
         if (in_sector() == 0)
             goto next;
-        sx = v88b20 - view_x;
+        { short v_ = v88b20 - view_x; sx = v_; }
         { short v_ = v88b22; sy = v_; }
         dy = sy - view_y;
-        m = (v7d614 * sx + v7d5e4 * dy) >> 16;
+        t = (v7d614 * sx + v7d5e4 * dy) >> 16;
+        d = t;
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
-        d = m;
-        a = m * 0x93cd >> 16;
-        if (sy > dy)
+        a = t * 0x93cd >> 16;
+        if (dy < sy)
             a = -a;
-        { short c_ = c; c = c_; }
         { short c_ = c; c = c_; }
         c = 0xa0;
         if ((short)a != 0)
             c = 0xa0 - side * 0xa0 / (short)a;
         if (c < 0 || c > 0x13f)
-            goto next;
+           goto next;
         t = isqrt(d * d + side * side);
+        { int c_ = t; t = c_; }
         m = tb6b7f8[c];
         r = t;
+        { int c_ = r; r = c_; }
         if (m) {
-            t = m * r;
+            { int c_ = t; t = c_; }
+            t *= m;
             r = t >> 14;
             if (t - (r << 14) >= 0x1fa0)
                 r++;
@@ -11589,7 +11571,7 @@ void ents_project(void)
         if (k > 9)
             k = 9;
         spr_y = tb6bd00[d];
-        { int j_ = attrs[id].f0c; int i_ = k; p7d838 = ((short *(*)[20])tab6e470)[j_][i_]; }
+        p7d838 = ((short *(*)[20])tab6e470)[attrs[id].f0c][k];
         n = attrs[id].h * attrs[id].w;
         { int f_ = v7d7f4->frame; sprptr = attrs[id].data + f_ * n; }
         p7d764 = p7d838;
@@ -11604,7 +11586,7 @@ void ents_project(void)
         c -= spr_h >> 1;
         v7d878 = 0;
         if (c < 0) {
-            { short v_ = -c; c = v_; }
+            c = -c;
             spr_h -= c;
             if (spr_h <= 0) {
                 v7d7f4++;
@@ -11616,25 +11598,23 @@ void ents_project(void)
             c = 0;
         } else if (c + (spr_h - 1) > 0x13f) {
             n = spr_h - 1 + c - 0x13f;
-            spr_h -= n;
+            spr_h -= n; { short c_ = n; n = c_; } { short c_ = n; n = c_; }
             if (spr_h <= 0) {
                 v7d7f4++;
                 continue;
             }
         }
-        if (spr_w - 1 + spr_y > 0xc7) {
+        if (spr_y + (spr_w - 1) > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
-            { short c_ = n; n = c_; }
-            { short c_ = n; n = c_; }
             spr_w -= n;
             if (spr_w <= 0) {
                 v7d7f4++;
                 continue;
             }
-            v7d878 = n * 4;
+            { int v_ = n * 4; v7d878 = v_; }
         }
         p7d86c += 0x28;
-        { unsigned v_ = v7d7f4->f2; CR->f1c = v_; }
+        CR->f1c = v7d7f4->f2;
         CR->f24 = -1;
         CR->f18 = -1;
         CR->f1a = k;
