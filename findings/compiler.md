@@ -863,6 +863,14 @@ single spellings.
   arguments and saves ECX (0x2a268). Without the pragma all 274 matches hold and ECX holds the caller's flag and its loop
   counters, as in the game. Check a callee's own code before giving it a pragma.
 - **After a `push`, [esp+N] names the slot at N-4.** Reading a diff without that had three flags of fn_1832c mixed up.
+- **Compare with the slots renamed** (`tools/wc/frevo.py`, fn_1832c: 33 rows -> 0, CONFIRMED). With several slots wrong the
+  row diff misaligns: a text with the right store order scored worse than the wrong one, and one store looked like a different
+  flag. Map our slots to the game's one to one by votes (offsets corrected for pushes since the last call or jump), then
+  count wrong instructions and inverted slot pairs apart, and search self-copies and declaration order on their sum.
+  The order of the frame needed weights of thousands: slotsearch.py `--steps` of 2 and 40 gave no hit in 39,000 tries,
+  steps of 40 to 16000 gave 107 in 48,000. Those hits take registers from other variables unless these get weight too.
+- **Stores to locals are moved up across a call.** `s364 = 0; s354 = 0;` stand after `dac_count = 1` in fn_1832c's source and
+  before the call in its code (0x18f37, 0x18f67). If two stores will not come in the game's order, try them below the call.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
