@@ -833,6 +833,9 @@ single spellings.
   name, group those that do not overlap at random, shuffle the declarations, and class the results by which rows are
   left: 1 in 14 groupings cleared the tie. Then weights around the best, single changes, and one was exact at once.
   An index order inside one store was separate: `j * 2 + i * 16` where `[i][j]` loads i first.
+  `tools/wc/vevo.py` does this by evolution (grouping, order, weights and spellings together, from a small model file):
+  kart_bump went from 36 rows to 2 and its frame came out exact without a slot search (CONFIRMED). The search
+  settles in local bests: start a second seed from the merged results, and cross the last statement by hand.
 - **Byte-identical is not yet the same variables** (main, CONFIRMED): two stores of 1 at 0x36803/0x36812 stood in the wrong
   order in the C, and check.sh, which masks fixups, said MATCH. `vfast.py` at 0 rows and `tools/link/build.sh`
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.

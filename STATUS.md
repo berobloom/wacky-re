@@ -126,7 +126,8 @@ shows neither is an allocation-order tie.
 ## Left off 2026-12-23 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
 - 12 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 2
-  (one `dec` before or after an add, a register tie).
+  (one `dec` before or after an add, a register tie), kart_bump 2 (one sum in
+  EDX for EBX).
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
 - ents_project: frame exact, a register tie left (findings/compiler.md "ents_project's last 2 rows"). A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
