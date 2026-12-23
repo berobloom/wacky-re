@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """vevo.py: evolve how a function's uses are grouped into variables, their order, weights and spellings.
 
-usage: vevo.py NAME MODEL.py OUT.json [--seconds S (100)] [--jobs N (4)] [--seed N] [--start OUT.json]
+usage: vevo.py NAME MODEL.py OUT.json [--seconds S (100)] [--jobs N (4)] [--seed N] [--start OUT.json] [--frame]
 
 For a near miss whose rows are register ties that no single spelling moves (findings/compiler.md "Which uses share a
 variable"). Rows whose only difference is a stack slot number are not counted first: order the frame afterwards
@@ -58,6 +58,7 @@ def main():
     p.add_argument('name'); p.add_argument('model'); p.add_argument('out')
     p.add_argument('--seconds', type=float, default=100); p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--seed', type=int, default=1); p.add_argument('--start')
+    p.add_argument('--frame', action='store_true', help='count wrong instructions + inverted slot pairs (frevo.py), when the instructions are right')
     a = p.parse_args(); rnd = random.Random(a.seed); began = time.time()
     mod = cut_down(a.name); lo, hi = csrc.func_span(mod, a.name)
     m = {'F': mod[lo:hi]}; exec(open(a.model).read(), m)
@@ -83,11 +84,18 @@ def main():
                 t = re.sub(r'(?<![>.\w])%s\b' % x, q[0] + '_', t.replace('@' + x + '@', types[q[0]]))
         return m['HEAD'] + decl + t
 
+    if a.frame:
+        import frevo
+        metric = frevo.Metric(a.name, mod)
+
     def mask(s):
         return re.sub(r'\[esp \+ (?:0x)?[0-9a-f]+\]|\[esp\]', '[S]', re.sub(r'^0x\w+ +', '', s.strip()))
 
     def score(g):
         """rows without the slot-only ones, all rows, the 64-byte blocks that hold them"""
+        if a.frame:
+            q = metric.score(text(g))
+            return (q[0] + q[1], q[0], '') if q else (9999, 9999, '')
         o = vfast.compiled(mod[:lo] + text(g) + mod[hi:])
         if isinstance(o, str):
             return 9999, 9999, ''

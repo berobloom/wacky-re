@@ -66,10 +66,12 @@ class SlotEmu(Wcc95Emu):
 
     def walk(self, h, tag):
         k = 0
-        while h and HEAP_LO < h < HEAP_HI and k < 300:
+        while h and HEAP_LO < h < HEAP_HI and k < 4000:
             self.out.write('  %s %s\n' % (tag, self.one(h)))
             h = self.d32(h)
             k += 1
+        if k == 4000:
+            print('wcc95slots: list %s cut off at %d entries, the simulation will be wrong' % (tag, k), file=sys.stderr)
 
     def _hit(self, uc, addr, size, _):
         try:

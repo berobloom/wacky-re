@@ -7,7 +7,7 @@ MODULE.C is a module cut down to NAME (vfast's slim form, or any C that compiles
 game's instructions, or nearly. Our stack slots are renamed to the game's by the best one-to-one map before comparing,
 so a wrong slot number no longer hides a wrong instruction. Score = wrong instructions + inverted slot pairs.
 A gene is the order of the locals' declarations (one `short|int|char x;` or `char x[N];` a line, together) and self-copies
-`{ short c_ = x; x = c_; }`, which make no code but add use weight. OUT.json keeps the best 60, OUT.C the best text.
+`{ short c_ = x; x = c_; }` (or int), which make no code but add use weight. OUT.json keeps the best 60, OUT.C the best text.
 --minimize takes the first of OUT.json and drops every copy that is not needed. Fixup targets are not compared: check the
 result with vfast.py. fn_1832c: this tool's scratch version found the match in
 about six runs of a minute, 24 copies minimized to 6; this one takes it from 22 inverted pairs to 1 in a minute."""
@@ -43,6 +43,7 @@ class Metric:
             o.append((i.address, s, v))
             if i.mnemonic == 'sub' and i.op_str.startswith('esp,'): sub = int(i.op_str.split(',')[1], 0)
             elif i.mnemonic == 'push' and sub is not None: p += 4
+            elif i.mnemonic == 'pop' and p: p -= 4
             elif i.mnemonic in ('call', 'jmp'): p = 0
         return o
 
@@ -62,10 +63,10 @@ class Metric:
 
 class Genes:
     def __init__(self, t):
-        t = re.sub(r'(\{ short (c_?) = (\w+); \3 = \2; \}\s*)+', '', t); self.t = t
+        t = re.sub(r'(\{ (?:short|int) (c_?) = (\w+); \3 = \2; \}\s*)+', '', t); self.t = t
         m = re.search(r'(?:%s)+' % DECL.replace('(?m)^', '(?<=\\n)'), t); assert m, 'no block of declarations'
         ds = m[0].splitlines(True); self.names = [re.search(r'(\w+)(\[|;)', d)[1] for d in ds]; self.decl = dict(zip(self.names, ds)); self.blk = m[0]
-        sc = [n for n in self.names if re.search(r'\bshort %s;' % n, self.decl[n])]; self.sites = []; pos = m.end(); prev = ';'
+        self.ty = {n: q[1] for n in self.names for q in [re.search(r'\b(short|int) %s;' % n, self.decl[n])] if q}; sc = list(self.ty); self.sites = []; pos = m.end(); prev = ';'
         for ln in t[pos:].split('\n')[:-2]:
             z = ln.strip()
             if prev[-1:] in ';{}' and z and not re.match(r'else|\}|/\*|;|case|default|\w+:$', z) and '\\' not in ln:
@@ -77,7 +78,7 @@ class Genes:
     def text(self, g):
         u = self.t
         for p, v, c in sorted(((self.sites[k][0], self.sites[k][1], c) for k, c in g[1].items()), reverse=True):
-            u = u[:p] + '{ short c_ = %s; %s = c_; } ' % (v, v) * c + u[p:]
+            u = u[:p] + '{ %s c_ = %s; %s = c_; } ' % (self.ty[v], v, v) * c + u[p:]
         return u.replace(self.blk, ''.join(self.decl[x] for x in g[0]))
 
 

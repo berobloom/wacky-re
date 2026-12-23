@@ -3,6 +3,7 @@
 
 usage: slotsearch.py LOG FN DECL                 the frame's 4-byte (--size N) locals as they are, highest slot first
        slotsearch.py LOG FN DECL WANT [--seconds S (40)] [--seed N] [--steps v=2/40,w=40]
+       slotsearch.py LOG FN DECL WANT --fast [--hits N (200)] ...    the same search in C (slotfast.c), some 50 times quicker
        slotsearch.py LOG FN DECL --test ORDER [v=40 ...]     the frame predicted for one order and added weights
 
 LOG is wcc95slots.py's trace of a module cut down to the function, FN the function's number in it (END lines).
@@ -15,6 +16,7 @@ No hit in tens of thousands of tries: the C lacks a name or has one too many (ad
 import argparse
 import os
 import random
+import subprocess
 import sys
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +24,48 @@ from shellsort import shellsort  # noqa: E402
 from slotsim import blocks, rough, slot  # noqa: E402
 
 
+def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids):
+    """the same search in slotfast.c, compiled to .work/slotfast when missing or old"""
+    here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'slotfast.c')
+    exe = os.path.join(here, '../../.work/slotfast')
+    if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
+        subprocess.check_call(['cc', '-O3', '-march=native', '-w', '-o', exe, src])
+    rounds = rs + [ps]; nodes = {}
+    for b in rounds:
+        for t in b['pre']:
+            nodes.setdefault(t['n'], len(nodes))
+    num = {v: i for i, v in enumerate(full)}; steps = {x.split('=')[0]: x.split('=')[1].split('/') for x in a.steps.split(',') if x}
+    rank = {v: i for i, v in enumerate(want)}
+    o = ['%d %d %d %g %d %d' % (len(full), len(nodes), len(rounds), a.seconds, a.seed, a.hits), ' '.join(map(str, ids))]
+    o += ['%d %d' % (nodes[r1[entry[v]]['n']], p) for v, p in zip(full, pos)]
+    o += [' '.join([str(len(steps.get(v, [])))] + steps.get(v, [])) for v in full]
+    o.append(' '.join(str(num.get(name.get(n), -1)) for n in nodes)); o.append(' '.join(str(rank.get(lab.get(n), -1)) for n in nodes))
+    for k, b in enumerate(rounds):
+        f = r1 if not k else fresh[k - 1]; by = {t['n']: t for t in b['pre']}
+        o.append('%d %d ' % (b is ps, len(f)) + ' '.join(str(nodes[t['n']]) for t in f))
+        for n in nodes:
+            t = by.get(n)
+            o.append('0 0 0 0 0 0' if t is None else '1 %d %d %d %d %d' % (t['f2d'], t['id'], -1 if t['sav'] is None else t['sav'], t['sz'], t['off']))
+    r = subprocess.run([exe], input='\n'.join(o) + '\n', capture_output=True, text=True)
+    for ln in r.stdout.split('\n'):
+        q = ln.split()
+        if not q:
+            continue
+        if q[0] == 'START':
+            print('start %s pairs: %s' % (q[1], ','.join(want[int(x)] for x in q[2:])))
+        elif q[0] == 'DONE':
+            print('%s tries, best %s of %s pairs' % tuple(q[1:]))
+        else:
+            print(q[0], '' if q[0] == 'HIT' else q[1], ','.join(full[int(x)] for x in q[2:2 + len(full)]),
+                  ' '.join('%s=%s' % (full[int(x.split('=')[0])], x.split('=')[1]) for x in q[2 + len(full):]))
+
+
 def main():
     p = argparse.ArgumentParser(usage=__doc__)
     p.add_argument('log'); p.add_argument('fn', type=int); p.add_argument('decl'); p.add_argument('want', nargs='?')
     p.add_argument('--size', type=int, default=4); p.add_argument('--sym'); p.add_argument('--steps', default='')
     p.add_argument('--seconds', type=float, default=40); p.add_argument('--seed', type=int, default=1)
-    p.add_argument('--test', nargs='+')
+    p.add_argument('--test', nargs='+'); p.add_argument('--fast', action='store_true'); p.add_argument('--hits', type=int, default=200)
     a = p.parse_args()
     bs = blocks(a.log)[a.fn]
     rs = [b for b in bs if b['kind'] == 'ROUGHSORT']; ps = [b for b in bs if b['kind'] == 'PASS'][-1]
@@ -73,6 +111,8 @@ def main():
     want = a.want.split(',')
     if sorted(want) != sorted(real):
         raise SystemExit('WANT is not the same names as the frame')
+    if a.fast:
+        return fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids)
     steps = {x.split('=')[0]: [int(y) for y in x.split('=')[1].split('/')] for x in a.steps.split(',') if x}
     rank = {v: i for i, v in enumerate(want)}
     top = len(want) * (len(want) - 1) // 2
