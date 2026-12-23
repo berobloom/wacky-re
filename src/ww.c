@@ -11825,68 +11825,60 @@ void anim_tick(void)
 
 /* ---- 0x2632c, 891 bytes: the same projection for the active shots (callers frame_draw 0x134ff,
  * 0x13608; 0x289d7): size tab6e600[step], sprite spr + frame * fsize, record f1c = 0, f24 = f18 = -1.
- * differs (near-miss, 117 rows, ours 844 bytes vs the game's 891): what took 155 -> 117 (iter 42) is
- * a local `struct shot *p` declared LAST as the loop pointer with `v7d874 = p;` just after the f04
- * guard (the game's `mov ecx,shots` 0x26335, `mov [v7d874],ecx` 0x26351; declaring p first 134),
- * `short sy` (its compare is 16-bit, `cmp dx,word [esp]` 0x26415) and `spr_h = *p7d764++` with no h
- * local (no slot spill). Left: the homes of the sx/sy/dy products (game sx EAX cwt, v7d614 ESI,
- * v7d5e4 EBX, d EBX->EDI, side ESI; ours permuted), the slot order (game sy [esp], dy [esp+4],
- * i [esp+8]; ours i in EBP), p in EBX not ECX, and the game's six extra v7d874 resyncs (0x26403,
- * 0x2643e, 0x26491, 0x26675, 0x2667e, 0x26697). Worse: `short a` 135 (the `(short)` casts are right),
- * `short i` 146, a volatile alias pinning the store 136, `v7d874 = p;` after the loop 120 and a
- * nmrefs DIFFER - the game leaves the global past the table (0x26697), ours the last live shot; no
- * reader uses it unset (shot_step, shot_hit, shot_fire and shots_clear all set it). Byte-identical:
- * both product orders in the f0c load, `if (!p->f04)`, dropping the unused h. iter 58 nmrefs: the
- * global-access census (absolute operands only, ours 52 / game 55) finds no behaviour difference -
- * the game's six extra v7d874 touches are its loop-pointer resyncs (0x26403, 0x2643e, 0x26491,
- * 0x26675, 0x2667e, 0x26697) around calls and branch joins; only the value the global holds after
- * the return differs, and it is dead (findings/game-loop.md: the readers shot_step 0x25e6c and
- * shot_hit 0x218a4 are always called after shots_move 0x2608a or shot_fire 0x2d5ad stored it), so
- * the past-the-table store 0x26697 is not copied back; the game-only `+0x22` is its precomputed
- * next-pointer `lea eax,[ecx+0x22]` 0x2651b (`sizeof struct shot`) fed to the continue paths
- * 0x26529/0x2655e, our step is the same immediate 0x22; p7d838's extra read is the game's
- * `add dword [0x7d838],4` 0x264f8 and the two v88b20/v88b22 reads are its sy/dy frame slots. */
+ * MATCH 2026-12-23: the loop pointer is v7d874 itself and the three late skips step it themselves (0x26529, 0x2655e,
+ * 0x265ae); t is the working variable, as in lights_project. Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }`
+ * give t, r, c, d and k the weight they had in 1994. */
 extern short *tab6e600[];
 
 void shots_project(void)
 {
-    short n, dy, sx, k, c, sy;
-    int i, d, side, a, m, t;
-    struct shot *p;
+    short sy, dy, k, sx, n, c, i;
+    int d, side, m, t, r, a;
 
-    for (p = shots, i = 0; i <= 0x3c; p++, i++) {
-        if (p->f04 == 0)
+    for (v7d874 = shots, i = 0; i <= 0x3c; i++) {
+        if (v7d874->f04 == 0) {
+            v7d874++;
             continue;
-        v7d874 = p;
-        v88b20 = p->x;
-        v88b22 = p->y;
+        }
+        v88b20 = v7d874->x;
+        v88b22 = v7d874->y;
         if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
-            continue;
+           goto next;
         if (in_sector() == 0)
-            continue;
+           goto next;
         sx = v88b20 - view_x;
-        sy = v88b22;
-        dy = v88b22 - view_y;
-        d = (v7d614 * sx + v7d5e4 * dy) >> 16;
-        a = (d * 0x93cd) >> 16;
+        { short v_ = v88b22; sy = v_; }
+        dy = sy - view_y;
+        t = (v7d5e4 * dy + v7d614 * sx) >> 16;
+        d = t;
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
+        a = t * 0x93cd >> 16;
         if (dy < sy)
             a = -a;
+        { short c_ = c; c = c_; }
         c = 0xa0;
         if ((short)a != 0)
             c = 0xa0 - side * 0xa0 / (short)a;
         if (c < 0 || c > 0x13f)
-            continue;
-        d = isqrt(d * d + side * side);
+           goto next;
+        t = isqrt(d * d + side * side);
+        { int c_ = t; t = c_; }
         m = tb6b7f8[c];
+        r = t;
+        { int c_ = r; r = c_; }
         if (m) {
-            t = d * m;
-            d = t >> 14;
-            if (t - (d << 14) >= 0x1fa0)
-                d++;
+            { int c_ = t; t = c_; }
+            t *= m;
+            r = t >> 14;
+            if (t - (r << 14) >= 0x1fa0)
+                r++;
         }
-        if (d < 0x50 || d > 0x462)
+        d = r;
+        { int c_ = d; d = c_; }
+        if (d < 0x50 || d > 0x462) {
+            v7d874++;
             continue;
+        }
         k = (d - 0x7c) / 0x46;
         if (k < 0)
             k = 0;
@@ -11895,38 +11887,51 @@ void shots_project(void)
         spr_y = tb6bd00[d];
         p7d838 = tab6e600[k];
         p7d764 = p7d838;
-        spr_h = *p7d764++;
         p7d838 += 2;
+        spr_h = *p7d764++;
         spr_w = *p7d764;
         spr_y -= spr_w;
-        if (spr_y > 0xc7)
+        if (spr_y > 0xc7) {
+            v7d874++;
             continue;
+        }
         c -= spr_h >> 1;
         v7d878 = 0;
         if (c < 0) {
-            c = -c;
+            { short v_ = -c; c = v_; }
             spr_h -= c;
-            if (spr_h <= 0)
+            if (spr_h <= 0) {
+                v7d874++;
                 continue;
-            p7d838 = (short *)((char *)p7d838 + (short)(c * (spr_w + 1) * 4));
+            }
+            c *= spr_w + 1;
+            c <<= 2;
+            *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + spr_h - 1 > 0x13f) {
-            spr_h -= spr_h - 1 + c - 0x13f;
-            if (spr_h <= 0)
+        } else if (c + (spr_h - 1) > 0x13f) {
+            n = spr_h - 1 + c - 0x13f;
+            spr_h -= n;
+            if (spr_h <= 0) {
+                v7d874++;
                 continue;
+            }
         }
-        if (spr_y + spr_w - 1 > 0xc7) {
+        if (spr_w - 1 + spr_y > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
             spr_w -= n;
-            if (spr_w <= 0)
+            if (spr_w <= 0) {
+                v7d874++;
                 continue;
+            }
             v7d878 = n * 4;
         }
         p7d86c += 0x28;
         CR->f1c = 0;
         CR->f24 = -1;
         CR->f18 = -1;
+        { short c_ = k; k = c_; }
         CR->f1a = k;
+        { short c_ = k; k = c_; }
         CR->f04 = c;
         CR->f10 = d;
         CR->f00 = spr_h;
@@ -11935,7 +11940,9 @@ void shots_project(void)
         CR->f08 = p7d838;
         CR->f14 = v7d878;
         v88b78++;
-        CR->f0c = (int)(p->spr + p->frame * p->fsize);
+        CR->f0c = (int)(v7d874->spr + v7d874->fsize * v7d874->frame);
+    next:
+        v7d874++;
     }
 }
 
