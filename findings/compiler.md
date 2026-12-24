@@ -906,6 +906,17 @@ single spellings.
     come out near the top. As real variables in the C they cost 42 rows or more, so they are the compiler's (CONFIRMED).
   - 1,111 neutral respellings (casts, temporaries, operand order, empty tests) left the slot sort's list the same: only the
     grouping of the variables and their weights change it (CONFIRMED for this function).
+  - 2026-12-24, second look (CONFIRMED by compiling unless marked):
+    - Most stand-ins are not needed: without the three self-copies of pos, `if (idx) ;`, `row = row + 1`, `2 + spr_x`, `-10 + y` and with plain `= -1` the
+      instructions are the same. `if (at != 3)` and `oy + ny` are needed.
+    - The declaration order decides registers as well: 3.5% of random orders keep them (6.7% with one shared counter). first, at, pos, idx, mx, my, nx, ny, rx, ry can
+      be exchanged freely, and so can the four arrays, and bestlap, newlap, newrace.
+    - A silent self-copy adds exactly 2 to the weight outside a loop and 40 in one, and no list entry. mx, my, nx, ny, rx, ry, ox, oy and y are in the list twice (size 4 and
+      size 2); both entries get the weight. A simulation that changes one of them predicts wrong frames.
+    - Every loop with its own counter: 207 of 231 pairs without a stand-in, 220 with self-copies of pos (in a loop) and nx (outside), registers right. Then k is too high: its slot
+      is where a split-off piece would land.
+    - LIKELY: the original has one counter for several loops. With i for the lap search, the place search, the shift loop, the lap list and the blink flag, and own ones for at
+      and row, the simulation reaches 231 of 231 (with self-copies); no such order with the registers right yet.
 - **A truncated trace makes the simulation lie** (CONFIRMED): wcc95slots.py stopped each list at 300 entries, and trial_book has
   345. slotsim.py did not reproduce its frame until the limit was 4000. Check that `start` equals the traced `frame:`
   before searching.
