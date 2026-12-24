@@ -840,7 +840,7 @@ single spellings.
   `tools/wc/vevo.py` does this by evolution (grouping, order, weights and spellings together, from a small model file):
   kart_bump went from 36 rows to 2 and its frame came out exact without a slot search (CONFIRMED). The search
   settles in local bests: start a second seed from the merged results, and cross the last statement by hand.
-- **kart_bump's last 2 rows** (0x22cdf, 0x22ce5): two texts each miss one half (CONFIRMED). The committed one has the exact
+- **kart_bump's last 2 rows** (history; MATCH since 2026-12-24, see its own section) (0x22cdf, 0x22ce5): two texts each miss one half (CONFIRMED). The committed one has the exact
   frame and the ox sum in EDX. The other (`.work/vfast/evo/kart_bump_regs_exact.c`, not committed) has every register and
   only `sy`, `oy` and `i` in each other's slots (8 rows): ox as `z + ((CR->f00 >> 1) - 1)` with `int z = CR->f04`, the
   faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + v88b7e]`. Order and weights decide both
@@ -1103,7 +1103,7 @@ searches had stalled.
   Four wins with one grouping, one of them with 0 rows; 10 copies, 7 after shrinking, six of those together at the top of the main loop. How x++ or a constant is written
   does change the list but not the result (324 combinations). Scripts: .work/vfast/keep/menu/ (p1.py, p7.py, p9.py, p10.py, slotrev2.c).
 
-## The register trace of kart_bump (2026-12-24, CONFIRMED unless marked; no MATCH)
+## The register trace of kart_bump (MATCH 2026-12-24, last item; the rest is the history, CONFIRMED unless marked)
 
 - **The sum at 0x22cdf is a tie.** The values of the line `ox = CR->f04 + ((CR->f00 >> 1) - 1)` all have savings 40168. The game's EBX
   needs the sum to be a value of its own (`ox = y + z` computes it straight into ox: EDX, the committed text) and handled after
@@ -1130,4 +1130,17 @@ searches had stalled.
   9 slot instructions, or the exact frame with 8 rows (one order and two small changes). The trace there: the sum goes straight into y, EDX, so this
   spelling is a dead end (LIKELY). The sum as a value of its own (`int s = f04 + (...)`, or the plain expression): about 54,500 texts, best 2 rows
   and 10 slot instructions; the exact frame does occur, 57 times, with 18 rows or more. So neither side is ruled out for that spelling. Scripts: .work/vfast/keep/kart_bump/ (s*.py).
-- The function is open for others at https://decomp.retrodecomps.nl/scratch/WFagB (the site's wcc9.5b shows the same 2 rows).
+- The public scratch https://decomp.retrodecomps.nl/scratch/WFagB still shows the older text with 2 rows.
+- **MATCH** (284; CONFIRMED: vfast 0 rows and 0 wrong slots, check.sh, link build 0 disagreements, nmaddr 0, 132 jumps 0 elsewhere).
+  - What was missing was the sharing of the variables, not a value. `oy` is also the counter of the first loop and of the loop over the two
+    karts; `k` (kind of the entity) is also the last frame of the face animation; the first frame and the main loop's counter are
+    variables of their own. So the LIKELY note above ("a value is missing or one too many") was wrong.
+  - Whether this is the author's sharing is not shown: not all sharings were tried, and one other (the last face frame in `oy`
+    instead of `k`) also reached the exact frame with 2 rows.
+  - The steps: 0 rows and 5 to 8 wrong slots -> weights and order from the simulation, compiled again: exact frame, 12 rows -> 2 rows, always the
+    sum at 0x22cdf -> the sum put first in the score: exact frame, sum right, 14 -> 8 rows with the new sharing -> 0.
+  - The picture index (0x23129) wants f34 through an int of its own: `{ int q = f34[m]; ... img[8 + q]; }`; the plainer spellings tried
+    did not hold with this text.
+  - Six self-copies are left (n, sx, four of sy), all in one spot. They emit nothing and are stand-ins; what the original had is not known.
+  - Scripts and states: .work/vfast/keep/kart_bump/m/ (kb.py template, kc.py annealing over sharing, types, spellings, copies and order; kd.py
+    chains from the simulation; ky.py shrinks).

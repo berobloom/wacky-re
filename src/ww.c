@@ -10100,12 +10100,10 @@ void kart_state(void)
  * picks it up, a bump (f24 > 0) can knock karts out; then sparks (f46-f4a) and voice 0x15/0x16.
  * The compiler keeps v88c9e and spr_y in CX/SI for the whole function, writing them back before calls.
  * The soundon/FX_StopSound blocks are engine_stop() inlined (index loaded before the soundon test).
- * differs (2 rows, 2026-12-23, from 36): the sum for ox lands in EDX, the game's in EBX (0x22cdf, 0x22ce5). The frame and
- * everything else are the game's. Found by tools/wc/vevo.py: both record loops use n, and oy and i serve twice; that sharing
- * is what matches, not proof of the author's names. `ticks2 - f3c` loads the field first (0x231ae). Iter 40 levers that
- * hold: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = v88b7e` below the f28/f2c tests. The two
- * self-copies are weight stand-ins, no code (a third, a second one of n, was not needed). The sum is a tie of
- * equal savings: findings/compiler.md "The register trace of kart_bump". */
+ * MATCH. Levers: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = v88b7e` below the f28/f2c tests, `y - z`
+ * with the clock read first in case 2 (0x231ae), the picture's f34 through an int. oy and k each serve more than one purpose; that
+ * sharing gives the bytes, which does not prove it is the author's. The six self-copies emit no code; what the original had in
+ * their place is not known. */
 struct crec {
     short f00, f02, f04, f06;
     short *f08;
@@ -10128,26 +10126,26 @@ extern short tb80ae8[];
 
 void kart_bump(void)
 {
-    short oy;                       /* later the last frame of the face animation */
-    short hit;
-    short sy;
-    int a;
-    short ox;
-    short sx;
-    int m;
-    short i;                        /* the first frame of the face animation; later 0..1 over the karts */
     short pk;
-    short k;
+    int m;
+    short ox;
+    short first;                    /* the first frame of the face animation */
+    short k;                        /* the last frame of the face animation, then the kind of the entity */
     short n;
+    short sy;
+    short hit;
+    short sx;
+    int a;
+    short oy;                       /* first the counter of the first loop, last that of the loop over the two karts */
 
     p7d86c = arr79a28 + 0x28;
     v88bf6 = 0;
     v88c12 = 0;
-    for (n = 1; n <= v88b78; n++) {
+    for (oy = 1; oy <= v88b78; oy++) {
         if (CR->f24 == 0) {
             sy = CR->f02 - 1 + CR->f06;
             sx = (CR->f00 >> 1) - 1 + CR->f04;
-            v88c12 = n;
+            v88c12 = oy;
             break;
         }
         p7d86c += 0x28;
@@ -10156,11 +10154,10 @@ void kart_bump(void)
         return;
     p7d86c = arr79a28 + 0x28;
     for (n = 1; n <= v88b78; n++, p7d86c += 0x28) {
-        { short c_ = n; n = c_; }
         if (n == v88c12)
             continue;
-        oy = CR->f02 - 1 + CR->f06;
-        { int z = CR->f04; short y = (CR->f00 >> 1) - 1; ox = y + z; }
+        { short z = CR->f02 - 1 + CR->f06; oy = z; }
+        ox = CR->f04 + ((CR->f00 >> 1) - 1);
         if (oy > sy)
             CR->f1e = 2;
         else if (oy == sy)
@@ -10246,34 +10243,28 @@ void kart_bump(void)
             }
             if (v7d800->f28[v88b7e] != 0) {
                 if (v7d800->f2c[v88b7e] == 4) {
-                    oy = 1;
-                    i = 0;
+                    k = 1;
+                    first = 0;
                 } else {
-                    oy = 3;
-                    i = 2;
+                    k = 3;
+                    first = 2;
                 }
                 m = v88b7e;
-                { short c_ = oy; oy = c_; }
-                CR->f0c = (int)faces[v7d800->face].img[8 + v7d800->f34[m]];
+                { int q_ = v7d800->f34[m]; CR->f0c = (int)faces[v7d800->face].img[8 + q_]; }
                 switch (v7d800->f28[m]) {
                 case 1:
                     v7d800->f34[m] += 1;
-                    if (v7d800->f34[m] == oy) {
+                    if (v7d800->f34[m] == k) {
                         v7d800->f28[m] = 2;
                         v7d800->f3c[m] = ticks2;
                     }
                     break;
                 case 2:
-                    {
-                        int z = v7d800->f3c[m];     /* 0x231ae */
-
-                        if (ticks2 - z >= 3)
-                            v7d800->f28[m] = 3;
-                    }
+                    { int y = ticks2, z = v7d800->f3c[m]; if (y - z >= 3) v7d800->f28[m] = 3; }
                     break;
                 case 3:
                     v7d800->f34[m]--;
-                    if (v7d800->f34[m] < i)
+                    if (v7d800->f34[m] < first)
                         v7d800->f28[m] = 0;
                     break;
                 }
@@ -10285,6 +10276,13 @@ void kart_bump(void)
         if (CR->f24 == -1) {
             v7d7f4 = &ents[CR->f22];
             k = ((struct attr *)sprattr)[v7d7f4->id].kind;
+            /* these six emit nothing; they stand in for uses that set the order of the stack slots */
+            { short k_ = sy; sy = k_; }
+            { short k_ = sy; sy = k_; }
+            { short k_ = sy; sy = k_; }
+            { short k_ = sy; sy = k_; }
+            { short k_ = sx; sx = k_; }
+            { short k_ = n; n = k_; }
             if (k > 0) {
                 if (k != 1) {
                     if (curkart->f6a < 0x63) {
@@ -10344,7 +10342,7 @@ void kart_bump(void)
                 if (netvoices || v7edb0)
                     a = 0;
                 if (a) {
-                    if (v7d800->f38[v88b7e] == 0 || v7d800->f38[v88b7e] == 1 || v7d800->f38[v88b7e] == 7)
+                    if (((short *)v7d800)[28 + v88b7e] == 0 || v7d800->f38[v88b7e] == 1 || v7d800->f38[v88b7e] == 7)
                         a = 1;
                     else
                         a = 0;
@@ -10365,17 +10363,17 @@ void kart_bump(void)
                         v88c32 = 0;
                         v88c1a = crecs[v88c12].f06;
                     } else {
-                        for (i = 0; i <= 1; i++) {
-                            engine_stop(i);
-                            karts[i].f7e = 1;
-                            karts[i].f20 = 0;
-                            karts[i].f3c = 0;
-                            karts[i].f18 = 0;
-                            karts[i].f42 = 0;
-                            karts[i].f44 = 0;
-                            players[i].f56 = 0;
-                            players[i].f02 = 2;
-                            players[i].f58 = 0;
+                        for (oy = 0; oy <= 1; oy++) {
+                            engine_stop(oy);
+                            karts[oy].f7e = 1;
+                            karts[oy].f20 = 0;
+                            karts[oy].f3c = 0;
+                            karts[oy].f18 = 0;
+                            karts[oy].f42 = 0;
+                            karts[oy].f44 = 0;
+                            players[oy].f56 = 0;
+                            players[oy].f02 = 2;
+                            players[oy].f58 = 0;
                         }
                     }
                 }
