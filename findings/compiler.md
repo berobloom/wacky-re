@@ -893,7 +893,7 @@ single spellings.
   (symmap.py's DISAGREE lines) do compare the addresses: run one of them before calling a function done.
 - **A constant set before a call in the listing is set before it in the C** (main 0x3656f): `k = 6;` after sprites_load needed
   three weight copies to look right.
-- **trial_book: only the frame** (0x2e4b8, 86 -> 85 rows, but 28 of the 86 were real and none of the 85 is; CONFIRMED by vfast.py:
+- **trial_book: the frame** (MATCH 2026-12-24, last item; the history: 0x2e4b8, 86 -> 85 rows, but 28 of the 86 were real and none of the 85 is; CONFIRMED by vfast.py:
   same size, `without slots 0`). What gave the instructions: `y - 10` written plainly (the compiler makes the stepped copies
   itself, no second variable in the C), `oy = ox = ...`, and MUSIC_ONCE at 0x2e728. Left: the order of 22 scalar slots.
   - The counters of the five loops can be shared in many ways. With one `i` for all of them only the insertion at 0x2e91a
@@ -915,8 +915,14 @@ single spellings.
       size 2); both entries get the weight. A simulation that changes one of them predicts wrong frames.
     - Every loop with its own counter: 207 of 231 pairs without a stand-in, 220 with self-copies of pos (in a loop) and nx (outside), registers right. Then k is too high: its slot
       is where a split-off piece would land.
-    - LIKELY: the original has one counter for several loops. With i for the lap search, the place search, the shift loop, the lap list and the blink flag, and own ones for at
-      and row, the simulation reaches 231 of 231 (with self-copies); no such order with the registers right yet.
+    - **MATCH** (283; CONFIRMED: check.sh, link build, nmaddr 0, 109 jumps 0 elsewhere). Two shared counters: one for the lap search, the place search and the blink flag, one
+      for the shift loop, the lap list and the hall of fame; `at` alone. LIKELY the original's sharing: of all 877 ways to share the seven counters 727 were tried, 243 kept the
+      registers, and only this one gave an exact frame in compiled code (the 60 best went through the chains). Six self-copies are left of 22 (i once, pos once in a loop, nx four times).
+    - The way there: chains of trace, weights and order, compile, trace again (207 -> 222 -> 226 -> 231 pairs), then a walk over orders that keep the exact frame until the
+      registers were right too (10 -> 4 -> 0 rows; the 10 were one tie, ECX and EBX in the shift loop, which 3,840 spellings did not turn). Last the order of the arrays: num and
+      buf had to change places; the pair count covers scalars only.
+    - Each start order has a ceiling of its own (the split-off values are recorded from that compile): many short searches from many starts, not one long one.
+    - Scripts: .work/vfast/keep/trial_book/ (x1.py, x2.py, x4.py, x9.py, y1.py, slotrev8.c, slotrev8k.c).
 - **A truncated trace makes the simulation lie** (CONFIRMED): wcc95slots.py stopped each list at 300 entries, and trial_book has
   345. slotsim.py did not reproduce its frame until the limit was 4000. Check that `start` equals the traced `frame:`
   before searching.
