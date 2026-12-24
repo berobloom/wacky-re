@@ -5661,7 +5661,7 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
  * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
- * 2026-12-24: rewritten from the listing, 256 -> 89 differences with the listings aligned. Four behaviour errors were in it:
+ * 2026-12-24: rewritten from the listing, 256 -> 34 differences with the listings aligned (the last 55 by a search over equivalent spellings and the order of the declarations; the game has y as a short, 0x1a91f `movsx edx,di`, ours is closer with an int). Four behaviour errors were in it:
  * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
@@ -5674,14 +5674,46 @@ void cars_menu(void)
 {
     char buf0[0x50], buf1[0x50], buf2[0x50];   /* esp+0x00, esp+0x50, esp+0xa0 */
     short iconx[8], carstat[8];                /* esp+0xf0, esp+0x100 */
-    int c110, idle, savepal, yrow134, yrow138, yrow13c, boxy, boxx;
-    short flip, stage, ok;
-    short cd15c, slide_up, slide_dn;
-    short x2e, f120, capy, cd, row0y, car, f144, longwait, move, add158, col0x, curgy, curgx, pbase;
-    short y;
-    int sv, blink, done, i, j;
+    int boxy;
+    int sv;
+    unsigned char b4;
+    int yrow13c;
+    int j;
+    short add158;
+    int savepal;
+    int y;
+    int yrow138;
+    int idle;
+    unsigned char b40;
+    short pbase;
+    short ok;
+    short stage;
+    short flip;
+    short cd;
+    unsigned char b20;
+    int boxx;
+    int yrow134;
+    short car;
+    short longwait;
+    int done;
+    short capy;
+    short f144;
+    short move;
+    int c110;
+    short curgx;
+    unsigned char b10;
+    int i;
+    short curgy;
+    short slide_up;
+    int blink;
+    short cd15c;
+    short slide_dn;
+    short x2e;
     short capx;
-    unsigned char b4, b8, b10, b20, b40;
+    unsigned char b8;
+    short row0y;
+    short f120;
+    short col0x;
     int n;
 
     x2e = 0x2e;
@@ -5702,6 +5734,7 @@ void cars_menu(void)
     }
     ctl_label(buf0, buf2);
     capy = 0x60;
+    if (capy) ;
     capx = center_x(strlen(buf1) * 8);   /* centred caption x: 0x1a456-0x1a46b, kept live in ECX 0x1a4a9 */
     col0x = 0x2e;
     row0y = 0x3a;
@@ -5739,8 +5772,8 @@ void cars_menu(void)
     page_draw = 0x7d00;
     print_at(capx, capy, buf1, 0);          /* 0x1a5c6 movsx eax,cx = the centred capx, not x2e (iter 60) */
     boxy = 0x8e;
-    print_at(x2e, 0xaf, buf0, 0);
     boxx = 0xec;
+    print_at(x2e, 0xaf, buf0, 0);
     print_at(x2e, 0xbc, buf2, 0);
     page_draw = savepal;
     blink = 0;
@@ -5781,7 +5814,7 @@ blink:
     while (since(v7ea70) < 8)                  /* 0x1a76f */
         ;
     blink++;
-    for (i = 0; i <= 8; i++) {                  /* the nine-record walk (0x1a777) */
+    for (i = 0; i < 9; i++) {                  /* the nine-record walk (0x1a777) */
         if (blink > 1)
             ents[i].frame++;
         if (ents[i].frame <= 3)
@@ -5924,15 +5957,19 @@ input:
         b10 = v88cef & 0x10;
         b8 = v88cef & 8;
         b4 = v88cef & 4;
-        if (v88b7e == 1 ? netgame == 1 : netgame == 2) {
-            key88cd5 = v88cef & 1;
-            key88cdd = v88cef & 2;
-            joy88b40 = b4;
-            joy88b42 = b8;
-            joy88b44 = b10;
-            joy88b46 = b20;
-            v88cec = b40;
-        }
+        if (v88b7e == 1) {
+            if (netgame != 1)
+                goto local;
+        } else if (netgame != 2)
+            goto local;
+        key88cd5 = v88cef & 1;
+        key88cdd = v88cef & 2;
+        joy88b40 = b4;
+        joy88b42 = b8;
+        joy88b44 = b10;
+        joy88b46 = b20;
+        v88cec = b40;
+local:
         if (joy88b46 == 0)
             joy88b46 = v88cef & 0x20;
         if (net88c14 != 0) {
@@ -6032,10 +6069,11 @@ input:
             page_copy();
             msgbox("REMOTE IS VIEWING HELP", 0);
             v88cec = 0;
-input_clear2();
-input_clear1();
+            input_clear2();
+            input_clear1();
             v88cf0 = 0;
             v88cf3 = 0;
+            if (blink) ;
             sv = v7ed20;
             v7ed20 = 0xaa0;
             net88c14 = net_key(0, 0, 0);
@@ -6051,8 +6089,8 @@ input_clear1();
             }
             delay(0x46);                        /* 0x1b1a5-0x1b1b5 */
             v88cec = 0;
-input_clear2();
-input_clear1();
+            input_clear2();
+            input_clear1();
             page_from = 0xbb80;
             page_draw = page_shown;
             page_to = page_shown;
@@ -6063,7 +6101,7 @@ input_clear1();
             v7ed20 = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
-input_clear1();
+            input_clear1();
             v88cec = 0;
             if (net88c14 != 0) {
                 fn_1c068();
@@ -6100,7 +6138,7 @@ input_clear1();
         joy88b46 = (key88cd0 == 0x3b);
         if (joy88b46 != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
             fn_1c0f4(buf0);
-input_clear1();
+            input_clear1();
             v88cec = 0;
         }
     }
@@ -6208,7 +6246,7 @@ input_clear1();
                     else
                         carstat[i] = 2;
                 } else
-                    ents[i].x += 8;
+                    ents[i].x = ents[i].x + 8;
                 break;
             case 2:                             /* 0x1b86e: the row under the cursor moves down */
                 if (ents[i].y == curgy) {
