@@ -1065,3 +1065,10 @@ searches had stalled.
 - **Four local ties are left there**: 0x22cd0 (the sum), 0x22d08, 0x22e7d, 0x230af (the table address in EBX or folded). Each is right in some
   text; 44,000 samples over some 850 frame orders gave 90 with 2 rows, none with 0; the ones looked at all miss the sum.
   Whether the four can be right together with this frame is OPEN. Scripts and states: .work/vfast/keep/kart_bump/ (b33.py, b34.py).
+- **The search that closed ents_project does not close this one** (2026-12-24, k5.py): from six texts with 0 rows and only `sy`/`hit` swapped,
+  4,435 sets of temporaries, groupings and copies, up to 24 orders each (74,600 texts): 3 sets showed both 0 rows and the exact frame, under different
+  orders, with 17 to 30 rows where the frame was exact. Best text: 0 rows, 5 slot instructions wrong (was 6).
+- **In that family the frame is the hard side** (one text measured): 392 single changes, 50 keep 0 rows, none gives the frame; combining the 50,
+  some 97% of 3,483 texts keep 0 rows. For 384 sets with 0 rows (k9.py) slotsearch.py found no declaration order with the exact frame, 27 of 28
+  pairs at best, in 1 to 2 seconds a set. LIKELY: a value is missing or one too many in this family, not only the order. Not tried: another shape of
+  the big branches (the voice blocks, the two kart loops), which none of the spelling groups touch.
