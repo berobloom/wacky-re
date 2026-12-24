@@ -2993,26 +2993,29 @@ void kbd_off(void);
 void kbd_on(void);
 short net_key(unsigned char key, unsigned char flag, int x);
 
-/* differs: stack slots only (QUESTIONS 2): the save slots permute (sx 0x1b8, sw 0x1bc, s34 0x1c4 ... vs our
-   0x1b8 s34 ...) and the five 80-byte buffers too: game mine@0, blank@0x50, theirs@0xa0, buf@0xf0,
-   ch@0x140; ours still has them in another order for declaration order
-   blank,mine,theirs,buf,ch (not plain reverse). Statement order around strlen/center_x also scheduled
-   differently (spr_y=10 store after strlen in the game); ours is also 16 bytes longer. Eight
-   declaration orders probed in one compile (.work/probe_sp/SP6.C): the best is 2 rows below its control
-   (182 vs 184) and none lands the game's buffer layout - 9.5b places arrays by decl + first use
-   (fn_1832c's comment), and no order here gets it. Kept: declaration order blank,mine,theirs,buf,ch,
-   196 -> 194. */
+/* MATCH (2026-12-24). Each of these was needed: strcpy(blank, mine) before the four start values, in the order x1, y1, x2, y2;
+   spr_y = 10 after center_x in the first line only; net_key's result in a short of its own (q), compared after v88cef is
+   read; n2 > 0; n1 = 0 before the redraw after Enter. The declaration order is one of several that give the game's
+   frame (found by tools/wcc95/slotsearch.py --heat), not evidence of the original's order. */
 void chat(void)
 {
-    char blank[80], mine[80], theirs[80], buf[80], ch[80];
-    union REGS r;
+    int other, y1m, x2, sw;
+    char blank[80];
+    int t, y2, s34, c8;
     struct SREGS s;
-    int n1, t;
-    int x1, key, sy, y1m, n2, y1, y2m, c9, sh, y2, x2, s1c, sw, s20, sx, other, c8, s34;
+    char theirs[80];
+    int n2, y2m;
+    char buf[80];
+    int key, c9;
+    char ch[80];
+    int sy, y1, sh, s20, n1, s1c;
+    union REGS r;
+    int x1, sx;
+    char mine[80];
 
     save_a = page_draw;
-    save_c = page_to;
     save_b = page_from;
+    save_c = page_to;
     page_to = 48000;
     page_draw = page_shown;
     page_from = page_shown;
@@ -3042,8 +3045,8 @@ void chat(void)
     int386x(0x21, &r, &r, &s);
     kbd_off();
     strcpy(buf, "PRESS ESC TO END CHAT MODE");
-    spr_y = 10;
     spr_x = center_x(strlen(buf) * 8);
+    spr_y = 10;
     print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, "BI-DIRECTIONAL CHITTER CHATTER!");
     spr_y = 0x14;
@@ -3063,11 +3066,11 @@ void chat(void)
         strcat(mine, " ");
     while (strlen(theirs) < 38)
         strcat(theirs, " ");
+    strcpy(blank, mine);
+    x1 = 8;
     y1 = 0x49;
     x2 = 8;
-    x1 = 8;
     y2 = 0x8F;
-    strcpy(blank, mine);
     n1 = 0;
     v7ed20 = 0x1C;
     v7ed1c = 0x220;
@@ -3083,17 +3086,21 @@ void chat(void)
         if (kbhit())
             key = getch();
         v88cf0 = key;
-        net88c14 = net_key(v88cf0, v88cf3, 0);
-        other = v88cef;
-        if (key == 27 || other == 27 || net88c14)
-            break;
+        {
+            short q = net_key(v88cf0, v88cf3, 0);
+
+            other = v88cef;
+            net88c14 = q;
+            if (key == 27 || other == 27 || q)
+                break;
+        }
         if (key == 13) {
             stext((short)x1, (short)y1m, mine);
             strcpy(mine, blank);
-            stext((short)x1, (short)y1, mine);
             n1 = 0;
+            stext((short)x1, (short)y1, mine);
         }
-        if (13 == other) {
+        if (other == 13) {
             stext((short)x2, (short)y2m, theirs);
             strcpy(theirs, blank);
             n2 = 0;
@@ -3105,7 +3112,7 @@ void chat(void)
             mine[n1] = ' ';
             stext((short)(x1 + n1 * 8), (short)y1, " ");
         }
-        if (other == 8 && n2 >= 1) {
+        if (other == 8 && n2 > 0) {
             stext((short)(x2 + n2 * 8), (short)y2, " ");
             n2 = n2 - 1;
             theirs[n2] = ' ';
@@ -3125,8 +3132,8 @@ void chat(void)
         }
         ink = 0xFF;
         border = 0xFF;
-        spr_w = 8;
         spr_h = 8;
+        spr_w = 8;
         spr_x = x1 + n1 * 8;
         spr_y = y1;
         box_draw();

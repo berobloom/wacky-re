@@ -31,8 +31,8 @@ changes or redistributes the original files.
 
 <a href="https://berobloom.github.io/wacky-re/WWPROGRESS.HTML"><img src="docs/WWPROGRESS.SVG" width="50%" alt="WW.EXE: the share of the game's C functions that compile to the original's bytes"></a>
 
-**277 of the game's 285 C functions compile to the original's exact bytes.**
-The other 8 are near misses. The game's assembler module (`src/wwasm.asm`) reassembles
+**278 of the game's 285 C functions compile to the original's exact bytes.**
+The other 7 are near misses. The game's assembler module (`src/wwasm.asm`) reassembles
 to the original's bytes exactly; the libraries are outside that count.
 
 [`docs/WWPROGRESS.HTML`](https://berobloom.github.io/wacky-re/WWPROGRESS.HTML) lists every function: search it,

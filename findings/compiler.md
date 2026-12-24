@@ -901,6 +901,19 @@ single spellings.
   before searching.
 - `slotsearch.py --fast` runs the same search in C (`slotfast.c`, about 6,500 tries a second against 70 to 140), and
   `vevo.py --frame` searches grouping and frame together on frevo.py's score.
+- **chat, 121 -> 0 rows in one sitting** (CONFIRMED). In the order it was done, which is the order to try elsewhere:
+  1. align the two listings as sequences before counting. Rows by address count shifted code as wrong (a buffer at [esp]
+     makes every access shorter); aligned, 121 rows were some 20 differences;
+  2. read those off the listing: statement order, `n2 > 0`, net_key's result in a short of its own;
+  3. a `movsx` moved out of the loop that the game keeps inside: it came and went with changes elsewhere in the function.
+     `n1 = 0` before the redraw (instead of after) settled that and the register of x1;
+  4. the frame: slotsearch.py `--size 4,80,28,12` (scalars, buffers and structs in one search: moving a buffer moves scalars
+     too), `--free t_` for a dead variable without a slot, `--heat 1` (annealing). Climbing with restarts stopped at 298 of 300
+     pairs in a minute; annealing found all 300 in seconds.
+  - Masked rows do not see names: four references were wrong (save_b/save_c and spr_w/spr_h stored in the other order) until
+    check.sh's fixup check could run. 0 masked rows is not a match.
+- On trial_book annealing stops at 211 of 231 for three groupings, like the climb: those groupings cannot give the frame
+  (STRONGLY SUPPORTED), the search is not what is missing.
 - **A shared variable comes out of the frame at a fixed place** (race_results, 106 -> 0 rows, CONFIRMED). When two uses share
   a variable, the compiler splits one off as a value of its own. The slot sort is a fixed shuffle for a given list: a named
   variable reaches any slot by its place among the declarations, a split-off piece always comes out at the same rank. The steps:
