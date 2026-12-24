@@ -927,6 +927,18 @@ single spellings.
   at several places makes 9.5b do the same (527 -> 168 aligned rows); at any single place, or as `curkart = curkart`, it does
   nothing. The rest (168 -> 31) was the order of the if arms, since2, and the spelling of the table lookups, which influence
   each other over the whole function: annealing over equivalent spellings per site, judged by the aligned count.
+- **kart_frame MATCHES** (2026-12-24, 31 -> 0; CONFIRMED: check.sh, nmaddr 0, 128 jumps 0 elsewhere). In order of what it took:
+  1. The operands first, though the rows went up (31 -> 85): the negated steps are added under their own names (`view_x += i7d610`, 0x2911f), `f06` is one
+     expression, `(v88b98 != 0) + 1` (0x29746 `setne bl` ... `inc ebx`).
+  2. The game copies curkart into EAX at 20 places (`mov eax,edx`). At 0x29736 the copy is alive over three statements (hence BL, not AL): a local copy that
+     *spans* statements, `{ struct kart *c = curkart; ...; curkart = c; }`. The same around the f1c/f18 lines after a left turn at a standstill was the last step.
+  3. Cases 3 and 4 end in the same C line but in different registers. If a build gives them the same registers the compiler merges the two tails, which
+     reads as 13-16 rows and is one tie.
+  4. That tie, computed instead of searched: the trace's list (334 values, regtrace.py), shellsort.py, and a small model of the registers of the 19
+     `f4e` lines (first free of EAX, EBX; +2 for each operand or result already in it). It equals the trace on all 19. Asked in reverse (which single change to
+     the list gives the game's registers?) it named the spot: one value fewer among the curkart loads of the steering part.
+  About 97 small changes in the first match, 19 after shrinking. Stand-ins without code that stay: the self-copy of f18 before the switch, a double copy
+  before `f3c = 1`, an empty `if`. What the original had there is not known. Scripts: .work/vfast/keep/kart_frame/ (kmodel.py, q47.py, q73.py, q74.py).
 - **Masked counts hide wrong struct fields** (CONFIRMED): menu wrote `ents[i].y` where the game writes `ents[i].frame` (0x1614c) and
   counted as equal. After each near-miss edit and link run `tools/wc/nmaddr.py`: it compares the data addresses of the paired
   instructions in both images. On 2026-12-24 the other near misses show only operands loaded in swapped order.

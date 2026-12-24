@@ -13310,11 +13310,11 @@ void cpu_drive(void)
  * 1/2/14 the hit frames, 3/4 the hop, 5 lean f1a toward f1c, 6/7 tb7b418 frames with a 3-tick hold
  * into 8/9 (the stamp is the dword at +2), 10 the win voice and tb7b378, 13 the tb7b238 loop.
  * Animation resets go to f18 0, f1a 2, f1c 2, f00 0 with tb7b518.
- * differs (near-miss, 31 aligned rows, 527 before; same length, only registers and the order of a few moves):
- * the game keeps curkart in EDX through the whole function. KEEP_CURKART (a store of the pointer to itself through
- * a local) at the resets makes 9.5b do the same; what the original source had there is not known. An earlier note
- * here said no C could. The animation cases test "finished" first, 6 and 7 call since2, 8 and 9 have the reset
- * written out, joy88b40 is tested twice at 0x294b2. The spellings of the f4e line were found by a search. */
+ * MATCH. The game holds curkart in EDX and copies it into EAX at twenty places. KEEP_CURKART (a store of the pointer to
+ * itself through a local) makes 9.5b do the same, and so does a local copy that is alive over a few statements (the f06 lines,
+ * and f1c/f18 after a left turn at a standstill). What the original had there is not known. The self-copy of f18 in front of the
+ * switch, the double copy before f3c = 1 and the empty if before f22 = 0 make no code: they only order the register
+ * allocator's list. */
 extern short v7e85c, v88b92, v88b90, v88c9c, v88c5c, v88c3a, v88c5a, v88c36;
 extern int kd7b4d8[][2], kd7b378[], kd7b238[][2];
 #pragma aux kd7b4d8 "_tb7b4d8"
@@ -13340,9 +13340,9 @@ void kart_frame(void)
             v7d690--;
             vec_scale();
             i7d610 = -i7d610;
-            view_x += vec_kx;
             i7d620 = -i7d620;
-            view_y += vec_ky;
+            view_x += i7d610;
+            view_y += i7d620;
             if (view_x > 0xbfe)
                 view_x = 0xbfe;
             if (view_y > 0xbfe)
@@ -13367,7 +13367,7 @@ void kart_frame(void)
             }
             if (curkart->f18 == 0xe) {
                 if (++curkart->f1a >= 8)
-                    { KEEP_CURKART() kart_anim2(); }
+                    kart_anim2();
                 else
                     curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
             }
@@ -13382,7 +13382,7 @@ void kart_frame(void)
                 curkart->f1c = 2;
             }
             v88b98 = key88cdd != 0;
-            v88b8c = key88cd5 != 0;
+            if (key88cd5) v88b8c = 1; else v88b8c = 0;
             if (curkart->f14) {
                 if (v88b8c) {
                     v88b8c = 0;
@@ -13406,9 +13406,12 @@ void kart_frame(void)
                 }
                 if (v88b8c && curkart->f26 == 0) {
                     v88b8c = 0;
-                    if (curkart->f18 == 0 || curkart->f18 == 5) {
-                        curkart->f1c = 1;
-                        curkart->f18 = 5;
+                    { struct kart *c = curkart;
+                        if (curkart->f18 == 0 || curkart->f18 == 5) {
+                            c->f1c = 1;
+                            c->f18 = 5;
+                        }
+                        curkart = c;
                     }
                 }
             }
@@ -13428,6 +13431,8 @@ void kart_frame(void)
                 curkart->f22 = 0;
             }
             if (v88b98) {
+                KEEP_CURKART()
+                if (v88b7e) ;
                 curkart->f22 = 0;
                 curkart->f24++;
                 if (curkart->f18 == 0 || curkart->f18 == 5) {
@@ -13490,11 +13495,14 @@ void kart_frame(void)
             if (curkart->f0a == 0 && curkart->f3c == 0 && curkart->f20 == 0 && curkart->f42
                 && joy88b46 && curkart->f06 == 0) {
                 voice_play(0x11);
-                curkart->f08 = 1;
-                curkart->f06 = v88b98 != 0;
-                curkart->f06++;
-                curkart->f32 = ticks2;
+                { struct kart *c = curkart;
+                    curkart->f08 = 1;
+                    curkart->f06 = (v88b98 != 0) + 1;
+                    curkart->f32 = ticks2;
+                    curkart = c;
+                }
                 if (curkart->f06 == 1) {
+                    { struct kart *c = curkart; struct kart *d = c; curkart = d; }
                     curkart->f3c = 1;
                     curkart->f18 = 3;
                     curkart->f1a = 0;
@@ -13529,6 +13537,7 @@ void kart_frame(void)
             curkart->f18 = v88c36;
         if ((curkart->f18 && since2(curkart->f32) >= 1) || curkart->f18 == 5) {
             curkart->f32 = ticks2;
+            { short v_ = curkart->f18; curkart->f18 = v_; }
             switch (curkart->f18) {
             case 1:
                 if (curkart->f20)
@@ -13541,8 +13550,9 @@ void kart_frame(void)
             case 2:
                 if (curkart->f20)
                     return;
+                KEEP_CURKART()
                 if (++curkart->f1a >= 6)
-                    { KEEP_CURKART() kart_anim2(); }
+                    kart_anim2();
                 else
                     curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
                 break;
@@ -13552,13 +13562,13 @@ void kart_frame(void)
                 if (++curkart->f1a >= 3)
                     kart_anim2();
                 else
-                    curkart->f4e = &kd7b4d8[curkart->f1a][v88b7e];
+                    curkart->f4e = kd7b4d8[curkart->f1a] + v88b7e;
                 break;
             case 4:
                 if (curkart->f3c)
                     return;
                 if (--curkart->f1a <= 3)
-                    { KEEP_CURKART() kart_anim2(); }
+                    kart_anim2();
                 else
                     curkart->f4e = &kd7b4d8[curkart->f1a][v88b7e];
                 break;
@@ -13568,7 +13578,7 @@ void kart_frame(void)
                         *(int *)&curkart->f02 = ticks2;
                 } else if (since2(*(int *)&curkart->f02) >= 3)
                     curkart->f18 = 8;
-                curkart->f4e = (int *)tb7b418 + curkart->f1a * 2 + v88b7e;
+                curkart->f4e = &tb7b418[curkart->f1a][v88b7e];
                 break;
             case 7:
                 if (curkart->f1a != 4) {
@@ -13580,13 +13590,14 @@ void kart_frame(void)
                 break;
             case 8:
                 if (++curkart->f1a >= 2) {
-                    curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2; curkart->f4e = &tb7b518[curkart->f1a][v88b7e];
+                    curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2;
+                    { int j = curkart->f1a; int i = v88b7e; curkart->f4e = &tb7b518[j][i]; }
                 } else
                     curkart->f4e = &tb7b418[curkart->f1a][v88b7e];
                 break;
             case 9:
                 if (--curkart->f1a <= 2) {
-                    KEEP_CURKART() curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2; curkart->f4e = &tb7b518[curkart->f1a][v88b7e];
+                    curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2; curkart->f4e = &tb7b518[curkart->f1a][v88b7e];
                 } else
                     curkart->f4e = &tb7b418[curkart->f1a][v88b7e];
                 break;
@@ -13622,7 +13633,7 @@ void kart_frame(void)
                 break;
             case 14:
                 if (++curkart->f1a >= 8)
-                    { KEEP_CURKART() kart_anim2(); }
+                    kart_anim2();
                 else
                     curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
                 break;
