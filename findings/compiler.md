@@ -897,6 +897,18 @@ single spellings.
   before searching.
 - `slotsearch.py --fast` runs the same search in C (`slotfast.c`, about 6,500 tries a second against 70 to 140), and
   `vevo.py --frame` searches grouping and frame together on frevo.py's score.
+- **A shared variable comes out of the frame at a fixed place** (race_results, 106 -> 0 rows, CONFIRMED). When two uses share
+  a variable, the compiler splits one off as a value of its own. The slot sort is a fixed shuffle for a given list: a named
+  variable reaches any slot by its place among the declarations, a split-off piece always comes out at the same rank. The steps:
+  1. all instructions and registers right with the slots masked (`vevo.py`; here from 42 rows by spellings read off the listing);
+  2. several other groupings that also give 0 masked rows (136 found by moving one loop's counter at a time or merging two);
+  3. each one through `slotsearch.py --fast`: most stop at 227 to 230 of 231 pairs, one gave 231;
+  4. that one again with `--move` and only the frame's variables, so that the register variables keep their places and with
+     them their ties: 7 of 15 hits were 0 rows. Without `--move` one hit in 53 kept its registers nearly right.
+- **slotsearch.py was wrong for functions with split variables** (CONFIRMED, fixed): the compiler frees list nodes and uses them
+  again, and a piece keeps the variable's symbol under another id. Both were renumbered like the variable.
+- **A constant that stays in a register was assigned twice** (`w = 0xc` in race_results, 0x2c311): with one assignment it is
+  folded into the compare. A tie that no declaration order turns was turned by one variable more or less in the list.
 - **Know the target order before searching a frame** (ents_project): `slotsearch.py` leaves out a local without an entry of
   its own, and a temporary (`t23`) can stand for it. Get WANT from the trace of a text whose frame is right, if there is one.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every

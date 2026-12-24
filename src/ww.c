@@ -14657,27 +14657,10 @@ void overall_winner(void)
  * (sp6a538 frames, phase 1), then stand as faces, the own kart animated (kd7b378) and the side
  * ones (kd7b238), a duck (sp7c800) walks to the winner, and the flags (gn7eb24[g]) rise on
  * each step with voice 0x17; fire ends it (the own winner first goes to scores_screen).
- * differs: 110 = scalar-slot permutation of the 20-odd locals (GOTCHAS dead end; arrays DO
- * match now) + the EAX/ECX sort-pair and EAX/EDX product coin flips + one dead je at the fire
- * test + the trailing lea/nop pad. Frame gap solved this iter: grp[10] and pods[8] (not 9/6) -
- * array rows +0x2c, scalar rows +0x74, padding unchanged (175 -> 110). Tried before: loop forms,
- * a save local, operand order, exit-test shapes. The 1x extra joy88b40 ref in nmrefs predates.
- * iter 64 BEHAV census (globrefs: `counts 0x88b40 joy88b40 ours x12 game x11`, every other address the
- * same count, and its `game only 0x61624/0x6171c x2/0x61730/0x61754/0x61778/0x6179c/0x617a8 x2` are the
- * nine string literals = our nine (WIN.PCX x2, EXCESSIVE ERRORS! x2, THE ROSTRUM, ORDER.PCX, the four
- * win lines)): SAME. Every store matches one for one; the extra use is our third fire test. The game
- * tests joy once at the top of the tail (`cmp [joy],0; je 0x2cb84` 0x2d1e9 - its joy==0 path jumps
- * straight to the loop-continue block 0x2cb84, which our build has instruction for instruction at
- * 0x1c77a: v7e724 = ticks, page_to = page_draw, page_copy, musicon test), then its `if (mypod != 1) break`
- * (`cmp word [esp+0x338],1` 0x2d1f9), then its second joy read + splitscreen (0x2d204/0x2d20e = our
- * 0x1cdf2/0x1cdfc), and for the scores_screen arm only `cmp word [esp+0x338],1; jne 0x2cb84` 0x2d218 -
- * no joy read, joy != 0 is already true there (its `je 0x2d1f7` after the first je and its
- * `jne 0x2d221` are both dead - the documented dead je). Our build does not jump at joy==0 but falls
- * through the two ifs, so `mypod == 1 && joy88b40` must re-read it: ours 0x1ce15 `cmp joy,0; je
- * 0x1c77a` lands on that same continue block and no path with joy == 0 reaches scores_screen on either
- * side. Dropping the `&& joy88b40` to match the count WOULD be a bug: with joy == 0 and mypod == 1 our
- * fall-through would call scores_screen, where the game left the loop at 0x2d1f1. No BUG, no code
- * change. */
+ * MATCH (2026-12-24). The fire test leaves early (`if (!joy88b40) continue;` 0x2d1f1), so scores_screen needs no second
+ * look at joy88b40. `w = 0xc` stands twice (0x2c311): assigned once it is folded into the compare. Which counter shares
+ * which variable is one of several solutions, not evidence of the original's; the self-copy of n and the empty test
+ * before MUSIC_ONCE are stand-ins. */
 struct ptgroup { int n; int pl[10]; };
 extern char *flags7eb24[];
 extern volatile char vk88cd5, vk88cdd, vk88cd6, vk88cd3;    /* written by the keyboard handler; */
@@ -14693,40 +14676,73 @@ void scores_screen(void);
 
 void race_results(void)
 {
-    char buf[0x28];
-    char *pp;
     struct ptgroup grp[10];
+    short dfr;
+    short x;
+    short dt;
+    short dx;
+    short dy;
+    short who;
+    short y2;
+    char *pp;
+    short ft;
+    short songdone;
+    short who2;
+    short r;
+    short i4;
+    short place;
+    short n;
+    short y;
+    short frame;
+    short dstate;
+    short phase;
+    short j3;
+    short k3;
+    short place2;
+    short k7;
+    short x2;
+    short mypod;
     struct podium pods[8];
-    short x, y, who, place, x2, y2, who2, place2;
-    short np1, npod, r, first, mypod, pod2;
-    short dx, dy, phase, dstate, dt, dfr, ft, songdone;
-    short i, j, k, n, frame, tick;
+    short npod;
+    short tick;
+    short pod2;
+    short j1;
+    char buf[0x28];
+    short first;
+    short j4;
+    short j5;
+    short j2;
+    short k1;
+    short i1;
+    short k6;
+    short k4;
+    short k;
+    short k5;
     int w;
-
     if (cursong != v7c658)
         music_start(v7c658, 1);
-    np1 = nplayers + 1;
-    npod = (np1 != 2) + 2;
-    for (k = 1; k <= 8; k++)
-        grp[k].n = 0;
-    for (i = 0; i <= nplayers; i++) {
-        standings[i + 1].score = players[i].f1e;
-        standings[i + 1].player = players[i].face;
+    j3 = nplayers + 1;
+    npod = (j3 != 2) + 2;
+    for (k1 = 1; k1 <= 8; k1++)
+        grp[k1].n = 0;
+    for (i1 = 0; i1 <= nplayers; i1++) {
+        standings[i1 + 1].score = players[i1].f1e;
+        standings[i1 + 1].player = players[i1].face;
         if (splitscreen) {
-            if (i == 0)
-                place = i;
-            if (i == 1)
-                place2 = i;
-        } else if (i == 0)
-            place = i;
+            if (i1 == 0)
+                place = i1;
+            if (i1 == 1)
+                place2 = i1;
+        } else if (i1 == 0)
+            place = i1;
     }
     swap_n = 2;
     swap_tmp = (struct crec *)standings;
-    for (i = 1; i <= nplayers; i++) {
-        for (j = i; ++j <= nplayers + 1;) {
-            if (standings[i].score < standings[j].score) {
-                swap_a = (struct crec *)&standings[i];
-                swap_b = (struct crec *)&standings[j];
+    for (n = 1; n <= nplayers; n++) {
+        for (j1 = n; ++j1 <= nplayers + 1;) {
+            if (standings[n].score < standings[j1].score) {
+                swap_a = (struct crec *)&standings[n];
+                swap_b = (struct crec *)&standings[j1];
                 rec_swap();
             }
         }
@@ -14745,6 +14761,7 @@ void race_results(void)
     page_from = 0;
     page_to = 0x7d00;
     page_copy();
+    w = 0xc;
     frame = 0;
     sprptr = faces[who].img[0];
     spr_h = 0x26;
@@ -14875,10 +14892,11 @@ void race_results(void)
     do {
         first = r;
         n = 0;
-        for (j = r; j <= np1; j++) {
-            if (standings[first].score != standings[j].score)
+        for (j2 = r; j2 <= j3; j2++) {
+            if (standings[first].score != standings[j2].score)
                 break;
-            grp[k].pl[++grp[k].n] = standings[j].player;
+            grp[k].n++;
+            grp[k].pl[grp[k].n] = standings[j2].player;
             n++;
         }
         if (n == 0)
@@ -14886,21 +14904,21 @@ void race_results(void)
         else
             r += n;
         k++;
-    } while (k <= npod && r <= np1);
-    mypod = 0;
-    pod2 = 0;
-    for (k = 1; k <= 5; k++)
-        pods[k].n = 0;
-    for (k = 1; k <= npod; k++) {
-        pods[k].n = grp[k].n;
-        for (j = 1; j <= pods[k].n; j++) {
-            n = pods[k].pl[j] = grp[k].pl[j];
-            if (n == myplayer)
-                mypod = k;
-            if (n == v88c6a)
-                pod2 = k;
+    } while (k <= npod && r <= j3);
+    pod2 = mypod = 0;
+    for (dy = 1; dy <= 5; dy++)
+        pods[dy].n = 0;
+    for (k3 = 1; k3 <= npod; k3++) {
+        pods[k3].n = grp[k3].n;
+        for (j3 = 1; j3 <= pods[k3].n; j3++) {
+            pods[k3].pl[j3] = grp[k3].pl[j3];
+            tick = pods[k3].pl[j3];
+            if (pods[k3].pl[j3] == myplayer)
+                mypod = k3;
+            if (tick == v88c6a)
+                pod2 = k3;
         }
-        pods[k].done = 0;
+        pods[k3].done = 0;
     }
     pods[4].n = 0;
     pods[5].n = 0;
@@ -14930,13 +14948,15 @@ void race_results(void)
     pods[2].y = 0x92;
     pods[3].x = 0xc5;
     pods[3].y = 0x8f;
-    for (k = 1; k <= npod; k++) {
-        pods[k].gx = pods[k].x + 0xb;
-        pods[k].gy = 0;
-        pods[k].gyend = pods[k].y - (pods[k].n - 1) * 0x1c;
-        pods[k].gyend -= 0xb;
+    for (k4 = 1; k4 <= npod; k4++) {
+        n = (pods[k4].n - 1) * 0x1c;
+        { short c = n; n = c; }
+        pods[k4].gx = pods[k4].x + 0xb;
+        pods[k4].gy = 0;
+        pods[k4].gyend = pods[k4].y - n;
+        pods[k4].gyend -= 0xb;
     }
-    strcpy(buf, "THE ROSTRUM");
+strcpy(buf, "THE ROSTRUM");
     pods[1].g = 2;
     pods[2].g = 1;
     pods[3].g = 0;
@@ -14972,16 +14992,17 @@ void race_results(void)
     page_copy();
     fade_in((unsigned char *)v7d858);
     music88bcc = 0;
-    music_start(v7c64c, 0);
+    if (npod) ;
+    MUSIC_ONCE(v7c64c);
     page_draw = 0x3e80;
     phase = 1;
     page_from = 0x7d00;
     ticks = 0;
     ticks2 = 0;
-    v88bec = (v88bb6 - 1) * 2;
     frame = 0;
     tick = 0;
     dstate = 0;
+    v88bec = (v88bb6 - 1) * 2;
     dt = 0;
     ft = 0;
     songdone = 0;
@@ -14989,8 +15010,8 @@ void race_results(void)
         songdone = 1;
     voice_play(0x12);
     for (;;) {
-        v7e724 = ticks;
-        page_to = page_draw;
+    v7e724 = ticks;
+page_to = page_draw;
         page_copy();
         if (musicon && !songdone && !MUSIC_SongPlaying()) {
             songdone = 1;
@@ -15001,10 +15022,10 @@ void race_results(void)
             spr_h = 0x26;
             spr_w = 0x1c;
             sprptr = sp6a538[frame];
-            for (k = 1; k <= 5; k++) {
-                spr_y = pods[k].y;
-                spr_x = pods[k].x;
-                for (j = 1; j <= pods[k].n; j++) {
+            for (j5 = 1; j5 <= 5; j5++) {
+                spr_y = pods[j5].y;
+                spr_x = pods[j5].x;
+                for (j4 = 1; j4 <= pods[j5].n; j4++) {
                     spr_draw();
                     spr_y -= 0x1c;
                 }
@@ -15023,26 +15044,26 @@ void race_results(void)
         case 2:
             if (tick >= 0x20 && dstate == 0) {
                 dstate = 1;
-                tick = 0;
                 dfr = 0;
-                dt = tick;
+                tick = 0;
+                dt = 0;
             }
             spr_h = 0x26;
             spr_w = 0x1c;
-            for (k = 1; k <= 5; k++) {
-                spr_x = pods[k].x;
-                spr_y = pods[k].y;
-                for (j = 1; j <= pods[k].n; j++) {
-                    if (!splitscreen && pods[k].pl[j] == myplayer)
+            for (k6 = 1; k6 <= 5; k6++) {
+                spr_x = pods[k6].x;
+                spr_y = pods[k6].y;
+                for (j5 = 1; j5 <= pods[k6].n; j5++) {
+                    if (!splitscreen && pods[k6].pl[j5] == myplayer)
                         sprptr = (char *)*(curkart->f4e = &kd7b378[frame]);
-                    else if (k == 4 || k == 5) {
-                        if (k == 4)
+                    else if (k6 == 4 || k6 == 5) {
+                        if (k6 == 4)
                             curkart->f4e = &kd7b238[v88c5a][0];
                         else
                             curkart->f4e = &kd7b238[v88c5a][1];
                         sprptr = (char *)*curkart->f4e;
                     } else
-                        sprptr = faces[pods[k].pl[j]].img[0];
+                        sprptr = faces[pods[k6].pl[j5]].img[0];
                     spr_draw();
                     spr_y -= 0x1c;
                 }
@@ -15057,7 +15078,7 @@ void race_results(void)
             if (v88c5a == 8)
                 v88c5a = 0;
             if (dstate) {
-                sprptr = sp7c800[v88bec + dfr];
+                sprptr = sp7c800[dfr + v88bec];
                 spr_h = 0x1c;
                 spr_x = dx;
                 spr_w = 0x17;
@@ -15081,19 +15102,19 @@ void race_results(void)
             break;
         }
         if (phase > 1) {
-            for (k = 1; k <= npod; k++) {
-                sprptr = flags7eb24[pods[k].g];
+            for (k7 = 1; k7 <= npod; k7++) {
+                sprptr = flags7eb24[pods[k7].g];
                 spr_h = 0xf;
-                spr_x = pods[k].gx;
+                spr_x = pods[k7].gx;
                 spr_w = 0xd;
-                spr_y = pods[k].gy;
+                spr_y = pods[k7].gy;
                 spr_draw();
-                pods[k].gy += 0xe;
-                if (pods[k].gy >= pods[k].gyend) {
-                    pods[k].gy = pods[k].gyend;
-                    if (!pods[k].done)
+                pods[k7].gy += 0xe;
+                if (pods[k7].gy >= pods[k7].gyend) {
+                    pods[k7].gy = pods[k7].gyend;
+                    if (!pods[k7].done)
                         voice_play(0x17);
-                    pods[k].done = 1;
+                    pods[k7].done = 1;
                 }
             }
         }
@@ -15134,8 +15155,8 @@ void race_results(void)
                 while (ticks <= 0x12c)
                     ;
                 fn_1c0ac();
-                for (i = 0; i <= 0x2ff; i++)
-                    p7d718[i] = v7d858[i];
+                for (frame = 0; frame <= 0x2ff; frame++)
+                    p7d718[frame] = v7d858[frame];
                 goto done;
             }
         }
@@ -15154,19 +15175,19 @@ void race_results(void)
             page_draw = 0x3e80;
         else
             page_draw = 0;
-        if (joy88b40) {
-            if (mypod != 1)
-                break;
-        }
+        if (!joy88b40)
+            continue;
+        if (joy88b40 && mypod != 1)
+            break;
         if (joy88b40 && splitscreen)
             break;
-        if (mypod == 1 && joy88b40) {
+        if (mypod == 1) {
             scores_screen();
             break;
         }
     }
-    for (i = 0; i <= 0x2ff; i++)
-        p7d718[i] = v7d858[i];
+    for (i4 = 0; i4 <= 0x2ff; i4++)
+        p7d718[i4] = v7d858[i4];
 done:
     page_draw = 0x3e80;
 }
