@@ -841,8 +841,7 @@ single spellings.
   only `sy`, `oy` and `i` in each other's slots (8 rows): ox as `z + ((CR->f00 >> 1) - 1)` with `int z = CR->f04`, the
   faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + v88b7e]`. Order and weights decide both
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
-  both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. Not tried: slotsearch.py restricted by a
-  simulation of the register list.
+  both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. More in "The register trace of kart_bump".
 - **race_run, 48 -> 3 rows** (CONFIRMED by compiling; `tools/wc/vdesc.py`).
   - An empty `if (i) ;` (or any change of the value list) can swap EAX/EDX in all the repeated path-walk and camera blocks at
     once, so a spelling that is right in its own place may raise the total (31 -> 75). Hold such spellings fixed together
@@ -1046,3 +1045,19 @@ searches had stalled.
 - Not in src/ww.c: a form that is not a MATCH gains nothing from stand-ins. Forms and scripts: .work/vfast/keep/menu/ (g6.py,
   pool6.pk). Which variables the original shared is OPEN. Untried: other starting forms than the 232 family, helpers inlined with
   parameters of their own.
+
+## The register trace of kart_bump (2026-12-24, CONFIRMED unless marked; no MATCH)
+
+- **The sum at 0x22cdf is a tie.** The values of the line `ox = CR->f04 + ((CR->f00 >> 1) - 1)` all have savings 40168. The game's EBX
+  needs the sum to be a value of its own (`ox = y + z` computes it straight into ox: EDX, the committed text) and handled after
+  f04 and before the other operand. The spelling without a helper variable gives the game's code.
+- **Two families, not joined.** Committed: the exact frame, 2 rows. The other: 0 rows, with only `sy` and `hit` in each other's slot at best
+  (rough savings 121 and 120). 716 spellings and copy counts for the line inside the first family give no 0.
+- **What changes the frame**: only a self-copy (+40 in the main loop, 1 or 2 before it), and it moves one temporary from the front of
+  the list to the back. `v = v;`, `if (v) ;`, `v += 0;`, a read into an unused temporary: no weight, same list. So orders and
+  weights found by simulating weights alone (53) did not hold in the compiler.
+- **oy or ox in DI** is a tie as well (40088 both), decided by the declaration order; every order with the exact frame gave it to ox (12 rows
+  and up). A self-copy of ox at the top of the main loop gives DI to oy in 59 of 59 orders. With it the frame orders reach 2 rows.
+- **Four local ties are left there**: 0x22cd0 (the sum), 0x22d08, 0x22e7d, 0x230af (the table address in EBX or folded). Each is right in some
+  text; 44,000 samples over some 850 frame orders gave 90 with 2 rows, none with 0; the ones looked at all miss the sum.
+  Whether the four can be right together with this frame is OPEN. Scripts and states: .work/vfast/keep/kart_bump/ (b33.py, b34.py).

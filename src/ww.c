@@ -10099,8 +10099,9 @@ void kart_state(void)
  * differs (2 rows, 2026-12-23, from 36): the sum for ox lands in EDX, the game's in EBX (0x22cdf, 0x22ce5). The frame and
  * everything else are the game's. Found by tools/wc/vevo.py: both record loops use n, and oy and i serve twice; that sharing
  * is what matches, not proof of the author's names. `ticks2 - f3c` loads the field first (0x231ae). Iter 40 levers that
- * hold: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = v88b7e` below the f28/f2c tests. The three
- * self-copies are weight stand-ins, no code. */
+ * hold: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = v88b7e` below the f28/f2c tests. The two
+ * self-copies are weight stand-ins, no code (a third, a second one of n, was not needed). The sum is a tie of
+ * equal savings: findings/compiler.md "The register trace of kart_bump". */
 struct crec {
     short f00, f02, f04, f06;
     short *f08;
@@ -10151,7 +10152,6 @@ void kart_bump(void)
         return;
     p7d86c = arr79a28 + 0x28;
     for (n = 1; n <= v88b78; n++, p7d86c += 0x28) {
-        { short c_ = n; n = c_; }
         { short c_ = n; n = c_; }
         if (n == v88c12)
             continue;
