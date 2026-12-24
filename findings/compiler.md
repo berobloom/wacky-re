@@ -890,8 +890,12 @@ single spellings.
     (EAX and EDX swapped) and the frame size differ; every text found with the insertion right has that loop's counter on its own.
     Which one the original had is not known.
   - Closest found: 19 of 231 slot pairs inverted with all instructions right (frevo.py, many self-copies, 82 rows). In
-    simulation 226 of 231 with weights and 212 without (12 groupings, 30 s each), no hit. So probably a name is missing or
-    one too many (SPECULATIVE); volume_menu was closed by one temporary.
+    simulation 226 of 231 with weights and 223 without (about 70 groupings with 0 masked rows), no hit.
+  - Five of the 22 are step variables the compiler made: two in the lap list (0x2e9da, 0x2e9e5), three in the hall of fame
+    (0x2ec79, 0x2ec8e, 0x2ec95). The game has the first two near the top of the frame and the other three low; here all five
+    come out near the top. As real variables in the C they cost 42 rows or more, so they are the compiler's (CONFIRMED).
+  - 1,111 neutral respellings (casts, temporaries, operand order, empty tests) left the slot sort's list the same: only the
+    grouping of the variables and their weights change it (CONFIRMED for this function).
 - **A truncated trace makes the simulation lie** (CONFIRMED): wcc95slots.py stopped each list at 300 entries, and trial_book has
   345. slotsim.py did not reproduce its frame until the limit was 4000. Check that `start` equals the traced `frame:`
   before searching.
