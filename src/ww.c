@@ -5625,6 +5625,11 @@ extern short cfg7712c;            /* 0x7712c = cfg77128 + 4 */
 extern char *v7d854;              /* 0x7d854 (v7d85c is declared at 3095) */
 void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a caller buffer */
 
+/* STAND-IN (SPECULATIVE): something in the loop at 0x1a637 keeps ECX busy in the game (no constant and not
+ * `blink` goes into it) and leaves no code. Saying that ents_draw changes ECX has the same effect; its only caller
+ * is cars_menu, no other function changes. findings/compiler.md "The register trace of cars_menu". */
+#pragma aux ents_draw modify [eax ecx]
+
 /* differs (431 rows, was 499: `cd15c` and `slide_up`/`slide_dn` are shorts - the game compares them
  * `cmp word ptr [esp+0x15c],9` / `cmp word ptr [esp+0x130],8`; `short slide_up, slide_dn` on their own is
  * 521, with cd15c 476). Near miss at +8 (6684 vs 6861). The statements are in the game's order - with the
@@ -5632,9 +5637,7 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * gave our 26 spilled scalars a permutation of the game's 27 slots and kept one local the game
  * spills in a register, so the frame was 4 bytes short. Probe recipe: QUESTIONS.md 5.
  * Frame: 3 char[0x50] at esp+0/0x50/0xa0, short[8] iconx/carstat at 0xf0/0x100, scalars 0x110-.
- * Not reachable: the byte-mask block 0x1aca4-0x1ad1d (the game masks v88cef's bits in AH/BH/DH/BL/DL and
- * stores bytes - our declarations of v88cef/key88cd5/v88cec are already char, so it is the register coin
- * flip), the game's `test ax,ax` after its own word store (store->load forwarding), and `short stage` for
+ * Not reachable (the byte-mask block 0x1aca4-0x1ad1d, listed here before, matches since 2026-12-24): the game's `test ax,ax` after its own word store (store->load forwarding), and `short stage` for
  * the `switch (stage - 1)` subject (game `cmp ax,3` 0x1bba6): 476 -> 483.
  * iter 60 nmrefs pass - two BUGs, both invisible to every row count: (1) the block at 0x1adf0-0x1ae5d
  * draws the selection box - `spr_w = 0x1c` (0x1ae4f) and `call spr_draw` (0x1ae5d) after the sprptr
@@ -5661,7 +5664,8 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
  * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
- * 2026-12-24: rewritten from the listing, 256 -> 18 differences with the listings aligned. The three name-row loops have their own short row variable. Four behaviour errors were in it:
+ * 2026-12-24: rewritten from the listing, 256 -> 2 differences with the listings aligned (18 -> 2 from the register trace,
+ * with the stand-in above; left: `blink` is compared as an int, 0x1a777 and 0x1a797, and the stack slots). The three name-row loops have their own short row variable. Four behaviour errors were in it:
  * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
@@ -5674,48 +5678,43 @@ void cars_menu(void)
 {
     char buf0[0x50], buf1[0x50], buf2[0x50];   /* esp+0x00, esp+0x50, esp+0xa0 */
     short iconx[8], carstat[8];                /* esp+0xf0, esp+0x100 */
-    short cd15c;
-    short slide_dn;
-    short ok;
-    short cd;
-    short slide_up;
-    short add158;
-    int c110;
-    short f144;
-    short curgy;
-    short row0y;
-    short capx;
-    short col0x;
-    unsigned char b4;
-    int yrow134;
-    int yrow138;
-    int boxx;
-    short x2e;
-    int i;
-    int y;
-    short pbase;
-    int idle;
-    int sv;
-    unsigned char b10;
-    short f120;
-    int n;
-    short capy;
-    short curgx;
-    short blink;
-    unsigned char b8;
-    int boxy;
-    int j;
-    short car;
-    short move;
     int done;
-    int savepal;
-    short stage;
-    short flip;
-    unsigned char b40;
-    short longwait;
-    unsigned char b20;
+    short cd15c;
     int yrow13c;
+    short capy;
+    short cd;
+    short curgy;
+    short add158;
     short n8;
+    int yrow138;
+    short x2e;
+    short col0x;
+    short f120;
+    int savepal;
+    int boxy;
+    short f144;
+    int boxx;
+    short curgx;
+    short row0y;
+    short pbase;
+    int y;
+    short blink;
+    short flip;
+    int idle;
+    int yrow134;
+    short longwait;
+    int sv;
+    int capx;
+    short slide_dn;
+    short move;
+    int j;
+    short stage;
+    int n;
+    short ok;
+    short car;
+    int i;
+    short slide_up;
+    int c110;
 
     x2e = 0x2e;
     v7ecc4 = 0;
@@ -5734,9 +5733,8 @@ void cars_menu(void)
             strcpy(buf1, "PLAYER ONE");
     }
     ctl_label(buf0, buf2);
-    capy = 0x60;
-    if (capy) ;
-    capx = center_x(strlen(buf1) * 8);   /* centred caption x: 0x1a456-0x1a46b, kept live in ECX 0x1a4a9 */
+    capy = center_y(8);                         /* 0x1a43c: 0x60 goes through EAX, the inlined helper */
+    capx = center_x(strlen(buf1) * 8);
     col0x = 0x2e;
     row0y = 0x3a;
     myplayer = -1;
@@ -5744,10 +5742,10 @@ void cars_menu(void)
     spr_x = 0x2e;
     spr_y = 0x3a;
     for (i = 0; i <= 3; i++) {                  /* the top row's four icons (0x1a4b1) */
-        ents[i].y = 0x3a;
+        carstat[i] = 0;
         ents[i].id = i;
         ents[i].frame = 0;
-        carstat[i] = 0;
+        ents[i].y = 0x3a;
         ents[i].f8 = 0;
         iconx[i] = ents[i].x = spr_x;
         spr_x += 0x40;
@@ -5755,6 +5753,7 @@ void cars_menu(void)
     spr_x = 0x2e;
     spr_y = 0x72;
     curgy = 0x72;
+    if (curgy) ;
     for (i = 4; i <= 7; i++) {                  /* the bottom row's four icons (0x1a52d) */
         carstat[i] = 1;
         ents[i].frame = 0;
@@ -5781,6 +5780,7 @@ void cars_menu(void)
     blink = 0;
     page_from = 0x7d00;
     voice_play(0x12);
+    if (blink) ;
 
     /* --- phase 1 (0x1a637): the ten frames of each icon alternate until every ent slot of the nine
      * has a frame past 3 (0x1a783, 0x1a7a0); the two box sprites are the pbase / pbase+1 pair. */
@@ -5957,24 +5957,38 @@ input:
             v7ed20 = 0x2c;
             v7ed1c = 0x220;
         }
-        b40 = v88cef & 0x40;
-        b20 = v88cef & 0x20;
-        b10 = v88cef & 0x10;
-        b8 = v88cef & 8;
-        b4 = v88cef & 4;
+        /* 0x1ac8c: both arms unpack the other machine's keys. The compiler lifts what the two have in common over
+         * the test (0x40 .. 4, last first) and joins the arms; & 1 and & 2 stay below it because one arm takes
+         * them through a byte. */
         if (v88b7e == 1) {
-            if (netgame != 1)
-                goto local;
-        } else if (netgame != 2)
-            goto local;
-        key88cd5 = v88cef & 1;
-        key88cdd = v88cef & 2;
-        joy88b40 = b4;
-        joy88b42 = b8;
-        joy88b44 = b10;
-        joy88b46 = b20;
-        v88cec = b40;
-local:
+            if (netgame == 1) {
+                key88cd5 = v88cef & 1;
+                key88cdd = v88cef & 2;
+                joy88b40 = v88cef & 4;
+                joy88b42 = v88cef & 8;
+                joy88b44 = v88cef & 0x10;
+                joy88b46 = v88cef & 0x20;
+                v88cec = v88cef & 0x40;
+            }
+        } else if (netgame == 2) {
+            {
+                unsigned char bit = v88cef;
+
+                bit &= 1;
+                key88cd5 = bit;
+            }
+            {
+                unsigned char bit = v88cef;
+
+                bit &= 2;
+                key88cdd = bit;
+            }
+            joy88b40 = v88cef & 4;
+            joy88b42 = v88cef & 8;
+            joy88b44 = v88cef & 0x10;
+            joy88b46 = v88cef & 0x20;
+            v88cec = v88cef & 0x40;
+        }
         if (joy88b46 == 0)
             joy88b46 = v88cef & 0x20;
         if (net88c14 != 0) {
@@ -6223,7 +6237,7 @@ input_clear1();
                         carstat[i] = 1;
                 } else {
                     if (ents[i].x == col0x)
-                        carstat[i] = 3;
+                        carstat[i] = 4 - 1;
                     else
                         carstat[i] = 0;
                 }
@@ -6240,7 +6254,7 @@ input_clear1();
                                                    table slot 0 of jt_1a360, nothing jumps to it) */
                 if (ents[i].x == col0x) {
                     if (ents[i].y == curgy)
-                        carstat[i] = 3;
+                        carstat[i] = 4 - 1;
                     else
                         carstat[i] = 2;
                 } else

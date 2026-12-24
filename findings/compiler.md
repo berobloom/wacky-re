@@ -988,3 +988,28 @@ do not). That closed track_setup, time_str, music_jingle, shot_step and demo_pla
 and took out two `volatile` stand-ins. The `if` reproduces the block's end; what stood there in 1994 (a test whose
 body was compiled out, an inlined call) is SPECULATIVE. This replaces iter 101's "closed classes" above and
 GOTCHAS' "Scheduling the game does differently".
+
+## The register trace of cars_menu (2026-12-24, CONFIRMED unless marked)
+
+Tool: `tools/wcc95/regtrace.py` (every value's savings, the registers in use in its range, the reason per register, the
+intermediate code by source line, forced savings). 18 -> 2 aligned rows in one session, after spelling searches had stalled.
+
+- **Order of the passes**: variables first, highest savings first; then the constants, twice. In the first constants' pass
+  nothing in the loops was worth a register; in the second one a constant takes any register that is free.
+- **When a constant gets a register** (`WorthProlog` 0x463f1): savings / 20 against a cost times the weight of the block its
+  range *starts* in. A constant used in a loop is loaded in front of it and starts there at weight 1, so it wins as soon as
+  one register is free in the whole loop. If the game's loop has a register that looks free and repeats an immediate, that
+  register was in use when the constants were tried.
+- **What takes a register and leaves no code**: any use of ECX anywhere in the loop at 0x1a637 removes the constants of
+  our build and moves `blink` from ECX to EDI, as in the game. Which one the game has is OPEN. `#pragma aux ents_draw modify [eax ecx]` is a
+  stand-in: it changes no other function; the same on page_show or screenshot changes functions that match, so it is not
+  those (346 functions compared).
+- **Identical statements in both arms of an `if`** (cars_menu 0x1ac8c): the compiler lifts the common expressions over the
+  test, last first, and joins the arms. The listing then shows reads into five byte registers in reverse order, a test, and
+  one block of stores: it looks like five byte variables, and there are none. `jne X; jmp Y` around the second test is
+  the mark of the joined arms. An expression that one arm takes through a temporary (`t = v; t &= 1; k = t;`) is not lifted,
+  but still joined.
+- **A cut (`if (x) ;`) does not change savings**; a use in a loop counts 160 per loop level for an int (x20 per level), half
+  of that for a short.
+- **Force before searching**: rewriting one savings value in the running compiler said in 4 s that `done` before `blink` was
+  the whole cause of eight rows, and which range of savings (34337 to about 35000) a source has to reach.
