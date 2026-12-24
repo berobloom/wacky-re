@@ -5661,7 +5661,7 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
  * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
- * 2026-12-24: rewritten from the listing, 256 -> 34 differences with the listings aligned (the last 55 by a search over equivalent spellings and the order of the declarations; the game has y as a short, 0x1a91f `movsx edx,di`, ours is closer with an int). Four behaviour errors were in it:
+ * 2026-12-24: rewritten from the listing, 256 -> 18 differences with the listings aligned. The three name-row loops have their own short row variable. Four behaviour errors were in it:
  * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
@@ -5674,57 +5674,58 @@ void cars_menu(void)
 {
     char buf0[0x50], buf1[0x50], buf2[0x50];   /* esp+0x00, esp+0x50, esp+0xa0 */
     short iconx[8], carstat[8];                /* esp+0xf0, esp+0x100 */
-    int boxy;
-    int sv;
-    unsigned char b4;
-    int yrow13c;
-    int j;
-    short add158;
-    int savepal;
-    int y;
-    int yrow138;
-    int idle;
-    unsigned char b40;
-    short pbase;
-    short ok;
-    short stage;
-    short flip;
-    short cd;
-    unsigned char b20;
-    int boxx;
-    int yrow134;
-    short car;
-    short longwait;
-    int done;
-    short capy;
-    short f144;
-    short move;
-    int c110;
-    short curgx;
-    unsigned char b10;
-    int i;
-    short curgy;
-    short slide_up;
-    int blink;
     short cd15c;
     short slide_dn;
-    short x2e;
-    short capx;
-    unsigned char b8;
+    short ok;
+    short cd;
+    short slide_up;
+    short add158;
+    int c110;
+    short f144;
+    short curgy;
     short row0y;
-    short f120;
+    short capx;
     short col0x;
+    unsigned char b4;
+    int yrow134;
+    int yrow138;
+    int boxx;
+    short x2e;
+    int i;
+    int y;
+    short pbase;
+    int idle;
+    int sv;
+    unsigned char b10;
+    short f120;
     int n;
+    short capy;
+    short curgx;
+    short blink;
+    unsigned char b8;
+    int boxy;
+    int j;
+    short car;
+    short move;
+    int done;
+    int savepal;
+    short stage;
+    short flip;
+    unsigned char b40;
+    short longwait;
+    unsigned char b20;
+    int yrow13c;
+    short n8;
 
     x2e = 0x2e;
     v7ecc4 = 0;
     v7ed20 = 0x550;
     v7ed1c = 0x2a8;
-    pbase = 0;
     strcpy(buf0, "");
     strcpy(buf2, "");
     savepal = page_draw;
     strcpy(buf1, "CHOOSE VEHICLE");
+    pbase = 0;
     if (twoplayer != 0 || splitscreen != 0) {
         if (v88b7e == 1) {
             strcpy(buf1, "PLAYER TWO");
@@ -5755,12 +5756,13 @@ void cars_menu(void)
     spr_y = 0x72;
     curgy = 0x72;
     for (i = 4; i <= 7; i++) {                  /* the bottom row's four icons (0x1a52d) */
-        ents[i].frame = 0;
-        ents[i].f8 = 0;
-        ents[i].y = 0x72;
-        ents[i].id = i;
         carstat[i] = 1;
-        iconx[i] = ents[i].x = spr_x;
+        ents[i].frame = 0;
+        ents[i].x = spr_x;
+        ents[i].f8 = 0;
+        iconx[i] = spr_x;
+        ents[i].id = i;
+        ents[i].y = 0x72;
         if (i == 7)
             curgx = spr_x;
         spr_x += 0x40;
@@ -5852,17 +5854,20 @@ nameframe:
     page_to = page_draw;
     page_copy();
     if (longwait == 0) {
-        v7d878 = 0;
         p7d838 = tab6e5b0[cd];
+        v7d878 = 0;
         p7d764 = p7d838;
         v88c2e = *p7d764++;
         v88c10 = *p7d764;
         p7d838 += 2;                        /* 0x1a8f6 add dword [0x7d838],4: once per pass, not per row */
         pname_desc(car);                    /* 0x1a90d: before the row loop, called once per pass */
-        y = yrow134;
-        for (j = 1; j <= 2; j++) {              /* 0x1a912-0x1a932: the two name rows, 0xc apart; wtext only */
-            wtext(col0x - 1, y, mrows_[j], 1);  /* index: the game's `mov esi,0x3c; add esi,mrows` 0x1a8c0 */
-            y += 0xc;
+        {
+            short ry = yrow134;
+
+            for (j = 1; j <= 2; j++) {
+                wtext(col0x - 1, ry, mrows_[j], 1);
+                ry += 0xc;
+            }
         }
         cd--;
         if (cd < 0)
@@ -5996,10 +6001,13 @@ local:
     sprptr = sp6a878[pbase + flip];
     spr_draw();                 /* 0x1ae5d: the selection box (iter 60, found by nmrefs' spr_draw/spr_w count) */
     pname_desc(car);
-    y = yrow138;
-    for (j = 1; j <= 2; j++) {                   /* the same two rows, unscaled (0x1ae75) */
-        wtext(col0x - 1, y, mrows_[j], 0);
-        y += 0xc;
+    {
+        short ry = yrow138;
+
+        for (j = 1; j <= 2; j++) {
+            wtext(col0x - 1, ry, mrows_[j], 0);
+            ry += 0xc;
+        }
     }
     frame_wait();
     if (page_draw == 0)                             /* 0x1aeb9 */
@@ -6069,8 +6077,8 @@ local:
             page_copy();
             msgbox("REMOTE IS VIEWING HELP", 0);
             v88cec = 0;
-            input_clear2();
-            input_clear1();
+input_clear2();
+input_clear1();
             v88cf0 = 0;
             v88cf3 = 0;
             if (blink) ;
@@ -6089,8 +6097,8 @@ local:
             }
             delay(0x46);                        /* 0x1b1a5-0x1b1b5 */
             v88cec = 0;
-            input_clear2();
-            input_clear1();
+input_clear2();
+input_clear1();
             page_from = 0xbb80;
             page_draw = page_shown;
             page_to = page_shown;
@@ -6101,7 +6109,7 @@ local:
             v7ed20 = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
-            input_clear1();
+input_clear1();
             v88cec = 0;
             if (net88c14 != 0) {
                 fn_1c068();
@@ -6138,7 +6146,7 @@ local:
         joy88b46 = (key88cd0 == 0x3b);
         if (joy88b46 != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
             fn_1c0f4(buf0);
-            input_clear1();
+input_clear1();
             v88cec = 0;
         }
     }
@@ -6223,6 +6231,7 @@ local:
         }
     }
     if (slide_up != 0 || slide_dn != 0) {       /* 0x1b7ac: the slide itself, one step per frame */
+        n8 = 8;
         for (i = 0; i < 8; i++) {
             switch (carstat[i]) {
             case 0:                             /* 0x1b7d7: sliding left out of the cursor column */
@@ -6235,7 +6244,7 @@ local:
                     else
                         carstat[i] = 2;
                 } else
-                    ents[i].x -= 8;
+                    ents[i].x -= n8;
                 break;
             case 1:                             /* 0x1b828: sliding right out of the cursor column */
                 ents[i].frame = 6;
@@ -6246,7 +6255,7 @@ local:
                     else
                         carstat[i] = 2;
                 } else
-                    ents[i].x = ents[i].x + 8;
+                    ents[i].x += n8;
                 break;
             case 2:                             /* 0x1b86e: the row under the cursor moves down */
                 if (ents[i].y == curgy) {
@@ -6258,7 +6267,7 @@ local:
                         ents[i].frame = 6;
                     }
                 } else
-                    ents[i].y += 8;
+                    ents[i].y += n8;
                 break;
             case 3:                             /* 0x1b8c1: the top row moves up */
                 if (ents[i].y == row0y) {
@@ -6270,7 +6279,7 @@ local:
                         ents[i].frame = 6;
                     }
                 } else
-                    ents[i].y -= 8;
+                    ents[i].y -= n8;
                 break;
             }
         }
@@ -6307,10 +6316,13 @@ animframe:
     sprptr = sp6a878[pbase + add158];
     spr_draw();
     pname_desc(car);
-    y = yrow13c;
-    for (j = 1; j <= 2; j++) {
-        wtext(col0x - 1, y, mrows_[j], 0);
-        y += 0xc;
+    {
+        short ry = yrow13c;
+
+        for (j = 1; j <= 2; j++) {
+            wtext(col0x - 1, ry, mrows_[j], 0);
+            ry += 0xc;
+        }
     }
     if (stage < 3)
         ents_show(cd15c, 8, 0, 0, 0);       /* 0x1ba73: the box follows the countdown */
