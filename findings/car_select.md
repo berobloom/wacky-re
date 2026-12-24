@@ -185,7 +185,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   (0x60b8c, 0x1b0a7) and to a full control reset 0x1b0b1-0x1b129.
 - F1 in a net game (CONFIRMED, listing): `ok` is set when it is this machine's turn (player 0 and netgame 1, or player 1 and
   netgame 2), and 0x1b05b `jne 0x1b2dd` then shows the help here. The other machine shows "REMOTE IS VIEWING HELP", sends one
-  net_key and waits 0x46 ticks (0x1b1a5). Until 2026-12-24 our C had the test the wrong way round and a wait without an end.
+  net_key and waits 0x46 ticks (0x1b1a5). Both arms run the same in the game and in our C under the emulator (net_key patched). Until 2026-12-24 our C had the test the wrong way round and a wait without an end.
 - During a slide all eight icons change their frame (CONFIRMED: 0x1af29-0x1af8d runs from 0 to 0x60 in steps of 0xc).
 - `v88cef` (the remote control byte) unpacks at 0x1ac8c-0x1ad1d:
   bit0 -> `key88cd5`, bit1 -> `key88cdd` (only when this instance's player
