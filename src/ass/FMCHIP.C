@@ -210,16 +210,6 @@ void FM_Reset
    Function: FM_SetChannelTimbre
 
    Programs a channel's operators from an 11-byte timbre.
-
-   Near miss (0x50478, 22 instruction rows, same 344 bytes): the game
-   passes the modulator's level and KSL through a byte stack slot and
-   the level through an int slot (two volatile locals give that frame,
-   sub esp,0xc), and the carrier's slot is a second local loaded before
-   the 0xC0 write (it lives in ECX). What differs: the game keeps the
-   byte temp and 63 - lvl in DL/EDX, we get AL/EAX. Tried without a
-   change: declaration order (all 120), statement order, chained
-   assignment, unsigned/long types, volatile arrays, &-taken locals
-   instead of volatile, inlined helpers (-oe: no slots), every compiler.
 ---------------------------------------------------------------------*/
 
 void FM_SetChannelTimbre
@@ -232,8 +222,6 @@ void FM_SetChannelTimbre
    int slot;
    int slot2;
    int offset;
-   volatile unsigned char t;   // the game's byte slot [ebp-0x14]
-   volatile int lvl;           // the game's int slot [ebp-0x1c]
 
    if ( timbre == FM_ChannelTimbre[ channel ] )
       {
@@ -242,14 +230,12 @@ void FM_SetChannelTimbre
 
    FM_ChannelTimbre[ channel ] = timbre;
 
-   t = timbre[ 0 ] & 0x3f;
-   slot = FM_ChannelSlot[ channel ][ 0 ];
-   lvl = t;
-   FM_SlotLevel[ slot ] = 63 - lvl;
-   t = timbre[ 0 ] & 0xc0;
-   FM_SlotKSL[ slot ]   = t;
-
+   slot   = FM_ChannelSlot[ channel ][ 0 ];
    offset = FM_SlotOffset[ slot ];
+
+   FM_SlotLevel[ slot ] = 63 - ( timbre[ 0 ] & 0x3f );
+   FM_SlotKSL[ slot ]   = timbre[ 0 ] & 0xc0;
+
    FM_SendOutput( offset + 0x60, timbre[ 2 ] );
    FM_SendOutput( offset + 0x80, timbre[ 4 ] );
    FM_SendOutput( offset + 0x20, timbre[ 6 ] );
