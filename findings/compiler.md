@@ -1044,7 +1044,7 @@ searches had stalled.
 - **Force before searching**: rewriting one savings value in the running compiler said in 4 s that `done` before `blink` was
   the whole cause of eight rows, and which range of savings (34337 to about 35000) a source has to reach.
 
-## menu: only the frame (2026-12-24, CONFIRMED unless marked)
+## menu: the frame (MATCH 2026-12-24, CONFIRMED unless marked)
 
 - **The nearest spelling was a local minimum.** `&mnames[(i - 1) * 0x3c]` gave 6 rows, `mrows[i]` 19, but only `mrows[i]` has the game's
   `mov esi,0x3c; add esi,base`. Its other rows were registers, and went with a row variable of the loop's own (y2 for len).
@@ -1064,7 +1064,8 @@ searches had stalled.
   temporary of `sy` too: 236. Then four searches over some 270 more forms with 0 rows stay at 236.
 - **Weights** (self-copies of int slots, no code): x0, tk and ybase in the main loop, 236 -> 247; six more searches over some 450
   forms stay at 247. Wrong in the best form: anim must come before quit and cnt, and state, n, c, mode come out as c, n, mode, state.
-  A self-copy of a short always emits code (2 rows or more); `if (v) ;` and `{ int k = v; }` do not, and did not help.
+  `if (v) ;` and `{ int k = v; }` emit nothing and did not help. (This said that a self-copy of a short always emits code. WRONG: only through an int;
+  `{ short k = v; v = k; }` emits nothing, 0 rows at 122 places in the main loop.)
 - **The chat line's y shares the variable of the ents loop counter** (2026-12-24; CONFIRMED that this C gives the bytes, STRONGLY SUPPORTED that the original
   had it): `x = center_x(...); y = 0xb4; stext((short)x, (short)y, cbuf);` with `y` also counting the loop of state 4 gives
   `mov edx,0xb4; movsx edx,dx` (0x15ac6) with 0 rows and no self-copy; of some 45 other variables tried none does. It is the rule
@@ -1075,9 +1076,15 @@ searches had stalled.
   declaration order changes, so a frame predicted from another order's trace can be off by 10 pairs or more (compile the order found and
   count again, by instructions, as such a value has only a number for a name); and a variable in the wrong slot (0x1582e as `anim`) still
   counts as 0 rows and even raised the pair count.
-- Not in src/ww.c: a form that is not a MATCH gains nothing from stand-ins. Forms and scripts: .work/vfast/keep/menu/ (g6.py,
-  pool6.pk). Which variables the original shared is OPEN. Untried: other starting forms than the 232 family, helpers inlined with
-  parameters of their own.
+- **menu MATCHES** (2026-12-24, 282; CONFIRMED: check.sh, link build, nmaddr 0, 129 jumps 0 elsewhere). What it took after the shared counter:
+  1. The type of a register variable is a choice of its own: `len` and the saved page_draw in one *short* gave 241 of 253 pairs in plain C, no other single
+     choice more than 236 (375 tried, 43 of them with 0 rows). The match has the chat line's x in that short as well.
+  2. Every distinct grouping once: a variable of its own under another name is the same C, and the earlier chains spent most of their time on those.
+  3. The reverse question with steps that exist in C: which weights, +2 (a self-copy outside the loop) or +40 (inside), complete the frame? c, state, anim (twice),
+     show13 and tk +40, quit +2. A constant has one weight for all its sizes; a search that changes one size finds solutions that cannot be built.
+  4. Each copy adds a value of its own to the list, so the solution was built in C, compiled and the declaration order searched again on the new list.
+  Four wins with one grouping, one of them with 0 rows; 10 copies, 7 after shrinking, six of those together at the top of the main loop. How x++ or a constant is written
+  does change the list but not the result (324 combinations). Scripts: .work/vfast/keep/menu/ (p1.py, p7.py, p9.py, p10.py, slotrev2.c).
 
 ## The register trace of kart_bump (2026-12-24, CONFIRMED unless marked; no MATCH)
 

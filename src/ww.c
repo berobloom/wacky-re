@@ -3187,43 +3187,46 @@ void buttons_poll(void);
 void fn_1c068(void);
 void fn_1c0ac(void);
 
-/* differs: only the order of the scalar stack slots (2026-12-24; size, instructions, registers and arrays are right; 166 rows
-   before). Read off the listing: the counters are ints; sy is computed twice; the item loop runs from 1 over mrows and has a
+/* MATCH. Read off the listing: the counters are ints; sy is computed twice; the item loop runs from 1 over mrows and has a
    row variable of its own (y2); all exits but the two errors break to one end; the third strlen(mnames) is dead (0x158d3);
-   after "down" the game goes on to test "up" (0x1637d falls into 0x1638a), ours had a `continue` there; ents_show gets mow,
-   not mode (0x15edb, one push down). `if (n) ;` ends a basic block. The spellings of 0x15784 and 0x15acc give the bytes;
-   that the original had them is SPECULATIVE. */
+   after "down" the game goes on to test "up" (0x1637d falls into 0x1638a); ents_show gets mow, not mode (0x15edb, one push
+   down). Two variables are shared: j is the chat line's y (0x15ac6 keeps 0xb4 in a register because of it) and the counter of
+   state 4; tmp, a short, is strlen's result, the saved page_draw and the chat line's x. `if (n) ;` ends a basic block, and the
+   self-copies give the variables the weight that puts them in the game's stack slots: neither emits code, and what the
+   original had in their place is not known. */
 extern char mrows[][0x3c];
 short menu(short n, short d, short mode, short c)
 {
-    char cbuf[0x48];
-    char pbuf[0x3c];
-    int isnet;
-    int bx1;
-    int w11;
-    int i;
-    int sel;
-    int sy;
-    int ybase;
-    int x0;
-    int cnt;
-    int quit;
-    int anim;
-    int yb;
-    int show13;
-    int tk;
-    short cursor;
-    short mow;
-    short state;
-    short d4;
-    short bounce;
-    int four;
-    int save1;
-    short save2;
-    int x2;
-    int y2;
-    int len;
     int rows;
+    int tk;
+    int r;
+    short d4;
+    int show13;
+    int bx1;
+    int isnet;
+    int i;
+    int j;                                /* the chat line's y and the counter of state 4 */
+    int x0;
+    int sy;
+    int q;
+    int y2;
+    short mow;
+    int w11;
+    int sel;
+    int quit;
+    int four;
+    short tmp;                            /* strlen of the first name, the saved page_draw, the chat line's x */
+    int save1;
+    int half;
+    int cnt;
+    int yb;
+    char pbuf[0x3c];
+    short bounce;
+    char cbuf[0x48];
+    int ybase;
+    int anim;
+    short cursor;
+    short state;
 
     if (mode == 2)
         net7ed78 = 0;
@@ -3267,12 +3270,12 @@ short menu(short n, short d, short mode, short c)
         voices_reset();
     w11 = strlen(&mnames[0]) * 11;
     {                                     /* center_x(w11), written out: the 320 is loaded before a block boundary (0x15784) */
-        int k = 0x140;
+        half = 0x140;
 
         if (n) ;
-        k -= w11;
-        k /= 2;
-        x0 = k;
+        half -= w11;
+        half /= 2;
+        x0 = half;
     }
     rows = n * 12;
     yb = center_y(rows);
@@ -3296,7 +3299,7 @@ short menu(short n, short d, short mode, short c)
     v88bf0 = bx1;
     spr_w = rows;
     v88bf2 = sy;
-    len = strlen(&mnames[0]);
+    tmp = strlen(&mnames[0]);
     ticks = 0;
     ticks2 = 0;
     v7ea70 = ticks;
@@ -3315,9 +3318,9 @@ short menu(short n, short d, short mode, short c)
     if (mode == 0) {
         v88b4a = 0;
         p7d714 = p6a978;
-        save2 = page_draw;
+        tmp = page_draw;
         pcx_blit();
-        page_draw = save2;
+        page_draw = tmp;
     }
     spr_x = 0;
     state = mode == 0;
@@ -3327,11 +3330,13 @@ short menu(short n, short d, short mode, short c)
         d4 = 3;
     else
         d4 = 8;
+    { int k_ = quit; quit = k_; }    /* emits nothing, see above */
     anim = 0;
     sel = 0;
     cnt = 0;
     {
-        int r = (cursor - 1) * 12, q = yb - 7;
+        r = (cursor - 1) * 12;
+        q = yb - 7;
 
         q += r;
         sy = q;
@@ -3344,17 +3349,9 @@ short menu(short n, short d, short mode, short c)
         strcpy(cbuf, " PRESS 'C' TO CHAT ");
         cbuf[7] = '"';
         cbuf[9] = '"';
-        {
-            int p = center_x(strlen(cbuf) * 8);
-            int q = 0xb4;                 /* reaches stext through a short: the movsx at 0x15acc */
-
-            {
-                int k = q;                /* emits nothing; keeps the constant in a register */
-
-                q = k;
-            }
-            stext((short)p, (short)q, cbuf);
-        }
+        tmp = center_x(strlen(cbuf) * 8);
+        j = 0xb4;
+        stext((short)tmp, (short)j, cbuf);
     }
     page_to = 0x7d00;
     page_from = page_draw;
@@ -3380,6 +3377,13 @@ short menu(short n, short d, short mode, short c)
     ybase = yb - 7;
     page_from = 0x7d00;
     for (;;) {
+        /* these six emit nothing; they stand in for uses that set the order of the stack slots */
+        { short k_ = c; c = k_; }
+        { short k_ = state; state = k_; }
+        { int k_ = anim; anim = k_; }
+        { int k_ = anim; anim = k_; }
+        { int k_ = show13; show13 = k_; }
+        { int k_ = tk; tk = k_; }
         v7ea70 = ticks;
         if (net7ed78) {
             if (netgame == 1) {
@@ -3518,16 +3522,16 @@ short menu(short n, short d, short mode, short c)
             }
             break;
         case 4:
-            for (i = 0; i < 4; i++) {
-                if (four != 4 && (i == 1 || i == 3))
+            for (j = 0; j < 4; j++) {
+                if (four != 4 && (j == 1 || j == 3))
                     continue;
-                ents[i].id = d4;
-                if (mow == 0 && i >= 2)
-                    ents[i].frame = 7;
+                ents[j].id = d4;
+                if (mow == 0 && j >= 2)
+                    ents[j].frame = 7;
                 else
-                    ents[i].frame = 0;
+                    ents[j].frame = 0;
                 d4++;
-                ents[i].f8 = 0;
+                ents[j].f8 = 0;
                 if (mow == 0) {
                     if (d4 > 7)
                         d4 = 0;
