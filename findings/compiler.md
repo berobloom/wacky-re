@@ -820,14 +820,18 @@ single spellings.
 - **Entries that must go, not come** (kartsets_load, CONFIRMED: 10 -> 0): on a short list, simulate every single insertion and
   removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
   chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.
-- **ents_project's last 2 rows** (frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
+- **ents_project's last 2 rows** (MATCH 2026-12-24, see the end of this entry; before: frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
   have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = v88b22;` plain plus
   `{ short w_ = v7d7f4->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
   2248) of `if (spr_y + (spr_w - 1) > 0xc7)` come out of the sort in another order and take each other's registers. In
   simulation, one entry less among those of `sx`, `side` and `c = 0xa0 - side * 0xa0 / (short)a` turns the tie back
   (tools: `--ra-out` list, tie.py). No C with one less was found: 889 spellings of that block, 938 type changes, 1,250
   weights and orders, 900 further temporaries, 1,018 pairs of neutral spellings, 1,600 pairs and triples of temporaries.
-  Not tried: a different shape of the angle block (another reading of `a`, `d`, `t`).
+  **What closed it (CONFIRMED, src/ww.c compiles to MATCH):** the two sides were reached one at a time before, with one declaration order
+  each. Texts with 0 rows and only `id` and `sy` in each other's slot are common once the condition is `spr_y + (spr_w - 1) > 0xc7`;
+  for 24 of them no declaration order corrects the pair (simulated, 44 of 45 pairs at best), so the set of temporaries had to change. The search
+  then changed temporaries and copies, tried up to 24 shuffled orders for each, and kept a set when 0 rows and the exact frame both
+  occurred, even under different orders: 648 sets in five runs without a match, a sixth run found one. Shrunk afterwards, every self-copy went, also the older ones.
 - **Which uses share a variable is a lever of its own** (main, CONFIRMED: 26 -> 0): two register ties no spelling or weight
   moved turned with one list entry more or less in simulation (tie3.py). So give every separate use of a local its own
   name, group those that do not overlap at random, shuffle the declarations, and class the results by which rows are

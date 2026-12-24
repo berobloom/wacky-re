@@ -11503,18 +11503,21 @@ void players_project(void)
 /* ---- 0x25a78, 1011 bytes: the same projection for the ents (callers frame_draw 0x134e6, 0x135ef;
  * 0x289be): every ent with f2 != -1 in the view box and in_sector gets a sprite record (f24 = f18 =
  * -1, f1c = f2, f22 = its index); sprite sprattr[id].data + frame * w*h, size tab6e470[f0c*20 + step].
- * differs (2 rows, 2026-12-23): only the place of one `dec`. The game loads spr_w, spr_y, decrements spr_w (0x25d82), adds;
- * ours adds first. `spr_y + (spr_w - 1)` has the dec right and the two registers swapped (3 rows). The body is shots_project's.
- * The frame is exact: a short temporary for f1c gives the stack list the name it lacked. That same name turns a tie of four
- * equal values in the register list, which is what is left: with it the frame is right and the tie wrong, without it the
- * other way round. See findings/compiler.md. The self-copies are weight stand-ins, no code. */
+ * MATCH since 2026-12-24, without stand-ins. The body is shots_project's. What it took: the f1c store plain, the quotient in a
+ * name of its own, `t = r = isqrt()`, and then a declaration order that gives both the frame and the registers.
+ * The names q, f and skip and the order are what matches, not proof of the author's. findings/compiler.md. */
 extern struct attr attrs[];
 #pragma aux attrs "_sprattr"
 
 void ents_project(void)
 {
-    short sy, dy, k, sx, n, c, id, i;
-    int d, side, m, t, r, a;
+    int d, r, t;
+    short sx;
+    int m;
+    short n;
+    int side, a;
+    short k, id, dy, sy, i, c;
+
     for (v7d7f4 = ents, i = 0; i < nents; i++) {
         if (v7d7f4->f2 == -1) {
             v7d7f4++;
@@ -11527,35 +11530,31 @@ void ents_project(void)
             goto next;
         if (in_sector() == 0)
             goto next;
-        { short v_ = v88b20 - view_x; sx = v_; }
+        sx = v88b20 - view_x;
         sy = v88b22;
         dy = sy - view_y;
-        t = (v7d614 * sx + v7d5e4 * dy) >> 16;
-        d = t;
+        d = t = (v7d614 * sx + v7d5e4 * dy) >> 16;
         side = (dy * v7d614 - sx * v7d5e4) >> 16;
         a = t * 0x93cd >> 16;
         if (dy < sy)
             a = -a;
-        { short c_ = c; c = c_; }
         c = 0xa0;
-        if ((short)a != 0)
-            c = 0xa0 - side * 0xa0 / (short)a;
+        if ((short)a != 0) {
+            int q = side * 0xa0 / (short)a;
+            c = 0xa0 - q;
+        }
         if (c < 0 || c > 0x13f)
            goto next;
-        t = isqrt(d * d + side * side);
-        { int c_ = t; t = c_; }
+        t = r = isqrt(d * d + side * side);
         m = tb6b7f8[c];
         r = t;
-        { int c_ = r; r = c_; }
         if (m) {
-            { int c_ = t; t = c_; }
             t *= m;
             r = t >> 14;
             if (t - (r << 14) >= 0x1fa0)
                 r++;
         }
         d = r;
-        { int c_ = d; d = c_; }
         if (d < 0x50 || d > 0x462) {
             v7d7f4++;
             continue;
@@ -11567,8 +11566,8 @@ void ents_project(void)
             k = 9;
         spr_y = tb6bd00[d];
         p7d838 = ((short *(*)[20])tab6e470)[attrs[id].f0c][k];
-        n = attrs[id].h * attrs[id].w;
-        { int f_ = v7d7f4->frame; sprptr = attrs[id].data + f_ * n; }
+        n = attrs[id].w * attrs[id].h;
+        { int f = v7d7f4->frame; sprptr = attrs[id].data + f * n; }
         p7d764 = p7d838;
         p7d838 += 2;
         spr_h = *p7d764++;
@@ -11593,23 +11592,23 @@ void ents_project(void)
             c = 0;
         } else if (c + (spr_h - 1) > 0x13f) {
             n = spr_h - 1 + c - 0x13f;
-            spr_h -= n; { short c_ = n; n = c_; } { short c_ = n; n = c_; }
+            spr_h -= n;
             if (spr_h <= 0) {
                 v7d7f4++;
                 continue;
             }
         }
-        if (spr_y + spr_w - 1 > 0xc7) {
+        if (spr_y + (spr_w - 1) > 0xc7) {
             n = spr_w - 1 + spr_y - 0xc7;
             spr_w -= n;
             if (spr_w <= 0) {
                 v7d7f4++;
                 continue;
             }
-            { int v_ = n * 4; v7d878 = v_; }
+            { int skip = n * 4; v7d878 = skip; }
         }
         p7d86c += 0x28;
-        { short w_ = v7d7f4->f2; { short c_ = w_; w_ = c_; } CR->f1c = w_; }
+        CR->f1c = v7d7f4->f2;
         CR->f24 = -1;
         CR->f18 = -1;
         CR->f1a = k;
