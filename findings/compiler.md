@@ -912,6 +912,9 @@ single spellings.
   at several places makes 9.5b do the same (527 -> 168 aligned rows); at any single place, or as `curkart = curkart`, it does
   nothing. The rest (168 -> 31) was the order of the if arms, since2, and the spelling of the table lookups, which influence
   each other over the whole function: annealing over equivalent spellings per site, judged by the aligned count.
+- **Masked counts hide wrong struct fields** (CONFIRMED): menu wrote `ents[i].y` where the game writes `ents[i].frame` (0x1614c) and
+  counted as equal. After each near-miss edit and link run `tools/wc/nmaddr.py`: it compares the data addresses of the paired
+  instructions in both images. On 2026-12-24 the other near misses show only operands loaded in swapped order.
 - **menu, 166 -> 9 aligned rows by reading the listing once** (CONFIRMED): slot widths give the types (`cmp dword` / `inc dword` on a
   loop counter is an int, `cmp word` a short), a value subtracted again right after it was added is an int temporary, a dead
   `repne scasb` is an assigned strlen nobody reads. Not solved: a constant kept as a short (`mov edx,0xb4; cwde; movsx edx,dx`,

@@ -3187,7 +3187,7 @@ void buttons_poll(void);
 void fn_1c068(void);
 void fn_1c0ac(void);
 
-/* differs: 9 instructions with the listings aligned, and the order of the scalar slots (2026-12-24, 166 before). Read off the
+/* differs: 6 instructions with the listings aligned, and the order of the scalar slots (2026-12-24, 166 before). Read off the
    listing: the counters are ints; the banner's corners go through x2 and y2; sy is computed twice; the item loop runs from 1
    over mrows; all exits but the two errors break to one end; the third strlen(mnames) is dead (0x158d3); after "down" the
    game goes on to test "up" (0x1637d falls into 0x1638a), ours had a `continue` there. `if (n) ;` ends a basic block.
@@ -3267,13 +3267,13 @@ short menu(short n, short d, short mode, short c)
         voices_reset();
     w11 = strlen(&mnames[0]) * 11;
     if (n) ;
-    x0 = (0x140 - w11) / 2;
+    x0 = center_x(w11);
     rows = n * 12;
-    y2 = (0xc8 - rows) / 2;
+    yb = center_y(rows);
     if (v88bb0 == 1)
-        yb = y2 + 0x1e;
+        yb += 0x1e;
     else
-        yb = y2 + 0xc;
+        yb += 0xc;
     if (mode != 0)
         yb = 0x54;
     bx1 = x0 - 0x12;
@@ -3321,12 +3321,14 @@ short menu(short n, short d, short mode, short c)
         d4 = 3;
     else
         d4 = 8;
-    sy = yb - 7 + (cursor - 1) * 12;
     anim = 0;
     sel = 0;
     cnt = 0;
-    for (i = 1; i <= n; i++)
-        wtext(x0, yb + (i - 1) * 12, &mnames[(i - 1) * 0x3c], 0);
+    sy = yb - 7 + (cursor - 1) * 12;
+    for (i = 1, len = yb; i <= n; i++) {
+        wtext(x0, len, &mnames[(i - 1) * 0x3c], 0);
+        len += 12;
+    }
     if (isnet) {
         strcpy(cbuf, " PRESS 'C' TO CHAT ");
         cbuf[7] = '"';
@@ -3349,12 +3351,7 @@ short menu(short n, short d, short mode, short c)
     spr_x += w11;
     sprptr = sp6a528[sel];
     spr_draw();
-    page_show();
-    if (key88ccd) {
-        screenshot();
-        while (key88ccd)
-            ;
-    }
+    frame_wait();
     if (d)
         fade_in((unsigned char *)v7d85c);
     if (page_draw == 0)
@@ -3372,8 +3369,7 @@ short menu(short n, short d, short mode, short c)
                 v7d8a4 = v7d8ac;
                 ctl_setup(0);
                 buttons_poll();
-                if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
-                    joy88b40 = 0;
+                joy_clear_y();
                 if (key_select)
                     joy88b40 = 1;
                 if (key_down)
@@ -3475,17 +3471,12 @@ short menu(short n, short d, short mode, short c)
             msgbox("REMOTE IS CONTROLLING MENU", 0x3a);
         if (v7ecac)
             msgbox("BOTH SIDES MUST USE SAME RATE", 0x3a);
-        page_show();
-        if (key88ccd) {
-            screenshot();
-            while (key88ccd)
-                ;
-        }
+        frame_wait();
         if (page_draw == 0)
             page_draw = 16000;
         else
             page_draw = 0;
-        while (ticks - v7ea70 < 8)
+        while (since(v7ea70) < 8)
             ;
         tk += 1;
         cnt++;
@@ -3515,11 +3506,11 @@ short menu(short n, short d, short mode, short c)
                     continue;
                 ents[i].id = d4;
                 if (mow == 0 && i >= 2)
-                    ents[i].y = 7;
+                    ents[i].frame = 7;
                 else
-                    ents[i].y = 0;
+                    ents[i].frame = 0;
                 d4++;
-                ents[i].x = 0;
+                ents[i].f8 = 0;
                 if (mow == 0) {
                     if (d4 > 7)
                         d4 = 0;
@@ -3545,8 +3536,7 @@ short menu(short n, short d, short mode, short c)
             v7d8a4 = v7d8ac;
             ctl_setup(0);
             buttons_poll();
-            if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
-                joy88b40 = 0;
+            joy_clear_y();
             if (key_select)
                 joy88b40 = 1;
             if (key88cd0 == 1) {
