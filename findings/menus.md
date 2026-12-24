@@ -241,6 +241,9 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   0x2bff0 SAME with both sides returning (27876 insns at 644 addrs), and `menu` 0x155c0 SAME and
   returning but on only **604 insns at 406 addrs** - with zero arguments it leaves near the top, so
   that SAME says nothing about its frame wait 0x16004/0x1604c or its input arm (`ARGS=`, iter 76).
+- CONFIRMED (2026-12-24, listing): in `menu` a "down" press does not end the pass. 0x1637d and 0x1637f both go on to the "up"
+  test at 0x1638a, so with both keys down the cursor moves down and then up again. Our C had a `continue` there until now.
+  With the frame at the game's 0xe0 the five argument shapes below print SAME, `palptr` included.
 - CONFIRMED (iter 85: `menu` 0x155c0 run with its arguments set, `TICK=8 SEED=0x88cce=1:b,0x88cd0=1:b,
   0x88c46=4:w RESEED=0x88cd0=0:b CALLS=20000 COUNT=60000000`, argument shapes taken from the real call
   sites in `src/ww.c` - `ARGS=6,1,2,0` (`mode` 2, the arm that zeroes `net7ed78` at 0x155c4),

@@ -3187,25 +3187,43 @@ void buttons_poll(void);
 void fn_1c068(void);
 void fn_1c0ac(void);
 
-/* differs (266 rows, 228 before iter 70's behaviour fix and 233 before that: the sponsor banner's y
-   is menu's own `c` (0x15f98 tests [esp+0xc8], 0x15fad passes that same slot to msgbox) and not a
-   literal, which keeps `c` live to 0x15fad and moves all 20 scalar slots: +38 rows, difffn
-   engines_menu now SAME. Before it: 233 rows, was 267, `isnet` is an int - the game loads it
-   `movzx eax,al; mov [esp+0x84],eax` 0x1563d, ours had a 16-bit `movzx ax,al`): stack slots all
-   permuted (QUESTIONS 2; the game's
-   menu(n,d,mode,c) has mode@0xc4, c@0xc8, n@0xcc, d@0xd8 and 23 scalar slots, frame 0xe0; ours 20, frame
-   0xd4); the game homes `four` in EBP (`mov ebp,4` 0x15640) where ours spills it; the game has ONE epilogue
-   (`mov word [v88c28],0; mov eax,[esp+0xbc]; add esp,0xe0; ret` 0x163df) where our five returns get five;
-   and a third inline strlen(mnames) whose result is dead (0x158d3). Block structure, calls and the switch
-   jump table agree; nmrefs' one game-only 0x7bc00(mrows) reference is that 48-byte length gap (pre-existing).
-   Tried: one epilogue via `goto mret` (`cursor = 1` at the two error sites) 233 -> 261; `int state` (the
-   switch subject, game `cmp edx,4`) 233 -> 292; `int four` 233 -> 249. */
+/* differs: 9 instructions with the listings aligned, and the order of the scalar slots (2026-12-24, 166 before). Read off the
+   listing: the counters are ints; the banner's corners go through x2 and y2; sy is computed twice; the item loop runs from 1
+   over mrows; all exits but the two errors break to one end; the third strlen(mnames) is dead (0x158d3); after "down" the
+   game goes on to test "up" (0x1637d falls into 0x1638a), ours had a `continue` there. `if (n) ;` ends a basic block.
+   Left: 0x15784 (0x140 loaded before w11 is stored), 0x15a1d-0x15a40 (order in front of the item loop), 0x15acc
+   (`movsx edx,dx` on the constant 0xb4), 0x1604c (v7ea70 kept in EAX over the wait loop). */
+extern char mrows[][0x3c];
 short menu(short n, short d, short mode, short c)
 {
-    char cbuf[0x48], pbuf[0x3c];        /* game slots 0x00 and 0x48; sizes make the frame 0xe0 */
-    unsigned short savepal;
-    short four, bounce, anim, cursor, cnt, mow, quit, tk, show13, sel, state, i;
-    int w11, x0, yb, bx1, sy, ybase, d4, isnet;
+    char cbuf[0x48];
+    char pbuf[0x3c];
+    int isnet;
+    int bx1;
+    int w11;
+    int i;
+    int sel;
+    int sy;
+    int ybase;
+    int x0;
+    int cnt;
+    int quit;
+    int anim;
+    int yb;
+    int show13;
+    int tk;
+    short cursor;
+    short mow;
+    short state;
+    short d4;
+    short bounce;
+    int four;
+    int save1;
+    short save2;
+    int x2;
+    int y2;
+    int len;
+    int rows;
 
     if (mode == 2)
         net7ed78 = 0;
@@ -3248,12 +3266,14 @@ short menu(short n, short d, short mode, short c)
     if (mode != 0)
         voices_reset();
     w11 = strlen(&mnames[0]) * 11;
+    if (n) ;
     x0 = (0x140 - w11) / 2;
-    yb = (0xc8 - n * 12) / 2;
+    rows = n * 12;
+    y2 = (0xc8 - rows) / 2;
     if (v88bb0 == 1)
-        yb += 0x1e;
+        yb = y2 + 0x1e;
     else
-        yb += 0xc;
+        yb = y2 + 0xc;
     if (mode != 0)
         yb = 0x54;
     bx1 = x0 - 0x12;
@@ -3262,53 +3282,60 @@ short menu(short n, short d, short mode, short c)
     spr_x = x0;
     spr_y = yb;
     w11 += 0x15;
-    v88c00 = w11 + 0x14;
-    v88bf0 = bx1 + w11 + 0x14;
+    if (n) ;
+    v88bf0 = bx1 + (w11 + 0x14);
+    v88c00 = bx1 + (w11 + 0x14) - bx1;
     v88bf2 = yb - 7 + (n - 1) * 12;
     v88bee = yb - 7 + (n - 1) * 12 + 0x17 - sy;
-    spr_w = n * 12;
     v88bf0 = bx1;
+    spr_w = rows;
     v88bf2 = sy;
+    len = strlen(&mnames[0]);
     ticks = 0;
     ticks2 = 0;
     v7ea70 = ticks;
     if (mode != 0) {
         sprptr = p6a980;
         spr_x = v88bf0;
-        savepal = page_draw;
         spr_y = v88bf2;
-        page_draw = 0;
+        save1 = page_draw;
         spr_h = v88c00;
+        page_draw = 0;
         sprptr += 0x6400;
         spr_w = v88bee;
         spr_grab();
-        page_draw = savepal;
+        page_draw = save1;
     }
     if (mode == 0) {
         v88b4a = 0;
         p7d714 = p6a978;
-        savepal = page_draw;
+        save2 = page_draw;
         pcx_blit();
-        page_draw = savepal;
+        page_draw = save2;
     }
     spr_x = 0;
-    bounce = 9;
     state = mode == 0;
+    bounce = 9;
     tk = 0;
     if (mow == 0)
         d4 = 3;
     else
         d4 = 8;
+    sy = yb - 7 + (cursor - 1) * 12;
     anim = 0;
     sel = 0;
     cnt = 0;
-    for (i = 0; i < n; i++)
-        wtext(x0, yb + i * 12, &mnames[i * 0x3c], 0);
+    for (i = 1; i <= n; i++)
+        wtext(x0, yb + (i - 1) * 12, &mnames[(i - 1) * 0x3c], 0);
     if (isnet) {
         strcpy(cbuf, " PRESS 'C' TO CHAT ");
         cbuf[7] = '"';
         cbuf[9] = '"';
-        stext(center_x(strlen(cbuf) * 8), 0xb4, cbuf);
+        {
+            short p = center_x(strlen(cbuf) * 8), q = 0xb4;
+
+            stext(p, q, cbuf);
+        }
     }
     page_to = 0x7d00;
     page_from = page_draw;
@@ -3323,16 +3350,17 @@ short menu(short n, short d, short mode, short c)
     sprptr = sp6a528[sel];
     spr_draw();
     page_show();
-    if (key88ccd)
+    if (key88ccd) {
         screenshot();
-    while (key88ccd)
-        ;
+        while (key88ccd)
+            ;
+    }
     if (d)
         fade_in((unsigned char *)v7d85c);
-    if (page_draw)
-        page_draw = 0;
-    else
+    if (page_draw == 0)
         page_draw = 16000;
+    else
+        page_draw = 0;
     if (quit)
         net_end(0);
     ybase = yb - 7;
@@ -3397,7 +3425,7 @@ short menu(short n, short d, short mode, short c)
                 fn_1c0ac();
                 return 1;
             }
-            if (v88cf2 == 1 || v88cf3 == 1) {
+            if (*(char *)&v88cf2 == 1 || v88cf3 == 1) {
                 chat();
                 if (net88c14 == 0)
                     continue;
@@ -3448,14 +3476,15 @@ short menu(short n, short d, short mode, short c)
         if (v7ecac)
             msgbox("BOTH SIDES MUST USE SAME RATE", 0x3a);
         page_show();
-        if (key88ccd)
+        if (key88ccd) {
             screenshot();
-        while (key88ccd)
-            ;
-        if (page_draw)
-            page_draw = 0;
-        else
+            while (key88ccd)
+                ;
+        }
+        if (page_draw == 0)
             page_draw = 16000;
+        else
+            page_draw = 0;
         while (ticks - v7ea70 < 8)
             ;
         tk += 1;
@@ -3531,8 +3560,7 @@ short menu(short n, short d, short mode, short c)
             if (v7ecc0)
                 cursor = n;
         } else if (v7ecc0 && mode == 0) {
-            v88c28 = 0;
-            return cursor;
+            break;
         }
         if (v88bb0 == 1) {
             if (joy88b40 || key88cd3 || key_down || key_up)
@@ -3540,14 +3568,12 @@ short menu(short n, short d, short mode, short c)
             else {
                 v7ed0c++;
                 if (v7ed0c >= 500) {
-                    v88c28 = 0;
-                    return cursor;
+                    break;
                 }
             }
         }
         if (joy88b40) {
-            v88c28 = 0;
-            return cursor;
+            break;
         }
         if (key88cd3 || key_down) {
             cursor++;
@@ -3555,18 +3581,17 @@ short menu(short n, short d, short mode, short c)
             cnt = 0;
             if (cursor > n)
                 cursor = 1;
-            continue;
         }
         if (key88cd6 || key_up) {
             anim = 2;
             cursor--;
             cnt = 0;
-            if (cursor >= 1)
-                continue;
-            cursor = n;
-            continue;
+            if (cursor < 1)
+                cursor = n;
         }
     }
+    v88c28 = 0;
+    return cursor;
 }
 
 /* ---- the option screens that drive menu() */

@@ -901,6 +901,10 @@ single spellings.
   before searching.
 - `slotsearch.py --fast` runs the same search in C (`slotfast.c`, about 6,500 tries a second against 70 to 140), and
   `vevo.py --frame` searches grouping and frame together on frevo.py's score.
+- **menu, 166 -> 9 aligned rows by reading the listing once** (CONFIRMED): slot widths give the types (`cmp dword` / `inc dword` on a
+  loop counter is an int, `cmp word` a short), a value subtracted again right after it was added is an int temporary, a dead
+  `repne scasb` is an assigned strlen nobody reads. Not solved: a constant kept as a short (`mov edx,0xb4; cwde; movsx edx,dx`,
+  0x15ac6) - nine shapes of locals and an inlined wrapper all fold it.
 - **chat, 121 -> 0 rows in one sitting** (CONFIRMED). In the order it was done, which is the order to try elsewhere:
   1. align the two listings as sequences before counting. Rows by address count shifted code as wrong (a buffer at [esp]
      makes every access shorter); aligned, 121 rows were some 20 differences;
