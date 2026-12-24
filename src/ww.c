@@ -5625,11 +5625,6 @@ extern short cfg7712c;            /* 0x7712c = cfg77128 + 4 */
 extern char *v7d854;              /* 0x7d854 (v7d85c is declared at 3095) */
 void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a caller buffer */
 
-/* STAND-IN (SPECULATIVE): something in the loop at 0x1a637 keeps ECX busy in the game (no constant and not
- * `blink` goes into it) and leaves no code. Saying that ents_draw changes ECX has the same effect; its only caller
- * is cars_menu, no other function changes. findings/compiler.md "The register trace of cars_menu". */
-#pragma aux ents_draw modify [eax ecx]
-
 /* differs (431 rows, was 499: `cd15c` and `slide_up`/`slide_dn` are shorts - the game compares them
  * `cmp word ptr [esp+0x15c],9` / `cmp word ptr [esp+0x130],8`; `short slide_up, slide_dn` on their own is
  * 521, with cd15c 476). Near miss at +8 (6684 vs 6861). The statements are in the game's order - with the
@@ -5664,8 +5659,12 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
  * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
- * 2026-12-24: rewritten from the listing, 256 -> 2 differences with the listings aligned (18 -> 2 from the register trace,
- * with the stand-in above; left: `blink` is compared as an int, 0x1a777 and 0x1a797, and the stack slots). The three name-row loops have their own short row variable. Four behaviour errors were in it:
+ * 2026-12-24: rewritten from the listing, 256 -> 5 differences with the listings aligned, all stack slots right. Left: `blink`
+ * is an int in the game (0x1a777, 0x1a797) and the 3 of 0x1a783 stays an immediate. Both come from one thing: at the top of
+ * the loop 0x1a637, before `done = 1`, EBX and ECX are in use and leave no code. With an empty in-line function that is
+ * declared to change them, and an int `blink`, the function is a MATCH (findings/compiler.md "The register trace of
+ * cars_menu"; the human decides whether that may count, QUESTIONS.md). A fifth behaviour error went with it: a net game does
+ * not come to the locked-car nag and the taken-car check (0x1b27a jumps to 0x1b52e). The three name-row loops have their own short row variable. Four behaviour errors were in it:
  * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
@@ -5676,45 +5675,45 @@ extern short snetvoices;
 #pragma aux snetvoices "_netvoices"
 void cars_menu(void)
 {
-    char buf0[0x50], buf1[0x50], buf2[0x50];   /* esp+0x00, esp+0x50, esp+0xa0 */
-    short iconx[8], carstat[8];                /* esp+0xf0, esp+0x100 */
-    int done;
-    short cd15c;
-    int yrow13c;
-    short capy;
-    short cd;
-    short curgy;
-    short add158;
-    short n8;
-    int yrow138;
-    short x2e;
-    short col0x;
-    short f120;
-    int savepal;
-    int boxy;
-    short f144;
-    int boxx;
-    short curgx;
-    short row0y;
-    short pbase;
-    int y;
-    short blink;
-    short flip;
-    int idle;
-    int yrow134;
-    short longwait;
-    int sv;
-    int capx;
-    short slide_dn;
-    short move;
-    int j;
-    short stage;
-    int n;
-    short ok;
-    short car;
+    short carstat[8], iconx[8];
+    char buf0[0x50], buf1[0x50], buf2[0x50];
+    short boxx;
     int i;
-    short slide_up;
+    short pbase;
+    int idle;
+    short add158;
+    short curgx;
+    short flip;
+    short curgy;
+    int capx;
+    short boxy;
+    int sv;
+    int n;
+    short move;
+    short yrow134;
+    short slide_dn;
+    short longwait;
+    short yrow138;
+    short f144;
+    int x2e;
+    short car;
+    short row0y;
+    short cd;
+    short capy;
+    short f120;
     int c110;
+    short yrow13c;
+    short slide_up;
+    short col0x;
+    short cd15c;
+    short stage;
+    int done;
+    short blink;
+    int savepal;
+    short ok;
+    short n8;
+    int y;
+    int j;
 
     x2e = 0x2e;
     v7ecc4 = 0;
@@ -6012,7 +6011,7 @@ input:
     spr_h = 0x26;                 /* 0x1ae3f */
     spr_w = 0x1c;                 /* 0x1ae4f */
     spr_y = boxy;
-    sprptr = sp6a878[pbase + flip];
+    sprptr = sp6a878[flip + pbase];
     spr_draw();                 /* 0x1ae5d: the selection box (iter 60, found by nmrefs' spr_draw/spr_w count) */
     pname_desc(car);
     {
@@ -6123,7 +6122,7 @@ input_clear1();
             v7ed20 = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
-input_clear1();
+            input_clear1();
             v88cec = 0;
             if (net88c14 != 0) {
                 fn_1c068();
@@ -6160,25 +6159,25 @@ input_clear1();
         joy88b46 = (key88cd0 == 0x3b);
         if (joy88b46 != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
             fn_1c0f4(buf0);
-input_clear1();
+            input_clear1();
             v88cec = 0;
         }
-    }
-    if (v7d338[car] != 0) {                     /* 0x1b461: the locked-car nag */
-        flip = 0;
-        idle = 0;
-        if (joy88b40 != 0) {
-            voice_play(0x1a);
-            strcpy(str7c854, " PLEASE READ ORDERING INFO ");
-            strcpy(str7c890, " TO FIND OUT HOW TO RACE   ");
-            strcpy(str7c8cc, " WITH THIS ANIMAL.         ");
-            showlines(3, 1, 0);
+        if (v7d338[car] != 0) {                 /* 0x1b461: the locked-car nag, not in a net game (0x1b27a) */
+            flip = 0;
+            idle = 0;
+            if (joy88b40 != 0) {
+                voice_play(0x1a);
+                strcpy(str7c854, " PLEASE READ ORDERING INFO ");
+                strcpy(str7c890, " TO FIND OUT HOW TO RACE   ");
+                strcpy(str7c8cc, " WITH THIS ANIMAL.         ");
+                showlines(3, 1, 0);
+            }
         }
-    }
-    if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1 && car == v88c68) {
-        joy88b40 = 0;                           /* 0x1b4e1 */
-        flip = 0;
-        idle = 0;
+        if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1 && car == v88c68) {
+            joy88b40 = 0;                           /* 0x1b4e1 */
+            flip = 0;
+            idle = 0;
+        }
     }
     if (v88cec != 0) {
         v88b9e = 1;                             /* 0x1b52e: escape leaves the menu chain */
@@ -6327,7 +6326,7 @@ animframe:
     spr_h = 0x26;
     spr_w = 0x1c;
     spr_y = boxy;
-    sprptr = sp6a878[pbase + add158];
+    sprptr = sp6a878[add158 + pbase];
     spr_draw();
     pname_desc(car);
     {
@@ -6407,15 +6406,16 @@ animframe:
         }
         if (v88b9e == 0)
             classes_menu();
-        if (v88b9e == 0)
+        if (v88b9e == 0) {                      /* 0x1bd49: the two menus after it are inside this test */
             laps_menu();
-        if (v88b9e == 0)
-            engines_menu(2);
-        if (v88b9e == 0) {
-            ok = twoplayer;
-            if (ok == 0)
-                ok = snetvoices;
-            zones_menu(2, ok);
+            if (v88b9e == 0)
+                engines_menu(2);
+            if (v88b9e == 0) {
+                ok = twoplayer;
+                if (ok == 0)
+                    ok = snetvoices;
+                zones_menu(2, ok);
+            }
         }
         if (v88b9e == 0) {
             ok = 1;

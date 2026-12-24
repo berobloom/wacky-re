@@ -992,7 +992,8 @@ GOTCHAS' "Scheduling the game does differently".
 ## The register trace of cars_menu (2026-12-24, CONFIRMED unless marked)
 
 Tool: `tools/wcc95/regtrace.py` (every value's savings, the registers in use in its range, the reason per register, the
-intermediate code by source line, forced savings). 18 -> 2 aligned rows in one session, after spelling searches had stalled.
+intermediate code by source line, forced savings). 18 -> 5 aligned rows and every stack slot in one day, after spelling
+searches had stalled.
 
 - **Order of the passes**: variables first, highest savings first; then the constants, twice. In the first constants' pass
   nothing in the loops was worth a register; in the second one a constant takes any register that is free.
@@ -1000,10 +1001,17 @@ intermediate code by source line, forced savings). 18 -> 2 aligned rows in one s
   range *starts* in. A constant used in a loop is loaded in front of it and starts there at weight 1, so it wins as soon as
   one register is free in the whole loop. If the game's loop has a register that looks free and repeats an immediate, that
   register was in use when the constants were tried.
-- **What takes a register and leaves no code**: any use of ECX anywhere in the loop at 0x1a637 removes the constants of
-  our build and moves `blink` from ECX to EDI, as in the game. Which one the game has is OPEN. `#pragma aux ents_draw modify [eax ecx]` is a
-  stand-in: it changes no other function; the same on page_show or screenshot changes functions that match, so it is not
-  those (346 functions compared).
+- **What takes a register and leaves no code**: at the top of the loop 0x1a637, before `done = 1`, EBX and ECX are in use in
+  the game. There `blink` is live and `done` is not, so `blink` (first in line, 34336) cannot have EBX and takes EDI, `done`
+  gets EBX, and no constant fits into ECX. An empty in-line function declared to change both, put there, gives 0 rows and a
+  MATCH; one row further down it does not. What did it in the original is OPEN (tried without effect: 48 unused intrinsics,
+  copies and helpers, 945 forms of a debug print behind a zero flag; a real `print_at` there comes nearest: four arguments
+  use EAX, EDX, EBX, ECX). An earlier guess, ents_draw changing ECX, was the wrong place.
+- **The frame tells the types**: slots are handed out by size, shorts on top, ints below. Name the game's slots through the
+  paired instructions (`(our slot, game slot)` counted), and a variable on the wrong side of the border has the wrong type:
+  boxx, boxy and the three yrow variables were shorts, x2e an int. After that slotsearch.py found declaration orders for
+  all 27 slots in under a minute, where before no order existed. Loads of 4 bytes say nothing about the type.
+- **Two operands of a sum** (`a[flip + pbase]`) show in a masked count as slots that map to two game slots each.
 - **Identical statements in both arms of an `if`** (cars_menu 0x1ac8c): the compiler lifts the common expressions over the
   test, last first, and joins the arms. The listing then shows reads into five byte registers in reverse order, a test, and
   one block of stores: it looks like five byte variables, and there are none. `jne X; jmp Y` around the second test is

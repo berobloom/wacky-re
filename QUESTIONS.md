@@ -607,3 +607,7 @@ In redcat (Watcom 10.5/10.6) the cheap probes moved nothing; that says nothing a
 Undecided by the human (raised 2026-11-19 and 11-25): whether generated asm stand-ins may count as
 matched (Theme Hospital does), and whether a patched compiler with register-choice pragmas may be used
 (Daggerfall did). Both would change what PROGRESS.md's "byte-identical" means.
+A concrete case since 2026-12-24: cars_menu is a MATCH (279) with one C-level stand-in, an empty in-line function declared
+`#pragma aux f = "" modify exact [ebx ecx]` and called at the top of its first loop. It emits no byte and changes nothing at run time, but
+it is there only to steer the register choice. Text ready: .work/vfast/keep/cars_menu/ww_exact.c. src/ww.c has the
+version without it (5 rows).
