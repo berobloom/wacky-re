@@ -16667,10 +16667,9 @@ void race_frame2(void)
  * to qualify (place > 3) loses a life (f6c) and gets the TRY AGAIN menu. Demo record (v7d998 1)
  * and playback (2, 3; v88c8e picks the shown record) are inlined (demo_rec, demo_play). Esc
  * gives the in-race menu (BACK TO RACE / LEAVE RACE / SAVE AND QUIT / RESTART RACE).
- * differs (3 rows, 2026-12-23): the camera sum at 0x30b0c and the compare at 0x3161d have EAX and EDX swapped. Both are
- * ties between values of equal priority: raising one value by 8 in the allocator (vfast.py --oracle) mends each, so the
- * statements are right (LIKELY) and only the order in the compiler's sort is left. The `if (i) ;` and `sel = sel` lines
- * stand for something that changes that order (findings/compiler.md "race_run"). `placed[10]` is sized from the frame:
+ * MATCH since 2026-12-24. The lines `if (i) ;`, `if (j) ;`, `if (sel) ;` and `sel = sel` are stand-ins without code: they change the
+ * order of equal values in the compiler's sort (findings/compiler.md "race_run"), which picks EAX or EDX in the camera sum
+ * 0x30b0c, the lap compare 0x3161d and the path walk. What the author had there instead is not known. `placed[10]` is sized from the frame:
  * its base is [esp+0x28] at 0x30192, the two scalar slots are [esp+0x3c] and [esp+0x40]. */
 #pragma pack(1)
 struct rsave {
@@ -17060,6 +17059,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_x = *v7d690++;
         vec_y = *v7d690--;
         vec_scale();
+        if (j) ;
         probe_x = v88ca2 + vec_kx;
         probe_y = v88ca6 + vec_ky;
 if (i) ;
@@ -17087,6 +17087,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     vec_scale();
     probe_x = view_x + vec_kx;
     { int t_ = view_y; t_ += vec_ky; probe_y = t_; }
+    if (i) ;
     surface_at();
     v88b68 = probe_x;
     v88b6a = probe_y;
@@ -17311,7 +17312,7 @@ if (i) ;
         race_results();
         return;
     }
-    if (nlaps + 1 == curkart->fb2 && !v88c3c && !v88c42 && !splitscreen) {
+    if (curkart->fb2 == nlaps + 1 && !v88c3c && !v88c42 && !splitscreen) {
         if (v88bb2 == 4) {
             v7eccc = 0;
             for (v88c3c = 0; v88c3c <= 5; v88c3c++)
@@ -17567,6 +17568,7 @@ sel = r_; if (i) ;
                 if (go) {
                     pcx_load((char *)&rec7c208[v88c8e], 1);
                     v88b4a = 0;
+                    if (i) ;
                     p7d714 = p6a97c;
                     sel = page_draw;
                     page_draw = 0x7d00;

@@ -6,7 +6,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 - Executables: WW.EXE 1.1, bound DOS/4GW LE, Watcom C/C++32 **9.5b**, `-s -3r -oailrt` (`-oneatx`
   used); one C module, an asm block, libraries (findings/executables.md).
-- **279 of 285 functions byte-identical** (2026-12-23/24 +58, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
+- **280 of 285 functions byte-identical** (2026-12-23/24 +59, findings/compiler.md "Levers of 2026-12-23"; iter 114-118 +4 pcx_load, drawsprite_clip, voices_reset, screenshot via wcperm.py) (`src/matched.baseline`, `src/check.sh`; iter 107 +2 self_project, fn_16d68 (astperm.py); 2026-11-27 +2 ents_show, fn_1be3c; iter 100 +1 line_draw;
   iter 97 +1 fade_in; iter 94 +1 shots_clear; iter 93s +3; iter 90 +2 with no C change (`difffn.py`/`fncov.py` behaviour work);
   iter 74 started counting `tools/link/extra.c`; objmatch compares rel32 branches between our own
   functions by target, `tools/wc/test_objmatch.py`). Iter 66 checked what a MATCH masks: all 4556
@@ -125,8 +125,8 @@ shows neither is an allocation-order tie.
 
 ## Left off 2026-12-24 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
-- 6 near misses left, rows in `src/nearmiss.txt`. Closest: kart_bump 2 (one sum in
-  EDX for EBX, a tie; ents_project's search tried, no match, findings/compiler.md "The register trace of kart_bump"), race_run 3 (48 -> 3 with `tools/wc/vdesc.py`; two ties of equal priority). fn_1832c, main_menu, race_results (106 -> 0) and ents_project matched. Next:
+- 5 near misses left, rows in `src/nearmiss.txt`. Closest: kart_bump 2 (one sum in
+  EDX for EBX, a tie; ents_project's search tried, no match, findings/compiler.md "The register trace of kart_bump"). fn_1832c, main_menu, race_results (106 -> 0), ents_project and race_run matched. Next:
   menu (0 aligned rows, only the frame left), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, left out for now by the human, QUESTIONS.md), kart_frame (31, registers only), the way race_results was closed (findings/compiler.md "A shared variable").
 - trial_book 85 (2026-12-24): every instruction and the four arrays right, only the scalar slots out of order
   (findings/compiler.md "trial_book: only the frame"). Not found: a declaration order that gives the game's frame.

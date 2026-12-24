@@ -846,7 +846,7 @@ single spellings.
   faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + v88b7e]`. Order and weights decide both
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
   both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. More in "The register trace of kart_bump".
-- **race_run, 48 -> 3 rows** (CONFIRMED by compiling; `tools/wc/vdesc.py`).
+- **race_run, 48 -> 3 rows, then 0: MATCH 2026-12-24** (CONFIRMED by compiling; `tools/wc/vdesc.py`, then the last item here).
   - An empty `if (i) ;` (or any change of the value list) can swap EAX/EDX in all the repeated path-walk and camera blocks at
     once, so a spelling that is right in its own place may raise the total (31 -> 75). Hold such spellings fixed together
     and descend over the other sites. Class results by which 64-byte blocks are left, not by the total.
@@ -857,6 +857,13 @@ single spellings.
   - The last 3 rows (0x30b0c, 0x3161d) are ties between values of equal priority: +8 on one value mends each. The compare is
     then `fb2 == nlaps + 1`, although `nlaps + 1 == fb2` has fewer rows now. No single empty `if`, 436 pairs of them, or
     single neutral change tried so far mends both and keeps the rest.
+  - **What closed it:** first the spelling the game's code asks for, `curkart->fb2 == nlaps + 1` (`cmp edx,eax` with fb2 in EDX), although it
+    costs 4 rows more (3 -> 7): with the reversed one no register choice can give the game's bytes. Then all changes the function allows, made by a script (operands
+    swapped, a temporary for an assignment, `++` or `+= 1`, an empty `if`; 1,455 listed, some 1,250 compiled): 632 leave the bytes alone. One of
+    them mends the compare. Climbing over sets of these found 0 rows with 42 changes (about 1,900 texts); three of them are needed, all empty `if`s.
+  - Declaration order is no lever here: 500 random orders give 6 results, none below 3 rows.
+  - The module cut to what the function needs, in-lined callees included, compiles in 0.15 to 0.3 s instead of 2.5: without the callees that are expanded
+    in line the count is wrong (116 rows).
 - **A global the game keeps in a register over whole blocks, and we do not** (fn_193a8 61 -> 0, CONFIRMED by the match):
   look for what holds that register in ours. There it was the constant 20 of a wait loop in EBP, because one block of the
   source stood before an `if` where the game has it twice, once in each branch. Code that the game has twice is written
