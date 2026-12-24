@@ -4,6 +4,7 @@
 usage: slotsearch.py LOG FN DECL                 the frame's 4-byte (--size N) locals as they are, highest slot first
        slotsearch.py LOG FN DECL WANT [--seconds S (40)] [--seed N] [--steps v=2/40,w=40]
        slotsearch.py LOG FN DECL WANT --fast [--hits N (200)] ...    the same search in C (slotfast.c), some 50 times quicker
+                 --move a,b,c   (with --fast) exchange only these: the others keep their places, and with them their registers
        slotsearch.py LOG FN DECL --test ORDER [v=40 ...]     the frame predicted for one order and added weights
 
 LOG is wcc95slots.py's trace of a module cut down to the function, FN the function's number in it (END lines).
@@ -24,7 +25,7 @@ from shellsort import shellsort  # noqa: E402
 from slotsim import blocks, rough, slot  # noqa: E402
 
 
-def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids):
+def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids, own):
     """the same search in slotfast.c, compiled to .work/slotfast when missing or old"""
     here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'slotfast.c')
     exe = os.path.join(here, '../../.work/slotfast')
@@ -39,13 +40,14 @@ def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids):
     o = ['%d %d %d %g %d %d' % (len(full), len(nodes), len(rounds), a.seconds, a.seed, a.hits), ' '.join(map(str, ids))]
     o += ['%d %d' % (nodes[r1[entry[v]]['n']], p) for v, p in zip(full, pos)]
     o += [' '.join([str(len(steps.get(v, [])))] + steps.get(v, [])) for v in full]
+    mv = [i for i, v in enumerate(full) if not a.move or v in a.move.split(',')]; o.append(' '.join(map(str, [len(mv)] + mv)))
     o.append(' '.join(str(num.get(name.get(n), -1)) for n in nodes)); o.append(' '.join(str(rank.get(lab.get(n), -1)) for n in nodes))
     for k, b in enumerate(rounds):
         f = r1 if not k else fresh[k - 1]; by = {t['n']: t for t in b['pre']}
         o.append('%d %d ' % (b is ps, len(f)) + ' '.join(str(nodes[t['n']]) for t in f))
         for n in nodes:
             t = by.get(n)
-            o.append('0 0 0 0 0 0' if t is None else '1 %d %d %d %d %d' % (t['f2d'], t['id'], -1 if t['sav'] is None else t['sav'], t['sz'], t['off']))
+            o.append('0 0 0 0 0 0' if t is None else '%d %d %d %d %d %d' % (1 + (t['id'] != own.get(name.get(n))), t['f2d'], t['id'], -1 if t['sav'] is None else t['sav'], t['sz'], t['off']))
     r = subprocess.run([exe], input='\n'.join(o) + '\n', capture_output=True, text=True)
     for ln in r.stdout.split('\n'):
         q = ln.split()
@@ -65,7 +67,7 @@ def main():
     p.add_argument('log'); p.add_argument('fn', type=int); p.add_argument('decl'); p.add_argument('want', nargs='?')
     p.add_argument('--size', type=int, default=4); p.add_argument('--sym'); p.add_argument('--steps', default='')
     p.add_argument('--seconds', type=float, default=40); p.add_argument('--seed', type=int, default=1)
-    p.add_argument('--test', nargs='+'); p.add_argument('--fast', action='store_true'); p.add_argument('--hits', type=int, default=200)
+    p.add_argument('--test', nargs='+'); p.add_argument('--fast', action='store_true'); p.add_argument('--move'); p.add_argument('--hits', type=int, default=200)
     a = p.parse_args()
     bs = blocks(a.log)[a.fn]
     rs = [b for b in bs if b['kind'] == 'ROUGHSORT']; ps = [b for b in bs if b['kind'] == 'PASS'][-1]
@@ -74,6 +76,7 @@ def main():
     var = {'%x' % (first + k): v for k, v in enumerate(decl)}
     name = {t['n']: var[t['sym']] for t in ps['pre'] + r1 if t['sym'] in var}
     entry = {name[t['n']]: i for i, t in enumerate(r1) if t['n'] in name}      # the last of its sym: the variable itself
+    own = {v: r1[i]['id'] for v, i in entry.items()}       # a split-off piece, or a node used again, has another id
     pos = sorted(entry.values()); full = sorted(entry, key=entry.get)
     ids = sorted((r1[i]['id'] for i in pos), reverse=True)
     fresh = []; last = [t['n'] for t in rs[0]['post']]                         # a name can go and come back
@@ -87,7 +90,7 @@ def main():
 
         def adj(t):
             v = name.get(t['n'])
-            return t if v is None else dict(t, id=idm.get(v, t['id']),
+            return t if v is None or t['id'] != own.get(v) else dict(t, id=idm.get(v, t['id']),
                                             sav=None if t['sav'] is None else t['sav'] + add.get(v, 0))
         cur = list(r1)
         for i, v in zip(pos, order):
@@ -112,7 +115,7 @@ def main():
     if sorted(want) != sorted(real):
         raise SystemExit('WANT is not the same names as the frame')
     if a.fast:
-        return fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids)
+        return fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids, own)
     steps = {x.split('=')[0]: [int(y) for y in x.split('=')[1].split('/')] for x in a.steps.split(',') if x}
     rank = {v: i for i, v in enumerate(want)}
     top = len(want) * (len(want) - 1) // 2

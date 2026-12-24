@@ -293,6 +293,7 @@ def main():
     ap.add_argument('--top', type=int, default=15)
     ap.add_argument('--search', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--oracle', type=float, default=0, metavar='SECONDS')
+    ap.add_argument('--noslots', action='store_true', help='do not count rows that differ in a stack slot number only')
     ap.add_argument('--only', metavar='REGEX', help='--oracle: only values whose source line matches (a big function)')
     ap.add_argument('--sched', type=float, default=0, metavar='SECONDS')
     ap.add_argument('--diff', help='print the diff of the variant with this label')
@@ -349,6 +350,14 @@ def main():
     else:
         print('note: only the whole file gives the same code; 2.5 s a variant')
     s, e = csrc.func_span(slim, cname)
+    if a.noslots:                       # rows that differ in more than a stack slot's number
+        slot = lambda ln: re.sub(r'\[esp \+ (?:0x)?[0-9a-f]+\]|\[esp\]', '[S]', re.sub(r'^\s*0x\w+ +', '', ln.strip()))
+        full = score
+
+        def score(o):
+            n, pairs, size = full(o)
+            two = [ln.split('|', 1) for ln in asm.format_diff(a.name, size, n, pairs).split('\n') if '|' in ln]
+            return sum(slot(x) != slot(y) for x, y in two), pairs, size
     if a.oracle or a.sched:
         text = open(a.variants, encoding='latin-1').read().rstrip() if a.variants else F
         return (sched if a.sched else oracle)(text, a.name, a, slim, s, e, score)

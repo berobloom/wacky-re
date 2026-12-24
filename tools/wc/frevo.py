@@ -18,7 +18,7 @@ import capstone  # noqa: E402
 import vfast  # noqa: E402
 from grind import csrc  # noqa: E402
 
-DECL = r'(?m)^ +(?:(?:unsigned )?(?:short|int|char|long)) \**\w+(?:\[\w+\])?;.*\n'
+DECL = r'(?m)^ +(?:(?:unsigned )?(?:short|int|char|long)|struct \w+) \**\w+(?:\[\w+\])?;.*\n'
 
 
 class Metric:

@@ -1,8 +1,8 @@
 /* slotfast.c: the search loop of slotsearch.py --fast (same simulation, some 50 times quicker).
    stdin (written by slotsearch.py): NV NN NR SECONDS SEED MAXHITS; ids[NV]; entry node of each variable and its place in the
-   first list (NV pairs, in list order); steps of each variable (count, values); var of each node (-1 none); rank of each node
+   first list (NV pairs, in list order); steps of each variable (count, values); NM and the NM places whose variables may be exchanged; var of each node (-1 none); rank of each node
    in the wanted frame (-1 not in it); then NR rounds: kind (0 rough, 1 slot), fresh list, and for every node
-   present flag id sav(-1 none) size off; the first round's fresh list is the whole list. */
+   present (2: not the variable itself: a split-off piece, or its node used again) flag id sav(-1 none) size off; the first round's fresh list is the whole list. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,7 +12,7 @@
 #define MV 80
 typedef struct { int has, f, id, sz, off; long sav; } T;
 static T at[MR][MN]; static int fresh[MR][MN], nf[MR], kind[MR], var[MN], want[MN], ids[MV], ent[MV], pos[MV], st[MV][8], ns[MV];
-static int NV, NN, NR; static T w[MN]; static unsigned long long rs;
+static int NV, NN, NR, NM, mv[MV]; static T w[MN]; static unsigned long long rs;
 static unsigned rnd(unsigned n) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (unsigned)((rs >> 11) % n); }
 static int rough(const T *a, const T *b)
 {
@@ -60,7 +60,7 @@ static int frame(const int *o, const long *add)
         }
         for (i = 0; i < n; i++) {
             int q = cur[i]; w[q] = at[r][q];
-            if (!kind[r] && var[q] >= 0) { w[q].id = idm[var[q]]; if (w[q].sav >= 0) w[q].sav += add[var[q]]; }
+            if (!kind[r] && var[q] >= 0 && w[q].has == 1) { w[q].id = idm[var[q]]; if (w[q].sav >= 0) w[q].sav += add[var[q]]; }
         }
         sort(cur, n, kind[r]);
     }
@@ -84,6 +84,7 @@ int main(void)
     for (i = 0; i < NV; i++) scanf("%d", ids + i);
     for (i = 0; i < NV; i++) scanf("%d %d", ent + i, pos + i);
     for (i = 0; i < NV; i++) { scanf("%d", ns + i); any += ns[i]; for (j = 0; j < ns[i]; j++) scanf("%d", &st[i][j]); }
+    scanf("%d", &NM); for (i = 0; i < NM; i++) scanf("%d", mv + i);
     for (i = 0; i < NN; i++) scanf("%d", var + i);
     for (i = 0; i < NN; i++) { scanf("%d", want + i); top += want[i] >= 0; }
     for (r = 0; r < NR; r++) {
@@ -97,7 +98,7 @@ int main(void)
         if (!(tries & 255) && difftime(time(0), t0) >= sec) break;
         memcpy(c, o, sizeof c); memcpy(d, a, sizeof d);
         for (j = 1 + rnd(3) * (int)rnd(2); j > 0; j--) {
-            if (!any || rnd(10) < 6) { int x = rnd(NV), y = rnd(NV), t = c[x]; c[x] = c[y]; c[y] = t; }
+            if (!any || rnd(10) < 6) { int x = mv[rnd(NM)], y = mv[rnd(NM)], t = c[x]; c[x] = c[y]; c[y] = t; }
             else { int v; do v = rnd(NV); while (!ns[v]); d[v] = rnd(2) ? 0 : (long)(1 + rnd(4)) * st[v][rnd(ns[v])]; }
         }
         k = frame(c, d); tries++; stale++;
@@ -105,7 +106,7 @@ int main(void)
         if (k > best) { best = k; show("BEST", k, c, d); }
         if (k == top) { hits++; show("HIT", k, c, d); }
         if (k == top || stale > 20000) {
-            for (i = NV - 1; i > 0; i--) { int x = rnd(i + 1), t = o[i]; o[i] = o[x]; o[x] = t; }
+            for (i = NM - 1; i > 0; i--) { int x = mv[rnd(i + 1)], t = o[mv[i]]; o[mv[i]] = o[x]; o[x] = t; }
             memset(a, 0, sizeof a); curs = -1; stale = 0;
         }
     }
