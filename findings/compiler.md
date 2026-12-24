@@ -1036,4 +1036,13 @@ searches had stalled.
 - **The frame**: slotsearch.py stops at 202 to 207 of 253 pairs for 4 forms with 0 rows and 24 neutral respellings of them.
   The savings leave few ties, so declaration order has little to say. Annealing on the list the slot sort gets (extra, missing
   and exchanged entries) found no near list: 17 to 20 changes still leave 15 inversions, 42 leave 6. The original's
-  variables are shared or split differently (LIKELY). Next: other groupings with 0 rows, as for race_results.
+  variables are shared or split differently (LIKELY). The groupings below raise this.
+- **Groupings** (every web of a register variable renamed to another variable, kept when 0 rows remain; pairs in order, of 253):
+  the counter of the ents loop (state 4) sharing the variable that holds the chat line's y: 207 -> 232; that y sharing the
+  temporary of `sy` too: 236. Then four searches over some 270 more forms with 0 rows stay at 236.
+- **Weights** (self-copies of int slots, no code): x0, tk and ybase in the main loop, 236 -> 247; six more searches over some 450
+  forms stay at 247. Wrong in the best form: anim must come before quit and cnt, and state, n, c, mode come out as c, n, mode, state.
+  A self-copy of a short always emits code (2 rows or more); `if (v) ;` and `{ int k = v; }` do not, and did not help.
+- Not in src/ww.c: a form that is not a MATCH gains nothing from stand-ins. Forms and scripts: .work/vfast/keep/menu/ (g6.py,
+  pool6.pk). Which variables the original shared is OPEN. Untried: other starting forms than the 232 family, helpers inlined with
+  parameters of their own.
