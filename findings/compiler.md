@@ -907,6 +907,11 @@ single spellings.
   0x16047, 0x1a767 and six more in cars_menu); `while (ticks - v7ea70 < 8)` never does. A hand-placed `if (x) ;` in front
   of such a block often stands for the inlined call. Functions of the file without a caller: `since`, `center_y`, `map_cell`,
   `swap16`, `wait_ticks3`.
+- **A constant stored through a register can be an inlined helper with a constant argument** (STRONGLY SUPPORTED): cars_menu stores
+  capy with `mov eax,0x60; mov [S],eax` (0x1a43c), `capy = 0x60` gives `mov [S],0x60`; `capy = center_y(8)` ((200 - 8) / 2) gives
+  the game's code. menu's `mov edx,0xb4; movsx edx,dx` (0x15acc) may be of the same kind (SPECULATIVE).
+- **A variable used in several separate loops** (cars_menu, the three name rows): one `short` for all of them and one local to each
+  loop give different registers in the whole function; the local ones fit the game.
 - **A global kept in a register over a whole function** (CONFIRMED that this C gives it, the original spelling is not known):
   the game holds `curkart` in EDX in kart_frame and stores it back before calls. `{ struct kart *c = curkart; curkart = c; }`
   at several places makes 9.5b do the same (527 -> 168 aligned rows); at any single place, or as `curkart = curkart`, it does
