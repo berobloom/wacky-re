@@ -3,6 +3,7 @@
    first list (NV pairs, in list order); steps of each variable (count, values); NM and the NM places whose variables may be exchanged; var of each node (-1 none); rank of each node
    in the wanted frame (-1 not in it); then NR rounds: kind (0 rough, 1 slot), fresh list, and for every node
    present (2: not the variable itself: a split-off piece, or its node used again) flag id sav(-1 none) size off; the first round's fresh list is the whole list. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,7 @@
 #define MR 40
 #define MV 80
 typedef struct { int has, f, id, sz, off; long sav; } T;
+#define CYC 100000
 static T at[MR][MN]; static int fresh[MR][MN], nf[MR], kind[MR], var[MN], want[MN], ids[MV], ent[MV], pos[MV], st[MV][8], ns[MV];
 static int NV, NN, NR, NM, mv[MV]; static T w[MN]; static unsigned long long rs;
 static unsigned rnd(unsigned n) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (unsigned)((rs >> 11) % n); }
@@ -78,9 +80,9 @@ static void show(const char *what, int s, const int *o, const long *add)
 }
 int main(void)
 {
-    double sec; int seed, mh, i, j, r, k, top = 0, best = -1, curs = -1, hits = 0, stale = 0, any = 0; long tries = 0;
+    double sec, heat; int seed, mh, i, j, r, k, top = 0, best = -1, curs = -1, hits = 0, stale = 0, any = 0; long tries = 0;
     int o[MV], c[MV]; long a[MV] = {0}, d[MV]; time_t t0;
-    if (scanf("%d %d %d %lf %d %d", &NV, &NN, &NR, &sec, &seed, &mh) != 6 || NV > MV || NN > MN || NR > MR) return 2;
+    if (scanf("%d %d %d %lf %d %d %lf", &NV, &NN, &NR, &sec, &seed, &mh, &heat) != 7 || NV > MV || NN > MN || NR > MR) return 2;
     for (i = 0; i < NV; i++) scanf("%d", ids + i);
     for (i = 0; i < NV; i++) scanf("%d %d", ent + i, pos + i);
     for (i = 0; i < NV; i++) { scanf("%d", ns + i); any += ns[i]; for (j = 0; j < ns[i]; j++) scanf("%d", &st[i][j]); }
@@ -102,6 +104,10 @@ int main(void)
             else { int v; do v = rnd(NV); while (!ns[v]); d[v] = rnd(2) ? 0 : (long)(1 + rnd(4)) * st[v][rnd(ns[v])]; }
         }
         k = frame(c, d); tries++; stale++;
+        if (heat > 0) {                 /* annealing: the temperature falls from heat to a twentieth of it, then starts again */
+            double T = heat * pow(.05, (double)(tries % CYC) / CYC); stale = 0;
+            if (k < curs && rnd(1000000) < 1e6 * exp((k - curs) / T)) { curs = k; memcpy(o, c, sizeof c); memcpy(a, d, sizeof d); }
+        }
         if (k >= curs) { if (k > curs) stale = 0; curs = k; memcpy(o, c, sizeof c); memcpy(a, d, sizeof d); }
         if (k > best) { best = k; show("BEST", k, c, d); }
         if (k == top) { hits++; show("HIT", k, c, d); }

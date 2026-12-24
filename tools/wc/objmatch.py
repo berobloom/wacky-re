@@ -135,9 +135,13 @@ def rel32_by_target(b, m, code, a, cbase, seg, off, pubs, addr_of):
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     game = code[a:a + len(b)]
-    ours = list(md.disasm(bytes(b), off))
+    # fixup bytes are not compared: with the game's in their place a jump table behind the code (the
+    # next function's) reads the same on both sides and does not put the two listings out of step
+    b = bytes(g if x else o for o, g, x in zip(b, game, m))
+    ours = list(md.disasm(b, off))
     theirs = list(md.disasm(game, a + cbase))
-    if sum(i.size for i in ours) != len(b) or len(ours) != len(theirs):
+    end = sum(i.size for i in ours)
+    if len(ours) != len(theirs) or b[end:] != game[end:]:
         return None
     n, k = 0, 0
     starts = sorted((o, nm) for sg, o, nm in pubs if sg == seg)

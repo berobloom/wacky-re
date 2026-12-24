@@ -60,6 +60,24 @@ def bump_first_rel32(b):
 
 
 assert check('pic_show_', bump_first_rel32) is None
-# a function with a real instruction difference is never rescued (enter_name: stack slots)
-assert check('enter_name_') is None
+# a function with a real instruction difference is never rescued (kart_frame, a near miss)
+assert check('kart_frame_') is None
+
+
+def chat_call(b):
+    """chat's call of kbd_off (+0x170) one byte further"""
+    assert b[0x170] == 0xe8
+    struct.pack_into('<i', b, 0x171, struct.unpack_from('<i', b, 0x171)[0] + 1)
+
+
+def chat_code(b):
+    """one ordinary byte of chat's code changed: mov ecx, 6 (+0x16b) -> 7"""
+    assert b[0x16b:0x170] == b'\xb9\x06\0\0\0'
+    b[0x16c] = 7
+
+
+# chat: the next function's jump table (fixups) stands behind its code and must not hide or excuse anything
+assert check('chat_') > 0
+assert check('chat_', chat_call) is None
+assert check('chat_', chat_code) is None
 print('test_objmatch ok')

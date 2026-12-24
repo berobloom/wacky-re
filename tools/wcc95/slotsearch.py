@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """slotsearch.py: which declaration order and use weights give a wanted stack frame, searched in simulation.
 
-usage: slotsearch.py LOG FN DECL                 the frame's 4-byte (--size N) locals as they are, highest slot first
+usage: slotsearch.py LOG FN DECL                 the frame's 4-byte (--size N, or 4,80) locals as they are, highest slot first
        slotsearch.py LOG FN DECL WANT [--seconds S (40)] [--seed N] [--steps v=2/40,w=40]
        slotsearch.py LOG FN DECL WANT --fast [--hits N (200)] ...    the same search in C (slotfast.c), some 50 times quicker
                  --move a,b,c   (with --fast) exchange only these: the others keep their places, and with them their registers
+                 --heat T      (with --fast) annealing from temperature T (try 1 to 3) instead of climbing with restarts
+                 --free a,b     names the first form lists that get no slot in the end (dead values): leave them out of WANT
        slotsearch.py LOG FN DECL --test ORDER [v=40 ...]     the frame predicted for one order and added weights
 
 LOG is wcc95slots.py's trace of a module cut down to the function, FN the function's number in it (END lines).
@@ -30,14 +32,14 @@ def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids, own):
     here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'slotfast.c')
     exe = os.path.join(here, '../../.work/slotfast')
     if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
-        subprocess.check_call(['cc', '-O3', '-march=native', '-w', '-o', exe, src])
+        subprocess.check_call(['cc', '-O3', '-march=native', '-w', '-o', exe, src, '-lm'])
     rounds = rs + [ps]; nodes = {}
     for b in rounds:
         for t in b['pre']:
             nodes.setdefault(t['n'], len(nodes))
     num = {v: i for i, v in enumerate(full)}; steps = {x.split('=')[0]: x.split('=')[1].split('/') for x in a.steps.split(',') if x}
     rank = {v: i for i, v in enumerate(want)}
-    o = ['%d %d %d %g %d %d' % (len(full), len(nodes), len(rounds), a.seconds, a.seed, a.hits), ' '.join(map(str, ids))]
+    o = ['%d %d %d %g %d %d %g' % (len(full), len(nodes), len(rounds), a.seconds, a.seed, a.hits, a.heat), ' '.join(map(str, ids))]
     o += ['%d %d' % (nodes[r1[entry[v]]['n']], p) for v, p in zip(full, pos)]
     o += [' '.join([str(len(steps.get(v, [])))] + steps.get(v, [])) for v in full]
     mv = [i for i, v in enumerate(full) if not a.move or v in a.move.split(',')]; o.append(' '.join(map(str, [len(mv)] + mv)))
@@ -65,9 +67,10 @@ def fast(a, want, full, name, lab, r1, rs, ps, fresh, entry, pos, ids, own):
 def main():
     p = argparse.ArgumentParser(usage=__doc__)
     p.add_argument('log'); p.add_argument('fn', type=int); p.add_argument('decl'); p.add_argument('want', nargs='?')
-    p.add_argument('--size', type=int, default=4); p.add_argument('--sym'); p.add_argument('--steps', default='')
+    p.add_argument('--size', default='4'); p.add_argument('--sym'); p.add_argument('--steps', default='')
     p.add_argument('--seconds', type=float, default=40); p.add_argument('--seed', type=int, default=1)
-    p.add_argument('--test', nargs='+'); p.add_argument('--fast', action='store_true'); p.add_argument('--move'); p.add_argument('--hits', type=int, default=200)
+    p.add_argument('--test', nargs='+'); p.add_argument('--fast', action='store_true'); p.add_argument('--move'); p.add_argument('--free', default=''); p.add_argument('--heat', type=float, default=0)
+    p.add_argument('--hits', type=int, default=200)
     a = p.parse_args()
     bs = blocks(a.log)[a.fn]
     rs = [b for b in bs if b['kind'] == 'ROUGHSORT']; ps = [b for b in bs if b['kind'] == 'PASS'][-1]
@@ -83,7 +86,7 @@ def main():
     for r in rs[1:] + [ps]:
         old = set(last); fresh.append([t for t in r['pre'] if t['n'] not in old]); last = [t['n'] for t in r['post']]
     lab = {t['n']: name.get(t['n'], 't%d' % t['id']) for t in ps['pre']
-           if t['us'] & 0x80 and not t['f2c'] & 2 and t['sz'] == a.size}
+           if t['us'] & 0x80 and not t['f2c'] & 2 and str(t['sz']) in a.size.split(',') and name.get(t['n']) not in a.free.split(',')}
 
     def frame(order, add):
         idm = dict(zip(order, ids))
