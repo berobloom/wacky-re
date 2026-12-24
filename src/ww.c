@@ -5670,18 +5670,29 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * slots pair on the same variable (col0x game 0x16c / ours 0x168 written 0x2e at 0x1a46d / 0x1a46b and
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
- * slot-permutation dead end. Rows 433 -> 431; RACETEST OK. */
+ * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
+ * 2026-12-24: rewritten from the listing, 256 -> 89 differences with the listings aligned. Four behaviour errors were in it:
+ * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
+ * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
+ * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
+ * eight controls (input_clear1, 0x1ab34). The helpers since, delay, center_x, frame_wait, input_clear1/2 are inlined. */
 extern char mrows_[][0x3c];
 #pragma aux mrows_ "_mrows"
+extern short snetvoices;
+#pragma aux snetvoices "_netvoices"
 void cars_menu(void)
 {
     char buf0[0x50], buf1[0x50], buf2[0x50];   /* esp+0x00, esp+0x50, esp+0xa0 */
     short iconx[8], carstat[8];                /* esp+0xf0, esp+0x100 */
-    int c110, idle, savepal, yrow134, yrow138, yrow13c, boxy, flip, stage, boxx;
+    int c110, idle, savepal, yrow134, yrow138, yrow13c, boxy, boxx;
+    short flip, stage, ok;
     short cd15c, slide_up, slide_dn;
     short x2e, f120, capy, cd, row0y, car, f144, longwait, move, add158, col0x, curgy, curgx, pbase;
-    int y, sv, blink, ok, done, i, j;
-    short capx, n;
+    short y;
+    int sv, blink, done, i, j;
+    short capx;
+    unsigned char b4, b8, b10, b20, b40;
+    int n;
 
     x2e = 0x2e;
     v7ecc4 = 0;
@@ -5701,7 +5712,7 @@ void cars_menu(void)
     }
     ctl_label(buf0, buf2);
     capy = 0x60;
-    capx = (0x140 - (short) (8 * strlen(buf1))) / 2;   /* centred caption x: 0x1a456-0x1a46b, kept live in ECX 0x1a4a9 */
+    capx = center_x(strlen(buf1) * 8);   /* centred caption x: 0x1a456-0x1a46b, kept live in ECX 0x1a4a9 */
     col0x = 0x2e;
     row0y = 0x3a;
     myplayer = -1;
@@ -5750,6 +5761,7 @@ void cars_menu(void)
      * has a frame past 3 (0x1a783, 0x1a7a0); the two box sprites are the pbase / pbase+1 pair. */
 blink:
     v7ea70 = ticks;
+    done = 1;
     page_to = page_draw;
     page_copy();
     if (ents[0].frame >= 2) {                   /* 0x1a657: nothing is drawn before frame 2 */
@@ -5771,20 +5783,14 @@ blink:
         spr_draw();
     }
     ents_draw(9);
-    page_show();
-    if (key88ccd) {
-        screenshot();
-        while (key88ccd)
-            ;
-    }
+    frame_wait();
     if (page_draw == 0)                             /* 0x1a74e */
         page_draw = 0x3e80;
     else
         page_draw = 0;
-    while (ticks - v7ea70 < 8)                  /* 0x1a76f */
+    while (since(v7ea70) < 8)                  /* 0x1a76f */
         ;
     blink++;
-    done = 1;
     for (i = 0; i <= 8; i++) {                  /* the nine-record walk (0x1a777) */
         if (blink > 1)
             ents[i].frame++;
@@ -5825,9 +5831,9 @@ nameframe:
     if (longwait == 0) {
         v7d878 = 0;
         p7d838 = tab6e5b0[cd];
-        p7d764 = p7d838 + 1;
-        v88c2e = p7d764[-1];                /* 0x1a8ea mov bx,[eax-2] */
-        v88c10 = p7d764[0];                 /* 0x1a8f3 mov ax,[eax] */
+        p7d764 = p7d838;
+        v88c2e = *p7d764++;
+        v88c10 = *p7d764;
         p7d838 += 2;                        /* 0x1a8f6 add dword [0x7d838],4: once per pass, not per row */
         pname_desc(car);                    /* 0x1a90d: before the row loop, called once per pass */
         y = yrow134;
@@ -5846,24 +5852,30 @@ nameframe:
     sprptr = sp6a878[pbase];
     spr_draw();
     ents_show(-1, 8, 0, 0, 0);
-    page_show();
-    if (key88ccd) {
-        screenshot();
-        while (key88ccd)
-            ;
-    }
+    frame_wait();
     if (page_draw == 0)                             /* 0x1a9d8 */
         page_draw = 0x3e80;
     else
         page_draw = 0;
     if (longwait != 0) {
-        while (ticks - v7ea70 < 0x3c)           /* 0x1aa04: the first frame waits 60 ticks */
+        while (since(v7ea70) < 0x3c)           /* 0x1aa04: the first frame waits 60 ticks */
             ;
         longwait = 0;
     } else
-        while (ticks - v7ea70 < 0x10)           /* 0x1aa23: 16 ticks after that */
+        while (since(v7ea70) < 0x10)           /* 0x1aa23: 16 ticks after that */
             ;
-    if (ents[4].frame == 6) {                   /* 0x1aa28: the input stage starts here */
+    if (ents[4].frame != 6) {
+    ents[4].frame++;                            /* 0x1aa32: the bottom row steps once per frame */
+    ents[5].frame++;
+    ents[6].frame++;
+    ents[7].frame++;
+    for (i = 0; i <= 3; i++) {
+        ents[i].frame++;
+        if (ents[i].frame > 7)
+            ents[i].frame = 0;
+    }
+    goto nameframe;
+    }
         kbd_off();
         idle = 0;
         flip = 0;
@@ -5874,29 +5886,12 @@ nameframe:
         yrow138 = boxy + 4;
         f120 = 0;
         goto input;
-    }
-    ents[4].frame++;                            /* 0x1aa32: the bottom row steps once per frame */
-    ents[5].frame++;
-    ents[6].frame++;
-    ents[7].frame++;
-    for (i = 0; i < 4; i++) {
-        ents[i].frame++;
-        if (ents[i].frame > 7)
-            ents[i].frame = 0;
-    }
-    goto nameframe;
 
     /* --- phase 3 (0x1aae0): the input frame loop. The cursor moves only while nothing is sliding;
      * a locked car clears the confirm control (0x1ac0e, 0x1b461). */
 input:
     if (netgame != 0) {
-        key88cd5 = 0;
-        key88cdd = 0;
-        key88cd6 = 0;
-        key88cd3 = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
+        input_clear1();
         v7d8a4 = v7d8ac;
         n = 0;
         ctl_setup(n);
@@ -5934,15 +5929,21 @@ input:
             v7ed20 = 0x2c;
             v7ed1c = 0x220;
         }
-        if ((v88b7e == 1 && netgame == 1) || (v88b7e != 1 && netgame == 2)) {
-            key88cd5 = v88cef & 1;              /* the remote control byte (0x1ac8c-0x1ad1d) */
+        b40 = v88cef & 0x40;
+        b20 = v88cef & 0x20;
+        b10 = v88cef & 0x10;
+        b8 = v88cef & 8;
+        b4 = v88cef & 4;
+        if (v88b7e == 1 ? netgame == 1 : netgame == 2) {
+            key88cd5 = v88cef & 1;
             key88cdd = v88cef & 2;
-            joy88b40 = v88cef & 4;
-            joy88b42 = v88cef & 8;
-            joy88b44 = v88cef & 0x10;
-            v88cec = v88cef & 0x40;
-            joy88b46 = v88cef & 0x20;
-        } else if (joy88b46 == 0)
+            joy88b40 = b4;
+            joy88b42 = b8;
+            joy88b44 = b10;
+            joy88b46 = b20;
+            v88cec = b40;
+        }
+        if (joy88b46 == 0)
             joy88b46 = v88cef & 0x20;
         if (net88c14 != 0) {
             fn_1c068();
@@ -5969,49 +5970,44 @@ input:
     spr_draw();                 /* 0x1ae5d: the selection box (iter 60, found by nmrefs' spr_draw/spr_w count) */
     pname_desc(car);
     y = yrow138;
-    for (j = 0; j < 2; j++) {                   /* the same two rows, unscaled (0x1ae75) */
-        wtext(col0x - 1, y, &mnames[0x3c * j], 0);
+    for (j = 1; j <= 2; j++) {                   /* the same two rows, unscaled (0x1ae75) */
+        wtext(col0x - 1, y, mrows_[j], 0);
         y += 0xc;
     }
-    page_show();
-    if (key88ccd) {
-        screenshot();
-        while (key88ccd)
-            ;
-    }
+    frame_wait();
     if (page_draw == 0)                             /* 0x1aeb9 */
         page_draw = 0x3e80;
     else
         page_draw = 0;
     if (move == 4) {                            /* 0x1aeb9: a slide back takes 26 ticks */
-        while (ticks - v7ea70 < 0x1a)
+        while (since(v7ea70) < 0x1a)
             ;
         move = 0;
     }
     if (move != 0) {
-        while (ticks - v7ea70 < 10)             /* 0x1af1b: 10 ticks per step of the slide */
+        while (since(v7ea70) < 10)             /* 0x1af1b: 10 ticks per step of the slide */
             ;
         done = 0;
-        for (i = 0; i < 7; i++) {               /* the top row's records plus one (0x1af29) */
+        for (i = 0; i < 8; i++) {               /* all eight icons (0x1af29, 0x1af8a cmp eax,0x60) */
             if (ents[i].y == row0y) {
                 if (move == 1) {
                     ents[i].frame++;
                     if (ents[i].frame == 6)
-                        done = move;
+                        done = 1;
                 } else {
                     ents[i].frame--;
                     if (ents[i].frame == 2)
-                        done = move;
+                        done = 1;
                 }
             } else {
                 if (move == 1) {
                     ents[i].frame--;
                     if (ents[i].frame == 2)
-                        done = move;
+                        done = 1;
                 } else {
                     ents[i].frame++;
                     if (ents[i].frame == 6)
-                        done = move;
+                        done = 1;
                 }
             }
         }
@@ -6019,7 +6015,7 @@ input:
             move = 4;
         goto input;
     }
-    while (ticks - v7ea70 < 4)                  /* 0x1afb4 */
+    while (since(v7ea70) < 4)                  /* 0x1afb4 */
         ;
     idle++;
     if (idle > 4) {                             /* 0x1afc8: the box alternates only while at rest */
@@ -6036,7 +6032,7 @@ input:
             ok = 1;
         if (v88b7e == 1 && netgame == 2)
             ok = 1;
-        if (ok != 0) {                          /* the remote is viewing help: tell it and go quiet */
+        if (ok == 0) {                          /* 0x1b05b: the other side reads the help: go quiet */
             save_a = page_draw;
             save_b = page_from;
             save_c = page_to;
@@ -6046,20 +6042,8 @@ input:
             page_copy();
             msgbox("REMOTE IS VIEWING HELP", 0);
             v88cec = 0;
-            key88cc3 = 0;
-            key88ccc = 0;
-            key88cc4 = 0;
-            key88cc5 = 0;
-            key88cc6 = 0;
-            key88cc7 = 0;
-            key88cd5 = 0;
-            key88cdd = 0;
-            key88cd6 = 0;
-            key88cd3 = 0;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            joy88b46 = 0;
+input_clear2();
+input_clear1();
             v88cf0 = 0;
             v88cf3 = 0;
             sv = v7ed20;
@@ -6075,23 +6059,10 @@ input:
                 fn_1c0ac();
                 return;
             }
-            while (ticks - ticks < 0x46)        /* 0x1b1ab: the game reads the volatile twice */
-                ;
+            delay(0x46);                        /* 0x1b1a5-0x1b1b5 */
             v88cec = 0;
-            key88cc3 = 0;
-            key88ccc = 0;
-            key88cc4 = 0;
-            key88cc5 = 0;
-            key88cc6 = 0;
-            key88cc7 = 0;
-            key88cd5 = 0;
-            key88cdd = 0;
-            key88cd6 = 0;
-            key88cd3 = 0;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            joy88b46 = 0;
+input_clear2();
+input_clear1();
             page_from = 0xbb80;
             page_draw = page_shown;
             page_to = page_shown;
@@ -6102,14 +6073,7 @@ input:
             v7ed20 = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
-            key88cd5 = 0;
-            key88cdd = 0;
-            key88cd6 = 0;
-            key88cd3 = 0;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            joy88b46 = 0;
+input_clear1();
             v88cec = 0;
             if (net88c14 != 0) {
                 fn_1c068();
@@ -6146,14 +6110,7 @@ input:
         joy88b46 = (key88cd0 == 0x3b);
         if (joy88b46 != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
             fn_1c0f4(buf0);
-            key88cd5 = 0;
-            key88cdd = 0;
-            key88cd6 = 0;
-            key88cd3 = 0;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            joy88b46 = 0;
+input_clear1();
             v88cec = 0;
         }
     }
@@ -6210,37 +6167,35 @@ input:
     if (slide_up == 8 || slide_dn == 8) {       /* 0x1b6aa: tag the icons for the slide */
         for (i = 0; i < 8; i++) {
             if (ents[i].y == row0y) {
-                if (slide_dn == 0) {
-                    if (ents[i].x == curgx)
-                        carstat[i] = 2;
-                    else
-                        carstat[i] = 1;
-                } else {
+                if (slide_dn != 0) {
                     if (ents[i].x == col0x)
                         carstat[i] = 2;
                     else
                         carstat[i] = 0;
+                } else {
+                    if (ents[i].x == curgx)
+                        carstat[i] = 2;
+                    else
+                        carstat[i] = 1;
                 }
             }
             if (ents[i].y == curgy) {
-                if (slide_dn == 0) {
-                    if (ents[i].x == col0x)
-                        carstat[i] = 3;
-                    else
-                        carstat[i] = 0;
-                } else {
+                if (slide_dn != 0) {
                     if (ents[i].x == curgx)
                         carstat[i] = 3;
                     else
                         carstat[i] = 1;
+                } else {
+                    if (ents[i].x == col0x)
+                        carstat[i] = 3;
+                    else
+                        carstat[i] = 0;
                 }
             }
         }
     }
     if (slide_up != 0 || slide_dn != 0) {       /* 0x1b7ac: the slide itself, one step per frame */
         for (i = 0; i < 8; i++) {
-            if (carstat[i] > 3)
-                continue;
             switch (carstat[i]) {
             case 0:                             /* 0x1b7d7: sliding left out of the cursor column */
                 ents[i].frame = 2;              /* 0x1b7de, unconditional at the arm head (cx = 2,
@@ -6257,8 +6212,12 @@ input:
             case 1:                             /* 0x1b828: sliding right out of the cursor column */
                 ents[i].frame = 6;
                 if (ents[i].x == curgx)
-                    carstat[i] = (ents[i].y == curgy) ? 3 : 2;
-                else
+                {
+                    if (ents[i].y == curgy)
+                        carstat[i] = 3;
+                    else
+                        carstat[i] = 2;
+                } else
                     ents[i].x += 8;
                 break;
             case 2:                             /* 0x1b86e: the row under the cursor moves down */
@@ -6321,8 +6280,8 @@ animframe:
     spr_draw();
     pname_desc(car);
     y = yrow13c;
-    for (j = 0; j < 2; j++) {
-        wtext(col0x - 1, y, &mnames[0x3c * j], 0);
+    for (j = 1; j <= 2; j++) {
+        wtext(col0x - 1, y, mrows_[j], 0);
         y += 0xc;
     }
     if (stage < 3)
@@ -6333,19 +6292,14 @@ animframe:
     spr_w = 0x1c;
     sprptr = faces[ents[car].id].img[ents[car].frame];
     spr_draw();
-    page_show();
-    if (key88ccd) {
-        screenshot();
-        while (key88ccd)
-            ;
-    }
+    frame_wait();
     if (page_draw == 0)                             /* 0x1bb16 */
         page_draw = 0x3e80;
     else
         page_draw = 0;
-    while (ticks - v7ea70 < 10)             /* 0x1bb37 */
+    while (since(v7ea70) < 10)             /* 0x1bb37 */
         ;
-    for (i = 0; i < 8; i++) {               /* 0x1bb48: the chosen icon cycles, the rest keep sliding */
+    for (i = 0; i <= 7; i++) {               /* 0x1bb48: the chosen icon cycles, the rest keep sliding */
         if (i == car) {
             ents[i].frame++;
             if (ents[i].frame > 7)
@@ -6357,8 +6311,8 @@ animframe:
                 ents[i].frame--;
         }
     }
-    switch (stage - 1) {                    /* 0x1bbbb, the jump table at 0x1a370 */
-    case 0:
+    switch (stage) {                    /* 0x1bbbb, the jump table at 0x1a370 */
+    case 1:
         c110++;
         if (c110 > 2) {
             cd15c = 0;
@@ -6366,7 +6320,7 @@ animframe:
             c110 = 0;
         }
         break;
-    case 1:
+    case 2:
         cd15c++;
         if (cd15c > 9) {
             c110 = 0;
@@ -6374,12 +6328,12 @@ animframe:
             stage = 3;
         }
         break;
-    case 2:
+    case 3:
         c110++;
         if (c110 > 5)
             stage = 4;
         break;
-    case 3:                                 /* 0x1bc55: the car is chosen - the menus behind it */
+    case 4:                                 /* 0x1bc55: the car is chosen - the menus behind it */
         v88b9e = 0;
         ents_init();
         if (twoplayer != 0 && v88b7e == 1) {
@@ -6403,8 +6357,12 @@ animframe:
             laps_menu();
         if (v88b9e == 0)
             engines_menu(2);
-        if (v88b9e == 0)
-            zones_menu(2, twoplayer != 0 ? twoplayer : netvoices);
+        if (v88b9e == 0) {
+            ok = twoplayer;
+            if (ok == 0)
+                ok = snetvoices;
+            zones_menu(2, ok);
+        }
         if (v88b9e == 0) {
             ok = 1;
             if (twoplayer != 0 || netvoices != 0)

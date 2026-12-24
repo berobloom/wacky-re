@@ -901,6 +901,12 @@ single spellings.
   before searching.
 - `slotsearch.py --fast` runs the same search in C (`slotfast.c`, about 6,500 tries a second against 70 to 140), and
   `vevo.py --frame` searches grouping and frame together on frevo.py's score.
+- **Look for the small helpers first** (CONFIRMED for `since`, `delay`, `center_x`, `input_clear1`). -oe inlines short functions,
+  and several of the game's had no caller in our C: where the game uses them they had been written out by hand.
+  `while (since(v7ea70) < 8)` loads the start time before the loop (`mov eax,[v7ea70]`, then `mov edx,[ticks]; sub edx,eax`,
+  0x16047, 0x1a767 and six more in cars_menu); `while (ticks - v7ea70 < 8)` never does. A hand-placed `if (x) ;` in front
+  of such a block often stands for the inlined call. Functions of the file without a caller: `since`, `center_y`, `map_cell`,
+  `swap16`, `wait_ticks3`.
 - **menu, 166 -> 9 aligned rows by reading the listing once** (CONFIRMED): slot widths give the types (`cmp dword` / `inc dword` on a
   loop counter is an int, `cmp word` a short), a value subtracted again right after it was added is an int temporary, a dead
   `repne scasb` is an assigned strlen nobody reads. Not solved: a constant kept as a short (`mov edx,0xb4; cwde; movsx edx,dx`,

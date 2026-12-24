@@ -183,6 +183,10 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - `joy88b46 = (key88cd0 == 0x3b)` 0x1ab47-0x1ab55 — LIKELY the F1 help key: it
   leads to `fn_1c0f4(buf0)` and `msgbox("REMOTE IS VIEWING HELP")`
   (0x60b8c, 0x1b0a7) and to a full control reset 0x1b0b1-0x1b129.
+- F1 in a net game (CONFIRMED, listing): `ok` is set when it is this machine's turn (player 0 and netgame 1, or player 1 and
+  netgame 2), and 0x1b05b `jne 0x1b2dd` then shows the help here. The other machine shows "REMOTE IS VIEWING HELP", sends one
+  net_key and waits 0x46 ticks (0x1b1a5). Until 2026-12-24 our C had the test the wrong way round and a wait without an end.
+- During a slide all eight icons change their frame (CONFIRMED: 0x1af29-0x1af8d runs from 0 to 0x60 in steps of 0xc).
 - `v88cef` (the remote control byte) unpacks at 0x1ac8c-0x1ad1d:
   bit0 -> `key88cd5`, bit1 -> `key88cdd` (only when this instance's player
   index matches the net slot: `(v88b7e == 1 && netgame == 1) ||
