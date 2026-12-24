@@ -1077,7 +1077,20 @@ searches had stalled.
   an int. The slots are not solved for it. src/ww.c keeps the text with 5 rows, whose slots are exact.
 - **Tried for a free 32-bit value in EDI, none works**: a copy through an int of every short at every spot (14,355), of every int at every spot (5,445), a
   new int copied 1 to 8 times in every loop, `n8` as an int (takes ESI), 460 spellings of the row loop, silent uses of `blink` and `done` at every spot.
-- OPEN: which 32-bit value had EDI before `blink` in the original, or what kept EBX and ECX busy. Scripts: .work/vfast/keep/cars_menu/n/.
+- Answered the same day, next section: the print_at calls before the loop kept EBX and ECX busy. Scripts: .work/vfast/keep/cars_menu/n/.
+
+### cars_menu: the MATCH (2026-12-24, 5 -> 0, no stand-in; CONFIRMED by src/check.sh unless marked)
+
+- **What kept EBX and ECX from `blink`**: `blink = 0` stands in front of the last print_at calls, not behind them. The calls take EBX and ECX for
+  their arguments, `blink` is live across them, ESI is taken by the loop's i, so an int `blink` gets EDI. The store itself still comes out behind the
+  calls (0x1a61c `xor edi,edi`), so the listing gives no hint. Any of the five places from before the first print_at to before the third gives the same
+  bytes; behind the third gives 25 rows. src/ww.c has it after `boxx = 0xec`. The original's place is not known.
+- **The 3 of 0x1a783** (kept in ECX by ours): one variable too many. Of 695 merges and moves of variables of the same type only `i` + `n`
+  (the player number of the two input blocks, 0x1ab3x and 0x1b272) gave 0 rows. LIKELY the original's: `i` is the natural name to reuse there.
+- **The frame**: slotsearch.py from many random orders, arrays included (`--size 2,4,80`: buf1 and buf2 were swapped without it), 1 exact frame in
+  66 searches of 5 s; then the place of `i` among the declarations, 789 small changes in 24 s, settled the tie of the three byte registers at 0x1ac92.
+- The section above looked for a value inside the loop. The conflict lay before it: a register can be busy anywhere in a value's life.
+  Scripts: .work/vfast/keep/cars_menu/match/.
 
 ## menu: the frame (MATCH 2026-12-24, CONFIRMED unless marked)
 

@@ -218,7 +218,8 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
 
 - LIKELY: <claim>. For: <evidence>. Against / gap: <what is missing>.
   Test: <the experiment that decides it>.
-5. **OPEN** (findings/car_select.md "Rebuild status"): which rule gives `cars_menu`'s 27 scalar
+5. **ANSWERED 2026-12-24** (cars_menu is a MATCH; the slots follow size, use weights and declaration order, findings/compiler.md "Stack slots"
+   and "cars_menu: the MATCH"). Was: which rule gives `cars_menu`'s 27 scalar
    slots their order? The rebuild has the right frame size, the right statements in the right
    order (71 % of the disassembly rows agree once `disp(%esp)` and the relocation bytes are
    masked) and the same 26 spilled locals, but in a different permutation: ours 0x16c = the game's
@@ -611,5 +612,4 @@ A concrete case since 2026-12-24: cars_menu is a MATCH (279) with one C-level st
 `#pragma aux f = "" modify exact [ebx ecx]` and called at the top of its first loop. It emits no byte and changes nothing at run time, but
 it is there only to steer the register choice. Text ready: .work/vfast/keep/cars_menu/ww_exact.c. src/ww.c has the
 version without it (5 rows). The human, 2026-12-24: "leave it out for now".
-Looked at again the same day at the human's request: the cause is known now, a source without the function is not (findings/compiler.md
-"cars_menu: why the empty in-line function works").
+Settled the same day: cars_menu is a MATCH (285) without the function (findings/compiler.md "cars_menu: the MATCH"), so this case needs no decision.

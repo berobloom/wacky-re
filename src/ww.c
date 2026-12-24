@@ -5680,11 +5680,11 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * 0xec at 0x1a605 / 0x1a90c; curgx 0x174 / 0x160 written 0x1a574 / 0x1a572; curgy 0x170 / 0x15c written
  * 0x72 at 0x1a513 / 0x1a511; row0y 0x12c / 0x148 written 0x3a at 0x1a478 / 0x1a476), the documented
  * slot-permutation dead end. Rows 433 -> 431; RACETEST OK.
- * 2026-12-24: rewritten from the listing, 256 -> 5 differences with the listings aligned, all stack slots right. Left: `blink`
- * is an int in the game (0x1a777, 0x1a797) and the 3 of 0x1a783 stays an immediate. Both come from one thing: at the top of
- * the loop 0x1a637, before `done = 1`, EBX and ECX are in use and leave no code. With an empty in-line function that is
- * declared to change them, and an int `blink`, the function is a MATCH (findings/compiler.md "The register trace of
- * cars_menu"; the human decides whether that may count, QUESTIONS.md). A fifth behaviour error went with it: a net game does
+ * MATCH (2026-12-24), rewritten from the listing (256 -> 5 -> 0; the row counts above are from before). The last five rows were
+ * two things: `blink` is an int whose reset stands in front of the print_at calls (they use EBX and ECX, so it gets EDI), and
+ * i is also the player number of the two input blocks (one variable fewer, and the 3 of 0x1a783 stays an immediate). The
+ * order of the declarations gives the stack slots; it is one that fits, not known to be the original's (findings/compiler.md
+ * "cars_menu: the MATCH"). A fifth behaviour error went with it: a net game does
  * not come to the locked-car nag and the taken-car check (0x1b27a jumps to 0x1b52e). The three name-row loops have their own short row variable. Four behaviour errors were in it:
  * the slide animates all eight icons (0x1af8a, not seven as said above); F1 in a net game shows the help to the player
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
@@ -5696,45 +5696,46 @@ extern short snetvoices;
 #pragma aux snetvoices "_netvoices"
 void cars_menu(void)
 {
-    short carstat[8], iconx[8];
-    char buf0[0x50], buf1[0x50], buf2[0x50];
-    short boxx;
-    int i;
-    short pbase;
-    int idle;
-    short add158;
-    short curgx;
-    short flip;
-    short curgy;
-    int capx;
-    short boxy;
-    int sv;
-    int n;
-    short move;
-    short yrow134;
-    short slide_dn;
-    short longwait;
-    short yrow138;
-    short f144;
-    int x2e;
-    short car;
-    short row0y;
-    short cd;
-    short capy;
-    short f120;
-    int c110;
-    short yrow13c;
-    short slide_up;
-    short col0x;
-    short cd15c;
-    short stage;
-    int done;
-    short blink;
-    int savepal;
+    char buf1[0x50];
     short ok;
-    short n8;
-    int y;
+    short stage;
+    int savepal;
+    int capx;
+    short longwait;
+    int blink;
+    int done;
+    short add158;
+    short move;
+    short cd15c;
+    short col0x;
+    short f144;
+    short boxx;
+    short curgx;
+    int idle;
+    short iconx[8];
+    short curgy;
+    short pbase;
+    short yrow138;
+    short boxy;
+    int i;
+    short car;
+    short yrow134;
+    short slide_up;
+    int x2e;
+    short cd;
+    int c110;
+    short capy;
+    short row0y;
+    short slide_dn;
+    short yrow13c;
+    short f120;
+    int sv;
+    short carstat[8];
+    char buf0[0x50];
+    char buf2[0x50];
+    short flip;
     int j;
+    short n8;
 
     x2e = 0x2e;
     v7ecc4 = 0;
@@ -5794,13 +5795,12 @@ void cars_menu(void)
     print_at(capx, capy, buf1, 0);          /* 0x1a5c6 movsx eax,cx = the centred capx, not x2e (iter 60) */
     boxy = 0x8e;
     boxx = 0xec;
+    blink = 0;                                  /* in front of these calls: they use EBX and ECX, so blink gets EDI */
     print_at(x2e, 0xaf, buf0, 0);
     print_at(x2e, 0xbc, buf2, 0);
     page_draw = savepal;
-    blink = 0;
     page_from = 0x7d00;
     voice_play(0x12);
-    if (blink) ;
 
     /* --- phase 1 (0x1a637): the ten frames of each icon alternate until every ent slot of the nine
      * has a frame past 3 (0x1a783, 0x1a7a0); the two box sprites are the pbase / pbase+1 pair. */
@@ -5941,8 +5941,8 @@ input:
     if (netgame != 0) {
         input_clear1();
         v7d8a4 = v7d8ac;
-        n = 0;
-        ctl_setup(n);
+        i = 0;
+        ctl_setup(i);
         buttons_poll();
         joy88b46 = (key88cd0 == 0x3b);          /* F1 on the local keyboard (0x1ab47) */
         if (joy88b46 != 0) {
@@ -5955,9 +5955,9 @@ input:
             joy88b40 = 1;
         if (key_select != 0)
             joy88b40 = 1;
-        if ((&v7b6d9)[12 * n] != 0)
+        if ((&v7b6d9)[12 * i] != 0)
             key88cd5 = 1;
-        if ((&v7b6db)[12 * n] != 0)
+        if ((&v7b6db)[12 * i] != 0)
             key88cdd = 1;
         v88cec = (key88cd0 == 1);
         if (v88b7e == 1 && car == v88c68) {     /* 0x1abf4: not this player's turn to pick */
@@ -6159,8 +6159,8 @@ input_clear1();
     }
     if (netgame == 0) {                         /* 0x1b272: the local controls */
         v7d8a4 = v7d8ac;
-        n = v88b7e;
-        ctl_setup(n);
+        i = v88b7e;
+        ctl_setup(i);
         buttons_poll();
         if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1) {
             if (cfg7712c == 0)
@@ -6172,9 +6172,9 @@ input_clear1();
             joy88b40 = 1;
         if (key_select != 0)
             joy88b40 = 1;
-        if ((&v7b6d9)[12 * n] != 0)
+        if ((&v7b6d9)[12 * i] != 0)
             key88cd5 = 1;
-        if ((&v7b6db)[12 * n] != 0)
+        if ((&v7b6db)[12 * i] != 0)
             key88cdd = 1;
         v88cec = (key88cd0 == 1);
         joy88b46 = (key88cd0 == 0x3b);

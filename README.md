@@ -31,8 +31,8 @@ changes or redistributes the original files.
 
 <a href="https://berobloom.github.io/wacky-re/WWPROGRESS.HTML"><img src="docs/WWPROGRESS.SVG" width="50%" alt="WW.EXE: the share of the game's C functions that compile to the original's bytes"></a>
 
-**284 of the game's 285 C functions compile to the original's exact bytes.**
-The other 5 are near misses. The game's assembler module (`src/wwasm.asm`) reassembles
+**All 285 of the game's C functions compile to the original's exact bytes.**
+The game's assembler module (`src/wwasm.asm`) reassembles
 to the original's bytes exactly; the libraries are outside that count.
 
 [`docs/WWPROGRESS.HTML`](https://berobloom.github.io/wacky-re/WWPROGRESS.HTML) lists every function: search it,
@@ -86,9 +86,9 @@ binary and from runtime experiments comes before outside documentation. The
 working rules are in [`METHOD.md`](METHOD.md) and [`AGENTS.md`](AGENTS.md).
 
 A matching function proves the C means what the game's code does. A near miss
-does not, so `tools/wc/nmrefs.py` checks every near miss for the addresses it
+does not, so while there were any, `tools/wc/nmrefs.py` checked every near miss for the addresses it
 uses: the globals, the functions it calls, the strings and the jump targets.
-It has found four near misses that behaved differently from the game, and
+It found four near misses that behaved differently from the game, and
 those are fixed.
 
 The original runs in a patched DOSBox-X from

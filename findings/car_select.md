@@ -1,11 +1,8 @@
 # Car select: `cars_menu` 0x1a380 (CHOOSE VEHICLE)
 
 Question: what does the car-select screen do, and what are its locals and globals?
-Status: **OPEN** — the whole function is mapped and `src/ww.c` now contains the
-rebuild (`cars_menu`, near miss: 6562 vs 6861 bytes; 71 % of the instruction rows
-agree once the stack-slot permutation and the fixup bytes are masked, see
-"Rebuild status" below). The local roles are now read off matching code, but the
-scalar slot numbers are the open part (QUESTIONS.md 5).
+Status: **CONFIRMED**: the whole function is mapped and `src/ww.c`'s `cars_menu` is a MATCH since
+2026-12-24 (findings/compiler.md "cars_menu: the MATCH").
 
 ## The function (CONFIRMED, disassembly 0x1a380-0x1be3b)
 
@@ -231,32 +228,16 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   (0x1bde0-0x1be02).
 - Exit: `myplayer = [esp+0x140]` (0x1be29) — the car the player picked.
 
-## Rebuild status (iter 7)
+## Rebuild status
 
-`src/ww.c` has `cars_menu`: 6562 bytes vs the game's 6861, differing from +8
-(the frame `sub esp,0x17c` is right; the slot numbers are not). Masking the esp
-displacements and the relocation-filled addresses, 876 of the 1229 disassembly
-rows (71 %) already sit in the same order with the same opcodes and immediates,
-including both switch jump tables landing in the 0x1a360/0x1a370 gap.
-
-The rest is one permutation plus a few statement orders: the game's 27 scalar
-slots (0x110..0x178) and ours (0x110..0x174) are the same variables in a
-different order - ours 0x16c is the game's 0x114 (the 0x2e box x), ours 0x160 is
-the game's 0x140 (the car), ours 0x140 is the game's 0x110 (the loop counter),
-ours 0x174 is the game's 0x150 (the slide step). Arrays are allocated in
-declaration order (the three 0x50 buffers and the two `short[8]`s land right,
-and reversing the buffer declarations permutes them), but Watcom gives the
-scalars their slots in an order set by its register allocation, not by
-declaration: our 26 spilled scalars are a fixed permutation of the game's 27,
-and the game additionally spills what we keep live in a register. Open in
-QUESTIONS.md.
+MATCH since 2026-12-24 (`src/check.sh`): 6844 bytes, every stack slot included. The slots follow size, use weights and
+declaration order (findings/compiler.md "Stack slots").
 
 Behaviour is closed on this screen (iter 85): `tools/wc/difffn.py cars_menu` with
 `TICK=8 SEED=0x88cce=1:b,0x88cd0=1:b,0x88c46=4:w RESEED=0x88cd0=0:b CALLS=20000
 COUNT=120000000` returns on both sides and leaves the data segment identical
 (control SAME, hotfn 18136 insns at 819 addrs) - see findings/menus.md for the
-run and `src/nearmiss.txt` for the verdict line, so nothing above this frame
-permutation is a behavioural difference.
+run. This was before the MATCH.
 
 ## Traps
 
