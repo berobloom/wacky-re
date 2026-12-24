@@ -3187,12 +3187,12 @@ void buttons_poll(void);
 void fn_1c068(void);
 void fn_1c0ac(void);
 
-/* differs: 6 instructions with the listings aligned, and the order of the scalar slots (2026-12-24, 166 before). Read off the
-   listing: the counters are ints; the banner's corners go through x2 and y2; sy is computed twice; the item loop runs from 1
-   over mrows; all exits but the two errors break to one end; the third strlen(mnames) is dead (0x158d3); after "down" the
-   game goes on to test "up" (0x1637d falls into 0x1638a), ours had a `continue` there. `if (n) ;` ends a basic block.
-   Left: 0x15784 (0x140 loaded before w11 is stored), 0x15a1d-0x15a40 (order in front of the item loop), 0x15acc
-   (`movsx edx,dx` on the constant 0xb4), 0x1604c (v7ea70 kept in EAX over the wait loop). */
+/* differs: only the order of the scalar stack slots (2026-12-24; size, instructions, registers and arrays are right; 166 rows
+   before). Read off the listing: the counters are ints; sy is computed twice; the item loop runs from 1 over mrows and has a
+   row variable of its own (y2); all exits but the two errors break to one end; the third strlen(mnames) is dead (0x158d3);
+   after "down" the game goes on to test "up" (0x1637d falls into 0x1638a), ours had a `continue` there; ents_show gets mow,
+   not mode (0x15edb, one push down). `if (n) ;` ends a basic block. The spellings of 0x15784 and 0x15acc give the bytes;
+   that the original had them is SPECULATIVE. */
 extern char mrows[][0x3c];
 short menu(short n, short d, short mode, short c)
 {
@@ -3266,8 +3266,14 @@ short menu(short n, short d, short mode, short c)
     if (mode != 0)
         voices_reset();
     w11 = strlen(&mnames[0]) * 11;
-    if (n) ;
-    x0 = center_x(w11);
+    {                                     /* center_x(w11), written out: the 320 is loaded before a block boundary (0x15784) */
+        int k = 0x140;
+
+        if (n) ;
+        k -= w11;
+        k /= 2;
+        x0 = k;
+    }
     rows = n * 12;
     yb = center_y(rows);
     if (v88bb0 == 1)
@@ -3324,19 +3330,30 @@ short menu(short n, short d, short mode, short c)
     anim = 0;
     sel = 0;
     cnt = 0;
-    sy = yb - 7 + (cursor - 1) * 12;
-    for (i = 1, len = yb; i <= n; i++) {
-        wtext(x0, len, &mnames[(i - 1) * 0x3c], 0);
-        len += 12;
+    {
+        int r = (cursor - 1) * 12, q = yb - 7;
+
+        q += r;
+        sy = q;
+    }
+    for (y2 = yb, i = 1; i <= n; i++) {
+        wtext(x0, y2, mrows[i], 0);
+        y2 += 12;
     }
     if (isnet) {
         strcpy(cbuf, " PRESS 'C' TO CHAT ");
         cbuf[7] = '"';
         cbuf[9] = '"';
         {
-            short p = center_x(strlen(cbuf) * 8), q = 0xb4;
+            int p = center_x(strlen(cbuf) * 8);
+            int q = 0xb4;                 /* reaches stext through a short: the movsx at 0x15acc */
 
-            stext(p, q, cbuf);
+            {
+                int k = q;                /* emits nothing; keeps the constant in a register */
+
+                q = k;
+            }
+            stext((short)p, (short)q, cbuf);
         }
     }
     page_to = 0x7d00;
@@ -3446,7 +3463,7 @@ short menu(short n, short d, short mode, short c)
         page_to = page_draw;
         page_copy();
         if (mode == 0)
-            ents_show(bounce, 4, 1, mode, show13);
+            ents_show(bounce, 4, 1, mow, show13);      /* 0x15edb: mow, the menus with the mowers */
         spr_x = bx1;
         spr_h = 0x14;
         spr_y = sy;

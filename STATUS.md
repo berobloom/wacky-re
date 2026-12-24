@@ -128,7 +128,7 @@ shows neither is an allocation-order tie.
 - 7 near misses left, rows in `src/nearmiss.txt`. Closest: ents_project 2
   (one `dec` before or after an add, a register tie), kart_bump 2 (one sum in
   EDX for EBX), race_run 3 (48 -> 3 with `tools/wc/vdesc.py`; two ties of equal priority). fn_1832c, main_menu and race_results (106 -> 0) matched. Next:
-  menu (6 aligned rows and the frame), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, waiting for the human, QUESTIONS.md), kart_frame (31, registers only), the way race_results was closed (findings/compiler.md "A shared variable").
+  menu (0 aligned rows, only the frame left), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, left out for now by the human, QUESTIONS.md), kart_frame (31, registers only), the way race_results was closed (findings/compiler.md "A shared variable").
 - trial_book 85 (2026-12-24): every instruction and the four arrays right, only the scalar slots out of order
   (findings/compiler.md "trial_book: only the frame"). Not found: a declaration order that gives the game's frame.
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the

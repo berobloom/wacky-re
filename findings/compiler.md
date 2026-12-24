@@ -1021,3 +1021,19 @@ searches had stalled.
   of that for a short.
 - **Force before searching**: rewriting one savings value in the running compiler said in 4 s that `done` before `blink` was
   the whole cause of eight rows, and which range of savings (34337 to about 35000) a source has to reach.
+
+## menu: only the frame (2026-12-24, CONFIRMED unless marked)
+
+- **The nearest spelling was a local minimum.** `&mnames[(i - 1) * 0x3c]` gave 6 rows, `mrows[i]` 19, but only `mrows[i]` has the game's
+  `mov esi,0x3c; add esi,base`. Its other rows were registers, and went with a row variable of the loop's own (y2 for len).
+  Read the instructions at the site, not the count of the whole function.
+- **A constant in a register over a block boundary** (0x15784 `mov edx,0x140` before the store of w11, 0x15acc `movsx edx,dx` on 0xb4):
+  a variable set to the constant, then a cut or a self-copy, then the use.
+- **`rows` in ECX or EBX is a tie** among equal savings; the number of temporaries in the whole function turns it. Changing the
+  spelling of two far places together (540 combinations) found it, one at a time did not.
+- **A slot after a push is 4 lower**: `movsx ecx,[esp+0xc4]` 0x15edb is slot 0xc0 (mow), not mode. The masked count cannot see it;
+  a slot of ours that pairs with two of the game's does.
+- **The frame**: slotsearch.py stops at 202 to 207 of 253 pairs for 4 forms with 0 rows and 24 neutral respellings of them.
+  The savings leave few ties, so declaration order has little to say. Annealing on the list the slot sort gets (extra, missing
+  and exchanged entries) found no near list: 17 to 20 changes still leave 15 inversions, 42 leave 6. The original's
+  variables are shared or split differently (LIKELY). Next: other groupings with 0 rows, as for race_results.
