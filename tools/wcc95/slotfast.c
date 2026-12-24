@@ -12,7 +12,8 @@
 #define MR 40
 #define MV 80
 typedef struct { int has, f, id, sz, off; long sav; } T;
-#define CYC 100000
+static long CYC = 100000;            /* tries in one annealing; the environment's SLOTCYC sets it, for short runs from a good order */
+static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
 static T at[MR][MN]; static int fresh[MR][MN], nf[MR], kind[MR], var[MN], want[MN], ids[MV], ent[MV], pos[MV], st[MV][8], ns[MV];
 static int NV, NN, NR, NM, mv[MV]; static T w[MN]; static unsigned long long rs;
 static unsigned rnd(unsigned n) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (unsigned)((rs >> 11) % n); }
@@ -81,7 +82,8 @@ static void show(const char *what, int s, const int *o, const long *add)
 int main(void)
 {
     double sec, heat; int seed, mh, i, j, r, k, top = 0, best = -1, curs = -1, hits = 0, stale = 0, any = 0; long tries = 0;
-    int o[MV], c[MV]; long a[MV] = {0}, d[MV]; time_t t0;
+    int o[MV], c[MV]; long a[MV] = {0}, d[MV]; double t0;
+    if (getenv("SLOTCYC")) CYC = atol(getenv("SLOTCYC"));
     if (scanf("%d %d %d %lf %d %d %lf", &NV, &NN, &NR, &sec, &seed, &mh, &heat) != 7 || NV > MV || NN > MN || NR > MR) return 2;
     for (i = 0; i < NV; i++) scanf("%d", ids + i);
     for (i = 0; i < NV; i++) scanf("%d %d", ent + i, pos + i);
@@ -93,11 +95,11 @@ int main(void)
         scanf("%d %d", kind + r, nf + r); for (i = 0; i < nf[r]; i++) scanf("%d", &fresh[r][i]);
         for (i = 0; i < NN; i++) { T *t = &at[r][i]; scanf("%d %d %d %ld %d %d", &t->has, &t->f, &t->id, &t->sav, &t->sz, &t->off); }
     }
-    top = top * (top - 1) / 2; rs = 88172645463325252ULL ^ ((unsigned long long)seed * 0x9E3779B97F4A7C15ULL); t0 = time(0);
+    top = top * (top - 1) / 2; rs = 88172645463325252ULL ^ ((unsigned long long)seed * 0x9E3779B97F4A7C15ULL); t0 = now();
     for (i = 0; i < NV; i++) o[i] = i;
     k = frame(o, a); printf("START %d", k); for (i = 0; i < no; i++) printf(" %d", out[i]); printf("\n"); fflush(stdout);
     while (hits < mh) {
-        if (!(tries & 255) && difftime(time(0), t0) >= sec) break;
+        if (!(tries & 255) && now() - t0 >= sec) break;
         memcpy(c, o, sizeof c); memcpy(d, a, sizeof d);
         for (j = 1 + rnd(3) * (int)rnd(2); j > 0; j--) {
             if (!any || rnd(10) < 6) { int x = mv[rnd(NM)], y = mv[rnd(NM)], t = c[x]; c[x] = c[y]; c[y] = t; }

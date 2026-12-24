@@ -9,7 +9,7 @@ usage: slotsearch.py LOG FN DECL                 the frame's 4-byte (--size N, o
                  --free a,b     names the first form lists that get no slot in the end (dead values): leave them out of WANT
        slotsearch.py LOG FN DECL --test ORDER [v=40 ...]     the frame predicted for one order and added weights
 
-LOG is wcc95slots.py's trace of a module cut down to the function, FN the function's number in it (END lines).
+LOG is wcc95slots.py's trace (or, 90 times faster, wcc95native --slot-log's) of a module cut down to the function, FN the function's number in it (END lines).
 DECL is the C's locals in declaration order (all of them, unused ones too); --sym HEX is the first one's symbol when it
 is not the lowest in the list. WANT is the order to reach, in the names the first form prints; compiler temps are tID.
 --steps names the variables that may gain weight and by what: 2 is one self-copy outside loops, 40 in a loop, 800 in a

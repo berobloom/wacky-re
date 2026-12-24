@@ -16,6 +16,8 @@
  *                            `position savings temp-id symbol-handle name-class source-line` (line with -d1)
  *   --ra PASS:POS:DELTA,...  add DELTA to the savings (weighted use count) of the conflict at POS of list PASS
  *   --slot-out FILE          the list the stack-slot sort gets: `pass N`, then per name `id size symbol usage flags`
+ *   --slot-log FILE          the same with the rough sorts before it, in wcc95slots.py's log format, for slotsearch.py: 0.03 s
+ *                            instead of 2.4 s (sites ROUGHSORT, PASS and POST; no ALLOC, SETLOC, IDSORT or LOC lines)
  * One compile of a file with one function body in it has only that function's passes.
  */
 #define _GNU_SOURCE
@@ -64,7 +66,7 @@ static FILE *ra_out;
 static struct { int step; unsigned id; } sf[64];
 static int nsf, sched_step;
 static FILE *sched_out;
-static FILE *slot_out;
+static FILE *slot_out, *slot_log;
 
 static void die(const char *what, greg_t *g)
 {
@@ -263,6 +265,7 @@ static void dos(greg_t *g)
         if (ra_out) fclose(ra_out);
         if (sched_out) fclose(sched_out);
         if (slot_out) fclose(slot_out);
+        if (slot_log) fclose(slot_log);
         for (i = 0; i < nout; i++) if (out[i] != '\r') out[k++] = out[i];
         if (write(1, out, k) != (long)k) _exit(97);
         dprintf(2, "exit %u\n", al);
@@ -391,6 +394,48 @@ static void on_slot(greg_t *g)
     g[REG_EIP] = SLOT_SORT + 5 + rel;
 }
 
+/* --slot-log: the calls of SortList in RoughSortTemps and AssignOtherLocals. After the second one the list is walked again
+ * at the instruction behind the call, whose bytes are put back for good each time and armed again at the next call */
+#define ROUGH_SORT 0x2DFA4u
+static uint8_t slot_after[2];
+static uint32_t slot_site[2] = {ROUGH_SORT, SLOT_SORT};
+static void slot_walk(uint32_t t, const char *tag, greg_t *g)
+{
+    for (; t; t = d32(t, g)) {
+        uint32_t c = d32(t + 0xc, g);
+        fprintf(slot_log, "  %s n%x sz%u us%02x fl%02x%02x id%u sym%x off%d blk%d loc%d", tag, t, d32(t + 8, g), mem[t + 0x18], mem[t + 0x2d],
+                mem[t + 0x2c], d32(t + 0x24, g), d32(t + 0x14, g), (int32_t)d32(t + 0x10, g), *(int16_t *)at(t + 0x28, 2, g), (int32_t)d32(t + 0x20, g));
+        if (c > 0x710000 && c < 0x1E00000) fprintf(slot_log, " s%d", (int32_t)d32(c + 0x14, g));
+        fprintf(slot_log, "\n");
+    }
+}
+static int on_slotlog(greg_t *g)
+{
+    static int pass;
+    int k;
+    for (k = 0; k < 2; k++) {
+        uint32_t at_ = slot_site[k], t = at_ + 5;
+        int32_t rel;
+        if (g[REG_EIP] == at_ + 1) {
+            if (k) fprintf(slot_log, "PASS %d\n", ++pass); else fprintf(slot_log, "  ROUGHSORT\n");
+            slot_walk(EAX, k ? "PRE " : "RPRE", g);
+            slot_after[k] = mem[t]; mem[t] = 0xCC;
+            memcpy(&rel, mem + at_ + 1, 4);
+            g[REG_ESP] -= 4; g[REG_UESP] -= 4;
+            memcpy(at(g[REG_UESP], 4, g), &t, 4);
+            g[REG_EIP] = at_ + 5 + rel;
+            return 1;
+        }
+        if (g[REG_EIP] == t + 1) {
+            slot_walk(EAX, k ? "POST" : "RPOST", g);
+            if (k) fprintf(slot_log, "END %d\n", pass);
+            mem[t] = slot_after[k]; g[REG_EIP] = t;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void on_segv(int sig, siginfo_t *si, void *ctx)
 {
     greg_t *g = ((ucontext_t *)ctx)->uc_mcontext.gregs;
@@ -402,6 +447,7 @@ static void on_segv(int sig, siginfo_t *si, void *ctx)
     if (sig == SIGTRAP && (nra || ra_out) && g[REG_EIP] == SORT_CALL + 1) { on_sort(g); return; }
     if (sig == SIGTRAP && (nsf || sched_out) && g[REG_EIP] == SCHED_PICK + 1) { on_pick(g); return; }
     if (sig == SIGTRAP && slot_out && g[REG_EIP] == SLOT_SORT + 1) { on_slot(g); return; }
+    if (sig == SIGTRAP && slot_log && on_slotlog(g)) return;
     if (sig == SIGTRAP && sched_out && g[REG_EIP] == SCHED_COST + 1) { on_cost(g); return; }
     b = mem + g[REG_EIP];
     if (sig == SIGSEGV && b[0] == 0xCD && (b[1] == 0x21 || b[1] == 0x31)) {
@@ -446,6 +492,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--exe")) exe = argv[i + 1];
         else if (!strcmp(argv[i], "--ra-out")) { if (!(ra_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
         else if (!strcmp(argv[i], "--slot-out")) { if (!(slot_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
+        else if (!strcmp(argv[i], "--slot-log")) { if (!(slot_log = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
         else if (!strcmp(argv[i], "--sched-out")) { if (!(sched_out = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 95; } }
         else if (!strcmp(argv[i], "--sched")) {         /* STEP:ID,...: at that step take the instruction with that id */
             char *q = argv[i + 1];
@@ -483,7 +530,12 @@ int main(int argc, char **argv)
         if (mem[SORT_CALL] != 0xE8) { fprintf(stderr, "no call at SortConflicts' SortList site\n"); return 95; }
         mem[SORT_CALL] = 0xCC;
     }
+    if (slot_out && slot_log) { fprintf(stderr, "--slot-out or --slot-log, not both\n"); return 95; }
     if (slot_out) mem[SLOT_SORT] = 0xCC;
+    if (slot_log) {
+        if (mem[ROUGH_SORT] != 0xE8 || mem[SLOT_SORT] != 0xE8) { fprintf(stderr, "no SortList calls where they should be\n"); return 95; }
+        mem[ROUGH_SORT] = mem[SLOT_SORT] = 0xCC;
+    }
     if (nsf || sched_out) {
         if (memcmp(mem + SCHED_PICK, "\x85\xf6", 2) || memcmp(mem + SCHED_COST, "\x89\x45\xec", 3)) {
             fprintf(stderr, "ScheduleIns is not where it should be\n"); return 95; }
