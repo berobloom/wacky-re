@@ -1065,6 +1065,16 @@ searches had stalled.
 - **Weights** (self-copies of int slots, no code): x0, tk and ybase in the main loop, 236 -> 247; six more searches over some 450
   forms stay at 247. Wrong in the best form: anim must come before quit and cnt, and state, n, c, mode come out as c, n, mode, state.
   A self-copy of a short always emits code (2 rows or more); `if (v) ;` and `{ int k = v; }` do not, and did not help.
+- **The chat line's y shares the variable of the ents loop counter** (2026-12-24; CONFIRMED that this C gives the bytes, STRONGLY SUPPORTED that the original
+  had it): `x = center_x(...); y = 0xb4; stext((short)x, (short)y, cbuf);` with `y` also counting the loop of state 4 gives
+  `mov edx,0xb4; movsx edx,dx` (0x15ac6) with 0 rows and no self-copy; of some 45 other variables tried none does. It is the rule
+  "a constant that stays in a register was assigned twice", and the same sharing had raised the frame from 207 to 232.
+- **0x15784 is not solved the same way**: `x0 = (320 - w11) / 2` is right but for `sub edx,[w11]`, a read from memory just after the store. Address
+  taken, volatile, array, struct, union, in-line helpers and shared variables do not give it (3 rows or more); a cut before the use does.
+- **The searches before this one were blind in three ways** (CONFIRMED): the wrong base above; the weights of two split-off values trade places when the
+  declaration order changes, so a frame predicted from another order's trace can be off by 10 pairs or more (compile the order found and
+  count again, by instructions, as such a value has only a number for a name); and a variable in the wrong slot (0x1582e as `anim`) still
+  counts as 0 rows and even raised the pair count.
 - Not in src/ww.c: a form that is not a MATCH gains nothing from stand-ins. Forms and scripts: .work/vfast/keep/menu/ (g6.py,
   pool6.pk). Which variables the original shared is OPEN. Untried: other starting forms than the 232 family, helpers inlined with
   parameters of their own.
