@@ -907,6 +907,11 @@ single spellings.
   0x16047, 0x1a767 and six more in cars_menu); `while (ticks - v7ea70 < 8)` never does. A hand-placed `if (x) ;` in front
   of such a block often stands for the inlined call. Functions of the file without a caller: `since`, `center_y`, `map_cell`,
   `swap16`, `wait_ticks3`.
+- **A global kept in a register over a whole function** (CONFIRMED that this C gives it, the original spelling is not known):
+  the game holds `curkart` in EDX in kart_frame and stores it back before calls. `{ struct kart *c = curkart; curkart = c; }`
+  at several places makes 9.5b do the same (527 -> 168 aligned rows); at any single place, or as `curkart = curkart`, it does
+  nothing. The rest (168 -> 31) was the order of the if arms, since2, and the spelling of the table lookups, which influence
+  each other over the whole function: annealing over equivalent spellings per site, judged by the aligned count.
 - **menu, 166 -> 9 aligned rows by reading the listing once** (CONFIRMED): slot widths give the types (`cmp dword` / `inc dword` on a
   loop counter is an int, `cmp word` a short), a value subtracted again right after it was added is an int temporary, a dead
   `repne scasb` is an assigned strlen nobody reads. Not solved: a constant kept as a short (`mov edx,0xb4; cwde; movsx edx,dx`,
