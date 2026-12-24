@@ -1079,3 +1079,9 @@ searches had stalled.
   some 97% of 3,483 texts keep 0 rows. For 384 sets with 0 rows (k9.py) slotsearch.py found no declaration order with the exact frame, 27 of 28
   pairs at best, in 1 to 2 seconds a set. LIKELY: a value is missing or one too many in this family, not only the order. Not tried: another shape of
   the big branches (the voice blocks, the two kart loops), which none of the spelling groups touch.
+- **race_run's method, from the sum in the game's order** (2026-12-24, s12.py; some 800 generated changes, 300 of them neutral, climbed in sets with the
+  declaration order; no MATCH). `ox = z + y` with both halves named (17 rows, 6 slot instructions at the start): about 49,800 texts, best 2 rows and
+  9 slot instructions, or the exact frame with 8 rows (one order and two small changes). The trace there: the sum goes straight into y, EDX, so this
+  spelling is a dead end (LIKELY). The sum as a value of its own (`int s = f04 + (...)`, or the plain expression): about 54,500 texts, best 2 rows
+  and 10 slot instructions; the exact frame does occur, 56 times, with 18 rows or more. So neither side is ruled out for that spelling. Scripts: .work/vfast/keep/kart_bump/ (s*.py).
+- The function is open for others at https://decomp.retrodecomps.nl/scratch/WFagB (the site's wcc9.5b shows the same 2 rows).

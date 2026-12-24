@@ -126,7 +126,7 @@ shows neither is an allocation-order tie.
 ## Left off 2026-12-24 (near misses; search scripts in `.work/vfast/keep/`, not committed)
 
 - 5 near misses left, rows in `src/nearmiss.txt`. Closest: kart_bump 2 (one sum in
-  EDX for EBX, a tie; ents_project's search tried, no match, findings/compiler.md "The register trace of kart_bump"). fn_1832c, main_menu, race_results (106 -> 0), ents_project and race_run matched. Next:
+  EDX for EBX, a tie; ents_project's and race_run's searches tried, no match; scratch https://decomp.retrodecomps.nl/scratch/WFagB; findings/compiler.md "The register trace of kart_bump"). fn_1832c, main_menu, race_results (106 -> 0), ents_project and race_run matched. Next:
   menu (0 aligned rows, only the frame left), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, left out for now by the human, QUESTIONS.md), kart_frame (31, registers only), the way race_results was closed (findings/compiler.md "A shared variable").
 - trial_book 85 (2026-12-24): every instruction and the four arrays right, only the scalar slots out of order
   (findings/compiler.md "trial_book: only the frame"). Not found: a declaration order that gives the game's frame.
