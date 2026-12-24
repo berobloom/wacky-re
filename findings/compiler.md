@@ -1061,6 +1061,24 @@ searches had stalled.
 - **Force before searching**: rewriting one savings value in the running compiler said in 4 s that `done` before `blink` was
   the whole cause of eight rows, and which range of savings (34337 to about 35000) a source has to reach.
 
+### cars_menu: why the empty in-line function works, and what replaces it (2026-12-24, no MATCH; CONFIRMED by compiling unless marked)
+
+- **The rule** (GiveBestReg, table above): on equal scores a register already handed out wins. A 16-bit value that got DI does not make EDI count
+  as handed out. An int `blink` (weight 34336) gets EDI only if a 32-bit value was given EDI before it; else it takes EBX. The three `ry` counters are
+  shorts in DI, so they do not help. The empty function reaches the same result by another way: it keeps EBX and ECX from `blink`.
+- **The constant 3 (0x1a783) and the 0 of the loop** stay immediates once there are one or two variables fewer (a merge of two). In the traces the two
+  constants are then tried in the first constants' pass and refused; with more variables they come in the second pass and get a register. LIKELY: values
+  are handled in batches of a fixed size, heaviest first. The size was not read from the code.
+- **All instructions right without the function** (0 rows): `ry` an int passed as `(short)ry`, `yrow138` and `boxy` ints, two or three merges. It cannot
+  be the original: in 1,500 declaration orders, partly with self-copies, an int `boxy` or `yrow138` never got the game's slot (0x154, 0x138; they stay
+  at 0x110..0x128).
+- **With the types the frame asks for** (`ry`, `yrow*`, `boxx`, `boxy` short, `blink` int) the closest has the loop 0x1a637 all right and 3 rows elsewhere:
+  a copy of the second `ry` through an int in the slide loop, plus two merges. One row is the copy's own `movsx edi, di`, two come from `cd15c` as
+  an int. The slots are not solved for it. src/ww.c keeps the text with 5 rows, whose slots are exact.
+- **Tried for a free 32-bit value in EDI, none works**: a copy through an int of every short at every spot (14,355), of every int at every spot (5,445), a
+  new int copied 1 to 8 times in every loop, `n8` as an int (takes ESI), 460 spellings of the row loop, silent uses of `blink` and `done` at every spot.
+- OPEN: which 32-bit value had EDI before `blink` in the original, or what kept EBX and ECX busy. Scripts: .work/vfast/keep/cars_menu/n/.
+
 ## menu: the frame (MATCH 2026-12-24, CONFIRMED unless marked)
 
 - **The nearest spelling was a local minimum.** `&mnames[(i - 1) * 0x3c]` gave 6 rows, `mrows[i]` 19, but only `mrows[i]` has the game's

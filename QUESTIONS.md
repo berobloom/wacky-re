@@ -611,3 +611,5 @@ A concrete case since 2026-12-24: cars_menu is a MATCH (279) with one C-level st
 `#pragma aux f = "" modify exact [ebx ecx]` and called at the top of its first loop. It emits no byte and changes nothing at run time, but
 it is there only to steer the register choice. Text ready: .work/vfast/keep/cars_menu/ww_exact.c. src/ww.c has the
 version without it (5 rows). The human, 2026-12-24: "leave it out for now".
+Looked at again the same day at the human's request: the cause is known now, a source without the function is not (findings/compiler.md
+"cars_menu: why the empty in-line function works").

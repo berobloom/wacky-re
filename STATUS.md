@@ -127,7 +127,7 @@ shows neither is an allocation-order tie.
 
 - 1 near miss left, cars_menu (rows in `src/nearmiss.txt`). kart_bump is a MATCH since 2026-12-24 (findings/compiler.md
   "The register trace of kart_bump", last item). fn_1832c, main_menu, race_results (106 -> 0), ents_project and race_run matched.
-  menu is a MATCH since 2026-12-24 (findings/compiler.md "menu"), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, left out for now by the human, QUESTIONS.md), kart_frame is a MATCH since 2026-12-24 (findings/compiler.md "Levers"), the way race_results was closed (findings/compiler.md "A shared variable").
+  menu is a MATCH since 2026-12-24 (findings/compiler.md "menu"), cars_menu (5; a MATCH with an empty in-line function that changes EBX and ECX, left out for now by the human, QUESTIONS.md; cause known, findings/compiler.md "cars_menu: why the empty in-line function works"), kart_frame is a MATCH since 2026-12-24 (findings/compiler.md "Levers"), the way race_results was closed (findings/compiler.md "A shared variable").
 - trial_book is a MATCH since 2026-12-24 (findings/compiler.md "trial_book: the frame").
 - `tools/link/build.sh` works again: `symmap.py` no longer lets a near miss contradict a known address. `difffn.py` on the
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
