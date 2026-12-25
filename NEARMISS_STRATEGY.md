@@ -102,7 +102,7 @@ The overnight runs confirm: all functions either tie base or hit documented dead
 
 ### 4. Focus remaining effort on:
 - **Behaviour coverage** (race_run 1160/2028 → 2028)
-- **Sound library** (MIDI_PlaySong, FM_SetChannelTimbre)
+- ~~**Sound library** (MIDI_PlaySong, FM_SetChannelTimbre)~~ done 2026-12-25, both MATCH
 - **Port QA** (race with player input, Comm-Bat mode)
 
 ---
@@ -140,7 +140,7 @@ The overnight runs confirm: all functions either tie base or hit documented dead
 
 ## Next Priority (from STATUS.md)
 
-1. **Sound library** (iter 105): MIDI_PlaySong (39 rows), FM_SetChannelTimbre (22 rows)
+1. ~~**Sound library**~~: done 2026-12-25, 285 of 285
 2. **Behaviour coverage**: race_run 1160/2028 → 2028 (15 seeded configs)
 3. **Port QA**: race with player input, Comm-Bat mode, duck shoot
 

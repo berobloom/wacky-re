@@ -38,7 +38,8 @@ to the original's bytes exactly; the libraries are outside that count.
 [`docs/WWPROGRESS.HTML`](https://berobloom.github.io/wacky-re/WWPROGRESS.HTML) lists every function: search it,
 filter it by status or subsystem, and click a near miss to see its instruction
 diff against the game. [`PROGRESS.md`](PROGRESS.md) has the same numbers as
-tables, part by part and by subsystem. `tools/progress.py` writes all three from a fresh build of
+tables, part by part and by subsystem. The sound library has its own page,
+[`docs/WWSOUND.HTML`](https://berobloom.github.io/wacky-re/WWSOUND.HTML). `tools/progress.py` writes them all from a fresh build of
 the source, not from hand counts.
 
 ## Building and checking
@@ -99,11 +100,11 @@ there.
 ## Status
 
 The game's C is all written (fn_1c068 and fn_1c0ac stay out on purpose: the compiler would
-inline them where the game calls them), and 217 of its functions match (PROGRESS.md has the current count). The assembler module
+inline them where the game calls them), and all 285 of its functions match (PROGRESS.md). The assembler module
 (VGA drawing, interrupt handlers) is reassembled byte for byte from `src/wwasm.asm`, with every
 routine and label named. The hybrid link (`tools/link/build.sh`) uses our C and our asm with the game's library
-bytes and runs to the first race. The sound library is being rebuilt from source in `src/ass`
-(19 modules byte-identical, 283 of 285 functions, `tools/ass/asscheck.py`). Not started: a link that reproduces
+bytes and runs to the first race. The sound library is rebuilt from source in `src/ass`
+(all 285 functions and all 21 modules byte-identical, `tools/ass/asscheck.py`). Not started: a link that reproduces
 WW.EXE's layout.
 
 ## License

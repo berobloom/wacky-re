@@ -152,8 +152,18 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
   the prerelease, PAS16 SetSampleBufferCount only under 10.0b. Its inline assembler also settles the
   `mov ax,ss` question below: the release emits `66 8c d0` for the 1.04 pragma as written, so the
   `db 66h` spelling was a prerelease workaround and is gone (the prerelease drops the prefix, the
-  release with `db 66h` doubles it). Left: MIDI_PlaySong (39 rows) and FM_SetChannelTimbre (22 rows),
-  register allocation. The per-module compiler notes below (iter 93f-93l) are superseded by this.
+  release with `db 66h` doubles it). (The two left then match since
+  2026-12-25, see "The last two functions" below.) The per-module compiler notes below (iter 93f-93l) are superseded by this.
+  **The last two functions (2026-12-25, CONFIRMED: `tools/ass/asscheck.py` 285 of 285, 21 modules
+  identical as a whole; `--lib` still rebuilds all 25 modules of 1.04).**
+  - **MIDI_PlaySong** (0x4b014): its own text was right. The helper it inlines five times was not:
+    `_MIDI_ReadNumber` takes `void *from` and walks a separate `unsigned char *FromPtr`, declared before
+    `value`, as the 1.04 text in the same file does. With `value` declared first it does not match. Our
+    older-revision text had `*from++`; the function that is not inlined compiles to the same bytes both
+    ways, so its own MATCH had hidden this.
+  - **FM_SetChannelTimbre** (0x50478): no `volatile`. `slot` and `offset` are both loaded first, then
+    `FM_SlotLevel[ slot ] = 63 - ( timbre[ 0 ] & 0x3f )` and the KSL line as plain expressions. The byte
+    slot [ebp-0x14] and the int slot [ebp-0x1c] are temporaries the allocator spilled.
   **TASK_MAN is an older task manager (iter 93, CONFIRMED: src/ass TASK_MAN.C now builds the whole
   module 0x40A80-0x411AC byte for byte):** a `volatile tasklist TaskList` {start, end} kept with
   ll_man.h's `LL_AddToHead`/`LL_AddToTail`/`LL_Remove` (1.04: a circular list with a sentinel),
@@ -223,10 +233,8 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
   `FMSONG_ServiceRoutine` (volatile song pointer, delay, active and loop flags), PlaySong (header word 0
   = task rate, word at +3 = event offset, timbres at +5; `TS_ScheduleTask( ..., rate, 1, NULL )`),
   StopSong, Continue (reprograms the timbres), Pause, SetLoopFlag, SongPlaying, Set/GetVolume, Init,
-  Shutdown (unlocks only, does not stop the song). **FMCHIP.C** (0x50280-0x50A43, 13 of 14 functions
-  byte-identical; FM_SetChannelTimbre is a near miss of 22 instruction rows at the game's 344 bytes:
-  two volatile locals give its byte and int stack slots, the rest is the game's DL/EDX for our AL/EAX,
-  see the note in FMCHIP.C): an OPL2
+  Shutdown (unlocks only, does not stop the song). **FMCHIP.C** (0x50280-0x50A43, whole module
+  byte-identical since 2026-12-25): an OPL2
   layer in AL_MIDI's style but its own code. Port 0x388 written with interrupts off, 6 `inp`s after
   the register byte and **35 written-out `inp`s** after the data (1.04's AL_MIDI loops 27); OPL rhythm
   mode; 11 channels: 0-5 melodic, 6 bass drum (two operators), 7 snare, 8 tom tom, 9 top cymbal, 10

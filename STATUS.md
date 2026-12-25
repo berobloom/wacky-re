@@ -59,8 +59,8 @@ Short: where the project stands, and what is next. History is in git; no diary.
 History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in the findings files.
 
 1. Sound library (src/ass, ASS at Wacky Wheels' revision, built with the **Watcom 10.0 release**,
-   iter 105): `tools/ass/asscheck.py` 283 of 285 functions, 19 modules whole. Left: MIDI_PlaySong
-   (39 rows) and FMCHIP's FM_SetChannelTimbre (22 rows, DL/EDX vs AL/EAX), both register allocation.
+   iter 105): **done** (2026-12-25): `tools/ass/asscheck.py` 285 of 285 functions, 21 modules whole
+   (the last two: findings/executables.md "The last two functions").
    The game's own C is 9.5b beyond doubt (iter 105 built it with every Watcom here).
 2. C near misses: the offline list is closed (iter 104: the 15 register-home functions are each
    `MATCH` or `VB:`; the eight 2-row lines are the emission-order class, GOTCHAS). Untested leads from

@@ -68,7 +68,7 @@ open (`findings/executables.md`, open questions).
   instruction rows (`tools/wc/nearmiss.sh` regenerates the numbers; the status
   column is kept by hand). Status: empty = open, `MATCH`, `SKIP: <causes, what
   was tried>`, `LAYOUT: <why it is not fixable in C>`. The header has the rules.
-- `PROGRESS.md` and `docs/WWPROGRESS.HTML`: written by `tools/progress.py` from
+- `PROGRESS.md`, `docs/WWPROGRESS.HTML` and `docs/WWSOUND.HTML` (the sound library): written by `tools/progress.py` from
   a fresh build, never by hand.
 
 ## 4. The check: `src/check.sh`

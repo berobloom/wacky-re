@@ -15,7 +15,8 @@ names file's released-LIB matches; the summary line counts the whole code object
 
 It also writes docs/WWPROGRESS.HTML (every function, searchable and filterable, with its instruction
 diff against the game; laid out like reccmp's reports for isledecomp/isle, template tools/progress.html)
-and docs/WWPROGRESS.SVG (the progress badge the README shows).
+docs/WWSOUND.HTML (the same page for the sound library, by module) and docs/WWPROGRESS.SVG (the progress
+badge the README shows).
 """
 import base64
 import difflib
@@ -65,7 +66,7 @@ def subsystems():
     return order, of
 
 
-def align_all(near):
+def align_all(near, obj=os.path.join(ROOT, '.work', 'src', 'WW.OBJ')):
     """For each near miss {addr: name}: our instructions and the game's aligned as fndiff.py does,
     the count of differing rows, the similarity ratio and diff hunks with 3 rows of context."""
     import fndiff as F
@@ -74,7 +75,7 @@ def align_all(near):
     meta = json.load(open(os.path.join(ROOT, '.work', 'le', 'ww.json')))
     code = open(os.path.join(ROOT, '.work', 'le', 'ww.obj1.bin'), 'rb').read()
     cbase = meta['objects'][0]['base']
-    (_, recs), = list(L.modules(open(os.path.join(ROOT, '.work', 'src', 'WW.OBJ'), 'rb').read()))
+    (_, recs), = list(L.modules(open(obj, 'rb').read()))
     segs = L.code_of(recs)
     pubs = sorted(p for p in M.publics(recs) if p[0] in segs)
     out = {}
@@ -113,7 +114,38 @@ def logo_png():
         return base64.b64encode(f.read()).decode()
 
 
-def write_html(path, allf, sub_of, order, al, head, gated=()):
+# what differs between the two pages made from tools/progress.html
+GAME_PAGE = {
+    'title': 'WW.EXE', 'group': 'Subsystem', 'src': 'src/ww.c',
+    'link': ['WWSOUND.HTML', 'The sound library'],
+}
+SOUND_PAGE = {
+    'title': 'WW.EXE sound library', 'group': 'Module', 'src': 'src/ass',
+    'link': ['WWPROGRESS.HTML', "The game's own C"],
+}
+
+
+def sound_functions(ac):
+    """The src/ass functions with an address in the game, from asscheck.py -v:
+    ([(address, name, state)], {name: module}, [module], {address: diff})."""
+    allf, mod_of, mods, al = [], {}, [], {}
+    for block in re.split(r'(?m)^(?=[A-Z]\w* +\d+ MATCH,)', ac)[1:]:
+        mod, near = block.split()[0], {}
+        for name, kind, addr in re.findall(
+                r'^\s+(\S+)\s+\d+ bytes\s+(MATCH at|differs from) (0x[0-9a-f]+)', block, re.M):
+            a, n = int(addr, 16), name.rstrip('_') if not name.startswith('_') else name[:-1] if name.endswith('_') else name
+            allf.append((a, n, 'match' if kind == 'MATCH at' else 'near'))
+            mod_of[n] = mod
+            if kind != 'MATCH at':
+                near[a] = n
+        if any(m == mod for m in mod_of.values()):
+            mods.append(mod)
+        if near:
+            al.update(align_all(near, os.path.join(ROOT, '.work', 'ass', '19941101', mod + '.OBJ')))
+    return sorted(allf), mod_of, mods, al
+
+
+def write_html(path, allf, sub_of, order, al, head, gated=(), page=GAME_PAGE, note=''):
     fs = []
     for a, n, s in allf:
         f = {'a': a, 'n': n, 's': s, 'sub': sub_of.get(n, 'unsorted')}
@@ -126,9 +158,9 @@ def write_html(path, allf, sub_of, order, al, head, gated=()):
         fs.append(f)
     subs = [g for g in order if any(f['sub'] == g for f in fs)]
     subs += ['unsorted'] if any(f['sub'] == 'unsorted' for f in fs) else []
-    data = json.dumps({'commit': head, 'subsystems': subs, 'functions': fs}, separators=(',', ':'))
+    data = json.dumps({'commit': head, 'page': dict(page, note=note), 'subsystems': subs, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(ROOT, 'tools', 'progress.html')).read()
-    t = t.replace('/*ICON*/', logo_png()).replace('/*DATA*/', data.replace('</', '<\\/'))
+    t = t.replace('/*TITLE*/', page['title']).replace('/*ICON*/', logo_png()).replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
 
 
@@ -190,6 +222,7 @@ def main():
 
     lib = run([PY, 'tools/wc/libmatch.py', 'ww', CLIB], timeout=1200)
     m = re.search(r'found\s+(\d+) \((\d+) bytes\)', lib)
+    sound = None
     clib_mods, clib_bytes = (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
     order, sub_of = subsystems()
@@ -230,7 +263,8 @@ def main():
     w('is how many instructions differ (`tools/wc/fndiff.py`).')
     w('')
     w('To search and filter the functions and see each near miss\'s diff, open')
-    w('[`docs/WWPROGRESS.HTML`](docs/WWPROGRESS.HTML) in a browser.')
+    w('[`docs/WWPROGRESS.HTML`](docs/WWPROGRESS.HTML) in a browser; the sound library has its own page,')
+    w('[`docs/WWSOUND.HTML`](docs/WWSOUND.HTML).')
     w('')
     w('## WW.EXE part by part')
     w('')
@@ -272,6 +306,7 @@ def main():
         snd.update(port)
         m = re.search(r'^ASS: (\d+) of (\d+) named functions byte-identical; (\d+) modules identical as a whole', ac, re.M)
         port_ok, port_named, port_whole = (int(x) for x in m.groups()) if m else (0, 0, 0)
+        sound = sound_functions(ac)
         port_near = sum(int(x) for x in re.findall(r'MATCH,\s+(\d+) near miss', ac))
         w('| The Apogee Sound System at Wacky Wheels\' revision, `src/ass` (with the game\'s own KLM music player) '
           '| inside 0x%05X-0x%05X | rebuilt from source: %d of %d functions byte-identical, %d modules identical '
@@ -287,8 +322,8 @@ def main():
             w('| Watcom 387 emulator (`EMU387.LIB` 9.5b, module emu387) | 0x57E2C | %s bytes, the code byte for byte '
               '(a 0x77-byte table at its start is filled in the game, zero in the LIB) |' % num(emu))
         rest = CODE_END - LIB_START - clib_bytes - math_bytes - sum(snd.values()) - emu
-        w('| Not byte-identical yet (the sound library\'s near misses, padding between modules, tables) '
-          '| inside 0x%05X-0x%05X | %s bytes |' % (LIB_START, CODE_END - 1, num(rest)))
+        w('| Not byte-identical yet (%spadding between modules, tables) '
+          '| inside 0x%05X-0x%05X | %s bytes |' % ('the sound library\'s near misses, ' if port_near else '', LIB_START, CODE_END - 1, num(rest)))
         c_bytes = sum(sz for _, (_, sz, ok) in funcs.items() if ok)
         asm_bytes = (LIB_START - ASM_START) if asmok else 0
         whole = CODE_END - C_START
@@ -333,6 +368,10 @@ def main():
     open(out, 'w').write(text)
     write_html(os.path.join(ROOT, 'docs', 'WWPROGRESS.HTML'), allf, sub_of, order, al, head, gated)
     write_svg(os.path.join(ROOT, 'docs', 'WWPROGRESS.SVG'), done, total)
+    if sound and sound[0]:
+        sf, mod_of, mods, sal = sound
+        write_html(os.path.join(ROOT, 'docs', 'WWSOUND.HTML'), sf, mod_of, mods, sal, head, page=SOUND_PAGE,
+                   note='%d modules identical as a whole' % port_whole)
     print('%s: %d of %d byte-identical (%s), %d near misses (%d gated by rewrites), %d not written'
           % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, ngated, total - done - near))
 
