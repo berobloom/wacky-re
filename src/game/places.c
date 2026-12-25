@@ -1,15 +1,20 @@
+/* places.c: time, the map of the track, the view of player two, places and laps */
+
 /* ---- timers, error log */
 
+/* 0x12490: ticks2 since t */
 int since2(int t)
 {
     return ticks2 - t;
 }
 
+/* 0x124a0: ticks since t */
 int since(int t)
 {
     return ticks - t;
 }
 
+/* 0x124b0: writes a line to ERR.LOG, at once */
 void logerr(char *s)
 {
     fprintf(errlog, "%s\n", s);
@@ -19,23 +24,20 @@ void logerr(char *s)
 
 /* ---- per-track values */
 
-/* MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
- * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
- * Here the loads of y, x and track then keep the source's order (0x124ea-0x124f6). */
+/* 0x124e8: between which headings the boosts and ramps of this track work */
 void track_setup(void)
 {
     int x, y;
 
-    y = trk7ec44;
-    x = trk7ebc8;
-    if (track)
-        ;                           /* no code; cuts the block, see the note */
+    y = boost_to;
+    x = boost_from;
+    MATCH_CUT(track);
     switch (track) {
     case 3:
     case 4:
     case 9:
-        trk7ebc4 = 0x528;
-        trk7ec40 = 0x618;
+        ramp_from = 0x528;
+        ramp_to = 0x618;
         x = 0x528;
         y = 0x618;
         break;
@@ -54,8 +56,8 @@ void track_setup(void)
         y = 0x618;
         break;
     }
-    trk7ebc8 = x;
-    trk7ec44 = y;
+    boost_from = x;
+    boost_to = y;
 }
 
 /* ---- zone test, map cells */
@@ -63,20 +65,22 @@ void track_setup(void)
 #pragma pack(1)
 #pragma pack()
 
+/* 0x125bc: does the kart go the right way for the boost or ramp that it is on */
 int in_zone(void)
 {
     int r = 0;
 
     if (curkart->boost) {
-        if (curpos >= trk7ebc8 && curpos <= trk7ec44)
+        if (facing >= boost_from && facing <= boost_to)
             r = 1;
     } else if (curkart->jump) {
-        if (curpos >= trk7ebc4 && curpos <= trk7ec40)
+        if (facing >= ramp_from && facing <= ramp_to)
             r = 1;
     }
     return r;
 }
 
+/* 0x1260c: the map at (x, y): 0 off the road, else the number of the part, which counts up along the track */
 short map_at(short x, short y)
 {
     x -= 0x400;
@@ -87,6 +91,7 @@ short map_at(short x, short y)
     return *mapp;
 }
 
+/* 0x12660: the index in the map */
 int map_cell(short x, short y)
 {
     return (y >> 5) * 64 + (x >> 5);
@@ -102,37 +107,40 @@ int map_cell(short x, short y)
 #define WU(a) (*(unsigned short *)((size_t)(size_t)(a)))
 #define WI(a) (*(int *)((size_t)(size_t)(a)))
 
+/* 0x12678: player two's view and kart become the current ones */
 void view2_in(void)
 {
-    v88c6e = view_x;
-    v88c72 = view_y;
-    v88c76 = myplayer;
-    v7d898 = v7d860;
-    curkart = kart7d5bc;
-    view_x = v88ca2;
-    view_y = v88ca6;
-    curpos = players[1].pos;
-    myplayer = v88c6a;
-    v7d860 = v7d840;
+    view_x_kept = view_x;
+    view_y_kept = view_y;
+    myplayer_kept = myplayer;
+    sky_kept = sky_at;
+    curkart = kart_two;
+    view_x = view2_x;
+    view_y = view2_y;
+    facing = players[1].pos;
+    myplayer = player_two;
+    sky_at = sky2_at;
     cur_player = 1;
 }
 
+/* 0x126f4: keeps the view of player two */
 void view2_save(void)
 {
-    v88ca2 = view_x;
-    v88ca6 = view_y;
-    players[1].pos = curpos;
-    v7d840 = v7d860;
+    view2_x = view_x;
+    view2_y = view_y;
+    players[1].pos = facing;
+    sky2_at = sky_at;
 }
 
+/* 0x12724: player one's view and kart are the current ones again */
 void view2_out(void)
 {
-    view_x = v88c6e;
-    view_y = v88c72;
-    curpos = players[0].pos;
-    myplayer = v88c76;
-    v7d860 = v7d898;
-    curkart = kart7d5c0;
+    view_x = view_x_kept;
+    view_y = view_y_kept;
+    facing = players[0].pos;
+    myplayer = myplayer_kept;
+    sky_at = sky_kept;
+    curkart = kart_one;
     cur_player = 0;
 }
 
@@ -140,12 +148,13 @@ void view2_out(void)
 
 void print_at(short x, int y, char *s, short mode);
 
+/* 0x12770: 1ST, 2ND or 3RD with the face of who just finished */
 void show_place(short n)
 {
     char buf[4];
     unsigned short save;
 
-    if (two_race || v7d998 || race_class == 4)
+    if (two_race || demo_state || race_class == 4)
         return;
     switch (players[n].place) {
     case 1:
@@ -176,6 +185,7 @@ void show_place(short n)
 
 /* ---- race places */
 
+/* 0x128a4: the places in the race, by lap and part of the map */
 void calc_places(void)
 {
     int idx[10];
@@ -280,11 +290,7 @@ void calc_places(void)
 void FX_StopSound(int handle);
 void car_finished(int i);
 
-/* MATCH (2026-12-23): the lap cap goes through a local, `last = nlaps + 1`, copied once more
-   (`k = last; last = k;`: no code, one more use), so the allocator serves it before the lap: the game's
-   `cmp edi,eax; jge` 0x12ee0 with both loads in place. The 21 one-line spellings tried before could
-   not reach it. The laptimes index is a block-local `int k` (0x12c0f), the backward score2 is
-   `(lap - 1) * ncells` (the shared imul tail 0x12e1e takes lap-1 in EDI). */
+/* 0x12b44: counts the laps, sees who goes the wrong way, and who finishes */
 void car_laps(void)
 {
     int n;
@@ -303,7 +309,7 @@ void car_laps(void)
                 karts[i].backward = 0;
             } else {
                 karts[i].lap++;
-                if (!shoot_out && !two_race && !v7d998 && race_class == 4 && karts[i].lap > 1 && karts[i].lap <= 7) {
+                if (!shoot_out && !two_race && !demo_state && race_class == 4 && karts[i].lap > 1 && karts[i].lap <= 7) {
                     {
                         int k = karts[i].lap - 2;
 
@@ -377,8 +383,7 @@ void car_laps(void)
             {
                 int last = nlaps + 1;
 
-                { int k = last; last = k; }   /* no code: one more use of the sum, which puts it in the
-                                               * register the game's cmp has first (redcat's lever) */
+                MATCH_KEEP(int, last);
                 if (players[i].lap < last)
                     players[i].lap++;
             }

@@ -30,7 +30,7 @@ char *port_strupr(char *s)
     return s;
 }
 
-void fn_430f7(uint32_t *to, uint32_t value, int count)  /* 0x430f7: the inside of memset */
+void fill_ints(uint32_t *to, uint32_t value, int count)  /* 0x430f7: the inside of memset */
 {
     while (count-- > 0)
         *to++ = value;

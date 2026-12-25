@@ -112,7 +112,7 @@ extern volatile uint8_t last_scan;       /* the last scancode: 1 is Esc, pressed
 extern char menu_rows[][0x3c];              /* a menu's lines, from 1 */
 extern short menu_kind, menu_choice;            /* the kind of menu, and the line it starts on */
 extern int esc_pressed;                      /* Esc in a menu */
-extern int v7ed60, v7ed34;              /* the errors of an exchange, and how many end the link */
+extern int net_bad, net_bad_max;              /* the errors of an exchange, and how many end the link */
 short menu(short lines, short fade, short mode, short banner);
 void msgbox(char *text, int y);
 void screen_keep(void);                    /* keep the screen, for a box on it */
@@ -282,7 +282,7 @@ int lan_getc(void)
     if (in.next < in.count)
         return in.bytes[in.next++];
     if (closed)
-        v7ed60 = v7ed34;                /* one more error ends the link: no use in trying 80 times */
+        net_bad = net_bad_max;                /* one more error ends the link: no use in trying 80 times */
     return -1;
 }
 

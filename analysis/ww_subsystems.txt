@@ -5,18 +5,18 @@
 
 ## Serial link and network
 crchware mk_crctbl crcupdate com_open com_dtr_off com_dtr_on com_close com_getc com_putc com_isr
-com_isr_fifo com_kick sendstr com_waitfor com_shutdown modem net_end chat baud_menu fn_1dac0
-link_open wait_connect dial answer_call fn_1e2cc link_menu netkeys_in netkeys_in1 netkeys_out
+com_isr_fifo com_kick sendstr com_waitfor com_shutdown modem net_end chat baud_menu karts_clear
+link_open wait_connect dial answer_call wins_clear link_menu netkeys_in netkeys_in1 netkeys_out
 netkeys_pack com_getc_wait net_recv net_send net_key com_wait_byte com_expect com_flush net_sync
 net_input
 
 ## Sound and music
 tick_task engine_stop sfx_play2 sfx_busy sfx_play engine_clear engine_start music_start
 music_play music_jingle voices_reset voice_check voice_play sound_init voices_load sounds_load
-fn_1e6dc volume_menu gig_sound2 song_size songs_pick songs_load
+sound_test volume_menu gig_sound2 song_size songs_pick songs_load
 
 ## Video and palette
-drawsprite_clip frame_wait pal_shift screenshot fn_182d0 setvmode setvmode_keep pal_6bit dat_pal
+drawsprite_clip frame_wait pal_shift screenshot pal_flash setvmode setvmode_keep pal_6bit dat_pal
 file_pal ytab_init bigdigits render_scales pic_show fade_in pic_at vga_check fade_out_screen fade_out
 screen_keep screen_back
 
@@ -33,22 +33,22 @@ digger_load mem_alloc tiles_setup duckfame_load records_load
 
 ## Menus and text
 engine_keep engine_back wtext stext print_at center_x center_y menu detail_full_menu detail_split_menu
-zones_menu engines_menu details_menu car_at driver_names_init driver_text fn_16ca0 fn_1832c fn_193a8
-fn_19db8 fn_1c0f4 fn_1c88c fn_1c968 credits_page credits_screen main_menu_names main_menu
+zones_menu engines_menu details_menu car_at driver_names_init driver_text engine_set cup_menu zone_menu
+class_set help_screen wait_box pal_out credits_page credits_screen main_menu_names main_menu
 showlines msgbox rows_pad cursor_at
 
 ## Car select and classes
-weapons_draw fn_17888 fn_173c4 fn_16f90 fn_16d68 fn_16eac fn_16f24 fn_17928 classes_menu laps_menu
-fn_1a2f8 cars_menu fn_1be3c fn_1bf00 faces_reset
+weapons_draw shadow_text faces_load drivers_reset grid_place duck_check grid_random race_load classes_menu laps_menu
+cars_lock cars_menu grid_shuffle duck_targets faces_reset
 
 ## Scores and records
-fn_1c994 fn_1cad0 enter_name scores_screen race_records_menu trial_records_menu fn_1d704
+date_text score_row enter_name scores_screen race_records_menu trial_records_menu scores_show
 leaderboard duck_screen trial_book trial_write scores_write duckfame_write
 
 ## Race: karts, weapons, computer drivers
 in_zone show_place calc_places car_laps ents_init ents_flags line_points kart_hit shot_hit
 kart_line line_plot line_draw crack_draw shot_line kart_anim2 kart_anim2r kart_anim79 kart_anim0
-kart_state kart_bump pair_reset kart_move kart_class10 kart_boost kart_fire f24834 isqrt
+kart_state kart_bump pair_reset kart_move kart_class10 kart_boost kart_fire sky_move isqrt
 in_sector kart_draw shot_step shots_move shots_project kart_dirframe hit_timer kart_catchup
 cpu_drive kart_frame bump_turn shots_clear shot_fire car_finished players_ahead
 

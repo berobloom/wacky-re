@@ -1,22 +1,22 @@
-/* ---- 0x2d3fc, 255 bytes: a pending turn bump (v88bf4; callers 0x2f7a5, 0x2fa2c in 0x2f794):
- * curpos turns by 0x12 (left with v88bfe 5, else right) in 0..0x780, the move vector is
- * applied, and on v88bfc 2 / 1 with v88bf6 curkart->f42 rises / falls by 0x28 within 0..0xbe. */
+/* shots.c: shots, bumps and the player's special buttons */
+
+/* 0x2d3fc: turns the kart after a bump */
 void bump_turn(void)
 {
     if (v88bf4 == 0)
         return;
     if (v88bfe == 5) {
-        curpos -= 0x12;
-        if (curpos < 0)
-            curpos += 0x780;
+        facing -= 0x12;
+        if (facing < 0)
+            facing += 0x780;
     } else {
-        curpos += 0x12;
-        if (curpos >= 0x780)
-            curpos -= 0x780;
+        facing += 0x12;
+        if (facing >= 0x780)
+            facing -= 0x780;
     }
-    v7d678 = curpos;
+    move_heading = facing;
     track_around();
-    VEC(v7d614, v7d5e4, 1);
+    VEC(dir_x, dir_y, 1);
     view_x += vec_kx;
     view_y += vec_ky;
     if (v88bfc == 2 && v88bf6) {
@@ -31,69 +31,57 @@ void bump_turn(void)
     v88bf4 = 0;
 }
 
-/* ---- 0x2d4fc, 73 bytes: clears karts[0..1].f12/f04 and every shot's live flag f04 (caller
- * 0x300fb); v7d874 is left past the table.
- * MATCH (iter 94): the shot pointer is the global v7d874 walked in place - there is no local for it,
- * and the game's EBX is the compiler's cached global (`mov ebx,0x7f2b0` 0x2d4fe, one store
- * `mov [v7d874],ebx` 0x2d53c); a local `p` gives EBX to the counter instead. */
+/* 0x2d4fc: there are no shots */
 void shots_clear(void)
 {
     short i;
 
-    v7d874 = shots;
+    curshot = shots;
     for (i = 0; i <= 1; i++) {
         karts[i].f12 = 0;
         karts[i].reversed = 0;
     }
     for (i = 0; i <= 0x3c; i++) {
-        (v7d874++)->on = 0;
+        (curshot++)->on = 0;
     }
 }
 
-/* ---- 0x2d548, 223 bytes: launches a shot of kind for player (callers in 0x24364): the
- * first free slot (f04 0) gets speed 0x10 for kinds 1 and 6 (else 0xa), range 0x3e8, the
- * direction v7eb9c and position (v88b68, v88b6a); shot_step(0) moves it off the kart, then
- * the animation (v7eb04, v88bc0 frames of 0xea). v7d874 ends on the shot (or past the table).
- * MATCH (iter 37): the loop walks the global v7d874 itself (the game caches it in EDX, stores it
- * before shot_step, reloads it after - GOTCHAS cached-global lever), and v7d5d0 = curpos sits
- * after the y store (found by tools/wc/permute.py, round 1). */
+/* 0x2d548: starts a shot of the player */
 void shot_fire(short kind, short player)
 {
     short i;
 
-    v7d874 = shots;
-    for (i = 0; i <= 0x3c; i++, v7d874++) {
-        if (v7d874->on == 0) {
+    curshot = shots;
+    for (i = 0; i <= 0x3c; i++, curshot++) {
+        if (curshot->on == 0) {
             if (kind == 1)
-                v7d874->speed = 0x10;
+                curshot->speed = 0x10;
             else
-                v7d874->speed = 0xa;
+                curshot->speed = 0xa;
             if (kind == 6)
-                v7d874->speed = 0x10;
-            v7d874->fresh = 1;
-            v7d874->end = 0;
-            v7d874->on = 1;
-            v7d874->range = 0x3e8;
-            v7d874->kind = kind;
-            v7d874->owner = player;
-            v7d874->dir = v7eb9c;
-            v7d874->x = v88b68;
-            v7d874->y = v88b6a;
-            v7d5d0 = curpos;
+                curshot->speed = 0x10;
+            curshot->fresh = 1;
+            curshot->end = 0;
+            curshot->on = 1;
+            curshot->range = 0x3e8;
+            curshot->kind = kind;
+            curshot->owner = player;
+            curshot->dir = shot_heading;
+            curshot->x = at_x;
+            curshot->y = at_y;
+            shot_from = facing;
             shot_step(0);
-            v7d874->dist = 0;
-            v7d874->frame = 0;
-            v7d874->fsize = 0xea;
-            v7d874->spr = v7eb04;
-            v7d874->nframes = v88bc0;
+            curshot->dist = 0;
+            curshot->frame = 0;
+            curshot->fsize = 0xea;
+            curshot->spr = shot_pic;
+            curshot->nframes = shot_frames;
             return;
         }
     }
 }
 
-/* ---- 0x2d628 / 0x2d67c, 81 bytes each: the GIG sound of a car's banner (gigs[n - 1] at sfxvol, n-- kept apart,
- * priority 0x22): gig_sound2 for the second banner fb0 (handle fc8, playing flag fcc; overlay_draw),
- * car_finished for the lap banner fdc (handle fec, flag ff0; car_laps, lap_banner). */
+/* 0x2d628: the sound of a giggle that a player asked for */
 void gig_sound2(int i)
 {
     int n;
@@ -105,6 +93,7 @@ void gig_sound2(int i)
         karts[i].gig_playing = 1;
 }
 
+/* 0x2d67c: the sound of the giggle for a lap */
 void car_finished(int i)
 {
     int n;
@@ -116,31 +105,25 @@ void car_finished(int i)
         karts[i].banner_playing = 1;
 }
 
-/* ---- 0x2d6d0, 634 bytes: the human kart's special buttons (callers in 0x30aae). Outside race
- * state 2 only fire stays; in two-player / split screen a pending v88ce0 starts the second
- * banner (fbc counts them, voice 0x1a from the sixth) with its GIG sound. Keys and buttons are
- * dropped while the kart is busy (f20, f7e, f06, v88c3c) or players[].f58 runs. Outside v7d998
- * modes, buttons 2 + 1 with ability bit 1 start a boost (fb4, f42 0xa0, speed tbl7e730), and
- * 2 + 0 with bit 2 a jump (f0a; ends a f44 state). */
-
+/* 0x2d6d0: giggles, jumping, and no keys while the kart cannot react */
 void kart_buttons(void)
 {
-    if (v88c44 != 2) {
+    if (race_state != 2) {
         btn_fire = 0;
         btn_brake = 0;
         btn_hop = 0;
     }
     if (shoot_out || two_race) {
-        if (v88ce0 && curkart->gig_count >= 6) {
-            v88ce0 = 0;
+        if (gig_asked && curkart->gig_count >= 6) {
+            gig_asked = 0;
             voice_play(0x1a);
         }
-        if (v88ce0 && curkart->gig == 0) {
+        if (gig_asked && curkart->gig == 0) {
             curkart->gig_there = 0;
             curkart->gig_frame = 0;
             curkart->gig_step = 0;
             curkart->gig_count++;
-            curkart->gig = v88ce0;
+            curkart->gig = gig_asked;
             if (soundon) {
                 if (curkart->gig_playing) {
                     FX_StopSound(curkart->gig_sound);
@@ -150,7 +133,7 @@ void kart_buttons(void)
             }
         }
     }
-    if (curkart->spin || v88c3c || curkart->crashed || curkart->hop || players[cur_player].hit) {
+    if (curkart->spin || race_over || curkart->crashed || curkart->hop || players[cur_player].hit) {
         ctl_down = 0;
         ctl_left = 0;
         ctl_right = 0;
@@ -159,14 +142,14 @@ void kart_buttons(void)
         btn_brake = 0;
         btn_hop = 0;
     }
-    if (v7d998)
+    if (demo_state)
         return;
     if (btn_brake && btn_fire && (curkart->powers & 1)) {
         if (curkart->boost == 0) {
             curkart->boost = 1;
             curkart->throttle = 0xa0;
             curkart->boost_frames = 0x10;
-            curkart->speed = tbl7e730[curkart->throttle];
+            curkart->speed = speeds[curkart->throttle];
             voice_play(0xc);
         }
         btn_brake = 0;
@@ -184,7 +167,7 @@ void kart_buttons(void)
             voice_play(0xc);
             curkart->jump_frames = 8;
             curkart->height = 8;
-            v88bae = 4;
+            hit_what = 4;
             curkart->jump_top = 0x28;
         }
         btn_brake = 0;

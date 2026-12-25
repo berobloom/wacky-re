@@ -68,7 +68,7 @@ REG bh, 7, 0, 0
         db OP_%1 | RW_%2, 0xc0 | (RN_%2 << 3) | RN_%3
 %endmacro
 
-        EXT _curpos, 0x7d5d4
+        EXT _facing, 0x7d5d4
         EXT _vec_y, 0x7d5f4
         EXT _vec_x, 0x7d5f8
         EXT _vec_k, 0x7d608
@@ -78,7 +78,7 @@ REG bh, 7, 0, 0
         EXT _v7d660, 0x7d660
         EXT D_7d680, 0x7d680
         EXT _v7d698, 0x7d698
-        EXT _v7d6a0, 0x7d6a0
+        EXT _vectors, 0x7d6a0
         EXT _tilemap, 0x7d6a4
         EXT _sprptr, 0x7d704
         EXT _pcx_src, 0x7d714
@@ -87,7 +87,7 @@ REG bh, 7, 0, 0
         EXT _probe_x, 0x7d7a4
         EXT _probe_y, 0x7d7a8
         EXT _p7d838, 0x7d838
-        EXT _v7d860, 0x7d860
+        EXT _sky_at, 0x7d860
         EXT _swap_n, 0x7d864
         EXT _v7d870, 0x7d870
         EXT _clipy, 0x7d878
@@ -96,7 +96,7 @@ REG bh, 7, 0, 0
         EXT _swap_tmp, 0x7d894
         EXT _player_keys, 0x7d8a4
         EXT _keytab, 0x7d990
-        EXT _v7d998, 0x7d998
+        EXT _demo_state, 0x7d998
         EXT _v7d99c, 0x7d99c
         EXT _surf_class, 0x7e568
         EXT _v7eb54, 0x7eb54
@@ -689,7 +689,7 @@ rows_restore_:
         call vga_latch_off
         ret
 
-; ---- 0x36ec2 band_mirror: latch copy: the 90 rows from page page_draw + spr_y, bottom row first, to VRAM 0xbb80, then back - a vertical mirror of the band; called per car in two-player when av7eb80 && v88bde
+; ---- 0x36ec2 band_mirror: latch copy: the 90 rows from page page_draw + spr_y, bottom row first, to VRAM 0xbb80, then back - a vertical mirror of the band; called per car in two-player when av7eb80 && split_screen
 band_mirror_:
         pushad
         cld
@@ -1957,15 +1957,15 @@ tilemap_fill_:
         pop edi
         ret
 
-; ---- 0x37a21 path_pt_scale: CONFIRMED the bytes: probe_x/probe_y = round(16.16 product of point curpos of [v7d6a0] (8 bytes per point) and [v7d660]); LIKELY the track path
+; ---- 0x37a21 path_pt_scale: CONFIRMED the bytes: probe_x/probe_y = round(16.16 product of point facing of [vectors] (8 bytes per point) and [v7d660]); LIKELY the track path
 path_pt_scale_:
         push ebx
         push eax
         push edx
         push esi
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov eax, dword [ebx]
         mov edx, dword [esi]
@@ -1990,10 +1990,10 @@ path_pt_scale_:
 ; ---- 0x37a6c surface_at_7c: UNREFERENCED: surface_at with the point scaled by 0x7c and offset by the camera view_x/view_y
 surface_at_7c:
         pushad
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         mov esi, 0x7c
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov eax, dword [ebx]
         mul esi
         shr eax, 0x10
@@ -2178,7 +2178,7 @@ pixel_plot_:
         pop eax
         ret
 
-; ---- 0x37c43 dac_put5: DAC 0xa1-0xa4 and 0x94 from [dac_src] (15 bytes); a palette animation steps dac_src through v7d758
+; ---- 0x37c43 dac_put5: DAC 0xa1-0xa4 and 0x94 from [dac_src] (15 bytes); a palette animation steps dac_src through cycle_pal
 dac_put5_:
         push ecx
         push esi
@@ -2220,7 +2220,7 @@ dac_put5_:
         pop ecx
         ret
 
-; ---- 0x37c84 dac_put8: DAC 0xad,0xac, 0xae,0xaf from [dac_src], 0xa8-0xab from [dac_src]+0x30; a palette animation steps dac_src through v7d6d0
+; ---- 0x37c84 dac_put8: DAC 0xad,0xac, 0xae,0xaf from [dac_src], 0xa8-0xab from [dac_src]+0x30; a palette animation steps dac_src through cycle4_pal
 dac_put8_:
         push ecx
         push esi
@@ -2514,7 +2514,7 @@ modex_init_:
 
 ; floor_done 0x3c3e7 / floor_upper_done 0x40905: the shared popad; ret of the three bodies.
 ; Branch targets inside a routine are nasm local labels named .kind_<address>.
-; ---- 0x37e94 floor_draw: horizon latch copy from [v7d860] to row 110 (0x2260), then the perspective floor: per pixel a [ebx] point scaled by [esi] plus the camera view_x/view_y, tile of map tilemap (32x32 tiles), one byte; three unrolled bodies by detail_lvl = detail 1/2/3 (High/Medium/Low)
+; ---- 0x37e94 floor_draw: horizon latch copy from [sky_at] to row 110 (0x2260), then the perspective floor: per pixel a [ebx] point scaled by [esi] plus the camera view_x/view_y, tile of map tilemap (32x32 tiles), one byte; three unrolled bodies by detail_lvl = detail 1/2/3 (High/Medium/Low)
 floor_draw_:
         pushad
         cld
@@ -2544,9 +2544,9 @@ floor_hi:
         mov edi, 0xa0000
         add edi, 0x2260
         add di, word [_page_draw]
-        cmp dword [_v7d998], 1
+        cmp dword [_demo_state], 1
         je near .bg_done_37f9d
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
         mov ax, 0x50
         mov dx, 0xf0
@@ -2615,7 +2615,7 @@ floor_hi:
         mov ax, 0x4005
         out dx, ax
         mov byte [_plane_bit], 1
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_37fc9
@@ -2626,7 +2626,7 @@ floor_hi:
         add ebx, 0x780
 .pos_ok_37fc9:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x3e30
@@ -4607,7 +4607,7 @@ floor_hi:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_395b0:
         add edi, 0x15e0
         mov ah, byte [_plane_bit]
@@ -4630,9 +4630,9 @@ floor_med:
         mov edi, 0xa0000
         add edi, 0x2260
         add di, word [_page_draw]
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
-        cmp dword [_v7d998], 2
+        cmp dword [_demo_state], 2
         jne short .bg_rows_39620
         nop
         nop
@@ -4712,7 +4712,7 @@ floor_med:
         mov ax, 0x4005
         out dx, ax
         mov byte [_plane_bit], 3
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_396f4
@@ -4723,7 +4723,7 @@ floor_med:
         add ebx, 0x780
 .pos_ok_396f4:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x3e30
@@ -6705,7 +6705,7 @@ floor_med:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_3ace1:
         add edi, 0x15e0
         mov ah, byte [_plane_bit]
@@ -6728,7 +6728,7 @@ floor_lo:
         mov edi, 0xa0000
         add edi, 0x2260
         add di, word [_page_draw]
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
         mov ax, 0x50
         mov dx, 0xf0
@@ -6795,7 +6795,7 @@ floor_lo:
         mov dx, 0x3ce
         mov ax, 0x4005
         out dx, ax
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_3adf6
@@ -6806,7 +6806,7 @@ floor_lo:
         add ebx, 0x780
 .pos_ok_3adf6:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x3e30
@@ -8784,7 +8784,7 @@ floor_lo:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_3c3d5:
         add edi, 0x15e1
         loop .next_col_3c3e2
@@ -8798,7 +8798,7 @@ floor_done:
         popad
         ret
 
-; ---- 0x3c3e9 floor_draw_upper: floor_draw from screen row 10 (0x320): the second view in two-player when v88bde
+; ---- 0x3c3e9 floor_draw_upper: floor_draw from screen row 10 (0x320): the second view in two-player when split_screen
 floor_draw_upper_:
         pushad
         mov dx, 0x3ce
@@ -8827,7 +8827,7 @@ floor_upper_hi:
         mov edi, 0xa0000
         add edi, 0x320
         add di, word [_page_draw]
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
         mov ax, 0x50
         mov dx, 0xf0
@@ -8895,7 +8895,7 @@ floor_upper_hi:
         mov ax, 0x4005
         out dx, ax
         mov byte [_plane_bit], 1
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_3c510
@@ -8906,7 +8906,7 @@ floor_upper_hi:
         add ebx, 0x780
 .pos_ok_3c510:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x1ef0
@@ -10887,7 +10887,7 @@ floor_upper_hi:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_3daf7:
         add edi, 0x15e0
         mov ah, byte [_plane_bit]
@@ -10910,7 +10910,7 @@ floor_upper_med:
         mov edi, 0xa0000
         add edi, 0x320
         add di, word [_page_draw]
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
         mov ax, 0x50
         mov dx, 0xf0
@@ -10978,7 +10978,7 @@ floor_upper_med:
         mov ax, 0x4005
         out dx, ax
         mov byte [_plane_bit], 3
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_3dc12
@@ -10989,7 +10989,7 @@ floor_upper_med:
         add ebx, 0x780
 .pos_ok_3dc12:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x1ef0
@@ -12971,7 +12971,7 @@ floor_upper_med:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_3f1ff:
         add edi, 0x15e0
         mov ah, byte [_plane_bit]
@@ -12994,7 +12994,7 @@ floor_upper_lo:
         mov edi, 0xa0000
         add edi, 0x320
         add di, word [_page_draw]
-        mov esi, dword [_v7d860]
+        mov esi, dword [_sky_at]
         rr xor, ecx, ecx
         mov ax, 0x50
         mov dx, 0xf0
@@ -13061,7 +13061,7 @@ floor_upper_lo:
         mov dx, 0x3ce
         mov ax, 0x4005
         out dx, ax
-        mov ebx, dword [_curpos]
+        mov ebx, dword [_facing]
         sub ebx, 0xa0
         cmp ebx, 0
         jge short .pos_ok_3f314
@@ -13072,7 +13072,7 @@ floor_upper_lo:
         add ebx, 0x780
 .pos_ok_3f314:
         shl ebx, 3
-        add ebx, dword [_v7d6a0]
+        add ebx, dword [_vectors]
         mov esi, dword [_v7d660]
         mov edi, 0xa0000
         add edi, 0x1ef0
@@ -15050,7 +15050,7 @@ floor_upper_lo:
         nop
         nop
         nop
-        mov ebx, dword [_v7d6a0]
+        mov ebx, dword [_vectors]
 .wrap_ok_408f3:
         add edi, 0x15e1
         loop .next_col_40900

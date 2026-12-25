@@ -1,13 +1,6 @@
-/* ---- 0x2b270, 744 bytes: the leader board between races (caller 0x2c1fb in 0x2bff0):
- * " LEADER BOARD AFTER " + the race name (0x6aa68) centred at y 4 (11 px per character), two
- * POINTS headers, then places 1..nplayers + 1 from the sorted table 0x799d8 (score, player) in
- * two columns of four, 0x26 apart: the name padded to 8, the two-digit score and the face. The
- * own player's (myplayer) and, in split screen, the second player's (v88c6a) place is returned
- * through the pointers (x, y, player, place) instead of drawing the face, for the caller.
- * i is an int read as short (`cmp word ptr`), so its slot 0x5c lies under row's 0x60: slots go to the smaller types
- * first, from the top down, and a short i would get the higher one. `row = 0x32` stands in the title's block, before
- * that call (the scheduler's tie). Three pointer self-copies are weight stand-ins. */
+/* results.c: after a race */
 
+/* 0x2b270: the points of all drivers; returns where the player stands */
 void leaderboard(short *x, short *y, short *who, short *place, short *x2, short *y2, short *who2, short *place2)
 {
     char buf[0x28];
@@ -49,15 +42,15 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
         spr_x += 8;
         if (p == myplayer) {
             *x = spr_x;
-            { short *c_ = y; y = c_; } *y = spr_y;
+            MATCH_KEEP(short *, y); *y = spr_y;
             *who = p;
             *place = i;
             draw = 0;
         }
-        if (two_race && p == v88c6a) {
-            { short *c_ = x2; x2 = c_; } *x2 = spr_x;
+        if (two_race && p == player_two) {
+            MATCH_KEEP(short *, x2); *x2 = spr_x;
             *y2 = spr_y;
-            { short *c_ = who2; who2 = c_; } *who2 = p;
+            MATCH_KEEP(short *, who2); *who2 = p;
             *place2 = (short)i;
             draw = 0;
         }
@@ -71,9 +64,7 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
     }
 }
 
-/* ---- 0x2b558, 143 bytes: n as two digits (leading 0) in the 0x16 x 0x1d font 0x6e350 at
- * (x, y), 0x16 apart; spr_x ends after the second digit (caller 0x2b86c in 0x2b5e8). */
-
+/* 0x2b558: a number of two large digits */
 void bigdigits(int x, int y, int n)
 {
     char buf[0xc];
@@ -96,16 +87,7 @@ void bigdigits(int x, int y, int n)
     spr_x += 0x16;
 }
 
-/* ---- 0x2b5e8, 1518 bytes: the Duck Shoot screen on ORDER.PCX (callers 0x17e41, 0x31142).
- * With after set (the shoot is over) the score v7edb4 enters the four-place hall of fame
- * 0x6e768 if it reaches a place (jingle v7c64c, enter_name, the lower places move down) and
- * is shown big; before it the two-line instructions. Then the two drivers' faces (v7ec70
- * facing right, v7ec6c left), THE WACKY DUCK TOP SHOOTERS with the table, after the shoot
- * the race song v7c658 again, PRESS FIRE, fade_in and wait_input. Without after the function
- * returns right after the table (0x2bad6 `je` to the epilogue 0x2bbc9): no PRESS FIRE, no fade,
- * no wait - CONFIRMED by the bytes (the caller does the rest).
- * MATCH (2026-12-23): MUSIC_ONCE, music_start(x, 0) with a block's end after its arguments (0x2b692-0x2b699). */
-
+/* 0x2b5e8: before (0) and after a duck shoot, with its four best */
 void duck_screen(int after)
 {
     char buf[0x50];
@@ -127,13 +109,13 @@ void duck_screen(int after)
     if (after) {
         found = 0;
         for (i = 0; i <= 3; i++) {
-            if (v7edb4 >= duckfame[i].score) {
+            if (duck_score >= duckfame[i].score) {
                 found = 1;
                 break;
             }
         }
         if (found) {
-            MUSIC_ONCE(v7c64c);
+            MUSIC_ONCE(song_win);
             enter_name(name, "DUCK SHOOT HALL OF FAME", 0xf);
             palptr = pal7d850;
             getpalette();
@@ -144,14 +126,14 @@ void duck_screen(int after)
             pcx_blit();
             page_draw = 0;
             for (i = 0; i <= 3; i++) {
-                if (v7edb4 >= duckfame[i].score) {
+                if (duck_score >= duckfame[i].score) {
                     if (i != 3) {
                         for (j = 3; j >= i + 1; j--) {
                             duckfame[j].score = duckfame[j - 1].score;
                             strcpy(duckfame[j].name, duckfame[j - 1].name);
                         }
                     }
-                    duckfame[i].score = v7edb4;
+                    duckfame[i].score = duck_score;
                     strcpy(duckfame[i].name, name);
                     break;
                 }
@@ -162,7 +144,7 @@ void duck_screen(int after)
         strcpy(buf, "THE WACKY DUCK SHOOT");
     wtext((0x140 - (int)strlen(buf) * 0xb) / 2, 0xa, buf, 0);
     if (after)
-        bigdigits(0x8a, 0x3c, v7edb4);
+        bigdigits(0x8a, 0x3c, duck_score);
     else {
         strcpy(buf, "YOU HAVE TWO MINUTES TO");
         w = (0x140 - (int)strlen(buf) * 8) / 2;
@@ -174,10 +156,10 @@ void duck_screen(int after)
     spr_y = 0x3c;
     spr_w = 0x26;
     spr_h = 0x1c;
-    sprptr = faces[i7ec70].img[7];
+    sprptr = faces[digger_face].img[7];
     spr_x = 0x4c;
     spr_draw();
-    sprptr = faces[i7ec6c].img[1];
+    sprptr = faces[duck_face].img[1];
     spr_x = 0xcd;
     spr_draw();
     strcpy(buf, "THE WACKY DUCK TOP SHOOTERS");
@@ -198,9 +180,9 @@ void duck_screen(int after)
         y += 0xa;
     }
     if (!after)
-        return;                         /* 0x2bad6: the intro call ends here - no PRESS FIRE, no fade */
-    if (cursong != v7c658)
-        music_start(v7c658, 1);
+        return;                         /* the intro call ends here - no PRESS FIRE, no fade */
+    if (cursong != song_menu2)
+        music_start(song_menu2, 1);
     strcpy(buf, "PRESS FIRE");
     w = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(w, 0xb4, buf, 0);
@@ -218,18 +200,14 @@ void duck_screen(int after)
     escaped = 0;
 }
 
-/* ---- 0x2bbd8, 1045 bytes: the two-player overall winner on ORDER.PCX (caller 0x31468 in
- * 0x30aae): the scores karts[0/1].fd0 capped at hits_target; the higher one (myplayer for car 0,
- * v88c6a for car 1) IS THE OVERALL WINNER! with the face, or YOU HAVE BOTH DRAWN! with both.
- * PRESS FIRE (the net second player waits for player one); in a net game the fire is
- * exchanged with net_key (player one sends 1), EXCESSIVE ERRORS! on failure. */
+/* 0x2bbd8: who won, after races of two players */
 void overall_winner(void)
 {
     char buf[0x50];
     int i, w, t;
 
-    if (cursong != v7c658)
-        music_start(v7c658, 1);
+    if (cursong != song_menu2)
+        music_start(song_menu2, 1);
     net_calls = 0;
     byte_timeout = 0x440;
     noise_timeout = 0x2a8;
@@ -251,7 +229,7 @@ void overall_winner(void)
     else if (karts[0].wins > karts[1].wins)
         w = myplayer;
     else
-        w = v88c6a;
+        w = player_two;
     if (w == 0xff)
         strcpy(buf, "YOU HAVE BOTH DRAWN!");
     else {
@@ -266,7 +244,7 @@ void overall_winner(void)
         sprptr = faces[myplayer].img[0];
         spr_x = 0x78;
         spr_draw();
-        sprptr = faces[v88c6a].img[0];
+        sprptr = faces[player_two].img[0];
         spr_x += 0x28;
         spr_draw();
     } else {
@@ -325,22 +303,9 @@ void overall_winner(void)
     fade_out(pal7d850);
 }
 
-/* ---- 0x2bff0, 4722 bytes: after a race (callers 0x315fa, 0x31e01 in 0x30aae). The points
- * players[].f1e / face go to standings[1..] (0x799d8), sorted by score with rec_swap, and
- * leaderboard draws them on ORDER.PCX; the own (and split-screen second) face then talks
- * (faces[].img[0..7]) until fire (net: exchanged with net_key). After the last race (v88b88 5):
- * the places with equal scores are grouped onto the three rostrum steps (two in a two-player
- * game; a player not on it stands left / right), or with a bonus track won (race_class 3, v7ed98)
- * three showlines lines and v7ec80 = 1. Else THE ROSTRUM on WIN.PCX: the karts drop in
- * (sp6a538 frames, phase 1), then stand as faces, the own kart animated (kd7b378) and the side
- * ones (kd7b238), a duck (sp7c800) walks to the winner, and the flags (gn7eb24[g]) rise on
- * each step with voice 0x17; fire ends it (the own winner first goes to scores_screen).
- * MATCH (2026-12-24). The fire test leaves early (`if (!btn_go) continue;` 0x2d1f1), so scores_screen needs no second
- * look at btn_go. `w = 0xc` stands twice (0x2c311): assigned once it is folded into the compare. Which counter shares
- * which variable is one of several solutions, not evidence of the original's; the self-copy of n and the empty test
- * before MUSIC_ONCE are stand-ins. */
 void scores_screen(void);
 
+/* 0x2bff0: the leader board, and after the last race the rostrum */
 void race_results(void)
 {
     struct ptgroup grp[10];
@@ -386,8 +351,8 @@ void race_results(void)
     short k;
     short k5;
     int w;
-    if (cursong != v7c658)
-        music_start(v7c658, 1);
+    if (cursong != song_menu2)
+        music_start(song_menu2, 1);
     j3 = nplayers + 1;
     npod = (j3 != 2) + 2;
     for (k1 = 1; k1 <= 8; k1++)
@@ -445,9 +410,9 @@ void race_results(void)
         spr_draw();
     }
     page_show();
-    if (key88ccd) {
+    if (key_f10_alias) {
         screenshot();
-        while (key88ccd)
+        while (key_f10_alias)
             ;
     }
     page_draw = 0x3e80;
@@ -515,9 +480,9 @@ void race_results(void)
             }
         }
         page_show();
-        if (key88ccd) {
+        if (key_f10_alias) {
             screenshot();
-            while (key88ccd)
+            while (key_f10_alias)
                 ;
         }
         if (page_draw == 0)
@@ -547,12 +512,12 @@ void race_results(void)
     page_copy();
     page_draw = 0;
     page_show();
-    if (key88ccd) {
+    if (key_f10_alias) {
         screenshot();
-        while (key88ccd)
+        while (key_f10_alias)
             ;
     }
-    if (v88b88 != 5)
+    if (cup_race != 5)
         goto done;
     r = 1;
     k = 1;
@@ -582,7 +547,7 @@ void race_results(void)
             tick = pods[k3].pl[j3];
             if (pods[k3].pl[j3] == myplayer)
                 mypod = k3;
-            if (tick == v88c6a)
+            if (tick == player_two)
                 pod2 = k3;
         }
         pods[k3].done = 0;
@@ -599,14 +564,14 @@ void race_results(void)
         pods[5].n = 1;
         pods[5].x = 0x110;
         pods[5].y = 0x9e;
-        pods[5].pl[1] = v88c6a;
+        pods[5].pl[1] = player_two;
     }
-    if (mypod && v7ec80 != 2 && race_class == 3 && v7ed98 && !two_race) {
+    if (mypod && bonus_race != 2 && race_class == 3 && bonus_won && !two_race) {
         strcpy(netstats[1], " YOU HAVE WON THE RIGHT TO ENTER ");
         strcpy(netstats[2], " THE BONUS TRACK! THIS GIVES YOU ");
         strcpy(netstats[3], " THE CHANCE TO GET MORE POINTS!! ");
         showlines(3, 0, 0x220);
-        v7ec80 = 1;
+        bonus_race = 1;
         goto done;
     }
     pods[1].x = 0x8e;
@@ -617,7 +582,7 @@ void race_results(void)
     pods[3].y = 0x8f;
     for (k4 = 1; k4 <= npod; k4++) {
         n = (pods[k4].n - 1) * 0x1c;
-        { short c = n; n = c; }
+        MATCH_KEEP(short, n);
         pods[k4].gx = pods[k4].x + 0xb;
         pods[k4].gy = 0;
         pods[k4].gyend = pods[k4].y - n;
@@ -627,7 +592,7 @@ strcpy(buf, "THE ROSTRUM");
     pods[1].g = 2;
     pods[2].g = 1;
     pods[3].g = 0;
-    v88c5a = 0;
+    win_pic = 0;
     x = (0x140 - (int)strlen(buf) * 8) / 2;
     dx = 0;
     dy = 0xaa;
@@ -660,7 +625,7 @@ strcpy(buf, "THE ROSTRUM");
     fade_in((unsigned char *)v7d858);
     music88bcc = 0;
     if (npod) ;
-    MUSIC_ONCE(v7c64c);
+    MUSIC_ONCE(song_win);
     page_draw = 0x3e80;
     phase = 1;
     page_from = 0x7d00;
@@ -677,7 +642,7 @@ strcpy(buf, "THE ROSTRUM");
         songdone = 1;
     voice_play(0x12);
     for (;;) {
-    v7e724 = ticks;
+    frame_began = ticks;
 page_to = page_draw;
         page_copy();
         if (musicon && !songdone && !MUSIC_SongPlaying()) {
@@ -688,7 +653,7 @@ page_to = page_draw;
         case 1:
             spr_w = 0x26;
             spr_h = 0x1c;
-            sprptr = sp6a538[frame];
+            sprptr = puff_pics[frame];
             for (j5 = 1; j5 <= 5; j5++) {
                 spr_y = pods[j5].y;
                 spr_x = pods[j5].x;
@@ -725,9 +690,9 @@ page_to = page_draw;
                         sprptr = (char *)*(curkart->pic = &kd7b378[frame]);
                     else if (k6 == 4 || k6 == 5) {
                         if (k6 == 4)
-                            curkart->pic = &kd7b238[v88c5a][0];
+                            curkart->pic = &kd7b238[win_pic][0];
                         else
-                            curkart->pic = &kd7b238[v88c5a][1];
+                            curkart->pic = &kd7b238[win_pic][1];
                         sprptr = (char *)*curkart->pic;
                     } else
                         sprptr = faces[pods[k6].pl[j5]].img[0];
@@ -739,13 +704,13 @@ page_to = page_draw;
                 ft = 0;
                 frame++;
             }
-            v88c5a++;
-            if (frame == v88c52)
+            win_pic++;
+            if (frame == lose_pics)
                 frame = 5;
-            if (v88c5a == 8)
-                v88c5a = 0;
+            if (win_pic == 8)
+                win_pic = 0;
             if (dstate) {
-                sprptr = sp7c800[dfr + v88bec];
+                sprptr = cup_pics[dfr + v88bec];
                 spr_w = 0x1c;
                 spr_x = dx;
                 spr_h = 0x17;
@@ -828,12 +793,12 @@ page_to = page_draw;
             }
         }
         page_show();
-        if (key88ccd) {
+        if (key_f10_alias) {
             screenshot();
-            while (key88ccd)
+            while (key_f10_alias)
                 ;
         }
-        while (v7e724 + 6 > ticks)
+        while (frame_began + 6 > ticks)
             ;
         dt++;
         ft++;
@@ -859,42 +824,37 @@ done:
     page_draw = 0x3e80;
 }
 
-/* ---- 0x2d264, 406 bytes: the result message (caller 0x31896 in 0x30aae) into str6aa18 with
- * v88c48 set and centred at v88b66 (8 px per character): in time trial (race_class 4) TIMES HAVE
- * BEEN RECORDED, else by the place of player cur_player the line of race v88b88 from the 0x28-byte
- * tables 0x63d44 (1st), 0x63e0c (2nd), 0x63ed4 (3rd). The case bodies keep a dead race_class == 4
- * branch (YOU ARE (TOO) GOOD! TRY A REAL RACE!, except in race 5) that the game also has. */
-
+/* 0x2d264: the text for the place in the race */
 void result_msg(void)
 {
-    v88c48 = 1;
+    msg_shown = 1;
     if (race_class == 4)
-        strcpy(str6aa18, "TIMES HAVE BEEN RECORDED");
+        strcpy(msg_text, "TIMES HAVE BEEN RECORDED");
     else {
         switch (players[cur_player].place) {
         case 1:
             if (race_class == 4) {
-                if (v88b88 != 5)
-                    strcpy(str6aa18, "YOU ARE TOO GOOD! TRY A REAL RACE!");
+                if (cup_race != 5)
+                    strcpy(msg_text, "YOU ARE TOO GOOD! TRY A REAL RACE!");
             } else
-                strcpy(str6aa18, praise1[v88b88 - 1]);
+                strcpy(msg_text, praise1[cup_race - 1]);
             break;
         case 2:
             if (race_class == 4) {
-                if (v88b88 != 5)
-                    strcpy(str6aa18, "YOU ARE GOOD! TRY A REAL RACE!");
+                if (cup_race != 5)
+                    strcpy(msg_text, "YOU ARE GOOD! TRY A REAL RACE!");
             } else
-                strcpy(str6aa18, praise2[v88b88 - 1]);
+                strcpy(msg_text, praise2[cup_race - 1]);
             break;
         case 3:
             if (race_class == 4) {
-                if (v88b88 != 5)
-                    strcpy(str6aa18, "YOU ARE GOOD! TRY A REAL RACE!");
+                if (cup_race != 5)
+                    strcpy(msg_text, "YOU ARE GOOD! TRY A REAL RACE!");
             } else
-                strcpy(str6aa18, praise3[v88b88 - 1]);
+                strcpy(msg_text, praise3[cup_race - 1]);
             break;
         }
     }
-    v88b66 = (0x140 - (int)strlen(str6aa18) * 8) / 2;
+    msg_x = (0x140 - (int)strlen(msg_text) * 8) / 2;
 }
 

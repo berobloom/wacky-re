@@ -3,7 +3,7 @@
 # (tools/link/delink.py), linked by WLINK 9.5b under the stock DOSBox into .work/link/WWNEW.EXE.
 #
 #   tools/link/build.sh            build; prints WLINK's messages and the map's summary
-#   ORIG=fn_173c4,track_load tools/link/build.sh   the same, with those C functions taken from
+#   ORIG=faces_load,track_load tools/link/build.sh   the same, with those C functions taken from
 #                                  the game's bytes (stripfn.py + delink.py DELINK_ORIG)
 #   DELINK_ASM=0 tools/link/build.sh   the assembler module from the game's bytes, not src/wwasm.asm
 #

@@ -21,7 +21,7 @@ LEVELS = {'CONFIRMED': 'CONFIRMED', 'STRONGLY': 'STRONGLY SUPPORTED', 'LIKELY': 
 NAMES, LD = 'analysis/ww_names.txt', 'port/game.ld'
 CODE = ['src/game/*.[ch]', 'src/wwasm.asm', 'tools/link/extra.c', 'port/src/*.[ch]', 'port/compat/*.h', 'port/CMakeLists.txt',
         'port/tests/*.c']
-TEXT = ['port/tests/*.py', 'analysis/ww_subsystems.txt', 'tools/link/*.sh', 'tools/link/*.py', 'findings/*.md', 'QUESTIONS.md']
+TEXT = ['port/tests/*.py', 'port/tests/*.sh', 'GOTCHAS.md', 'MATCHING.md', 'analysis/ww_subsystems.txt', 'tools/link/*.sh', 'tools/link/*.py', 'findings/*.md', 'QUESTIONS.md']
 
 
 def main():

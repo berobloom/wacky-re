@@ -30,10 +30,10 @@ extern uint8_t *pcx_src, *v7eb54, *v7d99c, *v7eb58, *palptr, *dac_src;
 extern uint16_t pcx_skip, dac_first, dac_count;
 extern uint32_t swap_n, *swap_tmp, *swap_a, *swap_b;
 extern uint32_t *tilemap, tiles_base;
-extern int32_t curpos, probe_x, probe_y, vec_x, vec_y, vec_k, vec_kx, vec_ky;
-extern int32_t v7d6a0, v7d698, *v7d660; /* the ring of view directions, its end, the row distances */
-extern uint32_t v7d860, v7d870, surf_class;
-extern int32_t v7d998;
+extern int32_t facing, probe_x, probe_y, vec_x, vec_y, vec_k, vec_kx, vec_ky;
+extern int32_t vectors, v7d698, *v7d660; /* the ring of view directions, its end, the row distances */
+extern uint32_t sky_at, v7d870, surf_class;
+extern int32_t demo_state;
 extern uint16_t detail_lvl, view_x, view_y;
 
 static uint8_t vram[0x10000 * 4];
@@ -450,7 +450,7 @@ static int32_t scale(int32_t a, int32_t b) { return (int32_t)(((uint32_t)a * (ui
 
 void path_pt_scale(void)                /* 0x37a21 */
 {
-    const int32_t *direction = (const int32_t *)(uintptr_t)(v7d6a0 + curpos * 8);
+    const int32_t *direction = (const int32_t *)(uintptr_t)(vectors + facing * 8);
 
     probe_x = scale(direction[0], *v7d660);
     probe_y = scale(direction[1], *v7d660);
@@ -477,8 +477,8 @@ void surface_at(void)
  * distance for each column. `wide` pixels share a column: 1, 2 or 4 (detail_lvl). */
 static void floor_columns(uint16_t bottom, unsigned wide)
 {
-    int32_t position = curpos - 160;
-    int32_t at = v7d6a0 + (position < 0 ? position + 0x780 : position) * 8;
+    int32_t position = facing - 160;
+    int32_t at = vectors + (position < 0 ? position + 0x780 : position) * 8;
     const int32_t *distance = v7d660;
 
     for (unsigned x = 0; x < SCREEN_W; x += wide) {
@@ -495,7 +495,7 @@ static void floor_columns(uint16_t bottom, unsigned wide)
         distance += (wide - 1) * 70;
         at += (int32_t)wide * 8;
         if (at > v7d698)
-            at = v7d6a0;
+            at = vectors;
     }
     if (wide < 4)
         bus(SCREEN_W / wide);
@@ -504,16 +504,16 @@ static void floor_columns(uint16_t bottom, unsigned wide)
 static void floor_background(uint16_t to)       /* 20 rows out of the panorama, which is four screens wide */
 {
     for (unsigned y = 0; y < 20; y++)
-        latch_copy(to + y * ROW, (uint16_t)(v7d860 - VGA + y * 4 * ROW), ROW);
+        latch_copy(to + y * ROW, (uint16_t)(sky_at - VGA + y * 4 * ROW), ROW);
 }
 
 void floor_draw(void)                   /* 0x37e94 */
 {
     uint16_t top = page_draw + 110 * ROW;
 
-    if (detail_lvl == 2 && v7d998 == 2)
+    if (detail_lvl == 2 && demo_state == 2)
         latch_copy(top - 110u * ROW, 0x7d00, 130 * ROW);
-    else if (detail_lvl != 1 || v7d998 != 1)
+    else if (detail_lvl != 1 || demo_state != 1)
         floor_background(top);
     floor_columns(page_draw + 199 * ROW, detail_lvl == 1 ? 1 : detail_lvl == 2 ? 2 : 4);
 }

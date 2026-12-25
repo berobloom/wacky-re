@@ -10,7 +10,7 @@
 | Objects | obj1 code at 0x10000, 0x4BE2E bytes; obj2 data at 0x60000, 0x33100 bytes (stack at its end); entry 0x411A8 | CONFIRMED: `.work/le/ww.json` |
 | Compiler | Watcom C/C++32 | CONFIRMED: run-time strings `WATCOM C/C++32 Run-Time system. (c) Copyright by WATCOM International Corp. 1988-1993` |
 | Version | **9.5b** (9.5 with patch levels A and B) | STRONGLY SUPPORTED: `tools/wc/libmatch.py ww` against CLIB3R.LIB of 9.5 / 9.5a / 9.5b: 72 / 84 / 93 modules found byte for byte (fixup bytes masked). 12 modules occur only from 9.5a on, 9 more only in 9.5b (`exit` 0x42C10, `fread` 0x42C68, `fseek` 0x42E91, `signal` 0x431FA, `scnf` 0x54651, `grownear`, `allocfp`, `grabfp87`, `sigsys`); none favours an older level. **9.5c ruled out** (iter 93o; os2site.com `c32_c.zip`, July 1994, applied to a copy of 9.5b): its CLIB3R.LIB finds 88 modules (13,813 bytes) against 9.5b's 93 (18,404), MATH387R 20 against 21, and its WCC386 builds `src/ww.c` with 2 fewer functions matching (`map_at` 0x1260C, `track_around` 0x0283a4 lose 4 bytes each) and none gained. **10.0 ruled out** (iter 105, `src/ww.c` + `tools/link/extra.c` with `-s -3r -oneatx`, MATCHes of 285 against 9.5b's 213): 10.0 prerelease 106, 10.0 release 102, 10.0a 80, 10.0b 80, 9.5 165, 9.5a 203; no compiler gains a single function over 9.5b, so its 72 near misses are not compiler-version misses. |
-| Model | flat, register calling convention (`3r` library) | LIKELY: the 3R library matches; function prologues save registers (`push ebx/ecx/edx/esi/edi`). CONFIRMED order: arg1=EAX, arg2=EDX, arg3=EBX, arg4=ECX (fn_173c4 fread call at 0x17405/0x17426: ptr/size/count/stream land in EAX/EDX/EBX/ECX; fn_16d68 3-arg probe agrees) |
+| Model | flat, register calling convention (`3r` library) | LIKELY: the 3R library matches; function prologues save registers (`push ebx/ecx/edx/esi/edi`). CONFIRMED order: arg1=EAX, arg2=EDX, arg3=EBX, arg4=ECX (faces_load fread call at 0x17405/0x17426: ptr/size/count/stream land in EAX/EDX/EBX/ECX; grid_place 3-arg probe agrees) |
 | Options | **`-s -3r -oailrt`**, possibly with `-oe`, `-om`, `-on` (Watcom's documented fastest setting `-oneatx` = `-onea` + `-ox` + `-t`, and `-oatx`, give the same bytes; `-oneatx` is LIKELY the command line) | STRONGLY SUPPORTED: `analysis/optpin/check.sh` compiles probe C for 11 game functions, all match byte for byte at their addresses (fixup bytes masked), and `src/` CRC code adds 3 more. Each flag is needed: without `-s` 2/4 of T1; without `-r` 7/11 (`-r` changes scheduling, e.g. `movzx` pairs before the shift); without `-l` car_at 0x16A7C keeps a counter instead of a byte offset stepping by 12; without `-i` or `-t` sendstr 0x109D8 differs (153 instead of 188 bytes; `-t` keeps the hoisted constant 10 in `ebp`); without `-a` crchware 0x10260 stores its `static` loop counter every pass instead of keeping it in `esi`, and crcupdate 0x102CC allocates other registers. `-oi` also fits the whole program: 213 inline `repne scasb` (strlen) and 200 `rep movsd` in game code, and no game call to clib's `strlen`/`memcpy`/`strcpy`/`inp`/`outp`. `-5r`, `-os`, `-d2`, `-od` fail. Not yet told apart: `-om`, `-on`. `-oe` CONFIRMED needed (see Open). Struct packing: **pack(1) CONFIRMED** for game structs: `players` has a dword field at +0x5E (misaligned for natural alignment; store at 0x1720B `mov %edx,0x6aaee(%eax)`), struct size 0x68; port uses `#pragma pack(1)` |
 | Code shape | 871 functions found, 282 KB of 310 KB decoded; 574 start with Watcom register saves, none with a stack check (`-s`); 12 large `pushad` routines (about 30 KB) in the asm block (Code layout below) | LIKELY: `tools/le/funcs.py ww`, prologue count. The 11 unaligned "functions" below 0x36A4E (0x1150B, 0x17126, ...) start mid-instruction: misdetections |
 
@@ -55,11 +55,11 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
 - **`-oe` is CONFIRMED** (2025 session): the full-build function set matches only with `e`
   (com_open 0x102F4 spill/frame pattern fails without it, 71 vs 82 identical). `e` inlines small
   user functions (usage string in WCC386.EXE: `e[=<num>] -> expand user functions inline. <num>
-  controls max size`); every optinfo set that keeps com_open also inlines `readdat` into fn_17928,
+  controls max size`); every optinfo set that keeps com_open also inlines `readdat` into race_load,
   while the game keeps `call 0x1424C` at 24 sites (0x18215, 0x18232, 0x18525, 0x194DB, 0x27C3A,
   0x2CA3B, 0x345FB, ...). `-oae=N` with N<=4 stops readdat's inlining but loses com_open et al.
   No pragma, aux form, declaration style or address-taken use suppresses it (all probed; 9.5b has
-  no inline-asm keyword). Open question: what in the game's source prevented it — fn_17928/fn_1832c
+  no inline-asm keyword). Open question: what in the game's source prevented it — race_load/cup_menu
   stay near-misses until found.
 - Optinfo letters accepted by 9.5b (usage line in WCC386.EXE): `a,c,d,e,f[+],i,l,m,n,o,p,r,s,t,u,x`;
   `a`=relax aliasing, `d`=disable all, `c`=disable call-then-return->jump, `m` breaks com_open (never
@@ -265,14 +265,14 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
   race equals the original's frame for frame - all eight player records byte for byte for 1201
   frames (the computer karts racing, no player input), except `players[].f5e`, a pointer into a
   heap table that differs by one constant (0x7ed100c, the two heaps' bases). The race steps once
-  per frame (`ticks2`, race_run 0x3114c); the start order comes from `srand(racetime)` in fn_1be3c,
+  per frame (`ticks2`, race_run 0x3114c); the start order comes from `srand(racetime)` in grid_shuffle,
   so it changes with how long the menus took (the original's run: seed 459, the port's 441).
   With player input too (CONFIRMED, 2026-11-22, port/tests/check.sh drive): captures/race_inputs.txt
   (accelerate, steer both ways, brake, hop, fire) written into player one's key-state bytes
   (0x7b6d9 ... 0x7b6e3, findings/input.md) at the frame's `ticks2++` in both - the original through
   `tools/dosrun.py watch --pokes`, the port through gdb - gives 800 equal frames; the input changes
   player 0 from frame 1 (against the undriven trace), and swapping left and right in the steering
-  (src/ww.c, `v88b98 = ctl_right != 0`) fails at frame 61, one frame after the first left press.
+  (src/ww.c, `steer_right = ctl_right != 0`) fails at frame 61, one frame after the first left press.
   The karts[] records (0x68410, 8 x 0x104) are equal too (CONFIRMED, same check, 800 frames). Only
   kart 0 is live in a one-player race: karts[] are the human players' karts (all 79 bytes that
   change are in kart 0). Four pointer fields differ by one constant each: f4e, f72, f76 by the
@@ -280,7 +280,7 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
   the game's 0x60000), f4a (sparkdata) by 0xf8003950 (game 0x94d80, past the data object).
   A mutation of a kart-only field (the bob toggle `curkart->f68 = 2`, src/ww.c kart_draw) fails at
   frame 35 while the player records still match.
-  Trap: fn_1be3c (the grid seed) runs when the race is chosen, before the track overview; a
+  Trap: grid_shuffle (the grid seed) runs when the race is chosen, before the track overview; a
   breakpoint set at the overview misses it, and the race gets another grid.
   MV_Init keeps its DMA ring inside one 64 KB page with `(ptr & 0xff0000) + 0x10000`, a 24-bit ISA
   address rule.

@@ -3,7 +3,7 @@
 INDEX question: "Startup chain, main loop, frame timing". Status: **OPEN** (only the two
 setup helpers are known; the loop itself is not).
 
-## `fn_1be3c` builds the start-seat order in `v70720[]` (0x1be3c-0x1beff)
+## `grid_shuffle` builds the start-seat order in `grid[]` (0x1be3c-0x1beff)
 
 Called from `fn_1e2e4` at 0x1e5b9 and from `fn_1f858` at 0x1ffee and 0x202c9 — i.e. once per
 race start, never during a race. LIKELY (the calls, the stores and the compares are all in the
@@ -12,19 +12,19 @@ disassembly; only the *meaning* of the table is an inference):
 | Step | Address |
 |---|---|
 | `srand(racetime < 8 ? 8 : racetime)` (clib `srand` 0x430ac) | 0x1be3f-0x1be4e |
-| `v70720[0..7] = -1` (shorts, `movw $0xffff`) | 0x1be53-0x1be67 |
-| `v70720[0] = myplayer` | 0x1be69-0x1be75 |
-| if `shoot_out` or `two_race`: `v70720[1] = v88c6a`, start index 2 | 0x1be7c-0x1be9c |
+| `grid[0..7] = -1` (shorts, `movw $0xffff`) | 0x1be53-0x1be67 |
+| `grid[0] = myplayer` | 0x1be69-0x1be75 |
+| if `shoot_out` or `two_race`: `grid[1] = player_two`, start index 2 | 0x1be7c-0x1be9c |
 | fill the remaining slots `cd = 1..7` (or 2..7): candidate = `rand()` in 0..7 when `two_race == 0`, else the previous candidate + 1 wrapping at 7 | 0x1bea1-0x1becf |
-| reject a candidate that already appears in `v70720[0..7]` and retry | 0x1bed3-0x1bee0 |
-| `v70720[cd++] = cand`; loop while `cd <= 7` | 0x1bee9-0x1bef9 |
+| reject a candidate that already appears in `grid[0..7]` and retry | 0x1bed3-0x1bee0 |
+| `grid[cd++] = cand`; loop while `cd <= 7` | 0x1bee9-0x1bef9 |
 
-So `v70720[]` is a permutation of the eight seat numbers 0..7 with the two local players pinned
+So `grid[]` is a permutation of the eight seat numbers 0..7 with the two local players pinned
 first — a starting-grid order. It is read at 0x17273 (`mov dx,[edx*2+0x70720]` in `fn_17126`) and
 written per player at 0x1fe78 (`fn_1f858`). The random draw is seeded from the elapsed
 `racetime`, so with `racetime < 8` the grid is the same every time (0x1be44 clamps to 8).
 
-Rebuild: `src/ww.c` `fn_1be3c`, near miss (196 bytes = the game's size, 10 instruction diffs;
+Rebuild: `src/ww.c` `grid_shuffle`, near miss (196 bytes = the game's size, 10 instruction diffs;
 see the `differs:` mark and `analysis/shapes/SHAPES.C` k1-k4).
 
 The retry is per slot, CONFIRMED at the instruction level (iter 63): the game keeps one head for the
@@ -42,23 +42,23 @@ tens of thousands of `rand` calls. `srand(racetime)` at 0x1be4e is a call, so un
 stub it seeds nothing and the sequence is whatever the image's static seed holds.
 
 Emulator consequence (CONFIRMED, iter 81): with the call stub leaving EAX = 0 every draw is 0, the
-repeat test 0x1bee0 `je 0x1beae` always fires, and `fn_1be3c` / `demo_mode` sit at the `CALLS` cap -
+repeat test 0x1bee0 `je 0x1beae` always fires, and `grid_shuffle` / `demo_mode` sit at the `CALLS` cap -
 not a wait on a global, so `SEED=`/`TICK=` never reach it. `difffn.py RAND=8` (the stub draws the
 image's own clib LCG, 0x43092 `imul edx,[eax],0x41c64e6d` + 0x43098 `add edx,0x3039`, mod 8) makes
-both sides fill the table and return: `difffn.py fn_1be3c` prints **SAME with both sides returning**,
+both sides fill the table and return: `difffn.py grid_shuffle` prints **SAME with both sides returning**,
 control `NEW=wworig MAP=.work/link/WWORIG.MAP RAND=8` SAME.
 
-## `fn_1bf00` (0x1bf00-0x1bf7d) writes one row per player before the race
+## `duck_targets` (0x1bf00-0x1bf7d) writes one row per player before the race
 
-Called from `fn_16f90` at 0x17098. The stores are CONFIRMED, what the values mean is
+Called from `drivers_reset` at 0x17098. The stores are CONFIRMED, what the values mean is
 SPECULATIVE:
 
 ```
 n   = nplayers                                       ; 0x1bf04 (esi, restored at 0x1bf71)
-cnt = v7eca4 + 1, clamped to 0x15                     ; 0x1bf0b-0x1bf19
+cnt = duck_level + 1, clamped to 0x15                     ; 0x1bf0b-0x1bf19
 for (i = 1; i <= n; i++)
     players[i].f64 = 1                                ; 0x1bf36 / 0x1bf5b
-    players[i].face = (cnt-- > 0) ? v7ec6c : v7ec70   ; 0x1bf40 / 0x1bf65
+    players[i].face = (cnt-- > 0) ? duck_face_alias : digger_face_alias   ; 0x1bf40 / 0x1bf65
 nplayers = n                                          ; 0x1bf71
 ```
 
@@ -66,17 +66,17 @@ The record base is the one the rest of the port uses: `players` at 0x6aa90 with 
 records (names line 281; pack(1) pinned by the dword at +0x5E, findings/executables.md), so
 0x6aab6 = `players[i].face` (+0x26) and 0x6aaf4 = `players[i].f64` (+0x64). LIKELY.
 
-`v7ec6c` and `v7ec70` are dwords everywhere else (multiplied by 0x98 = the size of a `faces`
+`duck_face_alias` and `digger_face_alias` are dwords everywhere else (multiplied by 0x98 = the size of a `faces`
 record at 0x2b912, 0x2b950, 0x328a3) but are read as **words** here — so the low word is a
 `face`-table index and the field `players[].face` (+0x26) is being assigned per player, the
-first `v7eca4 + 1` players from one index and the rest from the other. `v7eca4` is incremented
-by `fn_16eac` (0x16ef3) and cleared at 0x2fd8c: LIKELY a "how many players keep their face"
+first `duck_level + 1` players from one index and the rest from the other. `duck_level` is incremented
+by `duck_check` (0x16ef3) and cleared at 0x2fd8c: LIKELY a "how many players keep their face"
 count. SPECULATIVE: a net/handicap rule for who gets the chosen car graphic.
 
-Rebuild: `src/ww.c` `fn_1bf00`, near miss (97 of 125 bytes; the game keeps the store/continue
+Rebuild: `src/ww.c` `duck_targets`, near miss (97 of 125 bytes; the game keeps the store/continue
 block inside both arms of the test, our build merges them — see the `differs:` mark).
 
-## `fn_16f90` 0x16f90 sets `players[].f14` to the kart's offset from the start line (CONFIRMED)
+## `drivers_reset` 0x16f90 sets `players[].f14` to the kart's offset from the start line (CONFIRMED)
 
 The pre-race reset walks the 8 `players` rows (`si` = 0..7, record base 0x6aa90, stride 0x68) and
 for each row stores
@@ -84,15 +84,15 @@ for each row stores
 ```
 x        = order_a[si]                    ; 0x1716a -> +0x16
 y        = order_b[si]                    ; 0x17179 -> +0x18
-f10      = *0x72354 - abs(v88c06 - y)      ; 0x171ed-0x171f6, +0x10
-f5e      = *0x72350 + abs(v88c06 - y) * 4  ; 0x17203-0x1720b, the `.POS` path cursor, +0x5e
-f00      = x < v88c04 ? 3 : x > v88c04 ? 4 ; 0x17211-0x17240
-f14      = abs(v88c04 - x)                 ; 0x171d0-0x171e5 (cdq/xor/sub abs) then 0x1727b
-face     = v70720[si]                     ; 0x17273/0x17283, the seat `fn_1be3c` picked
+f10      = *0x72354 - abs(finish_y - y)      ; 0x171ed-0x171f6, +0x10
+f5e      = *0x72350 + abs(finish_y - y) * 4  ; 0x17203-0x1720b, the `.POS` path cursor, +0x5e
+f00      = x < finish_x ? 3 : x > finish_x ? 4 ; 0x17211-0x17240
+f14      = abs(finish_x - x)                 ; 0x171d0-0x171e5 (cdq/xor/sub abs) then 0x1727b
+face     = grid[si]                     ; 0x17273/0x17283, the seat `grid_shuffle` picked
 ```
 
 CONFIRMED as the instruction sequence above; the values are CONFIRMED by running it: `tools/wc/difffn.py
-fn_16f90` executes the game's 0x16f90 and our build's copy on their own images and the game leaves
+drivers_reset` executes the game's 0x16f90 and our build's copy on their own images and the game leaves
 20, 40, 60, 80, 60, 40, 20 at 0x6ab0c (stride 0x68, i.e. `players[1..7].f14`), a symmetric pyramid
 around the middle seat.
 
@@ -102,7 +102,7 @@ then `f14 -= 4` and `f00 = 0` when it runs out (src/ww.c:13272-13283) - so `f14`
 offset from the start line**, and the karts slide into their slots over the first frames of the race.
 SPECULATIVE: 4 pixels per frame at the pre-race tick rate.
 
-Our build stored 0 there: `players[k].f14 = 0`, with the same `abs(v88c04 - x)` computed into `dx`
+Our build stored 0 there: `players[k].f14 = 0`, with the same `abs(finish_x - x)` computed into `dx`
 and thrown away - so `dir` was always 0 and every kart started exactly on the path. Fixed iter 69
 (`players[k].f14 = dx`, src/ww.c:4194). Neither the row count nor `nmrefs.py` saw it: both sides
 store to the same address with the same instruction, only the value differs.
@@ -114,7 +114,7 @@ store to the same address with the same instruction, only the value differs.
   engine sound at karts +0xd4 = 0x684e4, which is `cars[i].sndhandle` (+0xc4). `curkart` (0x7d5b0)
   points at one of these records. Both rebuilds use `struct kart` (pack(1), src/ww.c).
 - Both functions call the asm map probe `surface_at` 0x37b04 with the point in `probe_x`/`probe_y`; it
-  returns a class in `surf_class` (CONFIRMED by the code: 10 = pickup for a kart, 3 = v88bae 1).
+  returns a class in `surf_class` (CONFIRMED by the code: 10 = pickup for a kart, 3 = hit_what 1).
   How it computes it (CONFIRMED, disasm 0x37b04-0x37bb0): both coordinates are clamped to
   0..0xfff (0x37b10-0x37b48), the 128x128 tile-pointer map `tilemap` is indexed at row `[y>>5]`,
   column `[x>>5]` (0x37b5c-0x37b72, `[0x7d7a8]` is the row), the tile pointer becomes a tile
@@ -125,24 +125,24 @@ store to the same address with the same instruction, only the value differs.
   (src/ww.c:1425). Data layout: findings/formats.md, ".SIN - one 12-byte record per tile".
 - The touch test is `|dx| + |dy|` (abs, `cdq/xor/sub`) as a short against 14 for entities and kart
   to player, 18 for a shot to a player (CONFIRMED, byte-identical / near-miss rebuilds).
-- The result goes to `v88bae`: 1 map, 2 entity, 3 player, 4 pickup (CONFIRMED). The player loops
+- The result goes to `hit_what`: 1 map, 2 entity, 3 player, 4 pickup (CONFIRMED). The player loops
   run `i <= nplayers` (0x2189e, 0x21dd3: `jle`), one more than the count (LIKELY a game bug or a
   count stored as n-1).
-- In `shot_hit`'s AI-hit path the taunt block (`voice_play(0xff)`, the `face == v7ec6c` test,
+- In `shot_hit`'s AI-hit path the taunt block (`voice_play(0xff)`, the `face == duck_face_alias` test,
   `f66 = 1`, `f64--`) runs when `v7ec74` (duck_shoot) is **not** zero, i.e. in a network race
   (CONFIRMED: `cmp [v7ec74],0; je 0x21aee` at 0x21ab2-0x21ab9 skips it; the sibling test 0x21af7
   -0x21afe in the same function is `cmp; jne 0x21b0a` in both the game and our build, so the
   inverted sense at 0x21ab9 is source-level, not a compiler choice). There the follow-up
   `voice_play(0x11)` is gated on `v7ec74 == 0` (0x21af7).
 
-- **`v7d874` (0x7d874) is the "current shot" pointer, and every read of it sits under a writer**
+- **`curshot` (0x7d874) is the "current shot" pointer, and every read of it sits under a writer**
   (CONFIRMED, `tools/le/xref.py ww 0x7d874` over all 29 references): the only readers are
   `shot_step` 0x25e6c (8 reads) and `shot_hit` 0x218a4 (3 reads); `shot_hit` is called only from
   `shot_line` 0x22230 (0x22296, 0x222f3, 0x22328), `shot_line` only from `shot_step` 0x25fd6, and
-  `shot_step` only from `shots_move` 0x2602c (call 0x26090 right after its `mov [v7d874],ecx`
+  `shot_step` only from `shots_move` 0x2602c (call 0x26090 right after its `mov [curshot],ecx`
   0x2608a) and from `shot_fire` 0x2d548 (call 0x2d5d3, store 0x2d5ad before it). So the value
   `shots_project` 0x2632c leaves behind is dead: the game steps its loop pointer past the table
-  (`add ecx,0x22` 0x26684, `mov [v7d874],ecx` 0x26697 - the record after `shots[]` 0x7f2b0, i.e.
+  (`add ecx,0x22` 0x26684, `mov [curshot],ecx` 0x26697 - the record after `shots[]` 0x7f2b0, i.e.
   shots + 61*0x22) while the rebuild leaves the last live shot. `shots[]` records are 0x22 bytes
   (`add ecx,0x22` 0x26684 in the loop tail of `shots_project`).
 
@@ -161,14 +161,14 @@ What the sprites look like and what the player sees are not checked live.
   In a network race kinds above 2 are all replaced by the first kind-2 set (`ents_flags`).
 - **Fire** (`kart_fire`, fire key `btn_fire`, blocked while `players[].f12` is set): the weapon is
   `f16`, or with `f16 == 0` the ammo (`f6a--` per shot) and the `fe0` bits (4 -> 0, 0x10 -> 3,
-  8 -> 8). Holding fire 20 `ticks2` sets weapon 8 (not in the shareware, `v7e574 == 0`).
+  8 -> 8). Holding fire 20 `ticks2` sets weapon 8 (not in the shareware, `upgrade_lock == 0`).
 
   | weapon (`f16`) | shots | shot kind | placed | sprite | voice |
   |---|---|---|---|---|---|
   | 0 (ammo) | 1 | 0 | at the kart | `hm7d740` | 0x14 |
-  | 3 (H1) | 3 (`v7eb9c` 0, 1, 2) | 0 | at the kart | `hm7d73c` | 0x13 |
-  | 4 (H15) | 2 | 1 | `curpos` +-0x1e0 on the track (0x780 a lap) | `hm7d738` | 0x17 |
-  | 5 (H12) | 1 | 2 | `curpos` + 0x3c0 (half a lap ahead) | `hm7d734` | 0x17 |
+  | 3 (H1) | 3 (`shot_heading` 0, 1, 2) | 0 | at the kart | `hm7d73c` | 0x13 |
+  | 4 (H15) | 2 | 1 | `facing` +-0x1e0 on the track (0x780 a lap) | `hm7d738` | 0x17 |
+  | 5 (H12) | 1 | 2 | `facing` + 0x3c0 (half a lap ahead) | `hm7d734` | 0x17 |
   | 6 (H16) | 1 | 3 | same | `hm7d730` | 0x17 |
   | 7 (H20) | 1 | 4 | same | `hm7d72c` | 0x17 |
   | 8 (held fire) | 1 | 5 | at the kart | `hm7d728` | 0x14 |
@@ -184,13 +184,13 @@ What the sprites look like and what the player sees are not checked live.
   the rest play the hit animation (`f1a = 7`, `tb7b448`). Kind 5 counts as kind 0 in two-player
   and network races.
 
-## The entity iterator `v7d7f4` 0x7d7f4 (CONFIRMED)
+## The entity iterator `curent` 0x7d7f4 (CONFIRMED)
 
 - `ents[]` records are **0xc bytes** (`add ecx,0xc` at the `ents_project` loop tail 0x25e43; base
   0x73938, so `ents[8]` is 0x73938 + 8*0xc = 0x73998, findings/car_select.md). Fields: `id` +0,
   `f2` +2, `x` +4, `y` +6, `f8` +8, `frame` +0xa (0x25a9c-0x25ac3 reads them in that order, 0x25c82
   `movsx edi, word ptr [ecx + 0xa]`).
-- The game walks the array through the **global** `v7d7f4`, never a local, in six functions:
+- The game walks the array through the **global** `curent`, never a local, in six functions:
   `ents_flags` 0x213f0, `kart_hit` 0x216a0, `shot_hit` 0x218a4, `kart_bump` 0x22bf4, `anim_tick`
   0x261fc and `ents_project` 0x25a78. A scan of the code object for the operand bytes `f4 d7 07`
   finds 23 references and they sit only in those six.
@@ -199,7 +199,7 @@ What the sprites look like and what the player sees are not checked live.
   and `isqrt` 0x25bc7 calls at 0x25b6d / 0x25bf6 / 0x25e3d. "Ours uses a local pointer and stores
   once per record" is therefore the same behaviour, and `nmrefs` reports the difference as
   `game more 6x 0x7d7f4`.
-- **What `ents_project` leaves in `v7d7f4` is dead** - which is why it is safe for our rebuild to
+- **What `ents_project` leaves in `curent` is dead** - which is why it is safe for our rebuild to
   leave the last kept record where the game stores `ents + nents*0xc` (0x25e5b): every other reader
   *writes* the global before its first read (0x21483, 0x2176f, 0x218dc, 0x23234, 0x26317, all
   `mov dword ptr [0x7d7f4], ...`), and this function calls only `in_sector` and `isqrt`, which do
@@ -226,9 +226,9 @@ addresses, the meaning still LIKELY):
 | 7 | 0x29b43 | `tb7b418` 0x29b7a | `f1a == 4` -> `f18 = 9` 0x29b70; else `++f1a == 4` -> `f02 = ticks2` 0x29b5b |
 | 8 | 0x29bab | `tb7b418` 0x29bff (index block shared with 9, its tail is the case-14 one at 0x29de5 - `jmp 0x29c04`) or reset -> `tb7b518` 0x29be0 | `++f1a < 2` |
 | 9 | 0x29c09 | `tb7b418` via 0x29bfb (`jg` 0x29c12) or reset -> `tb7b518` 0x29c3e | `--f1a > 2` |
-| 10 | 0x29cb6 | `tb7b378`, one int by `v88c5c` | voice pair + `++v88c5c == v88c52` |
+| 10 | 0x29cb6 | `tb7b378`, one int by `lose_pic` | voice pair + `++lose_pic == lose_pics` |
 | 11, 12 | 0x29e01 | none (default, the epilogue) | |
-| 13 | 0x29d3d | `tb7b238`, one int by `v88c5a` | `++v88c5a == v88c50` |
+| 13 | 0x29d3d | `tb7b238`, one int by `win_pic` | `++win_pic == win_pics` |
 | 14 | 0x29d8b | `tb7b448` 0x29de0 | `++f1a < 8` 0x29d94, else reset |
 
 "reset" is one statement, `f00 = 0; f18 = 0; f1a = 2; f1c = 2; f4e = &tb7b518[2][cur_player]`
@@ -253,14 +253,14 @@ merged).
   filler `cc eb fd 90` (`int3`, `jmp 0x10000`, `nop`), the address a run lands on when a stub's faked
   return pops the wrong stack slot - it is not code and not a jump table.
 
-## `race_run` 0x2fd8c leaves the race loop through the abort arm of `v7d998` (CONFIRMED, iter 83)
+## `race_run` 0x2fd8c leaves the race loop through the abort arm of `demo_state` (CONFIRMED, iter 83)
 
 - CONFIRMED (whole-range disasm 0x2fd8c-0x327b3: nine `ret`s; the arm below is 0x31eae-0x31eca): the
-  end-of-frame check 0x318ae-0x318c2 branches three ways on `v7d998` 0x7d998.
+  end-of-frame check 0x318ae-0x318c2 branches three ways on `demo_state` 0x7d998.
   - **0** -> 0x32056, keep racing (the loop head 0x3006a uses the same test at 0x3006a `cmp
     dword [0x7d998],0` to gate the per-frame array clear 0x30073-0x30095).
   - **1** -> the record-file arm: `call f2da28` 0x318c8, `mov eax,0x88cca` 0x318e4 + `call 0x429f9`
-    (`fwrite`) 0x318e9, then 0x318ee `cmp byte [v88cec],0; je 0x32056`; when `v88cec` != 0: `v7d998 = 0`
+    (`fwrite`) 0x318e9, then 0x318ee `cmp byte [esc_now],0; je 0x32056`; when `esc_now` != 0: `demo_state = 0`
     0x31900, `call 0x428b9` (`fclose`) 0x3190a, epilogue, `ret` 0x31918.
   - **any other value (2/3)** -> `jne 0x31eae`: 0x31eae `cmp byte [last_scan],1` (ESC). Equal -> 0x31eb7
     `mov dword [v7ec68 0x7ec68],1` -> `add esp,0x44` + pop ebp/edi/esi/edx/ecx/ebx -> `ret` 0x31eca (this
@@ -289,11 +289,11 @@ merged).
   of the function's own instruction starts, the iter-83 returning pair 723, union **784 of 2028** - the
   seed knobs walk the setup and a handful of frames, not a race.
 - CONFIRMED (iter 110, coverage pass - union **1160 of 2028**, the recipe below is the hand-off for
-  the next session). The frame loop runs on a **zeroed track** in a fresh image (`trk7ebc8..trk7ec44`
-  and `curpos` 0x7d5d4 all 0 - no datfile here), so no lap can complete and the finish block
+  the next session). The frame loop runs on a **zeroed track** in a fresh image (`boost_from..boost_to`
+  and `facing` 0x7d5d4 all 0 - no datfile here), so no lap can complete and the finish block
   (0x31609 `nlaps+1 == curkart->fb2`, `fb2` at kart **+0xb2** = 0x684c2) cannot be reached by
   seeding `fb2` alone: race setup writes it (0x302b4/0x302bb/0x30db9) and per-frame code zeroes it
-  (0x29862). `v88c3c`/`v88c42` are reset by race_run's own setup (src/ww.c 17096-17097), so
+  (0x29862). `race_over`/`fall_state` are reset by race_run's own setup (src/ww.c 17096-17097), so
   seeding the finish *state* does not work either. What does work, all with `TICKREAD=8`
   `CALLS=20000 N=2000000` and the NULL guards `G=0x7e728=0x8000:d,0x7d89c=1:d`:
   - `0x7d998=2:d` - the known 773 walk; `+0x88cd0=1:b` - the 723 returning pair;
@@ -306,9 +306,9 @@ merged).
   - split screen + crash: `0x88bdc=1:w,0x6847e=1:w` (`karts[0].f7e`, +0x6e) 864, `0x88bdc=2:w`
     variant 866 - the crash/restart arm; two-player `0x88be2=1:w` with the same `f7e` +6 over the
     deep walk. Netgame `0x88c0c=1:w`, duck_shoot `0x7ec74=1:w`, screenshot `0x88ccd=1:b`, lights
-    `0x88c38=1:w`, `v88ca0=1:w`: small or none individually, kept in the union.
+    `0x88c38=1:w`, `map_mode=1:w`: small or none individually, kept in the union.
   - Negative: `0x88c44=1:w` / `=2:w` change nothing (773 - the phase is set inside the loop);
-    seeding `fb2` or `v88c3c` directly changes nothing (setup/per-frame writes, above).
+    seeding `fb2` or `race_over` directly changes nothing (setup/per-frame writes, above).
   The 15-config union command (re-run to extend, keep the status column by hand):
   `FN=race_run LO=0x2fd8c HI=0x327b4 CALLS=20000 N=2000000 TICKREAD=8 .work/venv/bin/python
   tools/wc/fncov.py "0x7d998=2:d" "0x7d998=2:d,0x88cd0=1:b,$G" "0x7d998=1:d,0x88cd0=1:b,$G"
@@ -318,8 +318,8 @@ merged).
   "0x7d998=2:d,$G,0x88b9c=0xffff:w,0x88bb2=1:w" "0x7d998=2:d,$G,0x88b9c=0xffff:w,0x88bb2=4:w"
   "0x7d998=2:d,$G,0x88bdc=1:w,0x6847e=1:w" "0x7d998=2:d,$G,0x88bdc=2:w,0x6847e=1:w"`.
   Untried for the next session: the in-race esc menu flow (BACK TO RACE / RESTART RACE - the menu
-  itself is `fn_1c0f4`, outside the range), the record write arm with a real `f2da28` file state,
-  the `v88c42 == 4` drive-in/out arm (needs `v7e72c` timing and `page_draw == 0x3e80` together
+  itself is `help_screen`, outside the range), the record write arm with a real `f2da28` file state,
+  the `fall_state == 4` drive-in/out arm (needs `fall_time` timing and `page_draw == 0x3e80` together
   with a state the setup does not reset), and whatever the `trial_book` return left (751 of the
   walk is inside the race, not the trial). The 868 left are gated on real race progress, not on
   seeds found so far.
@@ -353,7 +353,7 @@ merged).
 - CONFIRMED (tried and reverted, iter 89): letting `FREAD=` fill short reads of any size up to 8 instead
   of size 1 (difffn.py 214) makes `intro` print no DIFF byte at all, but both sides then loop to the
   instruction cap and fault at the same instruction (`mov [esi], ax`) - the copy length of 0x28146 comes
-  from the same stubbed read - and the recorded walks of `fn_17928` 0x17928 and `demo_mode` 0x1e2e4 drop
+  from the same stubbed read - and the recorded walks of `race_load` 0x17928 and `demo_mode` 0x1e2e4 drop
   from "both sides return" to `CALLCAP`. The knob stays as it was; the `intro` verdict is "same-shape
   (stubbed-read garbage)" rather than SAME.
 
@@ -362,23 +362,23 @@ merged).
   41 return on both sides; 9 stop at the call cap and 16 at the instruction cap, and those have deeper
   seeded verdicts in `src/nearmiss.txt`. The 4, each run with `BUCKET=1` (new: every DIFF byte by 0x1000
   block with its last writer on each side):
-  - `shots_project` 0x2632c: 3 bytes, `v7d874` 0x7d874, written only by the game (0x26697
+  - `shots_project` 0x2632c: 3 bytes, `curshot` 0x7d874, written only by the game (0x26697
     `mov [0x7d874],ecx`): the known dead past-the-end pointer.
-  - `ents_project` 0x25a78: 3 bytes, `v7d7f4` 0x7d7f4, written only by the game (0x25e5b): the known
+  - `ents_project` 0x25a78: 3 bytes, `curent` 0x7d7f4, written only by the game (0x25e5b): the known
     dead iterator global.
   - `scores_screen` 0x1ce14: 1 byte, `palptr` 0x7d760 holding a stack address (fade_in 0x32d4c, game
     ...e8, ours ...e4): the known frame-size difference.
   - `net_input` 0x2f4a8: no verdict before this pass. Both sides fault at the same instruction,
     `kart_draw` 0x24ef0 `cmp byte [edx+eax-1],3` with `p7e728` 0x7e728 null. With
     `TICKREAD=8 SEED=0x7e728=0x8000:d,0x7d89c=1:d` both sides return, the control `NEW=wworig` is SAME, and
-    the 3 DIFF bytes are `shots_project`'s dead `v7d874` store again (0x26697, reached through the frame
+    the 3 DIFF bytes are `shots_project`'s dead `curshot` store again (0x26697, reached through the frame
     callees). `tools/wc/fncov.py`: 55 of 203 starts. The network-key arms need `net_key`'s answer, which is
     not seeded here.
   - `net_input` iter 110 (coverage CLOSED, 132 of 132 instruction starts of 0x2f4a8-0x2f720):
     `net_key`'s answer is seedable after all. The rx ring is plain data under the harness
     (`com_getc` 0x105b0 pops `rxbuf[rxtail++]` with no stub), so two 'D' packets seeded at
     `0x84b03` with `0x84afc=3:w,0x84afe=12:w` reach `net_key`'s `return 0` (first 'D' flips
-    state to 'Z', second 'D' with `v88cb0` 2 > `v88cae` 0 returns) - **but the packet CRC must
+    state to 'Z', second 'D' with `recv_seq` 2 > `seq_low` 0 returns) - **but the packet CRC must
     be 0,0**: `crctbl` 0x7d380 is zero in a fresh image (`mk_crctbl` 0x10298 runs only from
     init, which difffn never calls), so `crcupdate` folds every byte to 0 and expects 0,0
     (CONFIRMED: the first attempt with the real table CRCs spun in `net_send` to the cap).
@@ -386,7 +386,7 @@ merged).
     eight-config fncov union (base, +`0x88c0c=1:w` netgame1, +`0x88cd0=0x3b:b` F-key,
     +`0x7b6d9/0x7b6db=1:b`, +`0x7ee4a=1:w,0x774e0=1:w,0x88cd3/0x88cd6=1:b` joystick,
     +`0x7ecc4=1:w` clamp, +`0x88cec=1:b,0x88cef=0x37:b`, and the old error-branch config)
-    walks every start; each difffn run is the known same-shape only: the 3 dead `v7d874` bytes,
+    walks every start; each difffn run is the known same-shape only: the 3 dead `curshot` bytes,
     plus `0x88cfa` - `crcupdate`'s `comb_val` scratch, which the hybrid keeps in private storage
     (GOTCHAS "A function-local `static` has no game home in the hybrid"). The recipe and the
     difffn fix (`diff_bytes` compares the common length) are in tools/wc/difffn.py.
@@ -400,10 +400,10 @@ pointer read returns data instead of faulting. The port has no page 0 (Linux for
 original under the harness (`port/src/data.c`; `OR_NULL_PAGE` in `port/compat/watcom.h` and
 `port/CMakeLists.txt`). Known cases:
 
-- Time trial, first frame: `kart_draw` 0x24bcc loads `curkart->f76` into `v7d89c` (0x24e8b/0x24e97)
+- Time trial, first frame: `kart_draw` 0x24bcc loads `curkart->f76` into `cursurf` (0x24e8b/0x24e97)
   before `race_run` has set it (src/ww.c, the `curkart->f76 = sp` block after the first
   `frame_draw`). Seen in the original: a breakpoint at 0x24e9c (`tools/dosrun.py watch`, code delta
-  0x1dc000) showed `v7d89c` = 0 with `race_class` = 4 and `curkart` = karts[0], then 0x24d1f8 (a real
+  0x1dc000) showed `cursurf` = 0 with `race_class` = 4 and `curkart` = karts[0], then 0x24d1f8 (a real
   surface record) on the next frame. The whole 0x12e-byte record lies in the interrupt table; with
   speed `f26` = 0 nothing is drawn from it, and `f6e`, set from it, is reset by `race_run`.
 - FMCHIP.C (`MUSIC_SetVolume` before the first song): byte 10 of a NULL timbre (a replaced line in `port/CMakeLists.txt`).
@@ -424,15 +424,15 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
 - The first race's grid is not one screen: under `tools/link/racetest.sh`'s fixed key path the
   ORIGINAL (`WWORIG.EXE`) drew grid A in 3 of 4 runs and grid B (other opponents, other order) in 1;
   our hybrid A 2, B 1 (iter 74). CONFIRMED by pixels (B-run of ours vs B-run of the original: mean
-  0.0, 0.00% bad); the cause is LIKELY the `racetime` seed of `fn_1be3c` above, which wall-clock
+  0.0, 0.00% bad); the cause is LIKELY the `racetime` seed of `grid_shuffle` above, which wall-clock
   key timing moves. A wrong grid is therefore no evidence of a bug: compare with both references
   (`captures/race_play_ww.png`, `captures/race_play_ww_b.png`). There are more than two: a third
   grid C (another kart in slot 6) came from our hybrid under a slower driver script with the same
   keys (iter 74, `.work/link/race_grid_c_new.png`, 2.04% bad against B); the original was not run
   on that script, so "the original draws C too" is LIKELY (same seed path), not observed.
 - `kart_draw` 0x24bcc reads its animation tables through two pointers that are zero until a race is
-  set up, so a bare difffn run faults: `v7d89c` 0x7d89c is reloaded from `curkart->f76` at 0x24e97 and
-  indexed `[v7d89c + track - 1]` at 0x24ef0 - with `curkart` 0x7d5b0 = 0 that is a read at 0xffffffff
+  set up, so a bare difffn run faults: `cursurf` 0x7d89c is reloaded from `curkart->f76` at 0x24e97 and
+  indexed `[cursurf + track - 1]` at 0x24ef0 - with `curkart` 0x7d5b0 = 0 that is a read at 0xffffffff
   (`write_prot at 0xffffffff`), while every other `curkart->fXX` read is silent because difffn maps
   the null page. Seeding the null page's `f76` slot (`SEED=0x76=<ptr>:d`) plus `track` (0x7e728, an
   index into `k1[]`/`k2[]`, a byte index: 0x24ee5 loads it and 0x24ef0 adds it to the pointer) takes
@@ -440,27 +440,27 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
   record (iter 76). The seed block has to be zero in both images - see GOTCHAS.
 - The surface under a kart is not a lookup in the `.POS` map: `surface_at` goes through the `.M`
   tile map, and its transparent/solid test byte lives 0x1b000 bytes past the tile pointer - the
-  second half of `v7d75c` (`add esi,0x1b000` 0x37b8f). Tiles are 32x32 with the pixel at
+  second half of `tiles_mem` (`add esi,0x1b000` 0x37b8f). Tiles are 32x32 with the pixel at
   `(y&31)*32 + (x&31)` (0x37b4d-0x37b5a).
-- `fn_1bf00` starts at index **1**, not 0: `players[0]` is left alone (0x1bf1e `mov $1,%edx`).
-- The clamp is on `v7eca4 + 1`, not on `v7eca4`: `cmp $0x15` after `inc ebx` (0x1bf12-0x1bf13),
-  so at most 0x15 rows take `v7ec6c`.
-- `shots_project` 0x2632c leaves `v7d874` pointing one record past `shots[]` (0x26697) - that is
+- `duck_targets` starts at index **1**, not 0: `players[0]` is left alone (0x1bf1e `mov $1,%edx`).
+- The clamp is on `duck_level + 1`, not on `duck_level`: `cmp $0x15` after `inc ebx` (0x1bf12-0x1bf13),
+  so at most 0x15 rows take `duck_face_alias`.
+- `shots_project` 0x2632c leaves `curshot` pointing one record past `shots[]` (0x26697) - that is
   not an off-by-one to copy back: the pointer is only read under `shots_move`/`shot_fire`, which
-  both store it before the call (see the `v7d874` bullet above). Adding `v7d874 = p;` after the
+  both store it before the call (see the `curshot` bullet above). Adding `curshot = p;` after the
   loop to match costs rows for nothing (tried: 117 -> 120, `src/nearmiss.txt`).
-- `ents_project` 0x25a78 leaves `v7d7f4` at the last record it drew where the game stores the
-  past-the-end pointer (0x25e5b). Do not "fix" that: the value is dead, see the `v7d7f4` section
-  above (same shape as the `v7d874` bullet).
+- `ents_project` 0x25a78 leaves `curent` at the last record it drew where the game stores the
+  past-the-end pointer (0x25e5b). Do not "fix" that: the value is dead, see the `curent` section
+  above (same shape as the `curshot` bullet).
 - CONFIRMED (whole-module call-site scan; the next instruction at every site is a `cmp` of a global,
   never a read of EAX): `shots_project` 0x2632c returns a shot pointer in EAX that no caller uses -
   its six sites are 0x134ff, 0x13608, 0x289d7, 0x2f77d, 0x2fa18, 0x308d5 - and `players_ahead`
   0x34208 has one call site, 0x35115, which discards EAX too. A different EAX at return from those
   two is therefore not a behaviour difference (`tools/wc/difffn.py` prints an EAX note for both).
-- `v70720` is `short`, not `int`: every compare and store in `fn_1be3c` is 16-bit
+- `grid` is `short`, not `int`: every compare and store in `grid_shuffle` is 16-bit
   (`cmp $7,%dx`, `movw $0xffff`), and -1 is used as the "empty seat" sentinel.
 - A store can be at the right address with the wrong value and no comparison of *bytes* will see
-  it: `players[].f14` was stored as 0 where the game stores `abs(v88c04 - x)` (0x1727b), one
+  it: `players[].f14` was stored as 0 where the game stores `abs(finish_x - x)` (0x1727b), one
   instruction both sides emit identically apart from the operand. `tools/wc/difffn.py` runs one
   function in the original and in the hybrid build and compares the memory they leave - it found
   this one; `nmrefs.py`'s address and constant censuses did not (iter 69).
@@ -472,32 +472,32 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
   reads at 0 - and no conclusion about those four lines should be drawn from these runs (they need
   the race state seeded, the way `kart_draw` 0x24bcc's verdict line did). The four are read off and
   seeded in iter 86 (`track_around` 0x283a4 is MATCH now, so it is out of the list):
-  - `kart_bump` 0x22bf4 has no single gate: its first branch is the **record count** `v88b78`
+  - `kart_bump` 0x22bf4 has no single gate: its first branch is the **record count** `ncrecs`
     0x88b78 (`cmp dx, word [0x88b78]; jg 0x22c7c` 0x22c2b, dx = 1 from 0x22c1d) over the `arr79a28`
     records at 0x79a28 + n*0x28, and behind it the per-record `f24` test
     (`cmp word [eax+0x24],0; jle 0x231d5` 0x22d5a), `players[CR->f18].f30[cur_player]`
     (`cmp word [edx+ebx+0x30],0; je 0x22f2d` 0x22d88, players base 0x6aa90 stride 0x68 - the
     `imul edx,edx,0x68` + `mov ebx,0x6aa90` pair 0x22d64/0x22d67), `curkart->f7e` 0x22c81 with
-    `v88c3c` 0x22c8c, the pickup gate CR->f1c 0x231db and `curkart->f7c` 0x231eb, and the entity
+    `race_over` 0x22c8c, the pickup gate CR->f1c 0x231db and `curkart->f7c` 0x231eb, and the entity
     kind word `sprattr[28*ents[CR->f22]].+0` (`mov bx,[ebx+0x72998]` 0x2322d,
     `test bx,bx; jle 0x2334d` 0x2323a). With
     `SEED=0x88b78=3:w,0x79a9c=1:w,0x6aac0=1:w,0x79ac4=0xffff:w,0x79abc=1:w,0x7d5b0=0x8200:d,0x827c=1:w,0x72998=1:w`
     the run is 336 insns at 276 addrs and SAME, control SAME (`.work/fncover.py`).
-  - `kart_bump`'s pickup chain is entered through **`p7d86c` 0x7d86c, the current pickup record**
+  - `kart_bump`'s pickup chain is entered through **`currec` 0x7d86c, the current pickup record**
     (CONFIRMED iter 87: `mov edx,[0x7d86c]` 0x231d5 then `cmp word [edx+0x1c],0` 0x231db - with the
     pointer 0 that gate reads the DPMI scratch page, so an `SEED=` of the record fields at 0x79a28+n*0x28
     does nothing until the pointer is seeded too: `SEED=0x7d86c=0x79aa0:d` = record 3). Same for
-    **`v7d800` 0x7d800**, the per-player pointer the f2c/f30/f34/f56 stores go through
+    **`curdriver` 0x7d800**, the per-player pointer the f2c/f30/f34/f56 stores go through
     (`mov edx,[0x7d800]` 0x22ebc + `add eax,edx` with eax = `cur_player`*2): `SEED=0x7d800=0x6aa90:d`
     moves those stores from page 0 into compared data. The voice/horn arm needs
-    `v88c44` == 2 (0x22df1 `cmp word [0x88c44],2; jne 0x22eb5`); inside it `duck_shoot` 0x7ec74 picks
-    `voice_check` 0x22e11 + `jmp 0x22eb0` 0x22e2d (network play) or, when `s7a9dc[pl->f26*0x18]` >= 4
+    `race_state` == 2 (0x22df1 `cmp word [0x88c44],2; jne 0x22eb5`); inside it `duck_shoot` 0x7ec74 picks
+    `voice_check` 0x22e11 + `jmp 0x22eb0` 0x22e2d (network play) or, when `voice_plays[pl->f26*0x18]` >= 4
     (0x22e56 `cmp dword [edx+0x7a9dc],4; jl 0x22eb0`), `sfx_busy` 0x22e5f + `sfx_play` 0x22e78 + the
-    `s7b100`/`s7a9dc` reset 0x22e93/0x22ea4.
+    `sfx_plays`/`voice_plays` reset 0x22e93/0x22ea4.
   - **The entity-kind dispatch has three arms, not the two iter 86 read off** (CONFIRMED iter 87, by
     taking each one): `test bx,bx; jle 0x2334d` 0x2323a is **kind <= 0** -> 0x2334d, `cmp bx,1;
     je 0x232d6` 0x23247 is kind == 1, and only kind >= 2 falls through to 0x2324d. `0x7d7f4` is not
-    dead on this path: 0x23234 `mov [v7d7f4],edi` caches the `ents` record (base 0x73938, stride 0xc,
+    dead on this path: 0x23234 `mov [curent],edi` caches the `ents` record (base 0x73938, stride 0xc,
     from the record's `f22` index) that 0x2329c then writes (`mov word [eax+2],0xffff`), so with a real
     `ents` index the store is in compared data, not the page-0 scribble (findings/game-loop.md
     *Traps*, and GOTCHAS' dead-pointer list). Six seeded `difffn.py` runs, each SAME with both sides
@@ -514,8 +514,8 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
     returning and the `NEW=wworig` control SAME; union of the fourteen seed sets **551 of the 606
     instruction starts** in 0x22bf4-0x237a8, 55 left):
     - the horn block **0x22fdf-0x2303d** is entered by `cmp dword [duck_shoot 0x7ec74],0; je 0x22faa`
-      0x22f6c - **duck_shoot == 0**, the opposite of iter 87's duck_shoot arm - with `v88c44` == 2, and
-      its gate is `cmp dword [0x7aa9c],4; jle 0x23047` 0x22fd6: 0x7aa9c = `s7a9dc + 0xc0`, the record
+      0x22f6c - **duck_shoot == 0**, the opposite of iter 87's duck_shoot arm - with `race_state` == 2, and
+      its gate is `cmp dword [0x7aa9c],4; jle 0x23047` 0x22fd6: 0x7aa9c = `voice_plays + 0xc0`, the record
       of **face/sfx 8**, the compiler having folded `pl->f26*0x18` to the constant as the `mov eax,8`
       0x22fb8/0x22fbd show (`SEED=0x7aa9c=5:d`). `sfx_busy` 0x22ff0 must return 0 - it does with
       `soundon` 0x7ecf8 == 0 at 0x10c5a, and with sound on too through `FX_SoundActive` 0x41dd4 while
@@ -534,7 +534,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
       (0x2355e/0x23564): seed `0x8244=1:w` (0x23527 `jne 0x2369f`) or make EAX 0 at 0x23517 through
       the f18 arm - `+0x823c=1:w,0x8220=1:w,0x88be2=1:w,0x79ab8=2:w` (on top of the f24/f42 seeds)
       walks both, and that same `0x79ab8=2:w` (live record 3's `f18` > 1) is what walks 0x234be.
-    - **`p7d86c` is written by the function itself**, so a record-field seed must name the record that
+    - **`currec` is written by the function itself**, so a record-field seed must name the record that
       is live at that gate, not the one `SEED=` starts with (CONFIRMED with a `UC_HOOK_CODE` probe at
       the gate instructions, `.work/kbprobe.py`/`kbprobe2.py`: at 0x231d5 the pointer is 0x79a78 =
       record 2 on the first pass and 0x79aa0 = record 3 on the second, and 0x2306e/0x23744 see the
@@ -590,7 +590,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
     dead void return, GOTCHAS). A thin count is only a warning sign, not a verdict - check the
     function's own size first (`hotfn.py` insns vs the byte span).
   `minimap` 0x2a4ac belonged to that list at 15 insns until it was
-  seeded: its gate is `v88ca0` (`cmp word [0x88ca0],0; je 0x2a60b` 0x2a4b8), and with
+  seeded: its gate is `map_mode` (`cmp word [0x88ca0],0; je 0x2a60b` 0x2a4b8), and with
   `SEED=0x88ca0=1:w,0x88c40=1:w` (nplayers), `0x88c0c=2:w` (netgame) and `players[].x/y` seeded
   around the 0x7ff clamp (0x6aa90+0x16/0x18 and +0x68 for player 1) it runs 106 insns at 70 addrs and
   is SAME on both sides, control SAME - the two clamp arms and both lookup tables adjudicated
@@ -609,7 +609,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
   `0x799d8 + i*8`), `myplayer` 0x88b96 (0x2b478 `cmp dx, word [0x88b96]; jne 0x2b4b0` - the
   not-my-player arm keeps EAX=1 from 0x2b467 and that is what makes 0x2b4ff `test ax,ax` fall through
   to the face draw 0x2b504: `faces[pl*0x98]` 0x73c08 -> `sprptr` 0x7d704 -> `spr_draw` 0x36fd0), and
-  `two_race` 0x88bdc + `v88c6a` (0x2b4b0/0x2b4c5) for the second-viewer stores of args 5-8. With
+  `two_race` 0x88bdc + `player_two` (0x2b4b0/0x2b4c5) for the second-viewer stores of args 5-8. With
   those the three runs reach **211 of the 215 instruction starts** in 0x2b270-0x2b558, all SAME, all
   controls SAME; the four left (0x2b389-0x2b395, the `itoa` single-digit pad `mov byte [esp],0x30`)
   are **not reachable at all in the harness** - `itoa` 0x425f9 is a clib call above `CMOD_END` so it is

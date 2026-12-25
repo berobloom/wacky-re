@@ -1,4 +1,6 @@
-/* ---- 0x248ac, 36 bytes: BIOS set video mode (caller 0x362f8). */
+/* projection.c: from the track to the screen: karts, things, shots and lights */
+
+/* 0x248ac: sets a video mode */
 void setvmode(char mode)
 {
     union REGS r;
@@ -8,8 +10,7 @@ void setvmode(char mode)
     int386(0x10, &r, &r);
 }
 
-/* ---- 0x248d0, 130 bytes: sets a video mode with BIOS default palette loading off (INT 10h AH=12h
- * BL=31h AL=1) around it, then on again, and sets the mode once more (callers 0x36711, 0x369dd). */
+/* 0x248d0: the same, without changing the palette */
 void setvmode_keep(char mode)
 {
     union REGS r3, r1, r2;
@@ -30,16 +31,14 @@ void setvmode_keep(char mode)
     int386(0x10, &r3, &r3);
 }
 
-/* ---- 0x24954, 91 bytes, no callers (dead code): str7d7b8 = str7d770 followed by s. */
-
+/* 0x24954: file_name = track_name + s. Nobody calls it */
 void path_join(char *s)
 {
-    strcpy(str7d7b8, str7d770);
-    strcat(str7d7b8, s);
+    strcpy(file_name, track_name);
+    strcat(file_name, s);
 }
 
-/* ---- 0x249b0, 86 bytes: integer square root, two bits per step for 16 steps, rounded to nearest
- * (callers 0x2572c, 0x25bc7, 0x26462). */
+/* 0x249b0: the square root, rounded */
 int isqrt(int n)
 {
     unsigned x, rem, root, d;
@@ -67,22 +66,18 @@ int isqrt(int n)
     return root;
 }
 
-/* ---- 0x24a08, 148 bytes: is the slope (view_y - v88b22) / (view_x - v88b20), 16.16, inside the sector
- * between the slopes tbl6e858[v7d674] and tbl6e858[v7d670]? (callers 0x25664, 0x25b08, 0x263a0)
- * The early `test esi,esi` (0x24a31, above the four table loads) is the rest of `if (dx == 0) q = dy;`: the
- * store is dead, because both arms below set q again, and 9.5b drops it but keeps the test. */
-
+/* 0x24a08: is (thing_x, thing_y) in front of the player */
 short in_sector(void)
 {
     int dy, a, b, q, r, dx;
 
-    dx = view_x - v88b20;
-    dy = view_y - v88b22;
+    dx = view_x - thing_x;
+    dy = view_y - thing_y;
     dy <<= 16;
     if (dx == 0)
         q = dy;                     /* dead: both arms below set q */
-    a = tbl6e858[v7d674];
-    b = tbl6e858[v7d670];
+    a = slopes[sight_left];
+    b = slopes[sight_right];
     if (dx)
         q = dy / dx;
     else
@@ -99,9 +94,7 @@ short in_sector(void)
     return r;
 }
 
-/* ---- 0x24a9c, 93 bytes, no callers (dead code): draws gn7c528 (11x28) above the arr79a28 record
- * p7d86c, lifted by f10 while the kart's f0a is set. */
-
+/* 0x24a9c: a mark above a kart. Nobody calls it */
 void rec_marker(void)
 {
     spr_x = CR->x + 5;
@@ -114,10 +107,7 @@ void rec_marker(void)
     spr_draw();
 }
 
-/* ---- 0x24afc, 208 bytes: draws a two-cell marker (13x18 frames of 0xea bytes) at (x+5, y+11) and
- * 11 to the right when v88be0 is set (caller 0x25086 in 0x24bcc): mode 0 with n 0..10 hm7d724,
- * mode 1 hm7d720 (voice 0x18 unless curkart->f44), n > 100 hm7d71c. */
-
+/* 0x24afc: the digits above a kart: what it gives, or what it costs */
 void marker_draw(short n, short y, short x, short frame, short mode)
 {
     short ok;
@@ -141,7 +131,7 @@ void marker_draw(short n, short y, short x, short frame, short mode)
         sprptr = hm7d71c;
         ok = 1;
     }
-    if (v88be0 && ok) {
+    if (view_shown && ok) {
         spr_w = 0x12;
         spr_h = 0xd;
         spr_x = x + 5;
@@ -153,18 +143,9 @@ void marker_draw(short n, short y, short x, short frame, short mode)
     }
 }
 
-/* ---- 0x24bcc, 2060 bytes: draws curkart from its arr79a28 record p7d86c (caller 0x254b0 in 0x253d8):
- * the kart lifted by f10 while f0a (1 up to f0e, 2 down, then 3 and voice 0x17), the 4-frame flash
- * f5a/f5c from f60 at (0x8d,0xa8), rec_marker (inlined), the surface animations: v7d868 walks the six
- * 8-byte sprite sets of v7d884/v7d888 for the kart's sprite; found: surface animation 1 (f100, frames
- * f126, f108 bytes apart, f112 of them) at +0x10, else marker_draw and animation 2 (f104/f12a/f114/f11e,
- * 0x18 wide ones twice with voice 0x10); k1/k2[track-1] == 3 keeps the previous one (f6e/f72). Then
- * the three tb80ae8 markers and the sparks f46/f4a. p2offset lifts everything for player 2.
- * MATCH (2026-12-23), no stand-ins: spr_h, f76, the spark pointer and the first product's frame number go through block
- * locals (LIKELY their order of creation decides the later registers, 0x2536c), the second product is f7a * f114 with f7a first,
- * and the track test is *(k2 + track - 1), which loads v7d89c before track (0x2508b). */
 void drawsprite_clip(void);
 
+/* 0x24bcc: draws the player's kart: jumping, on fire, with dust, sparks and splashes */
 void kart_draw(void)
 {
     short two, side, i, j;
@@ -201,9 +182,9 @@ void kart_draw(void)
     }
     if (curkart->splash != 0 && curkart->crashed == 0) {
         if (curkart->splash == 1) {
-            if (curkart->splash_frame >= 2 && v88be0)
+            if (curkart->splash_frame >= 2 && view_shown)
                 spr_draw_scaled();
-        } else if (v88be0)
+        } else if (view_shown)
             spr_draw_scaled();
         spr_w = 0x26;
         spr_h = 0x1c;
@@ -212,18 +193,18 @@ void kart_draw(void)
         if (cur_player && two)
             spr_y -= p2offset;
         sprptr = (char *)curkart->splash_pics + curkart->splash_frame * 0x428;
-        if (v88be0)
+        if (view_shown)
             spr_draw();
         curkart->splash_frame++;
         if (curkart->splash_frame == 4)
             curkart->splash = 0;
-    } else if (v88be0)
+    } else if (view_shown)
         spr_draw_scaled();
-    if (v88c9e != 0 && curkart->crashed == 0 && curkart->in_water == 0 && v88be0)
+    if (v88c9e != 0 && curkart->crashed == 0 && curkart->in_water == 0 && view_shown)
         rec_marker();
     if (curkart->jump == 0 && curkart->in_water == 0 && curkart->crashed == 0) {
         v88bfa = 0;
-        v7d89c = curkart->ground;
+        cursurf = curkart->ground;
         if (cur_player == 0)
             sets = (struct sprset *)v7d884;
         else
@@ -236,22 +217,22 @@ void kart_draw(void)
             sets++;
         }
         if (v88bfa) {
-            if (v7d89c->k1[track - 1] == 3) {
+            if (cursurf->k1[track - 1] == 3) {
                 side = curkart->dust_id;
-                v7d89c = curkart->dust;
+                cursurf = curkart->dust;
             } else
-                side = v7d89c->dust_id;
+                side = cursurf->dust_id;
             if (side != curkart->dust_id) {
                 curkart->dust_frame = 0;
-                sprptr = (char *)v7d89c->dust_pics;
+                sprptr = (char *)cursurf->dust_pics;
             } else {
                 curkart->dust_frame++;
-                if (curkart->dust_frame == v7d89c->dust_frames)
+                if (curkart->dust_frame == cursurf->dust_frames)
                     curkart->dust_frame = 0;
                 {
                     int frame = curkart->dust_frame;
 
-                    sprptr = (char *)v7d89c->dust_pics + v7d89c->dust_size * frame;
+                    sprptr = (char *)cursurf->dust_pics + cursurf->dust_size * frame;
                 }
             }
             if (curkart->speed == 0) {
@@ -259,15 +240,15 @@ void kart_draw(void)
             } else {
                 spr_y = CR->y + 0x10;
                 spr_x = CR->x + sets->f04;
-                spr_w = v7d89c->dust_w;
+                spr_w = cursurf->dust_w;
                 {
-                    short w = v7d89c->dust_h;
+                    short w = cursurf->dust_h;
 
                     spr_h = w;
                 }
                 if (cur_player && two)
                     spr_y -= p2offset;
-                if (v88be0)
+                if (view_shown)
                     spr_draw();
             }
         } else {
@@ -275,27 +256,27 @@ void kart_draw(void)
             spr_y = CR->y;
             if (cur_player && two)
                 spr_y -= p2offset;
-            if (v88c3c == 0 && players[cur_player].hit == 0)
+            if (race_over == 0 && players[cur_player].hit == 0)
                 marker_draw(curkart->throttle, spr_y, spr_x, players[cur_player].smoke_step, players[cur_player].smoke);
-            if (*(v7d89c->k2 + track - 1) == 3) {
+            if (*(cursurf->k2 + track - 1) == 3) {
                 side = curkart->dust_id;
-                v7d89c = curkart->dust;
+                cursurf = curkart->dust;
             } else
-                side = v7d89c->spray_id;
+                side = cursurf->spray_id;
             if (side != curkart->dust_id) {
                 curkart->dust_frame = 0;
-                sprptr = (char *)v7d89c->spray_pics;
+                sprptr = (char *)cursurf->spray_pics;
             } else {
                 curkart->dust_frame++;
-                if (curkart->dust_frame == v7d89c->spray_frames)
+                if (curkart->dust_frame == cursurf->spray_frames)
                     curkart->dust_frame = 0;
-                sprptr = (char *)v7d89c->spray_pics + curkart->dust_frame * v7d89c->spray_size;
+                sprptr = (char *)cursurf->spray_pics + curkart->dust_frame * cursurf->spray_size;
             }
             if (curkart->speed == 0) {
                 curkart->dust_frame = 0;
             } else {
-                spr_w = v7d89c->spray_w;
-                spr_h = v7d89c->spray_h;
+                spr_w = cursurf->spray_w;
+                spr_h = cursurf->spray_h;
                 if (spr_h == 0x18) {
                     voice_check(0x10);
                     if (voicebusy == 0)
@@ -304,7 +285,7 @@ void kart_draw(void)
                     spr_x = CR->x + 1;
                     if (cur_player && two)
                         spr_y -= p2offset;
-                    if (v88c44 == 2 && v88be0) {
+                    if (race_state == 2 && view_shown) {
                         spr_draw();
                         spr_x += 0x18;
                         spr_draw();
@@ -314,7 +295,7 @@ void kart_draw(void)
                     spr_x = CR->x;
                     if (cur_player && two)
                         spr_y -= p2offset;
-                    if (v88c44 == 2 && v88be0) {
+                    if (race_state == 2 && view_shown) {
                         spr_draw();
                         spr_x += 0x1c;
                         spr_draw();
@@ -323,9 +304,9 @@ void kart_draw(void)
             }
         }
         curkart->dust_id = side;
-        curkart->dust = v7d89c;
+        curkart->dust = cursurf;
         {
-            struct surf *surf = v7d89c;
+            struct surf *surf = cursurf;
 
             curkart->ground = surf;
         }
@@ -335,7 +316,7 @@ void kart_draw(void)
         spr_w = 0x1c;
         spr_h = 0xb;
         spr_x = CR->x + 5;
-        if (v88be0)
+        if (view_shown)
             for (j = 0; j <= 2; j++) {
                 spr_y = tb80ae8[j];
                 drawsprite_clip();
@@ -358,53 +339,49 @@ void kart_draw(void)
 
             sprptr = spark;
         }
-        if (v88be0)
+        if (view_shown)
             spr_draw();
     }
     if (curkart->jump == 3)
         curkart->jump = 0;
 }
 
-/* ---- 0x253d8, 506 bytes: draws the scene's sprite records (callers 0x1350e, 0x13617 in frame_draw;
- * 0x289e4 jumps here): v88be0 = draw flag of player cur_player (view_on[0]/view_on[1]), bubble sort of records
- * 1..v88b78 by f10 through rec_swap (swaps *swap_a and *swap_b), kart_bump, then each record: record
- * v88c12 is curkart (kart_draw); the others drawn plainly, except that with duck_shoot a kart record's
- * player f66 toggles and a set f66 hides it. Then the spark animation f46/f48/f4a of curkart. */
 void rec_swap(void);
 
+/* 0x253d8: sorts everything in view by distance and draws it, the far ones first */
 void sprites_draw(void)
 {
     short two, i, j, hide;
 
-    v88be0 = view_on[cur_player];
+    view_shown = view_on[cur_player];
     swap_n = 10;
     if (shoot_out || two_race)
         two = 1;
     else
         two = 0;
     swap_tmp = crecs;
-    for (i = 1; i <= v88b78 - 1; i++)
-        for (j = i + 1; j <= v88b78; j++)
+    for (i = 1; i <= ncrecs - 1; i++)
+        for (j = i + 1; j <= ncrecs; j++)
             if (crecs[i].depth < crecs[j].depth) {
                 swap_a = &crecs[i];
                 swap_b = &crecs[j];
                 rec_swap();
             }
     kart_bump();
-    p7d86c = (char *)&crecs[1];
-    for (i = 1; i <= v88b78; i++) {
+    currec = (char *)&crecs[1];
+    for (i = 1; i <= ncrecs; i++) {
         if (i == v88c12)
             kart_draw();
-        else if (v88be0) {
+        else if (view_shown) {
             hide = 0;
             if (duck_shoot && CR->kind > 0) {
-                v7d800 = &players[CR->player];
-                if (v7d800->duck_lives == 0) {
-                    if (v7d800->duck_blink) {
+                curdriver = &players[CR->player];
+                if (curdriver->duck_lives == 0) {
+                    if (curdriver->duck_blink) {
                         hide = 1;
-                        v7d800->duck_blink = 0;
+                        curdriver->duck_blink = 0;
                     } else
-                        v7d800->duck_blink = 1;
+                        curdriver->duck_blink = 1;
                 }
             }
             spr_w = CR->w;
@@ -419,7 +396,7 @@ void sprites_draw(void)
             if (hide == 0)
                 spr_draw_scaled();
         }
-        p7d86c += 0x28;
+        currec += 0x28;
     }
     if (curkart->spark != 0) {
         curkart->spark_frame++;
@@ -430,46 +407,37 @@ void sprites_draw(void)
             curkart->spark_pic += 0x5a;
     }
 }
-/* ---- 0x255d4, 1186 bytes: adds a sprite record for every other player in view (callers frame_draw
- * 0x134e1, 0x135ea; 0x289b9): inside the box v88c16..v88c2a x v88c18..v88c2c and in_sector, rotated
- * by v7d614/v7d5e4 into depth and side, screen x 160 - side*160/(depth*tan 30), distance scaled by
- * tb6b7f8[x] picks the size step (tab6e470, 10 steps) and screen y tb6bd00[d]; sprite from the face
- * (f38 per viewer, f5a while f58 == 1) or gn7c7f0[f56] for kind 2; the split-screen car frame
- * override; clipped to 320x200. v7d800 walks players[].
- * MATCH (2026-12-23): as in shots_project the skips step the global pointer themselves; r is the working variable, and the
- * record is stored f1c, f00, f02, f04, f10, f06 .. f1a (f10 after f04: 0x259f2, 0x259f6; stored any earlier in the source, the
- * f10 store comes out before f1c's load). Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }` give sy, sx, r, dy, side and
- * d the weight they had in 1994; what gave it there is open. */
 
+/* 0x255d4: the other karts: where they are on the screen, and how large */
 void players_project(void)
 {
     short sy, dy, k, sx, n, c, h;
     int d, side, m, t, r, a;
 
-    for (v7d800 = players, v88b72 = 0; v88b72 <= nplayers; v88b72++) {
-        if (v88ca8 == 0 && v88b72 == cur_player)
-            {v7d800++; continue; }
-        v88b20 = v7d800->x;
-        v88b22 = v7d800->y;
-        if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
+    for (curdriver = players, drv = 0; drv <= nplayers; drv++) {
+        if (self_hidden == 0 && drv == cur_player)
+            {curdriver++; continue; }
+        thing_x = curdriver->x;
+        thing_y = curdriver->y;
+        if (thing_x < sight_x1 || thing_x > sight_x2 || thing_y < sight_y1 || thing_y > sight_y2)
             goto next;
         if (in_sector() == 0)
             goto next;
-        sx = v88b20 - view_x;
-        sy = v88b22;
-        { short c_ = sy; sy = c_; }
+        sx = thing_x - view_x;
+        sy = thing_y;
+        MATCH_KEEP(short, sy);
         dy = sy - view_y;
-        { short c_ = sx; sx = c_; } { short c_ = sx; sx = c_; }
-        r = (v7d614 * sx + v7d5e4 * dy) >> 16;
-        { int c_ = r; r = c_; }
-        side = (dy * v7d614 - sx * v7d5e4) >> 16;
-        { short c_ = dy; dy = c_; }
-        { int c_ = side; side = c_; }
+        MATCH_KEEP(short, sx); MATCH_KEEP(short, sx);
+        r = (dir_x * sx + dir_y * dy) >> 16;
+        MATCH_KEEP(int, r);
+        side = (dy * dir_x - sx * dir_y) >> 16;
+        MATCH_KEEP(short, dy);
+        MATCH_KEEP(int, side);
         a = r * 0x93cd >> 16;
         d = r;
-        { int c_ = d; d = c_; }
-        { int c_ = d; d = c_; }
-        { int c_ = d; d = c_; }
+        MATCH_KEEP(int, d);
+        MATCH_KEEP(int, d);
+        MATCH_KEEP(int, d);
         if (dy < sy)
             a = -a;
         c = 0xa0;
@@ -480,17 +448,17 @@ void players_project(void)
         r = isqrt(side * side + d * d);
         m = tb6b7f8[c];
         t = r;
-        { int c_ = r; r = c_; }
+        MATCH_KEEP(int, r);
         if (m) {
             t = m * r;
             r = t >> 14;
             if (t - (r << 14) >= 0x1fa0)
                 r++;
         }
-        { int c_ = r; r = c_; }
+        MATCH_KEEP(int, r);
         d = r;
         if (d < 0x50 || d > 0x462)
-            {v7d800++; continue; }
+            {curdriver++; continue; }
         k = (d - 0x7c) / 0x46;
         if (k < 0)
             k = 0;
@@ -498,17 +466,17 @@ void players_project(void)
             k = 9;
         spr_y = tb6bd00[d];
         p7d838 = tab6e470[k];
-        if (v7d800->touched == 2) {
-            if (v7d800->fall_frame > 3)
-                {v7d800++; continue; }
-            sprptr = gnspr[v7d800->fall_frame];
-        } else if (v7d800->hit == 0 || v7d800->hit > 1)
-            sprptr = faces[v7d800->face].img[v7d800->view[cur_player]];
+        if (curdriver->touched == 2) {
+            if (curdriver->fall_frame > 3)
+                {curdriver++; continue; }
+            sprptr = gnspr[curdriver->fall_frame];
+        } else if (curdriver->hit == 0 || curdriver->hit > 1)
+            sprptr = faces[curdriver->face].img[curdriver->view[cur_player]];
         else
-            sprptr = faces[v7d800->face].img[v7d800->hit_view];
-        if ((shoot_out || two_race) && karts[v88b72].in_water && karts[v88b72].crashed == 0) {
+            sprptr = faces[curdriver->face].img[curdriver->hit_view];
+        if ((shoot_out || two_race) && karts[drv].in_water && karts[drv].crashed == 0) {
             p7d838 = tab6e560[k];
-            sprptr = *(char **)&karts[v88b72].water_pics + karts[v88b72].water_frame * 0x300;
+            sprptr = *(char **)&karts[drv].water_pics + karts[drv].water_frame * 0x300;
         }
         p7d764 = p7d838;
         h = *p7d764++;
@@ -516,20 +484,20 @@ void players_project(void)
         spr_h = *p7d764;
         spr_y -= spr_h;
         spr_w = h;
-        if (karts[v88b72].jump) {
-            spr_y -= karts[v88b72].height;
+        if (karts[drv].jump) {
+            spr_y -= karts[drv].height;
             if (spr_y < 0x6e)
                 spr_y = 0x6e;
         }
         if (spr_y > 0xc7)
-            {v7d800++; continue; }
+            {curdriver++; continue; }
         c -= spr_w >> 1;
         clipy = 0;
         if (c < 0) {
             c = -c;
             spr_w -= c;
             if (spr_w <= 0)
-                {v7d800++; continue; }
+                {curdriver++; continue; }
             c *= spr_h + 1;
             c <<= 2;
             *(char **)&p7d838 += c;
@@ -538,19 +506,19 @@ void players_project(void)
             n = spr_w - 1 + c - 0x13f;
             spr_w -= n;
             if (spr_w <= 0)
-                {v7d800++; continue; }
+                {curdriver++; continue; }
         }
         if (spr_h - 1 + spr_y > 0xc7) {
             n = spr_h - 1 + spr_y - 0xc7;
             spr_h -= n;
             if (spr_h <= 0)
-                {v7d800++; continue; }
+                {curdriver++; continue; }
             clipy = 4 * n;
         }
-        p7d86c += 0x28;
+        currec += 0x28;
         CR->kind = 1;
-        CR->player = v88b72;
-        CR->touched = v7d800->touched;
+        CR->player = drv;
+        CR->touched = curdriver->touched;
         CR->w = spr_w;
         CR->h = spr_h;
         CR->x = c;
@@ -558,21 +526,15 @@ void players_project(void)
         CR->y = spr_y;
         CR->scaling = p7d838;
         CR->pic = (int)sprptr;
-        v88b78++;
+        ncrecs++;
         CR->clip = clipy;
         CR->size = k;
     next:
-        v7d800++;
+        curdriver++;
     }
 }
 
-/* ---- 0x25a78, 1011 bytes: the same projection for the ents (callers frame_draw 0x134e6, 0x135ef;
- * 0x289be): every ent with f2 != -1 in the view box and in_sector gets a sprite record (f24 = f18 =
- * -1, f1c = f2, f22 = its index); sprite sprattr[id].data + frame * w*h, size tab6e470[f0c*20 + step].
- * MATCH since 2026-12-24, without stand-ins. The body is shots_project's. What it took: the f1c store plain, the quotient in a
- * name of its own, `t = r = isqrt()`, and then a declaration order that gives both the frame and the registers.
- * The names q, f and skip and the order are what matches, not proof of the author's. findings/compiler.md. */
-
+/* 0x25a78: the same for the things on the track */
 void ents_project(void)
 {
     int d, r, t;
@@ -582,23 +544,23 @@ void ents_project(void)
     int side, a;
     short k, id, dy, sy, i, c;
 
-    for (v7d7f4 = ents, i = 0; i < nents; i++) {
-        if (v7d7f4->touched == -1) {
-            v7d7f4++;
+    for (curent = ents, i = 0; i < nents; i++) {
+        if (curent->touched == -1) {
+            curent++;
             continue;
         }
-        v88b20 = v7d7f4->x;
-        v88b22 = v7d7f4->y;
-        id = v7d7f4->id;
-        if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
+        thing_x = curent->x;
+        thing_y = curent->y;
+        id = curent->id;
+        if (thing_x < sight_x1 || thing_x > sight_x2 || thing_y < sight_y1 || thing_y > sight_y2)
             goto next;
         if (in_sector() == 0)
             goto next;
-        sx = v88b20 - view_x;
-        sy = v88b22;
+        sx = thing_x - view_x;
+        sy = thing_y;
         dy = sy - view_y;
-        d = t = (v7d614 * sx + v7d5e4 * dy) >> 16;
-        side = (dy * v7d614 - sx * v7d5e4) >> 16;
+        d = t = (dir_x * sx + dir_y * dy) >> 16;
+        side = (dy * dir_x - sx * dir_y) >> 16;
         a = t * 0x93cd >> 16;
         if (dy < sy)
             a = -a;
@@ -620,7 +582,7 @@ void ents_project(void)
         }
         d = r;
         if (d < 0x50 || d > 0x462) {
-            v7d7f4++;
+            curent++;
             continue;
         }
         k = (d - 0x7c) / 0x46;
@@ -631,14 +593,14 @@ void ents_project(void)
         spr_y = tb6bd00[d];
         p7d838 = ((short *(*)[20])tab6e470)[attrs[id].f0c][k];
         n = attrs[id].w * attrs[id].h;
-        { int f = v7d7f4->frame; sprptr = attrs[id].data + f * n; }
+        { int f = curent->frame; sprptr = attrs[id].data + f * n; }
         p7d764 = p7d838;
         p7d838 += 2;
         spr_w = *p7d764++;
         spr_h = *p7d764;
         spr_y -= spr_h;
         if (spr_y > 0xc7) {
-            v7d7f4++;
+            curent++;
             continue;
         }
         c -= spr_w >> 1;
@@ -647,7 +609,7 @@ void ents_project(void)
             c = -c;
             spr_w -= c;
             if (spr_w <= 0) {
-                v7d7f4++;
+                curent++;
                 continue;
             }
             c *= spr_h + 1;
@@ -658,7 +620,7 @@ void ents_project(void)
             n = spr_w - 1 + c - 0x13f;
             spr_w -= n;
             if (spr_w <= 0) {
-                v7d7f4++;
+                curent++;
                 continue;
             }
         }
@@ -666,13 +628,13 @@ void ents_project(void)
             n = spr_h - 1 + spr_y - 0xc7;
             spr_h -= n;
             if (spr_h <= 0) {
-                v7d7f4++;
+                curent++;
                 continue;
             }
             { int skip = n * 4; clipy = skip; }
         }
-        p7d86c += 0x28;
-        CR->touched = v7d7f4->touched;
+        currec += 0x28;
+        CR->touched = curent->touched;
         CR->kind = -1;
         CR->player = -1;
         CR->size = k;
@@ -683,253 +645,227 @@ void ents_project(void)
         CR->y = spr_y;
         CR->scaling = p7d838;
         CR->pic = (int)sprptr;
-        v88b78++;
+        ncrecs++;
         CR->clip = clipy;
         CR->thing = i;
     next:
-        v7d7f4++;
+        curent++;
     }
 }
 
-/* ---- 0x25e6c, 447 bytes: moves the shot v7d874 one step (callers 0x26090 in 0x2602c, 0x2d5d3):
- * heading v7eb9c = its dir for kinds 1-4, for kinds < 1 and 5 v7d5d0 turned by dir (0 straight,
- * 1 left, 2 right by 0x1e of 0x780); a kind > 1 that does not move stays put; else the step
- * v7d6a0[v7eb9c] * speed through vec_scale gives lx1/ly1. With move, shot_line tests the segment and the
- * shot stops at lx0/ly0 unless it is a kind 1 that hit (v88bae == 3).
- * MATCH (2026-12-23): `if (v) ;` ends the block between t and its use, so t is loaded before v7d6a0
- * (0x25f46) and gets the game's slot; it replaces a `volatile int t` (findings/compiler.md "The scheduler's
- * rule"). That the original had such a test is SPECULATIVE. */
-
+/* 0x25e6c: one step of a shot; move: it can hit something */
 void shot_step(short move)
 {
     short stay;
     int t;
 
     stay = 0;
-    if (v7d874->kind >= 1 && v7d874->kind != 5) {
-        if (v7d874->kind > 1)
+    if (curshot->kind >= 1 && curshot->kind != 5) {
+        if (curshot->kind > 1)
             stay = 1;
-        v7eb9c = v7d874->dir;
+        shot_heading = curshot->dir;
     } else
-        switch (v7d874->dir) {
+        switch (curshot->dir) {
         case 0:
-            v7eb9c = v7d5d0;
+            shot_heading = shot_from;
             break;
         case 1:
-            v7eb9c = v7d5d0 - 0x1e;
-            if (v7eb9c < 0)
-                v7eb9c += 0x780;
+            shot_heading = shot_from - 0x1e;
+            if (shot_heading < 0)
+                shot_heading += 0x780;
             break;
         case 2:
-            v7eb9c = v7d5d0 + 0x1e;
-            if (v7eb9c >= 0x780)
-                v7eb9c -= 0x780;
+            shot_heading = shot_from + 0x1e;
+            if (shot_heading >= 0x780)
+                shot_heading -= 0x780;
             break;
         }
     if (move && stay) {
-        lx0 = v7d874->x;
+        lx0 = curshot->x;
         lx1 = lx0;
-        ly0 = v7d874->y;
+        ly0 = curshot->y;
         ly1 = ly0;
     } else {
-        t = v7eb9c * 8;
-        if (t)
-            ;                       /* no code; cuts the block, see the note */
-        v7d690 = (int *)(t + v7d6a0);
-        vec_x = *v7d690++;
-        vec_y = *v7d690;
-        lx0 = v7d874->x;
-        ly0 = v7d874->y;
-        vec_k = v7d874->speed;
+        t = shot_heading * 8;
+        MATCH_CUT(t);
+        vecp = (int *)(t + vectors);
+        vec_x = *vecp++;
+        vec_y = *vecp;
+        lx0 = curshot->x;
+        ly0 = curshot->y;
+        vec_k = curshot->speed;
         vec_scale();
         lx1 = lx0 + vec_kx;
         ly1 = ly0 + vec_ky;
     }
     if (move) {
         surf_class = 0;
-        v88bae = 0;
+        hit_what = 0;
         shot_line();
-        if (v88bae != 3 || v7d874->kind != 1) {
-            v7d874->x = lx0;
-            v7d874->y = ly0;
+        if (hit_what != 3 || curshot->kind != 1) {
+            curshot->x = lx0;
+            curshot->y = ly0;
             return;
         }
-        v7d874->x = lx1;
-        v7d874->y = ly1;
+        curshot->x = lx1;
+        curshot->y = ly1;
         return;
     }
-    v7d874->x = lx1;
-    v7d874->y = ly1;
+    curshot->x = lx1;
+    curshot->y = ly1;
 }
 
-/* ---- 0x2602c, 462 bytes: moves the active shots (caller 0x327a0): animation f0e of f10 frames
- * (an exploding shot, f06 == 0xff, ends with it), shot_step from the owner's track position;
- * kind 1 bounces back (dir + 0x3c0) on v88bae 1 or 2, kinds 0 and 5 run out after range. A hit
- * (v88bae) plays voice 0x12, releases one of the owner's shots (players[].f12) and turns the shot
- * into the 3-frame hogdata explosion. v7d874 is kept in ECX (by our build too).
- * MATCH (2026-12-23): the pair is `x = *v7d690++; y = *v7d690;` with vec_x stored last (6 -> 3 rows), and
- * the f12-- indexes through a local `n = owner` (3 -> 0, the value the allocator oracle named). */
+/* 0x2602c: moves all shots, and lets them explode */
 void shots_move(void)
 {
     short i;
     int x, n;
 
-    for (v7d874 = shots, i = 0; i <= 0x3c; v7d874++, i++) {
-        if (v7d874->on == 0)
+    for (curshot = shots, i = 0; i <= 0x3c; curshot++, i++) {
+        if (curshot->on == 0)
             continue;
-        v7d874->frame++;
-        if (v7d874->frame >= v7d874->nframes) {
-            v7d874->frame = 0;
-            if (v7d874->end == 0xff)
-                v7d874->on = 0;
+        curshot->frame++;
+        if (curshot->frame >= curshot->nframes) {
+            curshot->frame = 0;
+            if (curshot->end == 0xff)
+                curshot->on = 0;
         }
-        if (v7d874->end == 0xff)
+        if (curshot->end == 0xff)
             continue;
-        v7d5d0 = players[v7d874->owner].pos;
+        shot_from = players[curshot->owner].pos;
         shot_step(1);
-        if (v7d874->kind != 1) {
-            if (v7d874->kind == 0 || v7d874->kind == 5) {
-                v7d874->speed = 100;
-                v7d874->dist += vec_k;
-                if (v7d874->dist >= v7d874->range)
-                    v88bae = 1;
+        if (curshot->kind != 1) {
+            if (curshot->kind == 0 || curshot->kind == 5) {
+                curshot->speed = 100;
+                curshot->dist += vec_k;
+                if (curshot->dist >= curshot->range)
+                    hit_what = 1;
             }
         } else {
-            if (v88bae == 2 || v88bae == 1) {
-                v7d874->dir += 0x3c0;
-                if (v7d874->dir >= 0x780)
-                    v7d874->dir -= 0x780;
-                v7d690 = (int *)v7d6a0 + v7d874->dir * 2;
-                x = *v7d690++;
-                vec_y = *v7d690;
+            if (hit_what == 2 || hit_what == 1) {
+                curshot->dir += 0x3c0;
+                if (curshot->dir >= 0x780)
+                    curshot->dir -= 0x780;
+                vecp = (int *)vectors + curshot->dir * 2;
+                x = *vecp++;
+                vec_y = *vecp;
                 vec_x = x;
-                vec_k = v7d874->speed;
+                vec_k = curshot->speed;
                 vec_scale();
-                v7d874->x = v7d874->x + vec_kx;
-                v7d874->y = v7d874->y + vec_ky;
-                v88bae = 0;
+                curshot->x = curshot->x + vec_kx;
+                curshot->y = curshot->y + vec_ky;
+                hit_what = 0;
             }
         }
-        if (v88bae) {
+        if (hit_what) {
             voice_play(0x12);
-            n = v7d874->owner;
+            n = curshot->owner;
             players[n].shots_out--;
-            if (players[v7d874->owner].shots_out < 0)
-                players[v7d874->owner].shots_out = 0;
-            v7d874->end = 0xff;
-            v7d874->nframes = 3;
-            v7d874->fsize = 0xea;
-            v7d874->frame = 0;
-            v7d874->spr = hogdata;
+            if (players[curshot->owner].shots_out < 0)
+                players[curshot->owner].shots_out = 0;
+            curshot->end = 0xff;
+            curshot->nframes = 3;
+            curshot->fsize = 0xea;
+            curshot->frame = 0;
+            curshot->spr = hogdata;
         }
     }
 }
 
-/* ---- 0x261fc, 302 bytes: one animation tick (callers frame_draw 0x13689, 0x2fb73, 0x308f2): each
- * ent with f2 != -1 gets f2 = 0 and its frame stepped through sprattr nframes; players 2-8 (and the
- * first unless split) step the kind-2 sprite f56 up to 4 or the face frame f5a (0-7) while f58 == 1;
- * f02 other than 2 drops to 0, f54 counts 0-3 and f62 steps when set; cars 0/1 f8c cleared.
- * The game keeps shoot_out in DI (written back at the exit), v7d7f4 in EBX, v7d800 in EDX; so do we.
- * The ents loop is a guard clause with the pointer step at its tail (the game's `je 0x26247` targets
- * `add ebx,0xc`, the counter step sits after it): see GOTCHAS "a for tail reschedules". */
+/* 0x261fc: the next picture of everything that moves by itself */
 void anim_tick(void)
 {
     short on, i;
 
-    v7d7f4 = ents;
+    curent = ents;
     for (i = 0; i < nents; i++) {
-        if (v7d7f4->touched == -1) {
-            v7d7f4++;
+        if (curent->touched == -1) {
+            curent++;
             continue;
         }
-        v7d7f4->touched = 0;
-        v7d7f4->frame++;
-        if (v7d7f4->frame == attrs[v7d7f4->id].nframes)
-            v7d7f4->frame = 0;
-        v7d7f4++;
+        curent->touched = 0;
+        curent->frame++;
+        if (curent->frame == attrs[curent->id].nframes)
+            curent->frame = 0;
+        curent++;
     }
-    for (v7d800 = players, i = 1; i <= 8; v7d800++, i++) {
+    for (curdriver = players, i = 1; i <= 8; curdriver++, i++) {
         on = 1;
         if (i == 1)
             on = 0;
         if (shoot_out || two_race && i == 2)
             on = 0;
         if (on) {
-            if (v7d800->touched == 2) {
-                if (v7d800->fall_frame <= 3 && shoot_out == 0 && two_race == 0)
-                    v7d800->fall_frame++;
-            } else if (v7d800->hit == 1) {
-                v7d800->hit_view++;
-                if (v7d800->hit_view > 7)
-                    v7d800->hit_view = 0;
+            if (curdriver->touched == 2) {
+                if (curdriver->fall_frame <= 3 && shoot_out == 0 && two_race == 0)
+                    curdriver->fall_frame++;
+            } else if (curdriver->hit == 1) {
+                curdriver->hit_view++;
+                if (curdriver->hit_view > 7)
+                    curdriver->hit_view = 0;
             }
         }
-        if (v7d800->touched != 2)
-            v7d800->touched = 0;
-        v7d800->smoke_step++;
-        if (v7d800->smoke_step > 3) {
-            v7d800->smoke_step = 0;
-            if (v7d800->smoke)
-                v7d800->smoke++;
+        if (curdriver->touched != 2)
+            curdriver->touched = 0;
+        curdriver->smoke_step++;
+        if (curdriver->smoke_step > 3) {
+            curdriver->smoke_step = 0;
+            if (curdriver->smoke)
+                curdriver->smoke++;
         }
     }
     karts[0].touched = 0;
     karts[1].touched = 0;
 }
 
-/* ---- 0x2632c, 891 bytes: the same projection for the active shots (callers frame_draw 0x134ff,
- * 0x13608; 0x289d7): size tab6e600[step], sprite spr + frame * fsize, record f1c = 0, f24 = f18 = -1.
- * MATCH 2026-12-23: the loop pointer is v7d874 itself and the three late skips step it themselves (0x26529, 0x2655e,
- * 0x265ae); t is the working variable, as in lights_project. Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }`
- * give t, r, c, d and k the weight they had in 1994. */
-
+/* 0x2632c: the same as players_project, for the shots */
 void shots_project(void)
 {
     short sy, dy, k, sx, n, c, i;
     int d, side, m, t, r, a;
 
-    for (v7d874 = shots, i = 0; i <= 0x3c; i++) {
-        if (v7d874->on == 0) {
-            v7d874++;
+    for (curshot = shots, i = 0; i <= 0x3c; i++) {
+        if (curshot->on == 0) {
+            curshot++;
             continue;
         }
-        v88b20 = v7d874->x;
-        v88b22 = v7d874->y;
-        if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
+        thing_x = curshot->x;
+        thing_y = curshot->y;
+        if (thing_x < sight_x1 || thing_x > sight_x2 || thing_y < sight_y1 || thing_y > sight_y2)
            goto next;
         if (in_sector() == 0)
            goto next;
-        sx = v88b20 - view_x;
-        { short v_ = v88b22; sy = v_; }
+        sx = thing_x - view_x;
+        { short v_ = thing_y; sy = v_; }
         dy = sy - view_y;
-        t = (v7d5e4 * dy + v7d614 * sx) >> 16;
+        t = (dir_y * dy + dir_x * sx) >> 16;
         d = t;
-        side = (dy * v7d614 - sx * v7d5e4) >> 16;
+        side = (dy * dir_x - sx * dir_y) >> 16;
         a = t * 0x93cd >> 16;
         if (dy < sy)
             a = -a;
-        { short c_ = c; c = c_; }
+        MATCH_KEEP(short, c);
         c = 0xa0;
         if ((short)a != 0)
             c = 0xa0 - side * 0xa0 / (short)a;
         if (c < 0 || c > 0x13f)
            goto next;
         t = isqrt(d * d + side * side);
-        { int c_ = t; t = c_; }
+        MATCH_KEEP(int, t);
         m = tb6b7f8[c];
         r = t;
-        { int c_ = r; r = c_; }
+        MATCH_KEEP(int, r);
         if (m) {
-            { int c_ = t; t = c_; }
+            MATCH_KEEP(int, t);
             t *= m;
             r = t >> 14;
             if (t - (r << 14) >= 0x1fa0)
                 r++;
         }
         d = r;
-        { int c_ = d; d = c_; }
+        MATCH_KEEP(int, d);
         if (d < 0x50 || d > 0x462) {
-            v7d874++;
+            curshot++;
             continue;
         }
         k = (d - 0x7c) / 0x46;
@@ -945,7 +881,7 @@ void shots_project(void)
         spr_h = *p7d764;
         spr_y -= spr_h;
         if (spr_y > 0xc7) {
-            v7d874++;
+            curshot++;
             continue;
         }
         c -= spr_w >> 1;
@@ -954,7 +890,7 @@ void shots_project(void)
             { short v_ = -c; c = v_; }
             spr_w -= c;
             if (spr_w <= 0) {
-                v7d874++;
+                curshot++;
                 continue;
             }
             c *= spr_h + 1;
@@ -965,7 +901,7 @@ void shots_project(void)
             n = spr_w - 1 + c - 0x13f;
             spr_w -= n;
             if (spr_w <= 0) {
-                v7d874++;
+                curshot++;
                 continue;
             }
         }
@@ -973,18 +909,18 @@ void shots_project(void)
             n = spr_h - 1 + spr_y - 0xc7;
             spr_h -= n;
             if (spr_h <= 0) {
-                v7d874++;
+                curshot++;
                 continue;
             }
             clipy = n * 4;
         }
-        p7d86c += 0x28;
+        currec += 0x28;
         CR->touched = 0;
         CR->kind = -1;
         CR->player = -1;
-        { short c_ = k; k = c_; }
+        MATCH_KEEP(short, k);
         CR->size = k;
-        { short c_ = k; k = c_; }
+        MATCH_KEEP(short, k);
         CR->x = c;
         CR->depth = d;
         CR->w = spr_w;
@@ -992,55 +928,47 @@ void shots_project(void)
         CR->y = spr_y;
         CR->scaling = p7d838;
         CR->clip = clipy;
-        v88b78++;
-        CR->pic = (int)(v7d874->spr + v7d874->fsize * v7d874->frame);
+        ncrecs++;
+        CR->pic = (int)(curshot->spr + curshot->fsize * curshot->frame);
     next:
-        v7d874++;
+        curshot++;
     }
 }
 
-/* ---- 0x266a8, 916 bytes: the start lights (callers frame_draw 0x134fa, 0x13603 while v88c38;
- * 0x289d2): during the countdown (v88c44 == 1) the frame v88c5e goes to 1 after 0x11 ticks of ticks2
- * since v7eba8 and to 2 after 0x22, which also starts the race (v88c44 = 2) with voice 10; then the
- * lights at (v88c4a, v88c4c) are projected like a shot (tab6e470 sizes, gn7eb40[v88c5e]) and
- * v88c38 stays set only while they are on screen. LIKELY: "lights" from the 3 frames and the timing.
- * MATCH 2026-12-23, no stand-ins. One working variable t from the first product to the distance (d and a are copies
- * of it), `side * side + d * d`, and `case 2: break;` for the game's `jb`/`ja` (any second case above 1 gives that; which
- * one stood there is SPECULATIVE). */
-
+/* 0x266a8: the same for the starting lights; they also start the race */
 void lights_project(void)
 {
     short sy, dy, k, sx, n, c, h, a;
     int d, side, m, t, r;            /* t: the value being worked on, all the way */
 
-    if (v88c44)
-        v88c38 = 0;
-    switch (v88c44) {
+    if (race_state)
+        lights_shown = 0;
+    switch (race_state) {
     case 1:
-        t = (m = v7eba8, ticks2 - m);
+        t = (m = lights_start, ticks2 - m);
         if (t >= 0x22) {
-            v88c44 = 2;
-            v88c5e = 2;
+            race_state = 2;
+            light = 2;
             voice_play(10);
         } else if (t >= 0x11)
-            v88c5e = 1;
+            light = 1;
         break;
     case 2:
         break;
     }
-    v88b20 = v88c4a;
-    v88b22 = v88c4c;
-    if (v88b20 < v88c16 || v88b20 > v88c2a || v88b22 < v88c18 || v88b22 > v88c2c)
+    thing_x = lights_x;
+    thing_y = lights_y;
+    if (thing_x < sight_x1 || thing_x > sight_x2 || thing_y < sight_y1 || thing_y > sight_y2)
         return;
     if (in_sector() == 0)
         return;
-    sx = v88b20 - view_x;
-    sy = v88b22;
+    sx = thing_x - view_x;
+    sy = thing_y;
     dy = sy - view_y;
-    t = (v7d614 * sx + v7d5e4 * dy) >> 16;
+    t = (dir_x * sx + dir_y * dy) >> 16;
     d = t;
     a = t * 0x93cd >> 16;
-    side = (dy * v7d614 - sx * v7d5e4) >> 16;
+    side = (dy * dir_x - sx * dir_y) >> 16;
     if (dy < sy)
         a = -a;
     c = 0xa0;
@@ -1098,7 +1026,7 @@ void lights_project(void)
             return;
         clipy = n * 4;
     }
-    p7d86c += 0x28;
+    currec += 0x28;
     CR->touched = 0;
     CR->kind = -1;
     CR->player = -1;
@@ -1110,40 +1038,19 @@ void lights_project(void)
     CR->y = spr_y;
     CR->scaling = p7d838;
     CR->clip = clipy;
-    v88c38 = 1;
-    v88b78++;
-    CR->pic = (int)lights[v88c5e];
+    lights_shown = 1;
+    ncrecs++;
+    CR->pic = (int)lights[light];
 }
 
-/* ---- 0x26a3c, 1158 bytes: the sprite record of the viewer's own kart at the bottom centre (caller
- * frame_draw 0x134fa..; between ents_project and lights_project): nothing while v88c42 == 4 or
- * v88ca8; a kind-2 viewer in a split/net game only steps its sprite f56; while f44 (engine trouble?)
- * the 8-frame f64 animation with voice 0xe until f56 changes (then voice 0xf, f5a = 2); else the
- * kart frame from f4e, and the v88c42 intro: 1 drives in (tb7b328 frames, v88c1a down by 6 to 0x72),
- * 2 waits 11 ticks, 3 drives out (tb7b2d8 frames, v88c1a up by 4 to 0xc7), 4 done. The kart bobs a
- * pixel every other frame while racing. The game keeps the global spr_y in CX throughout (so do we).
- * differs (near-miss, 233 vs 233 insns, 1 real block + fixup noise): the bottom-clip test - the game
- * puts spr_h - 1 in EDX and spr_y in EAX, ours the other way round; six forms of the sum tried.
- * Iter 22 adds one more: `spr_y + spr_h - 1` (the spelling the four other project functions use at
- * src/ww.c 11036, 11136, 11417, 11532) puts the sum in EAX from spr_h as before and costs a row,
- * 10 -> 11, so it is not the game's form here. Game 0x26df2-0x26dfc is `movsx edx,[spr_h]`,
- * `movsx eax,cx`, `dec edx`, `add eax,edx`: the sum starts from spr_y. GOTCHAS "Which pseudo gets
- * EAX is a coin flip" - the only 3 real rows of this 1160-byte function are that swap.
- * Iter 95 (vbatch, 6 spellings: noparen-cond, y-first-paren, both-y-first, body-y-first, w-temp,
- * reuse-k): `(spr_h - 1) + spr_y`, `spr_h - 1 + spr_y` and `spr_y + (spr_h - 1)` compile BYTE-IDENTICAL
- * (3 rows each), so the operand order and parentheses of this sum never reach the codegen - which
- * addend gets EAX is decided after parsing. A `w = spr_h - 1` local is 31 (it removes the game's
- * second `mov ax,[spr_h]` 0x26e06), reusing the switch local `k` 17, the y-first body 21.
- * Found: `k = v88c42; switch (k)` (else the n/v88c42 registers swap), `(m = v7e72c, ticks2 - m)` for
- * the inlined since2(), `sprptr = gnspr[f56]; f56++;`, and f56 > 3 (not <= 3) for the kind-2 step. */
-
+/* 0x26a3c: the player's own kart, at the bottom in the middle, also when it falls */
 void self_project(void)
 {
     short x, n, k;
     int m;
-    int skip;           /* the clip's byte offset goes through an int (iter 107 astperm: 3 -> 0) */
+    int skip;
 
-    if (v88c42 == 4 || v88ca8)
+    if (fall_state == 4 || self_hidden)
         return;
     if ((shoot_out || two_race || duck_shoot) && curkart->crashed && players[cur_player].fall_frame > 3) {
         players[cur_player].fall_frame++;
@@ -1161,7 +1068,7 @@ void self_project(void)
         curkart->water_frame++;
         if (curkart->water_frame == 8)
             curkart->water_frame = 0;
-        if (curkart->surface != 3 && v88bd8 != curkart->surface) {
+        if (curkart->surface != 3 && water_kind != curkart->surface) {
             players[cur_player].in_water = 0;
             curkart->in_water = 0;
             curkart->splash_frame = 0;
@@ -1171,46 +1078,46 @@ void self_project(void)
     } else {
         p7d838 = tab6e470[0];
         spr_y = tb6bd00[0x7c];
-        if (v88c42) {
-            n = v88c32 + 1;
-            k = v88c42;
+        if (fall_state) {
+            n = fall_pic + 1;
+            k = fall_state;
             switch (k) {
             case 1:
-                curkart->pic = &tb7b328[v88c32];
-                v88c32 = n;
+                curkart->pic = &tb7b328[fall_pic];
+                fall_pic = n;
                 if (n == 8)
-                    v88c32 = 0;
-                v88c1a -= 6;
-                if (v88c1a <= 0x72) {
-                    v88c1a = 0x72;
-                    v88c42 = 2;
+                    fall_pic = 0;
+                fall_y -= 6;
+                if (fall_y <= 0x72) {
+                    fall_y = 0x72;
+                    fall_state = 2;
                     curkart->pic = tb7b2d8;
-                    v88c32 = 0;
-                    v7e72c = ticks2;
+                    fall_pic = 0;
+                    fall_time = ticks2;
                 }
                 break;
             case 2:
-                curkart->pic = &tb7b2d8[v88c32];
-                if ((m = v7e72c, ticks2 - m) >= 0xb)
-                    v88c42 = 3;
+                curkart->pic = &tb7b2d8[fall_pic];
+                if ((m = fall_time, ticks2 - m) >= 0xb)
+                    fall_state = 3;
                 break;
             case 3:
-                v88c32 = n;
-                if (n == v88c4e)
-                    v88c32 = 0;
-                curkart->pic = &tb7b2d8[v88c32];
-                v88c1a += 4;
-                if (v88c1a > 0xc7) {
-                    v88c1a = 0xc7;
-                    v88c42 = 4;
-                    v7e72c = ticks2;
+                fall_pic = n;
+                if (n == fall_pics)
+                    fall_pic = 0;
+                curkart->pic = &tb7b2d8[fall_pic];
+                fall_y += 4;
+                if (fall_y > 0xc7) {
+                    fall_y = 0xc7;
+                    fall_state = 4;
+                    fall_time = ticks2;
                 }
                 break;
             }
         }
         sprptr = (char *)*curkart->pic;
     }
-    if (curkart->crashed && v88c42 == 0) {
+    if (curkart->crashed && fall_state == 0) {
         curkart->in_water = 0;
         p7d838 = tab6e470[0];
         sprptr = gnspr[players[cur_player].fall_frame];
@@ -1221,7 +1128,7 @@ void self_project(void)
     spr_h = *p7d764;
     spr_y -= spr_h;
     p7d838 += 2;
-    if (curkart->speed > 0 && curkart->in_water == 0 && curkart->crashed == 0 && v88c44 == 2) {
+    if (curkart->speed > 0 && curkart->in_water == 0 && curkart->crashed == 0 && race_state == 2) {
         if (curkart->bob) {
             spr_y--;
             curkart->bob = 0;
@@ -1230,8 +1137,8 @@ void self_project(void)
     }
     x -= spr_w >> 1;
     if (curkart->in_water == 0) {
-        if (v88c42) {
-            spr_y = v88c1a;
+        if (fall_state) {
+            spr_y = fall_y;
             if ((spr_h - 1) + spr_y > 0xc7) {
                 n = spr_h - 1 + spr_y - 0xc7;
                 spr_h -= n;
@@ -1244,7 +1151,7 @@ void self_project(void)
             spr_y += 4;
         }
     }
-    p7d86c += 0x28;
+    currec += 0x28;
     CR->touched = 0;
     CR->kind = 0;
     CR->depth = 0x7c;
@@ -1255,7 +1162,7 @@ void self_project(void)
     CR->h = spr_h;
     CR->scaling = p7d838;
     CR->pic = (int)sprptr;
-    v88b78++;
+    ncrecs++;
     CR->clip = clipy;
 }
 

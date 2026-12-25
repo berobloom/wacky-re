@@ -158,12 +158,12 @@
 0x088b42 btn_fire         # CONFIRMED: the button that fires; was joy88b42
 0x088b44 btn_brake        # CONFIRMED: the button that brakes; was joy88b44
 0x088b46 btn_hop          # CONFIRMED: the button that hops; F1 in the car menu; was joy88b46
-0x088cc3 key88cc3
-0x088ccc key88ccc
-0x088cc4 key88cc4
-0x088cc5 key88cc5
-0x088cc6 key88cc6
-0x088cc7 key88cc7
+0x088cc3 ctl_left2        # CONFIRMED: player two steers left; was key88cc3
+0x088ccc ctl_right2       # CONFIRMED: player two steers right; was key88ccc
+0x088cc4 btn_go2          # CONFIRMED: player two: go; was key88cc4
+0x088cc5 btn_fire2        # CONFIRMED: player two: fire; was key88cc5
+0x088cc6 btn_brake2       # CONFIRMED: player two: brake; was key88cc6
+0x088cc7 btn_hop2         # CONFIRMED: player two: hop; was key88cc7
 0x0119d8 save_ctl     # CONFIRMED (rebuild src/ww.c, MATCH): saves the engine choice v7ee5a and track group v7ecb4 into the split-screen (ctl775d8/ctl775dc, ctl775cc = splitscreen, ctl77558 = 1) or the single-play pair (ctl775d6/ctl775da, ctl774e4 = 1), then save_config(0); race_run inlines it twice (0x31b42, 0x324f9)
 0x011a38 save_config  # LIKELY: writes cfgname ("wb"): 0x492 + 0x18 + 0x630 bytes; CD hint on failure
 0x011ac8 flushkeys    # LIKELY: while (kbhit()) getch()
@@ -194,12 +194,12 @@
 0x0775d8 ctl775d8    # CONFIRMED (save_ctl MATCH): split-screen saved engine choice v7ee5a
 0x0775da ctl775da    # CONFIRMED (save_ctl MATCH): single-play saved track group v7ecb4 (0 or 3); main_menu restores it
 0x0775dc ctl775dc    # CONFIRMED (xref iter 53; save_ctl MATCH): = cfg77128 + 0x4b4; the split-screen saved track group = v7ecb4 (0 or 3) at the last save_ctl (0x119d8 and its two inlined copies 0x31b42/0x324f9 in race_run); main_menu restores it into v7ecb4 at 0x1fde5 when splitscreen
-0x077128 cfg77128     # SPECULATIVE: 0x630 bytes saved by save_config
+0x077128 cfg_setup        # CONFIRMED: the last part of the settings file: what SETUP.EXE and the saved games fill; was cfg77128 | SPECULATIVE: 0x630 bytes saved by save_config
 0x07a9c8 voices       # LIKELY: 0x18-byte records {data, ?, pitch, priority, handle, plays}: voice_play passes them to FX_PlayVOC
 0x07b6d8 ctl_keys         # CONFIRMED: the keys of both players: scancode and pressed, for K_LEFT to K_HOP in src/game/defs.h; was cfg7b6d8 | SPECULATIVE: 0x18 bytes saved by save_config
 0x07c0d8 cfgname      # LIKELY: the configuration file name
 0x07ecb4 cup_offset       # CONFIRMED: 0 for the regular cups, 3 for those of the bonus pack; added to race_cup; was v7ecb4 | CONFIRMED (xref iter 53): track-group offset in fn_17928's switch: 0 (0x16669 zones_menu, 0x1e4a8 demo_mode, 0x1f8a0/0x1fbf0 main_menu) or 3 (0x167c8 zones_menu 'BONUS PACK ZONES'); 0x1fdec copies ctl775dc
-0x07ee1c cfg7ee1c     # SPECULATIVE: 0x492 bytes saved by save_config
+0x07ee1c cfg_game         # CONFIRMED: the first part of the settings file: the game's own settings; was cfg7ee1c | SPECULATIVE: 0x492 bytes saved by save_config
 0x07ee2a cfg7ee2a     # SPECULATIVE: short inside cfg7ee1c (+0xE); cleared by save_config(keep)
 0x07ee4e sfxon        # SPECULATIVE: short; voice functions do nothing when 0
 0x088c62 voicebusy    # LIKELY: set by voice_check
@@ -224,8 +224,8 @@
 0x088be6 joy_ybit          # SPECULATIVE: short = 2
 0x088be8 joy_bits          # SPECULATIVE: short = 3
 0x088c74 joyfound     # SPECULATIVE: short, cleared before joy_detect, tested after
-0x07ee4a v7ee4a       # SPECULATIVE: short config flag cleared when joyfound
-0x07ee44 v7ee44       # SPECULATIVE: short config flag
+0x07ee4a ctl_device       # STRONGLY SUPPORTED: 0 keyboard, 1 joystick, 2 gamepad; was v7ee4a | SPECULATIVE: short config flag cleared when joyfound
+0x07ee44 joy_in_use       # LIKELY: with ctl_device: sound_init leaves the joystick on; was v7ee44 | SPECULATIVE: short config flag
 0x011f98 voices_load  # LIKELY: reads AUDIOHED.FX (offsets) and AUDIOT.FX (samples) from the data file into voices
 0x01418c datfind      # LIKELY: strupr(name), finds it in datdir (sets datidx), seeks to offset+2; returns found; original name `lib_find` (CONFIRMED: the author's posted load_dope/plot_dope, findings/sources.md)
 0x065080 datdir       # LIKELY: 0x16-byte entries {name[14], size, ?}; a 0 first byte ends it
@@ -241,13 +241,13 @@
 0x042dae fprintf      # LIKELY: clib, cdecl (stack args)
 0x0124e8 track_setup  # SPECULATIVE: switch on track sets trk7ebc8/trk7ec44 (0x348/0x438 or 0x528/0x618)
 0x07e728 track        # CONFIRMED (xref iter 53): three stores, all in fn_17928 - 0x17aa5 (v88b88, arm 0), 0x17ac6 (= 7, arm 0 with v7ec80), 0x17b52 (arms 1..5 share it via the jmps 0x17b0c/0x17b22/0x17b38, value v88b88 + {5,0xa,0x15,0x1a,0x1f}); subject guarded cmp eax,5; ja 0x17a79, jump table 0x17910; v88b88 wraps 1..5, so only 1..30 loadable. Reads 0x124f6, 0x24ee5, 0x25090, 0x275ca, 0x276bc, 0x279fb. unsigned (the compare is unsigned)
-0x07ebc8 trk7ebc8     # SPECULATIVE
-0x07ec44 trk7ec44     # SPECULATIVE
-0x07ebc4 trk7ebc4     # SPECULATIVE
-0x07ec40 trk7ec40     # SPECULATIVE
+0x07ebc8 boost_from       # CONFIRMED: on a boost: the headings between which it works (in_zone); was trk7ebc8 | SPECULATIVE
+0x07ec44 boost_to         # CONFIRMED: the same: the last one; was trk7ec44 | SPECULATIVE
+0x07ebc4 ramp_from        # CONFIRMED: on a ramp: the headings between which it works; was trk7ebc4 | SPECULATIVE
+0x07ec40 ramp_to          # CONFIRMED: the same: the last one; was trk7ec40 | SPECULATIVE
 0x0125bc in_zone      # SPECULATIVE: curpos inside trk7ebc8..trk7ec44 (curkart->fb4) or trk7ebc4..trk7ec40 (curkart->f0a)
 0x07d5b0 curkart      # SPECULATIVE: pointer; view2_in/out switch it between kart7d5bc and kart7d5c0
-0x07d5d4 curpos       # SPECULATIVE: int; view2_in/out switch it
+0x07d5d4 facing           # CONFIRMED: the direction of the kart, 0..1919; was curpos | SPECULATIVE: int; view2_in/out switch it
 0x01260c map_at       # LIKELY: short at map[(y-0x400)>>5][(x-0x400)>>5] of a 64x64 map, 0 outside; leaves mapp at it
 0x07d5fc map          # LIKELY: short* 64x64 cells of 32 units
 0x07d5e0 mapp         # LIKELY: the cell map_at read
@@ -255,25 +255,25 @@
 0x012678 view2_in     # SPECULATIVE: saves player-1 globals, loads player 2's (split screen?)
 0x0126f4 view2_save   # SPECULATIVE: stores the player-2 copies
 0x012724 view2_out    # SPECULATIVE: restores player 1
-0x07d5bc kart7d5bc    # SPECULATIVE
-0x07d5c0 kart7d5c0    # SPECULATIVE
+0x07d5bc kart_two         # CONFIRMED: &karts[1]; was kart7d5bc | SPECULATIVE
+0x07d5c0 kart_one         # CONFIRMED: &karts[0]; was kart7d5c0 | SPECULATIVE
 0x088b0a view_x             # SPECULATIVE
 0x088b0e view_y             # SPECULATIVE
-0x088c6e v88c6e       # SPECULATIVE
-0x088c72 v88c72       # SPECULATIVE
-0x088c76 v88c76       # SPECULATIVE
-0x088ca2 v88ca2       # SPECULATIVE
-0x088ca6 v88ca6       # SPECULATIVE
-0x088c6a v88c6a       # SPECULATIVE
+0x088c6e view_x_kept      # CONFIRMED: player one's, while player two's view is in; was v88c6e | SPECULATIVE
+0x088c72 view_y_kept      # CONFIRMED: the same; was v88c72 | SPECULATIVE
+0x088c76 myplayer_kept    # CONFIRMED: the same; was v88c76 | SPECULATIVE
+0x088ca2 view2_x          # CONFIRMED: player two's view_x while it is out; was v88ca2 | SPECULATIVE
+0x088ca6 view2_y          # CONFIRMED: player two's view_y while it is out; was v88ca6 | SPECULATIVE
+0x088c6a player_two       # CONFIRMED: the animal of player two; was v88c6a | SPECULATIVE
 0x088b7e cur_player       # CONFIRMED: the player being handled, 0 or 1: who chooses in the menus, whose view is drawn in a race; was v88b7e | SPECULATIVE: 1 while player 2's view is in
-0x07d898 v7d898       # SPECULATIVE
-0x07d860 v7d860       # CONFIRMED (live iter 56c + asm copier 0x395ef): the horizon window, a pointer into the 1280x20 .PAR strip at A000:7d00 (0xa7d2a seen); the copier sends 20 rows x 80 addresses from it to screen rows 110..129; f24834 moves it between v7d824 (0xa7d00, set in main 0x36789) and v7d830
-0x07d840 v7d840       # SPECULATIVE
+0x07d898 sky_kept         # CONFIRMED: player one's sky_at, while player two's view is in; was v7d898 | SPECULATIVE
+0x07d860 sky_at           # STRONGLY SUPPORTED: where in the back page the picture of the horizon starts; steering moves it; was v7d860 | CONFIRMED (live iter 56c + asm copier 0x395ef): the horizon window, a pointer into the 1280x20 .PAR strip at A000:7d00 (0xa7d2a seen); the copier sends 20 rows x 80 addresses from it to screen rows 110..129; f24834 moves it between v7d824 (0xa7d00, set in main 0x36789) and v7d830
+0x07d840 sky2_at          # STRONGLY SUPPORTED: player two's sky_at while it is out; was v7d840 | SPECULATIVE
 0x06aa90 players      # SPECULATIVE base (most-used low address): 0x68-byte records {+0x16 x, +0x18 y, +0x20 place, +0x22 lap, +0x24 cell, +0x26 face, +0x50 pos}
 0x012770 show_place   # LIKELY: prints 1ST/2ND/3RD and the face of player n at y = (place-1)*28+4
 0x0148f4 print_at     # LIKELY: (x, y, s, mode) 8x8 OFONT text (sp6a778); mode 1 draws a box 4 px around it, mode 2 a tight box
 0x073c08 faces        # SPECULATIVE: 0x98-byte records, image pointer first; indexed by players[].f06
-0x07d998 v7d998       # SPECULATIVE: int; show_place does nothing when set
+0x07d998 demo_state       # CONFIRMED: 0 no demo, 1 records one, 2 and 3 play one; was v7d998 | SPECULATIVE: int; show_place does nothing when set
 0x088bb2 race_class       # CONFIRMED: 1 amateur, 2 pro, 3 champion, 4 time trial (classes_menu; KID MODE makes it 1); was v88bb2 | SPECULATIVE: short; show_place does nothing when 4
 0x0128a4 calc_places  # LIKELY: sorts the 8 cars by score (bubble sort), sets cars[].place 1..8; 1 when v88bb2 == 4
 0x088c40 nplayers     # SPECULATIVE: short; calc_places loops i <= nplayers
@@ -282,7 +282,7 @@
 0x088ba2 ncells       # CONFIRMED: short, the highest zone class of the track's .POS map (census: max(map) == ncells and ncells+1 distinct values in all 42 files); v88ba0 = ncells / 4
 0x07ad88 arr7ad88     # CONFIRMED (track_load rebuild + xref ww 0x7d870): the <n>.SIN table, 108 records, 12 bytes in the file / 8 in memory {class when the tile's mask byte is 0, class when nonzero}; read only by f37b04
 0x07d870 v7d870       # CONFIRMED: pointer to arr7ad88 (written 0x27dbc, read 0x37b80)
-0x07d75c v7d75c       # CONFIRMED: base of the tile area - track_load stores v7d75c + (byte << 10) per .M byte; 0x400-byte tiles, 0x36000 = 216 tiles (v7d604), the mask half at +0x1b000
+0x07d75c tiles_mem        # CONFIRMED: the pictures of the road; was v7d75c | CONFIRMED: base of the tile area - track_load stores v7d75c + (byte << 10) per .M byte; 0x400-byte tiles, 0x36000 = 216 tiles (v7d604), the mask half at +0x1b000
 0x088b9c nlaps        # LIKELY: short, laps of the race
 0x088c60 finished     # LIKELY: short, cars over the line so far (gives players[].place)
 0x07e71c racetime     # SPECULATIVE: int; lap times are differences of it
@@ -299,32 +299,32 @@
 0x02dc38 net_send     # CONFIRMED (rebuild src/ww.c): sends type, a, b, v7ed8c and their CRC (6 bytes)
 0x012f80 draw_status  # LIKELY: player names, SCORE labels, panels; "DEMO MODE " (v7d998 == 3), "TIME TRIAL"
 0x07d228 driver_names     # CONFIRMED: the names of the eight drivers; was pnames | LIKELY: char[12] player names, indexed by myplayer and v88c6a
-0x088ca0 v88ca0       # SPECULATIVE: short; 1 draws img7eb3c once, then 2
-0x088bde v88bde       # SPECULATIVE: short; draw_status shows two names at y 1 and 0x65
+0x088ca0 map_mode         # CONFIRMED: 0 no small map; was v88ca0 | SPECULATIVE: short; 1 draws img7eb3c once, then 2
+0x088bde split_screen     # CONFIRMED: two views above each other; was v88bde | SPECULATIVE: short; draw_status shows two names at y 1 and 0x65
 0x07eb80 v7eb80       # SPECULATIVE: short; picks myplayer's name over v88c6a's
-0x07ec7c v7ec7c       # SPECULATIVE: y of the second SCORE line
-0x07eb5c img7eb5c     # SPECULATIVE
-0x07eb3c img7eb3c     # SPECULATIVE
+0x07ec7c status_y         # STRONGLY SUPPORTED: where draw_status left off, for hud_draw; was v7ec7c | SPECULATIVE: y of the second SCORE line
+0x07eb5c medal_pic        # CONFIRMED: the medal of the class; was img7eb5c | SPECULATIVE
+0x07eb3c map_pic          # CONFIRMED: the small map; was img7eb3c | SPECULATIVE
 0x07d83c img7d83c     # SPECULATIVE
 0x07eb60 img7eb60     # SPECULATIVE
 0x07d814 img7d814     # SPECULATIVE
 0x07d810 img7d810     # SPECULATIVE
 0x0133d8 frame_draw   # LIKELY: one frame: palette, world, second view (view2_in/out inlined), status bar, faces, F-key screenshot
 0x07c208 rec7c208     # SPECULATIVE: 0x14-byte records, v88c8e indexes them when v7d998 == 2 (demo playback?)
-0x088b72 v88b72       # SPECULATIVE: short, a global loop index (kept in bx)
-0x088c8e v88c8e       # SPECULATIVE
+0x088b72 drv              # CONFIRMED: loop index of many functions, mostly a driver 0..7; was v88b72 | SPECULATIVE: short, a global loop index (kept in bx)
+0x088c8e demo_no          # CONFIRMED: which demo or screen of the demo mode; was v88c8e | SPECULATIVE
 0x088b4a pcx_skip         # CONFIRMED: added to the page's address after each row by pcx_blit; always 0; was v88b4a | SPECULATIVE
 0x088bf4 v88bf4       # SPECULATIVE
-0x088b78 v88b78       # SPECULATIVE: short; f253d8 runs when set
-0x088c38 v88c38       # SPECULATIVE
-0x07eb82 v7eb82       # SPECULATIVE
-0x088ccd key88ccd     # LIKELY: volatile char; screenshot while set, then waits for release
+0x088b78 ncrecs           # CONFIRMED: how many crecs there are in this frame; was v88b78 | SPECULATIVE: short; f253d8 runs when set
+0x088c38 lights_shown     # CONFIRMED: the starting lights are in view; was v88c38 | SPECULATIVE
+0x07eb82 view_on_two      # CONFIRMED: view_on[1], for race_frame2; was v7eb82 | SPECULATIVE
+0x088ccd key_f10_alias    # CONFIRMED: key_f10, where the bytes need a second name; was key88ccd | LIKELY: volatile char; screenshot while set, then waits for release
 0x07d850 pal7d850     # SPECULATIVE: palette buffer
 0x06a97c p6a97c       # SPECULATIVE
 0x07d714 pcx_src          # CONFIRMED: the packed picture that pcx_blit and pcx_tiles read; was p7d714 | SPECULATIVE
 0x07d718 p7d718       # SPECULATIVE
 0x079a28 arr79a28     # SPECULATIVE: p7d86c is reset to it each view
-0x07d86c p7d86c       # SPECULATIVE
+0x07d86c currec           # CONFIRMED: the crec being made or drawn; was p7d86c | SPECULATIVE
 0x027060 pcx_load     # CONFIRMED (rebuild src/ww.c): (name, n) DAT PCX picture data (no header, no palette) into p6a978[n]
 0x01bf94 fade_out     # CONFIRMED (rebuild src/ww.c, LAYOUT match: instruction-identical, only the head<->tail jump displacements differ): fades palette p to black by v88c46 a step, MUSIC_FadeVolume(0, 4000) with music on; loop tail at 0x32cc1-0x32cf7 (defined after pic_show, the mirror of fade_in)
 0x0287ec players_frames # CONFIRMED (rebuild src/ww.c): per player f38[v88b7e] = arr706a0[dir class][f1a], f30[v88b7e] visibility flag; loops v88b72 0..nplayers inclusive
@@ -415,18 +415,18 @@
 0x07eb1c crackdata    # LIKELY: buffer the .SP file is read into (sprites_load)
 0x07ea88 icons        # LIKELY: buffer the .SP file is read into (sprites_load)
 0x06a518 pointer_left     # CONFIRMED: the four pictures of the pointer left of a menu; was sp6a518 | SPECULATIVE: sprite pointer table (sprites_load)
-0x06a538 sp6a538      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06a548 sp6a548      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06a778 sp6a778      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06a878 sp6a878      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06a888 sp6a888      # SPECULATIVE: sprite pointer table (sprites_load)
-0x07b210 sp7b210      # SPECULATIVE: sprite pointer table (sprites_load)
-0x07c0b0 sp7c0b0      # SPECULATIVE: sprite pointer table (sprites_load)
-0x07c1d8 sp7c1d8      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06e410 sp6e410      # SPECULATIVE: sprite pointer table (sprites_load)
-0x06e440 sp6e440      # SPECULATIVE: sprite pointer table (sprites_load)
-0x07c800 sp7c800      # SPECULATIVE: sprite pointer table (sprites_load)
-0x07d6d8 sp7d6d8      # SPECULATIVE: sprite pointer table (sprites_load)
+0x06a538 puff_pics        # CONFIRMED: PUF.SP: smoke; was sp6a538 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06a548 font3_pics       # CONFIRMED: OFONT.SP part three; was sp6a548 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06a778 font_pics        # CONFIRMED: OFONT.SP: the letters of print_at; was sp6a778 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06a878 aj_pics          # CONFIRMED: AJ.SP; was sp6a878 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06a888 wfont_pics       # CONFIRMED: WFONT1.SP: the letters of wtext; was sp6a888 | SPECULATIVE: sprite pointer table (sprites_load)
+0x07b210 giggle_pics      # CONFIRMED: the seven animations of ani_giggles; was sp7b210 | SPECULATIVE: sprite pointer table (sprites_load)
+0x07c0b0 icon_pics        # CONFIRMED: ICONS.SP, the first six; was sp7c0b0 | SPECULATIVE: sprite pointer table (sprites_load)
+0x07c1d8 icon2_pics       # CONFIRMED: ICONS.SP, ten more; was sp7c1d8 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06e410 lap_pics         # CONFIRMED: LAP.SP: the first ten; was sp6e410 | SPECULATIVE: sprite pointer table (sprites_load)
+0x06e440 lives_pics       # CONFIRMED: LAP.SP: the digits for the lives; was sp6e440 | SPECULATIVE: sprite pointer table (sprites_load)
+0x07c800 cup_pics         # CONFIRMED: GENEF.SP: two for each cup; was sp7c800 | SPECULATIVE: sprite pointer table (sprites_load)
+0x07d6d8 genef_pics       # CONFIRMED: GENEF.SP: the last eleven; was sp7d6d8 | SPECULATIVE: sprite pointer table (sprites_load)
 0x07ea84 ic7ea84      # SPECULATIVE: sprite pointer (sprites_load)
 0x07d740 hm7d740      # SPECULATIVE: sprite pointer (sprites_load)
 0x07d73c hm7d73c      # SPECULATIVE: sprite pointer (sprites_load)
@@ -469,11 +469,11 @@
 0x07d878 v7d878       # SPECULATIVE
 0x06e470 tab6e470     # SPECULATIVE: short* per sel (faces)
 0x06e560 tab6e560     # SPECULATIVE: short* per sel (custom)
-0x07d338 v7d338       # SPECULATIVE: int per ent; draws lp7d804 beside it
-0x088c68 v88c68       # SPECULATIVE: short ent index marked with gn7eae8
+0x07d338 car_locked       # CONFIRMED: for each animal: may not be chosen; was v7d338 | SPECULATIVE: int per ent; draws lp7d804 beside it
+0x088c68 car_taken        # CONFIRMED: the animal that player one chose; was v88c68 | SPECULATIVE: short ent index marked with gn7eae8
 0x0146d4 wtext        # LIKELY: (x, y, s, scaled) draws s with the WFONT1 glyphs (A-Z, 0-9, ! ? ~ space . < > #), 11 px apart
-0x088c2e v88c2e       # SPECULATIVE: glyph height when scaled
-0x088c10 v88c10       # SPECULATIVE: glyph width when scaled
+0x088c2e wfont_w          # CONFIRMED: size of a letter of wtext; was v88c2e | SPECULATIVE: glyph height when scaled
+0x088c10 wfont_h          # CONFIRMED: the same; was v88c10 | SPECULATIVE: glyph width when scaled
 0x014890 stext        # LIKELY: (x, y, s) 8x8 text, one sprite per byte from sfont via f373ee
 0x06a4c8 sfont        # LIKELY: sprite pointers indexed by character code (overlaps the other sp6a... tables)
 0x088ce8 border             # SPECULATIVE: char, box colour for f371e4
@@ -483,7 +483,7 @@
 0x014c24 center_y     # LIKELY: (200 - h) / 2
 0x014c38 wait_ticks3  # LIKELY: zeroes ticks3, waits until it reaches v7edbc
 0x07ea74 ticks3       # LIKELY: volatile int timer
-0x07edbc v7edbc       # SPECULATIVE: wait length for wait_ticks3
+0x07edbc com_delay0       # STRONGLY SUPPORTED: comdelay from the settings; was v7edbc | SPECULATIVE: wait length for wait_ticks3
 0x014c64 delay        # LIKELY: waits n ticks
 0x014c7c wait_or_key  # LIKELY: zeroes ticks/ticks2, waits n ticks; key88cd0 == 1 ends it early when v7ebc0 (sets v7ebb0)
 0x088cd0 last_scan        # CONFIRMED: the last scancode of the keyboard, 0x80 added when released; was key88cd0 | SPECULATIVE: volatile char key state
@@ -491,8 +491,8 @@
 0x07ebb0 v7ebb0       # SPECULATIVE: set when wait_or_key was cut short
 0x014cc0 joy_reset    # SPECULATIVE: joyfound = 0, v88c8a = 0, joy_detect
 0x014cd8 joy_clear_y  # SPECULATIVE: joy88b40 = 0 when v7b6dd and v7b6dc is 0x48 or 0x50 (up/down scan codes)
-0x07b6dc v7b6dc       # SPECULATIVE: char, a scan code
-0x07b6dd v7b6dd       # SPECULATIVE: char
+0x07b6dc go_key           # CONFIRMED: ctl_keys[0][K_GO].key, for joy_clear_y; was v7b6dc | SPECULATIVE: char, a scan code
+0x07b6dd go_key_down      # CONFIRMED: ctl_keys[0][K_GO].down, for joy_clear_y; was v7b6dd | SPECULATIVE: char
 0x088b5c joy_cx             # SPECULATIVE: control from the config
 0x088b5e joy_cy             # SPECULATIVE
 0x088b52 joy_lim_l          # SPECULATIVE
@@ -530,8 +530,8 @@
 0x0327b4 render_scales # CONFIRMED (rebuild src/ww.c): v7d648 = v7d644 = 0x80, v7d664 = v7d634 = 0x1000; no caller found
 0x0327e0 digger_load  # CONFIRMED (rebuild src/ww.c): v7ec70/v7ec6c = first two players != myplayer; DIGGER.SP into their v7d708 slots, faces[].img[0..7]
 0x0328d4 faces_reset  # CONFIRMED (rebuild src/ww.c): restores arr7bba0 sprite names, faces[].img pointers, f90/f92 frame counts, f94 sizes; undoes digger_load
-0x070730 trial70730   # CONFIRMED (0x2e4b8): struct { char lapname[4][20]; int lap[4]; char racename[20]; int race; } [30], (group-1)*5 + track-1
-0x07ed34 v7ed34
+0x070730 trials           # CONFIRMED: the time trial records; was trial70730 | CONFIRMED (0x2e4b8): struct { char lapname[4][20]; int lap[4]; char racename[20]; int race; } [30], (group-1)*5 + track-1
+0x07ed34 net_bad_max      # CONFIRMED: net_bad above this ends the link; was net_buffered | LIKELY: length of the chat text; net_recv compares with it; was v7ed34
 0x07ed20 byte_timeout     # CONFIRMED: ticks that net_recv waits for a byte; was v7ed20
 0x07ed1c noise_timeout    # CONFIRMED: ticks of noise after which net_recv gives up; was v7ed1c
 0x088cf3 chat_out         # CONFIRMED: the second byte for net_key: in menus 1 asks for the chat, in a race the giggle 1..6; was v88cf3
@@ -580,11 +580,11 @@
 0x088c20 detail_lvl            # SPECULATIVE: copy of v7ee58 at screen_menu exit
 0x016aac driver_names_init # CONFIRMED: fills driver_names; was pnames_init | CONFIRMED: strcpy UNO..TIGI into pnames (0x7d228, 12-byte stride)
 0x016b38 driver_text      # CONFIRMED: a driver's name and motto, in two menu rows; was pname_desc | CONFIRMED: switch 0..7 copies camel name+tagline pair into mnames (jump table 0x16b18)
-0x016ca0 fn_16ca0         # SPECULATIVE: v88c20 -> v88c7c (40/36/32), /2 -> v88c7a, 200-word copy into 0x7e730 from 0x7e584 or 0x7e8c4
+0x016ca0 engine_set       # STRONGLY SUPPORTED: speeds and turns for the engine; was fn_16ca0 | SPECULATIVE: v88c20 -> v88c7c (40/36/32), /2 -> v88c7a, 200-word copy into 0x7e730 from 0x7e584 or 0x7e8c4
 0x07ea58 race_engine_s    # CONFIRMED: race_engine as a short; was v7ea58s | alias of v7ea58: short-typed extern in the game file that holds fn_16ca0
-0x016d68 fn_16d68        # LIKELY (rebuild src/ww.c, 4 real rows): seeds players[1] (a <= 1) or players[a] from players[a-1] on the track-line stream trklines 0x72350 (f1c index, f1a, f10 count, f5e cursor), then steps b points into x/y, wrapping f1c past v88b7a; v7d7f8 = the last trkline
-0x016eac fn_16eac        # SPECULATIVE: counts players[] place==2 && f56==4; bumps nplayers/v7eca4; calls fn_16f90
-0x016f24 fn_16f24        # SPECULATIVE: srand(max(racetime,v88b7a)); rand in [0,v88b7a]; fn_16d68(i,0x104,r)
+0x016d68 grid_place       # CONFIRMED: puts a driver on the line behind the one before; was fn_16d68 | LIKELY (rebuild src/ww.c, 4 real rows): seeds players[1] (a <= 1) or players[a] from players[a-1] on the track-line stream trklines 0x72350 (f1c index, f1a, f10 count, f5e cursor), then steps b points into x/y, wrapping f1c past v88b7a; v7d7f8 = the last trkline
+0x016eac duck_check       # STRONGLY SUPPORTED: all targets shot: the next level; was fn_16eac | SPECULATIVE: counts players[] place==2 && f56==4; bumps nplayers/v7eca4; calls fn_16f90
+0x016f24 grid_random      # STRONGLY SUPPORTED: puts the drivers at random places on the line; was fn_16f24 | SPECULATIVE: srand(max(racetime,v88b7a)); rand in [0,v88b7a]; fn_16d68(i,0x104,r)
 0x0430ac srand          # CONFIRMED: Watcom clib srand in WW.EXE
 0x043065 int386x       # CONFIRMED: Watcom clib INT 386h wrapper - push esi/edi/ebp, mov ebx,ecx/esi,eax/edi,edx, mov edx,[ebp-4], call 0x4c748; our fixup site int386x_ binds here (tools/link/symmap.txt "observed"); game call sites 0x1cc5b (enter_name), 0x14e66 (chat), 0x369c6 (main)
 0x043231 signal         # CONFIRMED: Watcom clib signal - cmp eax,1 / cmp eax,0xc range check, stores handler 0x431fa in [0x644c0]; our fixup sites signal_ bind here (tools/link/symmap.txt "observed"); game call sites 0x35cd6, 0x35ce5 (main's signal(7,1)/signal(4,1))
@@ -594,38 +594,38 @@
 0x06aa90 arr16           # SPECULATIVE: per-vehicle shorts base (same as players); countdown/lap constants written here
 0x07d7cc order_a         # LIKELY: 8-entry start-order table (positions x)
 0x07d7e0 order_b         # LIKELY: 8-entry start-order table (positions y)
-0x070720 v70720          # SPECULATIVE: myplayer copy at fn_16f90 net branch; indexed [0..7] into players[].f26
-0x016f90 fn_16f90        # LIKELY: pre-race player reset (per-player zeroing, start order tables, countdown/flag constants; net branch differs)
-0x0173c4 fn_173c4        # LIKELY: load myplayer DAT record (named per-player files via datfind, fread) and fan sprite/pointer tables
-0x07bba0 arr7bba0        # LIKELY: per-player 12-byte DAT entry names (myplayer*0xc)
-0x088c4e v88c4e          # SPECULATIVE: frame count from face rec +0x90
-0x088c50 v88c50          # SPECULATIVE: set to 8 in fn_173c4
-0x088c52 v88c52          # SPECULATIVE: frame count from face rec +0x92; += 5 in fn_173c4
-0x07d6c8 v7d6c8          # LIKELY: DAT read scratch pointer
+0x070720 grid             # CONFIRMED: the animals in the order of the start; was v70720 | SPECULATIVE: myplayer copy at fn_16f90 net branch; indexed [0..7] into players[].f26
+0x016f90 drivers_reset    # STRONGLY SUPPORTED: all drivers as at the start of a race; was fn_16f90 | LIKELY: pre-race player reset (per-player zeroing, start order tables, countdown/flag constants; net branch differs)
+0x0173c4 faces_load       # STRONGLY SUPPORTED: pictures of the players' own animals; was fn_173c4 | LIKELY: load myplayer DAT record (named per-player files via datfind, fread) and fan sprite/pointer tables
+0x07bba0 face_files       # CONFIRMED: the picture file of each animal; was arr7bba0 | LIKELY: per-player 12-byte DAT entry names (myplayer*0xc)
+0x088c4e fall_pics        # CONFIRMED: how many pictures it has; was v88c4e | SPECULATIVE: frame count from face rec +0x90
+0x088c50 win_pics         # CONFIRMED: how many; was v88c50 | SPECULATIVE: set to 8 in fn_173c4
+0x088c52 lose_pics        # CONFIRMED: how many; was v88c52 | SPECULATIVE: frame count from face rec +0x92; += 5 in fn_173c4
+0x07d6c8 face_mem         # CONFIRMED: the memory for the pictures of the players' own animals; was v7d6c8 | LIKELY: DAT read scratch pointer
 0x07d868 v7d868          # SPECULATIVE: scratch pointer saved across fn_173c4
 0x07d87c v7d87c          # SPECULATIVE: destination sprite/pointer block base
 0x07d884 v7d884          # SPECULATIVE: block base A (0x70660)
 0x07d888 v7d888          # SPECULATIVE: block base B (0x6E728)
-0x017888 fn_17888        # LIKELY: center and double-print a string (pal_a 0 then 0x3E80), y defaults to 0x60
-0x017928 fn_17928        # ?
-0x017928 fn_17928        # LIKELY: race-start setup monster (~2.4KB: mode flags v88bde/p2offset/view flags, lap-data pointers, net wait ("WAITING FOR PLAYER ONE..."), demo .BMC load, music load; single frame esp-0xa4 spans 0x17928-0x182cd)
+0x017888 shadow_text      # CONFIRMED: a text in the middle, on both pages; was fn_17888 | LIKELY: center and double-print a string (pal_a 0 then 0x3E80), y defaults to 0x60
+0x017928 race_load        # CONFIRMED: loads everything for a race; was fn_17928 | ?
+0x017928 race_load        # CONFIRMED: loads everything for a race; was fn_17928 | LIKELY: race-start setup monster (~2.4KB: mode flags v88bde/p2offset/view flags, lap-data pointers, net wait ("WAITING FOR PLAYER ONE..."), demo .BMC load, music load; single frame esp-0xa4 spans 0x17928-0x182cd)
 0x0182ce (align)        # CONFIRMED: 8b c0 (mov eax,eax) is fn_17928's 4-byte align padding, not a function; the block at 0x182d0 below was mislabelled "dead code" - CORRECTED 2026-08-05d: xref.py finds ~22 real calls (all inside fn_1832c/fn_193a8)
-0x0182d0 fn_182d0       # palette-entry copier: if a4!=0 copy 3*a3 bytes at dst+3*a2 from palbase+a5+3*a2, else self-copy from dst+3*a2 (callers "flash" palette entries); callers pass a5=pal7d84c-palbase. CORRECTION: not dead code, 22 call sites
-0x01832c fn_1832c       # LIKELY: bonus-races menu ("PLEASE SEE MAIN MENU TO / FIND OUT HOW TO ORDER / THESE EXTRA RACES."); loads (B)SBn.PCX packs into pal7d84c, v88bb6 race 1-3, v88b88 sound card 1-5, net_key 1/2 exchange; called 0x1bdd9, 0x20063
-0x0193a8 fn_193a8     # LIKELY: the bonus-zones menu (sibling of fn_1832c): selection index v88c96 6..0xb, one PCX palette (B)SBCS.PCX, nav via key88cd5/key88cdd; called from 0x20286 and 0x2049e in fn_1f858
+0x0182d0 pal_flash        # CONFIRMED: copies colours of a palette and shows them; was fn_182d0 | palette-entry copier: if a4!=0 copy 3*a3 bytes at dst+3*a2 from palbase+a5+3*a2, else self-copy from dst+3*a2 (callers "flash" palette entries); callers pass a5=pal7d84c-palbase. CORRECTION: not dead code, 22 call sites
+0x01832c cup_menu         # CONFIRMED: chooses the cup; was fn_1832c | LIKELY: bonus-races menu ("PLEASE SEE MAIN MENU TO / FIND OUT HOW TO ORDER / THESE EXTRA RACES."); loads (B)SBn.PCX packs into pal7d84c, v88bb6 race 1-3, v88b88 sound card 1-5, net_key 1/2 exchange; called 0x1bdd9, 0x20063
+0x0193a8 zone_menu        # CONFIRMED: chooses the shoot-out zone; was fn_193a8 | LIKELY: the bonus-zones menu (sibling of fn_1832c): selection index v88c96 6..0xb, one PCX palette (B)SBCS.PCX, nav via key88cd5/key88cdd; called from 0x20286 and 0x2049e in fn_1f858
 0x07d848 pal7d848     # STRONGLY SUPPORTED: pointer to a 768-byte palette; fn_193a8 reads pal7d848[i] i=0..0x2ff and passes it as fn_182d0's 5th (stack) arg base
 0x07c854 str7c854     # CONFIRMED: 26-byte buffer, " PLEASE SEE MAIN MENU TO " copied in at 0x19421/0x18399
 0x07c890 str7c890     # CONFIRMED: 26-byte buffer, " FIND OUT HOW TO ORDER   "
 0x07c8cc str7c8cc     # CONFIRMED: 26-byte buffer, " THESE EXTRA ZONES.      " (races version in fn_1832c)
-0x088c96 v88c96       # LIKELY: short, bonus-zones menu selection, wrapped 6..0xb (0x19aa5/0x19b23), also read at 0x19591/0x197fe/0x19b91
+0x088c96 zone_choice      # STRONGLY SUPPORTED: the zone in the menu, 6..11; was v88c96 | LIKELY: short, bonus-zones menu selection, wrapped 6..0xb (0x19aa5/0x19b23), also read at 0x19591/0x197fe/0x19b91
 0x088cce key_select         # CONFIRMED (difffn seed, iter 75): input byte set only by the stubbed asm layer (C reads 21, writes 1 = 0 at 0x32ba4); seeding 1 makes menu return through the joy arm (0x16258 -> 0x16261 joy88b40=1 -> 0x16331 -> ret 0x163df)
-0x088cec v88cec       # LIKELY: char; menu "escape/exit chosen" flag, set by the 8-tick wait and by v88cef & 0x40
+0x088cec esc_now          # CONFIRMED: Esc, for this frame of a menu; was v88cec | LIKELY: char; menu "escape/exit chosen" flag, set by the 8-tick wait and by v88cef & 0x40
 0x088cd2 key_down         # LIKELY: char key state, sets key88cdd in the zone menu (0x19701)
 0x088cdb key_up           # LIKELY: char key state, sets key88cd5 (0x1971a)
-0x07b6d9 v7b6d9       # LIKELY: cfg7b6d8[1]; set -> key88cd5 = 1
-0x07b6db v7b6db       # LIKELY: cfg7b6d8[4]; set -> key88cdd = 1
-0x07c658 v7c658       # LIKELY: int, the song the menus switch to (compared with cursong, passed to music_start)
-0x07e574 v7e574       # LIKELY: int, nonzero = the bonus-zone voices are allowed (0x19b88)
+0x07b6d9 left_key_down    # CONFIRMED: ctl_keys[0][K_LEFT].down, where the bytes need a name of its own; was v7b6d9 | LIKELY: cfg7b6d8[1]; set -> key88cd5 = 1
+0x07b6db right_key_down   # CONFIRMED: ctl_keys[0][K_RIGHT].down, the same; was v7b6db | LIKELY: cfg7b6d8[4]; set -> key88cdd = 1
+0x07c658 song_menu2       # STRONGLY SUPPORTED: number of the song in the race menus; was v7c658 | LIKELY: int, the song the menus switch to (compared with cursong, passed to music_start)
+0x07e574 upgrade_lock     # STRONGLY SUPPORTED: what only the full version has cannot be chosen; was v7e574 | LIKELY: int, nonzero = the bonus-zone voices are allowed (0x19b88)
 0x088b10 dac_count          # LIKELY: short, set to 1 by the bonus menus (palette/ent refresh flag)
 0x088b1e dac_first          # LIKELY: short, the sound-card/sprite index the menus show (v88c96-1, card+4)
 0x088c58 v88c58       # LIKELY: short, set to 1 by both bonus menus
@@ -638,15 +638,15 @@
 0x0600ac (string pool) # CONFIRMED: not a variable - the pooled "" literal, i.e. the NUL of "WACK"/"ack" (0x600a4/0x600a9); strcpy(p,"") = mov al,[0x600ac]; mov [p],al
 0x07712a cfg7712a      # SPECULATIVE: short inside cfg77128 (+2); ctl_label: nonzero -> player 2 shows "GAME PAD #"
 0x07712c cfg7712c      # SPECULATIVE: short inside cfg77128 (+4); ctl_label: 0 -> player 2 "JOYSTICK #n", nonzero -> "KEYBOARD"
-0x07ee4a v7ee4a        # LIKELY (supersedes the 0x07ee4a line above): short, player 1's control device 0 keyboard / 1 joystick / 2 gamepad (ctl_label 0x19cec-0x19d28)
+0x07ee4a ctl_device       # STRONGLY SUPPORTED: 0 keyboard, 1 joystick, 2 gamepad; was v7ee4a | LIKELY (supersedes the 0x07ee4a line above): short, player 1's control device 0 keyboard / 1 joystick / 2 gamepad (ctl_label 0x19cec-0x19d28)
 0x01a380 cars_menu     # LIKELY: the "CHOOSE VEHICLE" screen (pal_a, PLAYER ONE/TWO labels, ctl_label, 0x140-wide sprite row loop)
-0x019db8 fn_19db8      # CONFIRMED: from v88bb2 sets the class line cls_name, v7ece0 and v88b84; its jump table pins the cases (findings/classes.md)
+0x019db8 class_set        # CONFIRMED: texts and strength of the class; was fn_19db8 | CONFIRMED: from v88bb2 sets the class line cls_name, v7ece0 and v88b84; its jump table pins the cases (findings/classes.md)
 0x019da8 (jump table)  # CONFIRMED: fn_19db8's table for index v88bb2-1 = [0x19e02,0x19e37,0x19e6f,0x19dde]; the bodies are emitted for v88bb2 = 4,1,2,3, so read the table before guessing case labels
 0x019eac classes_menu  # LIKELY: the class/mode menu: 5 rows copied into mnames (" AMATEUR  CLASS ".." KID MODE "), v88bb0 = 6, and at v88bb2 == 5 the "THIS MODE IS FOR YOUNG CHILDREN" help (0x19fb2)
 0x088bb2 race_class       # CONFIRMED: 1 amateur, 2 pro, 3 champion, 4 time trial (classes_menu; KID MODE makes it 1); was v88bb2 | LIKELY (supersedes the 0x088bb2 line above): the class/mode index 1 AMATEUR, 2 PRO, 3 CHAMPION, 4 TIME TRIAL, 5 KID MODE; menu() returns a 1-based index (zones_menu's r == 2 is the 2nd row); 4 = time trial confirms laptimes/calc_places
-0x07ece0 v7ece0        # LIKELY: int, per-class value 8 (AMATEUR) / 4 (PRO) / 1 (CHAMPION) / 20 (TIME TRIAL), added to (7 - eax) at 0x28b9f and 0x28de6
-0x088b84 v88b84        # LIKELY: short, 0x54, 0x59, 0x5a, 0x5c, 0x5e or 0x63; used as a signed index into the word table at 0x7e730 (0x28bb1, 0x28bbb); also set to 0x59 at 0x1e501
-0x07e730 tbl7e730      # SPECULATIVE: word[] indexed by v88b84 (0x28bbb); zero in the image, so filled at run time
+0x07ece0 catch_up         # CONFIRMED: how near the computer's drivers stay, from the class; was v7ece0 | LIKELY: int, per-class value 8 (AMATEUR) / 4 (PRO) / 1 (CHAMPION) / 20 (TIME TRIAL), added to (7 - eax) at 0x28b9f and 0x28de6
+0x088b84 cpu_top          # CONFIRMED: their top throttle, from the class; was v88b84 | LIKELY: short, 0x54, 0x59, 0x5a, 0x5c, 0x5e or 0x63; used as a signed index into the word table at 0x7e730 (0x28bb1, 0x28bbb); also set to 0x59 at 0x1e501
+0x07e730 speeds           # CONFIRMED: the speed for each throttle; was tbl7e730 | SPECULATIVE: word[] indexed by v88b84 (0x28bbb); zero in the image, so filled at run time
 0x06aa40 cls_name      # LIKELY: char[], the class line: "" / "AMATEUR. " / "PRO. " / "CHAMPION. " (fn_19db8; also cleared at 0x1e58f)
 0x06094c (class lines) # CONFIRMED: fn_19db8's literals "AMATEUR. " 0x6094c, "PRO. " 0x60958, "CHAMPION. " 0x60960
 0x06096c (class rows)  # CONFIRMED: the 0x14-byte menu captions at 0x6096c/0x60980/0x60994/0x609a8/0x609bc: AMATEUR, PRO, CHAMPION, TIME TRIAL, KID MODE
@@ -660,8 +660,8 @@
 0x07edb0 kid_mode         # CONFIRMED: set by KID MODE in the class menu: slow engines, three laps; was v7edb0 | LIKELY (supports the 0x07edb0 line above): classes_menu sets it next to v88bb2 = 1 in KID MODE (0x1a054, 0x1a05d) - the child's engines are fixed
 0x01a148 laps_menu        # LIKELY: the lap-count menu cars_menu calls at 0x1bd4b: SIX/EIGHT/TEN LAP RACE rows, nlaps 6/8/10 (src/ww.c)
 0x01a148 laps_menu        # CONFIRMED (rebuild, src/ww.c): 430 bytes byte-identical (findings/classes.md)
-0x01a2f8 fn_1a2f8         # LIKELY: clears v7d338[0..7] and sets [0],[1],[5],[6] = 1 in a net/local case; each caller calls it just before cars_menu (src/ww.c)
-0x0430f7 fn_430f7         # CONFIRMED: the dword path 0x39 into the clib module __stos at 0x430be (libmatch); eax=dst edx=value ecx=count, ebx untouched
+0x01a2f8 cars_lock        # CONFIRMED: which animals cannot be chosen; was fn_1a2f8 | LIKELY: clears v7d338[0..7] and sets [0],[1],[5],[6] = 1 in a net/local case; each caller calls it just before cars_menu (src/ww.c)
+0x0430f7 fill_ints        # CONFIRMED: Watcom's library: n times the same int; was fn_430f7 | CONFIRMED: the dword path 0x39 into the clib module __stos at 0x430be (libmatch); eax=dst edx=value ecx=count, ebx untouched
 0x01a360 jt_1a360            # CONFIRMED: 4-entry jump table 0x1b7d7/0x1b828/0x1b86e/0x1b8c1, used by jmp dword cs:[esi*4+0x1a360] (0x1b7cf, guarded cmp si,3/ja at 0x1b7c6). STATUS's "0x1a360 is padding" was wrong
 0x01a370 jt_1a370            # CONFIRMED: 4-entry jump table 0x1bbc3/0x1bbf9/0x1bc35/0x1bc55, used by jmp dword cs:[edx*4+0x1a370] (0x1bbbb) on stage-3 after cmp ax,3/ja 0x1bbaa
 0x01a380 cars_menu           # CONFIRMED (0x1a380-0x1be3b read in full, findings/car_select.md): 6861 bytes, one C function, sub esp,0x17c, three extra epilogues 0x1b198/0x1b37b/0x1b540; rebuilt in src/ww.c (near miss, slot permutation open)
@@ -669,28 +669,28 @@
 0x07399e ents[8].y           # CONFIRMED: ditto, written 0x8e at 0x1a598; 0x739a0/0x739a2 = ents[8].f8/frame, zeroed at 0x1a5a0 and toggled 0..1 at 0x1ae01
 0x006e5b0 tab6e5b0          # CONFIRMED (0x1a8a7 `movsx eax,[esp+0x128]`, 0x1a8c5 `mov eax,[eax*4+0x6e5b0]`, stored to 0x7d838/0x7d764 at 0x1a8d1/0x1a8d6): a dword table indexed by the stage-3 countdown local; LIKELY one sprite-data pointer per step (src/ww.c)
 0x07eda0 hits_target         # LIKELY: 5 * the " PLAY FOR 5/10/15/20 HITS " menu choice (0x1bcfb, 0x1bd03); compared with a counter in 0x2bbd8/0x30aae
-0x01c0f4 fn_1c0f4            # CONFIRMED (rebuild, src/ww.c: 1944 bytes = the game's, 67 aligned instruction diffs, 0x1c0f4-0x1c88b): the F1 controls/help screen cars_menu reaches at 0x1b2df/0x1b415; arg1 = the caller's buffer, printed at (0x10,0x3c); twelve 80-byte frame slots + five dwords (findings/menus.md)
+0x01c0f4 help_screen      # CONFIRMED: F1: the controls; was fn_1c0f4 | CONFIRMED (rebuild, src/ww.c: 1944 bytes = the game's, 67 aligned instruction diffs, 0x1c0f4-0x1c88b): the F1 controls/help screen cars_menu reaches at 0x1b2df/0x1b415; arg1 = the caller's buffer, printed at (0x10,0x3c); twelve 80-byte frame slots + five dwords (findings/menus.md)
 0x07b6df v7b6df              # LIKELY: cfg 12-byte record byte, read as [v88b7e*12+0x7b6df] into joy88b40 when cfg7712c == 0 (0x1b392)
-0x088b88 v88b88              # LIKELY: short = v88c96 when the car menus are skipped (0x1be02); read by fn_17928
-0x07d338 v7d338              # STRONGLY SUPPORTED (supersedes the v7d338 line): int per car 0..7, nonzero = that car cannot be chosen - confirm blocked (0x1ac0e, 0x1b461), a 9x0x36 lock sprite lp7d804 over its icon (0x1462d-0x14659), and voice 0x1a + "PLEASE READ ORDERING INFO" on confirm (0x1b493-0x1b4dc); only writer fn_1a2f8
-0x07e574 v7e574              # CONFIRMED (supersedes the v7e574 line): shareware flag, 1 when neither "42.GAM" nor "20.GAM" is in WACKY.DAT (0x34463-0x344d4, then "SHAREWARE RELEASE." printed 0x344e7)
+0x088b88 cup_race         # CONFIRMED: which race of the cup, 1..5; was v88b88 | LIKELY: short = v88c96 when the car menus are skipped (0x1be02); read by fn_17928
+0x07d338 car_locked       # CONFIRMED: for each animal: may not be chosen; was v7d338 | STRONGLY SUPPORTED (supersedes the v7d338 line): int per car 0..7, nonzero = that car cannot be chosen - confirm blocked (0x1ac0e, 0x1b461), a 9x0x36 lock sprite lp7d804 over its icon (0x1462d-0x14659), and voice 0x1a + "PLEASE READ ORDERING INFO" on confirm (0x1b493-0x1b4dc); only writer fn_1a2f8
+0x07e574 upgrade_lock     # STRONGLY SUPPORTED: what only the full version has cannot be chosen; was v7e574 | CONFIRMED (supersedes the v7e574 line): shareware flag, 1 when neither "42.GAM" nor "20.GAM" is in WACKY.DAT (0x34463-0x344d4, then "SHAREWARE RELEASE." printed 0x344e7)
 0x07eca0 edition          # CONFIRMED: 1 shareware, 2 registered, 3 registered and upgraded; was v7eca0 | LIKELY (supersedes the v7eca0 line): 1 shareware, 2 "20.GAM" present, 3 "42.GAM" present (0x344a8, 0x344be, 0x344d4)
 0x060b50 (car select strings) # CONFIRMED: "CHOOSE VEHICLE" 0x60b50, "PLAYER TWO" 0x60b60, "PLAYER ONE" 0x60b6c, "EXCESSIVE ERRORS" 0x60b78, "REMOTE IS VIEWING HELP" 0x60b8c, " PLEASE READ ORDERING INFO " 0x60ba4, " TO FIND OUT HOW TO RACE   " 0x60bc0, " WITH THIS ANIMAL.         " 0x60bdc, " PLAY FOR 5  HITS "/"10 "/"15 "/"20 " 0x60bf8/0x60c0c/0x60c20/0x60c34
-0x01be3c fn_1be3c          # LIKELY: seat shuffle. srand(max(racetime,8)), v70720[0..7] = -1 (0x1be59), [0] = myplayer, [1] = v88c6a when twoplayer/splitscreen (0x1be96), the rest filled with distinct values 0..7 from rand() (single) or counting with wrap (splitscreen); called 0x1e5b9, 0x1ffee, 0x202c9
-0x01bf00 fn_1bf00          # writes CONFIRMED, meaning SPECULATIVE: players[i].f64 = 1 and players[i].face = v7ec6c for the first v7eca4+1 (max 0x15) rows and v7ec70 after, i = 1..nplayers, then nplayers = its own copy (0x1bf71); called from fn_16f90 at 0x17098
+0x01be3c grid_shuffle     # CONFIRMED: the players first, the others at random; was fn_1be3c | LIKELY: seat shuffle. srand(max(racetime,8)), v70720[0..7] = -1 (0x1be59), [0] = myplayer, [1] = v88c6a when twoplayer/splitscreen (0x1be96), the rest filled with distinct values 0..7 from rand() (single) or counting with wrap (splitscreen); called 0x1e5b9, 0x1ffee, 0x202c9
+0x01bf00 duck_targets     # CONFIRMED: gives the targets of the duck shoot their faces; was fn_1bf00 | writes CONFIRMED, meaning SPECULATIVE: players[i].f64 = 1 and players[i].face = v7ec6c for the first v7eca4+1 (max 0x15) rows and v7ec70 after, i = 1..nplayers, then nplayers = its own copy (0x1bf71); called from fn_16f90 at 0x17098
 0x01c068 screen_keep      # CONFIRMED: copies the page shown away, for a box on it; was fn_1c068 | CONFIRMED (rebuilt byte-identical in a probe build, then removed): saves pal_a/b/c and moves pages to 48000, tail `jmp setpalette` (0x1c0a7). NOT defined in src/ww.c: -oe then inlines it at every call site and net_end 0x110d4 stops matching (GOTCHAS)
 0x01c0ac screen_back      # CONFIRMED: puts back what screen_keep kept; was fn_1c0ac | CONFIRMED (ditto): the reverse, pal_b = 48000, pal_a = pal_c = pal_d, call setpalette (0x1c0c7), then restore save_b/c/a
-0x01be3c fn_1be3c          # CONFIRMED (rebuild, src/ww.c): 196 bytes with the game's size, 13 instruction diffs - Watcom keeps a constant 0 in edi, the game materialises each zero (findings/game-loop.md, shapes k1-k4 in analysis/shapes/SHAPES.C)
-0x01bf00 fn_1bf00          # CONFIRMED (rebuild, src/ww.c): 97 of 125 bytes; the game keeps the store/continue block inside both arms (0x1bf36-0x1bf4c, 0x1bf5b-0x1bf6f) and our build merges them, and it loads nplayers first (0x1bf04). 27 shapes scored, best 14 diffs (findings/game-loop.md)
-0x01c994 fn_1c994          # CONFIRMED (rebuild, src/ww.c, near miss 312/313): builds a >=10-char stamp in its arg string - today's date "DD MON YYYY": itoa(day), the month table 0x10154 indexed by month-1, itoa(year), then spaces; dos_getdate 0x43164, called 0x1cf67 (findings/scores.md)
-0x01cad0 fn_1cad0          # CONFIRMED (rebuild, src/ww.c): 115 bytes byte-identical; sets v7d8a8 = tbl77758 + (v88bb6 + v7ecb4)*0x450 + {0,0x170,0x2e0} + rec*0x2e
+0x01be3c grid_shuffle     # CONFIRMED: the players first, the others at random; was fn_1be3c | CONFIRMED (rebuild, src/ww.c): 196 bytes with the game's size, 13 instruction diffs - Watcom keeps a constant 0 in edi, the game materialises each zero (findings/game-loop.md, shapes k1-k4 in analysis/shapes/SHAPES.C)
+0x01bf00 duck_targets     # CONFIRMED: gives the targets of the duck shoot their faces; was fn_1bf00 | CONFIRMED (rebuild, src/ww.c): 97 of 125 bytes; the game keeps the store/continue block inside both arms (0x1bf36-0x1bf4c, 0x1bf5b-0x1bf6f) and our build merges them, and it loads nplayers first (0x1bf04). 27 shapes scored, best 14 diffs (findings/game-loop.md)
+0x01c994 date_text        # CONFIRMED: today's date; was fn_1c994 | CONFIRMED (rebuild, src/ww.c, near miss 312/313): builds a >=10-char stamp in its arg string - today's date "DD MON YYYY": itoa(day), the month table 0x10154 indexed by month-1, itoa(year), then spaces; dos_getdate 0x43164, called 0x1cf67 (findings/scores.md)
+0x01cad0 score_row        # CONFIRMED: sets cur_score; was fn_1cad0 | CONFIRMED (rebuild, src/ww.c): 115 bytes byte-identical; sets v7d8a8 = tbl77758 + (v88bb6 + v7ecb4)*0x450 + {0,0x170,0x2e0} + rec*0x2e
 0x043164 dos_getdate       # CONFIRMED: Watcom _dos_getdate - INT 21h/2Ah (DOS Get Date, 0x43169 `mov ah,0x2a`) into struct dosdate_t (stores 0x4316d-0x43179: dl day, dh month, cx year, al weekday); called from fn_1c994 at 0x1c9b8. Named dos_gettime until 2026-11-22 (2Ah/2Ch were swapped)
 0x04317f dos_gettime       # CONFIRMED: Watcom _dos_gettime - INT 21h/2Ch (DOS Get Time, 0x43184 `mov ah,0x2c`), struct dostime_t (0x43188-0x43190: ch hour [p], cl minute [p+1], dh second [p+2], dl hundredths [p+3]); no caller in the C code found (CONFIRMED only as code, LIKELY unused)
 0x04338f getenv          # CONFIRMED: Watcom clib getenv - walks the environ block at [0x644ec]; our fixup site getenv_ binds here (tools/link/symmap.txt "observed"); game call site 0x35e6c (main probes APOGEECD)
 0x077758 tbl77758          # CONFIRMED data table read by fn_1cad0: rows of 0x450 = 24 records of 0x2e bytes; **used rows are 1..6** (0x77ba8..0x79587; `v88bb6 + v7ecb4` is never 0), row 0 at 0x77758 is slack/zeros; rows 1..6 come from <savedir>WACKY<n>.HI in records_load 0x357ac (0x19e0 = 6 rows)
-0x07d8a8 v7d8a8            # CONFIRMED dword pointer, written by fn_1cad0 (0x1cb3d) and 0x1d8a8, read at 0x1cfa9..0x1d08c
-0x01c88c fn_1c88c           # CONFIRMED: save_a/b/c, pal_a=pal_b=pal_d + pal_c=48000 + setpalette, msgbox(arg1,0), then ticks/ticks2=0 spin to 300, pal_b=48000/pal_a=pal_c=pal_d, setpalette, restore. Unreferenced in the image (no E8/E9 rel32 target in the code object, no absolute dword in either object) -> dead code kept by the linker
-0x01c968 fn_1c968           # CONFIRMED (disasm): pal7d850 -> palptr, pal_a=0, getpalette 0x36cca, fade_out(pal7d850), word 0x88bda=1; also unreferenced
+0x07d8a8 cur_score        # CONFIRMED: the row of tbl77758 at work; was v7d8a8 | CONFIRMED dword pointer, written by fn_1cad0 (0x1cb3d) and 0x1d8a8, read at 0x1cfa9..0x1d08c
+0x01c88c wait_box         # STRONGLY SUPPORTED: shows a box for 300 ticks; nobody calls it; was fn_1c88c | CONFIRMED: save_a/b/c, pal_a=pal_b=pal_d + pal_c=48000 + setpalette, msgbox(arg1,0), then ticks/ticks2=0 spin to 300, pal_b=48000/pal_a=pal_c=pal_d, setpalette, restore. Unreferenced in the image (no E8/E9 rel32 target in the code object, no absolute dword in either object) -> dead code kept by the linker
+0x01c968 pal_out          # STRONGLY SUPPORTED: fades the screen out; nobody calls it; was fn_1c968 | CONFIRMED (disasm): pal7d850 -> palptr, pal_a=0, getpalette 0x36cca, fade_out(pal7d850), word 0x88bda=1; also unreferenced
 0x077432 ctl_names77432     # CONFIRMED: inside cfg77128 (0x77128+0x30a); 84-byte per-player records of six 14-byte control names (+0,0xe,0x1c,0x2a,0x38,0x46), read by fn_1c0f4 0x1c43d/0x1c535
 0x077128 cfg77128w          # CONFIRMED: 16-bit compare of cfg77128+0 in fn_1c0f4 0x1c18d (with v7ee4a -> vals[0])
 0x07712a cfg7712a           # CONFIRMED: fn_1c0f4 0x1c1d3 (player 2 device, -> vals[1])
@@ -701,7 +701,7 @@
 0x060d8c (name entry strings) # CONFIRMED: "PLEASE ENTER NAME.." 0x60d8c (20 bytes), 16 spaces 0x60da0, 12 spaces 0x60db4 - the pads enter_name copies into its arg1 (0x1cbbf, 0x1cc81, 0x1cc8d)
 0x07d704 sprptr                # see line 102; enter_name points it at gn7eb2c (0x1cce4) for the text caret, so sprptr also names the caret source
 0x01ce14 scores_screen   # CONFIRMED (rebuild src/ww.c): the record book - loads LEAD.PCX, runs enter_name, shifts and inserts the run score v7ed5c in this mode's group of tbl77758, then fn_1d704 draws the table; only caller 0x2d227 in 0x2bff0
-0x01d704 fn_1d704       # CONFIRMED (rebuild src/ww.c, near miss): the record table screen for (short which = class 1-3, int row = tbl77758 group); LEAD.PCX, msgbox "<CLASS> 12 HP"/"6 HP" (v7ecb8 == 1), four records of tbl77758[row] + (which-1)*0x170: name, face sprite, stamp, metal sprite sp7c800[(row-v7ecb4-1)*2], two-digit score; callers scores_screen 0x1d12d, race_records_menu 0x1d321
+0x01d704 scores_show      # CONFIRMED: the record table of a class; was fn_1d704 | CONFIRMED (rebuild src/ww.c, near miss): the record table screen for (short which = class 1-3, int row = tbl77758 group); LEAD.PCX, msgbox "<CLASS> 12 HP"/"6 HP" (v7ecb8 == 1), four records of tbl77758[row] + (which-1)*0x170: name, face sprite, stamp, metal sprite sp7c800[(row-v7ecb4-1)*2], two-digit score; callers scores_screen 0x1d12d, race_records_menu 0x1d321
 0x01dae8 link_open    # CONFIRMED (rebuild src/ww.c): opens the serial link - MUSIC PAUSED box, "INTERBYTE DELAY IS SET TO n" when comdelay, com_open(comports[v7ec50].port, .irq, v7ebd4, v7ec50), wait_or_key(0x88), drain com_getc, comopen = 1; caller 0x20943
 0x077240 comports     # LIKELY: struct {int port; int irq; int f08;} per COM number, indexed by v7ec50 (link_open 0x1db4b)
 0x07ec50 com_port         # CONFIRMED: the serial port used, an index of comports; was v7ec50 | LIKELY: COM port number, comports index and com_open 4th arg (link_open 0x1dc2e)
@@ -710,41 +710,41 @@
 0x0771bc modemdial    # LIKELY: dial command prefix; dial 0x1def6 copies it, then appends the digits of phone
 0x07ebdc phone        # LIKELY: the number to dial (dial 0x1dec7, spaces skipped 0x1df20)
 0x01e0f4 answer_call  # CONFIRMED (rebuild src/ww.c, byte-identical): "WAITING FOR CALL....", com_waitfor("RING") until it succeeds or sendfail, then "ANSWERING CALL...", "ATA", return wait_connect(); caller 0x20a11
-0x01e2cc fn_1e2cc       # CONFIRMED (rebuild src/ww.c): v684e0 = v685e4 = 0; no caller in the image (dead)
+0x01e2cc wins_clear       # CONFIRMED: nobody calls it; was fn_1e2cc | CONFIRMED (rebuild src/ww.c): v684e0 = v685e4 = 0; no caller in the image (dead)
 0x01e2e4 demo_mode    # CONFIRMED (rebuild src/ww.c): demo races; arg mode 3 from the idle timeout (v7ed0c >= 500, 0x1faaf/0x1fb04), 1 from a menu (0x20f48); LIKELY "demo": loops 0x2fd8c with countplays = 1, rotating v7ec60
-0x088c98 w88c98       # SPECULATIVE: short, cleared by demo_mode 0x1e2f1
-0x088c9a w88c9a       # LIKELY: short, number of demo pictures rec7c208[1..n] (11/8/1), demo_mode 0x1e43f
-0x07ec5c v7ec5c       # LIKELY: demo group (copied to v88bb6, 0x1e576)
-0x07ec58 v7ec58       # LIKELY: demo track/class counter (copied to v88b88, 0x1e589; demo stops past 5)
-0x07ec60 v7ec60       # LIKELY: demo driver, copied to myplayer each race, cycles 0-7 (0x1e5e0)
+0x088c98 resume_game      # CONFIRMED: 0 new, 1 the saved game of one player, 2 of two; was w88c98 | SPECULATIVE: short, cleared by demo_mode 0x1e2f1
+0x088c9a demo_count       # CONFIRMED: how many there are; was w88c9a | LIKELY: short, number of demo pictures rec7c208[1..n] (11/8/1), demo_mode 0x1e43f
+0x07ec5c demo_cup         # CONFIRMED: race_cup of the next demo; was v7ec5c | LIKELY: demo group (copied to v88bb6, 0x1e576)
+0x07ec58 demo_race        # CONFIRMED: cup_race of the next demo; was v7ec58 | LIKELY: demo track/class counter (copied to v88b88, 0x1e589; demo stops past 5)
+0x07ec60 demo_player      # CONFIRMED: the animal of the next demo; was v7ec60 | LIKELY: demo driver, copied to myplayer each race, cycles 0-7 (0x1e5e0)
 0x07ec90 v7ec90       # SPECULATIVE: int, cleared per demo race
 0x088bce w88bce       # SPECULATIVE: short, cleared per demo race
 0x07ec68 v7ec68       # LIKELY: set by a race to end the demo (0x1e61a)
 0x088c08 w88c08       # SPECULATIVE: short, cleared before fn_17928 in demo_mode
 0x02fd8c f2fd8c       # LIKELY: runs a race (demo_mode 0x1e5d0 with countplays = 1)
-0x01e6dc fn_1e6dc       # CONFIRMED (rebuild src/ww.c): keeps the sample p7abc0 looping (FX_PlayVOC priority 1) with a 0x13-tick pause between plays; callers in 0x1e760
-0x07eb08 v7eb08       # LIKELY: int, "pause before replaying p7abc0" flag (fn_1e6dc)
-0x07eaf8 v7eaf8       # LIKELY: int, FX voice handle of p7abc0, -1 = none (fn_1e6dc)
-0x07abc0 p7abc0       # LIKELY: char *, a VOC sample played by fn_1e6dc
+0x01e6dc sound_test       # CONFIRMED: plays a sound again and again in the volume menu; was fn_1e6dc | CONFIRMED (rebuild src/ww.c): keeps the sample p7abc0 looping (FX_PlayVOC priority 1) with a 0x13-tick pause between plays; callers in 0x1e760
+0x07eb08 test_first       # CONFIRMED: plays test_sound at once; was v7eb08 | LIKELY: int, "pause before replaying p7abc0" flag (fn_1e6dc)
+0x07eaf8 test_sound       # CONFIRMED: handle of the sound in the volume menu; was v7eaf8 | LIKELY: int, FX voice handle of p7abc0, -1 = none (fn_1e6dc)
+0x07abc0 test_data        # CONFIRMED: voices[21].data; was p7abc0 | LIKELY: char *, a VOC sample played by fn_1e6dc
 0x01e760 volume_menu  # CONFIRMED (rebuild src/ww.c): the SOUND VOLUMES screen - MUSIC / SOUND FX / ENGINE FX bars, left/right +-5 in 5..255, up/down select, ESC saves the config; caller 0x21198
-0x07e724 v7e724       # LIKELY: int, ticks at the start of a frame in volume_menu (0x1eadf, frame pacing 0xe ticks)
+0x07e724 frame_began      # CONFIRMED: ticks at the start of the frame; was v7e724 | LIKELY: int, ticks at the start of a frame in volume_menu (0x1eadf, frame pacing 0xe ticks)
 0x01eee4 credits_page # CONFIRMED (rebuild src/ww.c): n centred credit lines from credits[first-1], boxes in cboxes[1..n]; callers in 0x1efb0
 0x0632f0 credits      # LIKELY: char[][0x2c] credit lines ("PROGRAMMING AND DESIGN" first)
 0x07b198 cboxes       # LIKELY: struct {short x, y, x2;}[], one per printed credit line, used from [1] (credits_page)
 0x01efb0 credits_screen # CONFIRMED (rebuild src/ww.c): the credits - five pages of 12 lines, a driver face walking along the lines; caller 0x21099
 0x01f43c link_menu    # CONFIRMED (rebuild src/ww.c): link game menu - mode (head to head / all cars / shoot out / terminate), split or full screen, detail level agreed over net_key; caller 0x1f9d9
-0x07ed9c v7ed9c       # LIKELY: link race type, 1 head to head / 2 with all cars (link_menu)
-0x088cb8 w88cb8       # LIKELY: short, agreed detail level 1 high / 2 medium / 3 low (link_menu 0x1f5f0, max of both sides)
+0x07ed9c link_race        # CONFIRMED: two_race as chosen for a linked game; was v7ed9c | LIKELY: link race type, 1 head to head / 2 with all cars (link_menu)
+0x088cb8 link_detail      # CONFIRMED: the lower detail of the two computers; was w88cb8 | LIKELY: short, agreed detail level 1 high / 2 medium / 3 low (link_menu 0x1f5f0, max of both sides)
 0x01f760 main_menu_names # CONFIRMED (rebuild src/ww.c): the main menu rows SINGLE PLAYER RACING ... LEAVE GAME, v88bb0 = 1; callers in fn_1f858
 0x021310 ent_sprites_load # CONFIRMED (rebuild src/ww.c): reads each SPRITE.ATR record's frames that an entity uses into the v7eb4c buffer; first kind-2 record -> v7eda4
-0x07eb20 v7eb20       # LIKELY: char *, start of the entity sprite buffer (sprites_load)
-0x07eb4c v7eb4c       # LIKELY: char *, running end of that buffer
-0x07eda4 v7eda4       # LIKELY: int, first SPRITE.ATR record of kind 2, -1 none (sprites_load; 0x21462 copies it into ents[].id)
+0x07eb20 ent_mem          # CONFIRMED: the memory for the things on the track; was v7eb20 | LIKELY: char *, start of the entity sprite buffer (sprites_load)
+0x07eb4c ent_next         # CONFIRMED: where the next one goes; was v7eb4c | LIKELY: char *, running end of that buffer
+0x07eda4 weapon_ent       # STRONGLY SUPPORTED: the thing that gives weapons; was v7eda4 | LIKELY: int, first SPRITE.ATR record of kind 2, -1 none (sprites_load; 0x21462 copies it into ents[].id)
 0x0213f0 ents_flags   # CONFIRMED (rebuild src/ww.c): ents[].f2 = -1 for kind>=2 sprites in 1p off-line KID MODE; netvoices swaps kind>2 entities to v7eda4; caller 0x301b6
-0x07d7f4 v7d7f4       # STRONGLY SUPPORTED: struct ent *, the global iterator of ents_flags (left one past the end)
+0x07d7f4 curent           # CONFIRMED: the thing on the track at work; was v7d7f4 | STRONGLY SUPPORTED: struct ent *, the global iterator of ents_flags (left one past the end)
 0x021490 ents_load    # CONFIRMED (rebuild src/ww.c): reads nents and ents[] from the DAT entry entname, x/y += 0x400, then ent_sprites_load; caller 0x27f1d
 0x06a508 entname      # LIKELY: char[16], DAT entry name of the level's entity list (filled at 0x27b09 from 0x7d770)
-0x088bea v88bea       # SPECULATIVE: short, log missing DAT entries (ents_load 0x214a8)
+0x088bea edited           # LIKELY: own tracks: files next to the game come first and missing ones are allowed; was v88bea | SPECULATIVE: short, log missing DAT entries (ents_load 0x214a8)
 0x021538 swap16       # CONFIRMED (rebuild src/ww.c): swaps two shorts; no callers (dead code)
 0x021554 line_points  # CONFIRMED (rebuild src/ww.c): Bresenham line (lx0,ly0)-(lx1,ly1) into short pairs at linep, returns the count; caller 0x28011
 0x088ba4 lx0          # STRONGLY SUPPORTED: short, line start x (line_points), left at the end point
@@ -753,13 +753,13 @@
 0x088bc4 ly1          # STRONGLY SUPPORTED: short, line end y
 0x07ed10 linep        # STRONGLY SUPPORTED: short *, output cursor of line_points
 0x0216a0 kart_hit     # CONFIRMED (rebuild src/ww.c): 0x216a0-0x218a3; f37b04 map class 10 (f0a + voice 12) or 3, else touch of an entity or another player within |dx|+|dy| < 14 (v88bae 2/3, curkart->f7c = 1); callers in 0x21de0
-0x07d800 v7d800       # STRONGLY SUPPORTED: struct player *, global iterator of kart_hit's player loop
+0x07d800 curdriver        # CONFIRMED: &players[...] of the driver at work; was v7d800 | STRONGLY SUPPORTED: struct player *, global iterator of kart_hit's player loop
 0x0218a4 shot_hit     # CONFIRMED (rebuild src/ww.c): what the shot v7d874 at (lx0,ly0) hits - map class 3, entity <14, player <18 (v88bae 1/2/3); callers in 0x22230
 0x068410 karts        # STRONGLY SUPPORTED: struct kart[], 0x104 bytes = cars[] seen 0x10 earlier; shot_hit sets curkart = &karts[i] (0x21cde) and tests karts[i].f0a/.f7e/.fd4 (=cars[i].sndhandle)
-0x07d874 v7d874       # LIKELY: struct shot *, the projectile being moved (owner, kind, +8 armed, +0xa x, +0xc y)
+0x07d874 curshot          # CONFIRMED: the shot at work; was v7d874 | LIKELY: struct shot *, the projectile being moved (owner, kind, +8 armed, +0xa x, +0xc y)
 0x07b448 tb7b448      # STRONGLY SUPPORTED: int[][2], kart animation table; shot_hit stores &tb7b448[f1a][player] in kart +0x4e; kart_frame's f18 cases 1 and 2 share its index block 0x2993f and case 14 uses 0x29de0 (findings/game-loop.md)
-0x07d5ac v7d5ac       # STRONGLY SUPPORTED: struct kart *, curkart saved across shot_hit's hit animation
-0x088b02 v88b02       # STRONGLY SUPPORTED: short, v88b7e saved across the same
+0x07d5ac kart_kept        # CONFIRMED: curkart, while shot_hit looks at another; was v7d5ac | STRONGLY SUPPORTED: struct kart *, curkart saved across shot_hit's hit animation
+0x088b02 cur_player_kept  # CONFIRMED: cur_player, the same; was v88b02 | STRONGLY SUPPORTED: short, v88b7e saved across the same
 0x021de0 kart_line    # CONFIRMED (rebuild src/ww.c): kart_hit at each point of the line (lx0,ly0)-(lx1,ly1) until v88bae; caller 0x238ac
 0x021ee4 line_plot    # CONFIRMED (rebuild src/ww.c): spr_x/spr_y = lx0/ly0, tail jump to f37bf0; no callers (dead code)
 0x021f04 line_draw    # CONFIRMED (rebuild src/ww.c): plots every point of the line (lx0,ly0)-(lx1,ly1) with f37bf0; callers 0x22182, 0x221b2
@@ -770,17 +770,17 @@
 0x02241c kart_anim79  # CONFIRMED (rebuild src/ww.c): animation 7 or 9 of tb7b448 by its short argument; no caller found
 0x022494 kart_anim0   # CONFIRMED (rebuild src/ww.c): animation 0 of tb7b448, f18 = 0xe; no caller found
 0x07b518 tb7b518      # STRONGLY SUPPORTED: int[][2], second kart animation table (kart_anim2); also kart_frame's f18 case 5 (0x29c85) and the table of every animation reset - 9 base loads in the game (0x29265, 0x29912, 0x2998e, 0x299ea, 0x29a75, 0x29be0, 0x29c3e, 0x29c85, 0x29da0), 5 in our build
-0x088b90 v88b90       # SPECULATIVE: short, cleared by kart_anim2r
-0x088b92 v88b92       # SPECULATIVE: short, cleared by kart_anim2r
+0x088b90 turn_right       # CONFIRMED: how far the kart turns in this frame; was v88b90 | SPECULATIVE: short, cleared by kart_anim2r
+0x088b92 turn_left        # CONFIRMED: the same; was v88b92 | SPECULATIVE: short, cleared by kart_anim2r
 0x0224ec kart_state   # CONFIRMED (rebuild src/ww.c): per-frame kart state - spin (f06), animation 7/9 (f20), charge phase (f3c), speed decay (f26 by f36); caller 0x297c9
 0x07b4d8 tb7b4d8      # STRONGLY SUPPORTED: int[] by player, charge animation 1 frames (kart_state 0x224ec); kart_frame's f18 cases 3 (0x29a2a) and 4 (0x29ab5) read it as [f1a][player], 8-byte rows
 0x07b508 tb7b508      # SPECULATIVE: int[] by player, charge animation 2 frames (kart_state)
-0x088c44 v88c44       # SPECULATIVE: short, kart_state runs only when 2 (race phase?)
-0x088b8c v88b8c       # SPECULATIVE: short, side flag selecting v88b92 (kart_state)
-0x088b98 v88b98       # SPECULATIVE: short, side flag selecting v88b90 (kart_state)
+0x088c44 race_state       # CONFIRMED: 0 before the lights, 1 the lights are on, 2 racing; was v88c44 | SPECULATIVE: short, kart_state runs only when 2 (race phase?)
+0x088b8c steer_left       # CONFIRMED: the player steers left; was v88b8c | SPECULATIVE: short, side flag selecting v88b92 (kart_state)
+0x088b98 steer_right      # CONFIRMED: the player steers right; was v88b98 | SPECULATIVE: short, side flag selecting v88b90 (kart_state)
 0x022bf4 kart_bump    # CONFIRMED (rebuild src/ww.c): the viewing kart against the other arr79a28 records - side/lane, horn, entity pickups, knock-outs, sparks; caller 0x25486
-0x07a9dc s7a9dc       # SPECULATIVE: 0x18-byte sound records by face, int count first (kart_bump)
-0x07b100 s7b100       # SPECULATIVE: 0x10-byte sound records by face, int count first (kart_bump)
+0x07a9dc voice_plays      # CONFIRMED: voices[].plays, for kart_bump; was s7a9dc | SPECULATIVE: 0x18-byte sound records by face, int count first (kart_bump)
+0x07b100 sfx_plays        # CONFIRMED: sfxchans[].plays, for kart_bump; was s7b100 | SPECULATIVE: 0x10-byte sound records by face, int count first (kart_bump)
 0x07b418 tb7b418      # STRONGLY SUPPORTED: int[][2], bump animation table (kart_bump); kart_frame's f18 cases 6 (0x29b12), 7 (0x29b7a) and 8/9 through the shared index block 0x29bfb (its tail is case 14's, `jmp 0x29c04` -> 0x29de5)
 0x080ae8 tb80ae8      # SPECULATIVE: short[3], three y values 11 apart set on a kind-1 pickup (kart_bump)
 0x088c12 v88c12       # STRONGLY SUPPORTED: short, index of the viewing kart's own arr79a28 record (kart_bump)
@@ -793,19 +793,19 @@
 0x0775d0 optmap       # STRONGLY SUPPORTED: short, OVERHEAD MAP ON/OFF (main_menu)
 0x0775d2 optclock     # STRONGLY SUPPORTED: short, CLOCK DISPLAY ON/OFF (main_menu)
 0x0775d4 optspeed     # STRONGLY SUPPORTED: short, SPEEDOMETER ON/OFF (main_menu)
-0x088bd4 v88bd4       # LIKELY: short, show the main menu once with the palette reloaded (main_menu)
+0x088bd4 after_intro      # CONFIRMED: the main menu is shown for the first time; was v88bd4 | LIKELY: short, show the main menu once with the palette reloaded (main_menu)
 0x088c1e v88c1e       # SPECULATIVE: short, saved v88c20 around two-player/split races (main_menu)
 0x0237a8 pair_reset   # CONFIRMED (rebuild src/ww.c): no callers; clears v7e56c and v7e570 when both are set or both clear
 0x0237e4 kart_move    # CONFIRMED (rebuild src/ww.c): moves curkart one frame - kart_line, wall bounce and push-off with sparks, track drift v88b92/v88b90, surface record; caller 0x297e8
 0x0741f8 surfs        # STRONGLY SUPPORTED: 0x12e-byte records per map class v7e568: +0x120 int -> kart f36, +0x124 -> f3a, +0x126/+0x12a -> f60/f64 (kart_move)
-0x024834 f24834       # CONFIRMED (rebuild src/ww.c): view offset v7d860 after a track drift: side 0 subtracts kart f52 down to v7d824, 1 adds f54 up to v7d830, only when v7d998 is 0 or 3
+0x024834 sky_move         # CONFIRMED: the horizon moves with the steering; was f24834 | CONFIRMED (rebuild src/ww.c): view offset v7d860 after a track drift: side 0 subtracts kart f52 down to v7d824, 1 adds f54 up to v7d830, only when v7d998 is 0 or 3
 0x024298 kart_class10 # CONFIRMED (rebuild src/ww.c): no callers; kart_hit's map-class-10 block (f0a, voice 12, f0c/f10 8, f0e 0x28, v88bae 4)
 0x0242fc kart_boost   # CONFIRMED (rebuild src/ww.c): no callers; once per fb4: f42 = 0xa0, fb6 = 0x10, f26 = tbl7e730[f42], voice 12
 0x024364 kart_fire    # CONFIRMED (rebuild src/ww.c): fires curkart's weapon f16/f6a - shot sprite v7eb04, mode v88bc0, track position v7eb9c, f2d548(kind, player); callers 0x325de, 0x32718
 0x02d548 f2d548       # STRONGLY SUPPORTED: launches a shot (kind EAX, player EDX) into the 0x7f2b0 table at track position v7eb9c (kart_fire)
-0x07eb9c v7eb9c       # STRONGLY SUPPORTED: int, track position of the next shot, 0..0x77f (kart_fire, f2d548)
-0x07eb04 v7eb04       # LIKELY: char *, sprite of the next shot (kart_fire)
-0x088bc0 v88bc0       # SPECULATIVE: short, mode of the next shot, 1 or 3 (kart_fire)
+0x07eb9c shot_heading     # CONFIRMED: its heading; was v7eb9c | STRONGLY SUPPORTED: int, track position of the next shot, 0..0x77f (kart_fire, f2d548)
+0x07eb04 shot_pic         # CONFIRMED: the next shot: its picture; was v7eb04 | LIKELY: char *, sprite of the next shot (kart_fire)
+0x088bc0 shot_frames      # CONFIRMED: how many pictures; was v88bc0 | SPECULATIVE: short, mode of the next shot, 1 or 3 (kart_fire)
 0x0248d0 setvmode_keep # CONFIRMED (rebuild src/ww.c): INT 10h mode set with default palette loading off around it (AH=12h BL=31h), then the mode again; callers 0x36711, 0x369dd
 0x024954 path_join    # CONFIRMED (rebuild src/ww.c): no callers; strcpy(0x7d7b8, 0x7d770) + strcat(s)
 0x0249b0 isqrt        # CONFIRMED (rebuild src/ww.c): integer square root, rounded; callers 0x2572c, 0x25bc7, 0x26462
@@ -813,10 +813,10 @@
 0x024a9c rec_marker   # CONFIRMED (rebuild src/ww.c): no callers; gn7c528 over the p7d86c record
 0x024afc marker_draw  # CONFIRMED (rebuild src/ww.c): (n, y, x, frame, mode on the stack) two 13x18 cells from hm7d724/hm7d720/hm7d71c when v88be0; caller 0x25086
 0x024bcc kart_draw    # CONFIRMED (rebuild src/ww.c): draws curkart from its p7d86c record - lift, flash, surface animations (k1/k2 per track), marker_draw, tb80ae8 markers, sparks; caller 0x254b0
-0x01dac0 fn_1dac0       # CONFIRMED (rebuild src/ww.c): zeroes tbl68426[i].f54 and .f00 for i = 0,1; no caller in the image (dead), the same loop is inline in fn_1832c
+0x01dac0 karts_clear      # STRONGLY SUPPORTED: nobody calls it; was fn_1dac0 | CONFIRMED (rebuild src/ww.c): zeroes tbl68426[i].f54 and .f00 for i = 0,1; no caller in the image (dead), the same loop is inline in fn_1832c
 0x03542c fn_3542c       # SPECULATIVE: builds a file name (strcpy of the string at 0x7c158, itoa(arg1), strcat "WACKY" 0x61f9c); called with v7ee5a from scores_screen 0x1d0d0
 0x060dc4 (LEAD.PCX)     # CONFIRMED: "LEAD.PCX" 0x60dc4, the f27060 argument of scores_screen 0x1ce1c and fn_1d704 0x1d71f
-0x07ed5c v7ed5c         # CONFIRMED: the score of the finished run; compared against the four table entries at 0x1cf3f/0x1cf77, stored into record+4 at 0x1d040-0x1d047
+0x07ed5c my_points        # CONFIRMED: the player's points, for the record table; was v7ed5c | CONFIRMED: the score of the finished run; compared against the four table entries at 0x1cf3f/0x1cf77, stored into record+4 at 0x1d040-0x1d047
 0x01d13c race_records_menu  # CONFIRMED (rebuild src/ww.c): the class record-book menu (AMATEUR/PRO/CHAMP drivers), rows -> fn_1d704(class, v7ecb4 + choice); caller 0x2108f  - rows built as strcpy(prefix) then strcat(row text): " BONUS" x3 + "" when v7ecb4 != 0 (0x1d16f-0x1d1c7), then the pad loop while (strlen(row3) < strlen(row0)) strcat(row3," ") 0x1d28e; v88c80 saved at 0x1d147, rewritten with the previous choice at 0x1d168 and restored at 0x1d32b
 0x01d340 trial_records_menu  # CONFIRMED (rebuild src/ww.c, byte-identical): the TIME TRIAL record book; metal menu (BRONZE/SILVER/GOLD TRIALS) then five "<metal>TRACK n" rows through menu(6, v88bda, 0, 0) 0x1d671, a track -> f2e4b8(metal + v7ecb4, track, 0) 0x1d6ca and CHECK.PCX reload; no argument (reads v88c80 itself 0x1d349); caller 0x2107e
 # The assembler module (src/wwasm.asm, iter 91): every routine, read in the asm; UNREFERENCED = no call, jump or fixup reaches it
@@ -1563,3 +1563,162 @@
 0x07bc00 menu_rows_v      # CONFIRMED: menu_rows under another type; was mrows_
 0x07ec74 duck_shoot_s     # CONFIRMED: duck_shoot as a short; was snetvoices
 0x0774e4 saved_games      # CONFIRMED: the saved game: [0] of one player, [1] of two; was cfgs
+0x07b6e1 brake_key_down   # CONFIRMED: ctl_keys[0][K_BRAKE].down, unsigned; was v7b6e1
+0x07b6e3 hop_key_down     # CONFIRMED: ctl_keys[0][K_HOP].down, unsigned; was v7b6e3
+0x07d824 sky_first        # STRONGLY SUPPORTED: the lowest sky_at; was v7d824
+0x07d828 sky_from_last    # STRONGLY SUPPORTED: the same picture as sky_last, one screen earlier; was v7d828
+0x07d82c sky_from_first   # STRONGLY SUPPORTED: the same picture as sky_first, one screen later; was v7d82c
+0x07d830 sky_last         # STRONGLY SUPPORTED: the highest sky_at; was v7d830
+0x088bd0 link_split       # CONFIRMED: split_screen as chosen for a linked game; was v88bd0
+0x088c5e light            # CONFIRMED: which picture of the starting lights; was v88c5e
+0x088c4a lights_x         # CONFIRMED: where the starting lights are on the track; was v88c4a
+0x088c4c lights_y         # CONFIRMED: the same; was v88c4c
+0x07eba8 lights_start     # CONFIRMED: ticks2 when the lights went on; was v7eba8
+0x088c46 fade_step_alias  # CONFIRMED: fade_step as a short; was w88c46
+0x088c46 fade_step        # CONFIRMED: how much a fade changes each colour at a time; was v88c46
+0x088caa fade_song        # LIKELY: fade_out also fades the music; was v88caa
+0x07d7f8 curline          # CONFIRMED: the part of the driving line at work; was v7d7f8
+0x07d89c cursurf          # CONFIRMED: the road surface at work; was v7d89c
+0x07d8a0 water_surf       # CONFIRMED: the surface whose splash the kart gets; was v7d8a0
+0x088c7c turn_fast        # CONFIRMED: how far steering turns, from the engine; was v88c7c
+0x088c7a turn_slow        # CONFIRMED: half of turn_fast; was v88c7a
+0x088c54 turn_hop         # CONFIRMED: how far while skidding or hopping; was v88c54
+0x07ed08 frame_ticks0     # CONFIRMED: frame_ticks from the command line; was v7ed08
+0x07ea5c frame_ticks      # CONFIRMED: a frame takes at least so many ticks; was v7ea5c
+0x088c04 finish_x         # STRONGLY SUPPORTED: a point at the start line; was v88c04
+0x088c06 finish_y         # STRONGLY SUPPORTED: the same; was v88c06
+0x088b7a nlines           # CONFIRMED: parts of the driving line; was v88b7a
+0x07eca4 duck_level       # CONFIRMED: won shoot-outs with ducks: the number of targets grows with it; was v7eca4
+0x088bd6 file_found       # CONFIRMED: datfind's answer; was v88bd6
+0x088c90 zone             # STRONGLY SUPPORTED: which shoot-out zone, 0..5; was v88c90
+0x07ec80 bonus_race       # CONFIRMED: 0 no, 1 won one, 2 it was driven; was v7ec80
+0x07ed98 bonus_won        # LIKELY: this cup has a bonus race; was v7ed98
+0x07eb00 race_song        # CONFIRMED: the memory with the song of the race; was v7eb00
+0x07ebb8 mem_total        # CONFIRMED: bytes that were asked for; was v7ebb8
+0x07eb88 mem_need         # CONFIRMED: the size of the piece that is asked for; was v7eb88
+0x07e794 cpu_speed        # LIKELY: speed of the computer's drivers at the start; was v7e794
+0x088bae hit_what         # CONFIRMED: 0 nothing, 1 the map, 2 a thing, 3 a driver, 4 a ramp; was v88bae
+0x088b68 at_x             # CONFIRMED: the point of the track that the kart is on; was v88b68
+0x088b6a at_y             # CONFIRMED: the same; was v88b6a
+0x088b94 move_speed       # CONFIRMED: the speed of this move; was v88b94
+0x088bd8 water_kind       # CONFIRMED: the surface that the kart fell into; was v88bd8
+0x088c3c race_over        # CONFIRMED: 0 while the race goes on; was v88c3c
+0x088c42 fall_state       # CONFIRMED: flight of the kart after a crash: 1 up, 2 at the top, 3 down, 4 gone; was v88c42
+0x088c32 fall_pic         # CONFIRMED: its picture; was v88c32
+0x088c1a fall_y           # CONFIRMED: its height on the screen; was v88c1a
+0x07e72c fall_time        # CONFIRMED: ticks2 of its last change; was v7e72c
+0x088c5a win_pic          # CONFIRMED: the picture of the animal that won; was v88c5a
+0x088c5c lose_pic         # CONFIRMED: the picture of the animal that lost; was v88c5c
+0x088c36 end_anim         # CONFIRMED: the animation of the animal after the finish; was v88c36
+0x07e56c wall_right       # CONFIRMED: a wall just to the right; was v7e56c
+0x07e570 wall_left        # CONFIRMED: a wall just to the left; was v7e570
+0x07d614 dir_x            # CONFIRMED: the direction ahead, times 65536; was v7d614
+0x07d5e4 dir_y            # CONFIRMED: the same; was v7d5e4
+0x07d61c dirl_x           # STRONGLY SUPPORTED: the direction a little to one side; was v7d61c
+0x07d5ec dirl_y           # STRONGLY SUPPORTED: the same; was v7d5ec
+0x07d618 dirr_x           # STRONGLY SUPPORTED: the direction a little to the other side; was v7d618
+0x07d5e8 dirr_y           # STRONGLY SUPPORTED: the same; was v7d5e8
+0x07d5c8 heading_plus     # CONFIRMED: the heading of dirl or dirr; was v7d5c8
+0x07d5cc heading_minus    # CONFIRMED: the same; was v7d5cc
+0x07d678 move_heading     # CONFIRMED: the heading of this move; was v7d678
+0x07d768 step_x           # CONFIRMED: the view goes round the kart: how far; was v7d768
+0x07d76c step_y           # CONFIRMED: the same; was v7d76c
+0x07d798 from_x           # CONFIRMED: where it was; was v7d798
+0x07d79c from_y           # CONFIRMED: the same; was v7d79c
+0x07d690 vecp             # CONFIRMED: into vectors; was v7d690
+0x07d6a0 vectors          # CONFIRMED: x and y for each of the 1920 headings; was v7d6a0
+0x07e8c4 speeds_slow      # STRONGLY SUPPORTED: speeds of the 6 HP engine; was vel7e8c4
+0x07e584 speeds_fast      # STRONGLY SUPPORTED: speeds of the 12 HP engine; was vel2_7e584
+0x07e85c hop_speed        # STRONGLY SUPPORTED: the speed during a jump; was v7e85c
+0x07d5d0 shot_from        # CONFIRMED: the heading of who shoots; was v7d5d0
+0x088b20 thing_x          # CONFIRMED: the point that is projected; was v88b20
+0x088b22 thing_y          # CONFIRMED: the same; was v88b22
+0x088c16 sight_x1         # CONFIRMED: the box round what is in view; was v88c16
+0x088c18 sight_y1         # CONFIRMED: the same; was v88c18
+0x088c2a sight_x2         # CONFIRMED: the same; was v88c2a
+0x088c2c sight_y2         # CONFIRMED: the same; was v88c2c
+0x07d670 sight_right      # STRONGLY SUPPORTED: the headings at the edges of the view; was v7d670
+0x07d674 sight_left       # STRONGLY SUPPORTED: the same; was v7d674
+0x06e858 slopes           # STRONGLY SUPPORTED: for each heading, for in_sector; was tbl6e858
+0x088be0 view_shown       # CONFIRMED: view_on of the current player; was v88be0
+0x07ec6c duck_face        # CONFIRMED: the face of a target of the duck shoot; was i7ec6c
+0x07ec70 digger_face      # CONFIRMED: the other one; was i7ec70
+0x07ec6c duck_face_alias  # CONFIRMED: duck_face as a short; was v7ec6c
+0x07ec70 digger_face_alias # CONFIRMED: digger_face as a short; was v7ec70
+0x07edb4 duck_score       # CONFIRMED: hits in the duck shoot; was v7edb4
+0x088c24 cpu_steps        # CONFIRMED: how many steps along the line a driver makes; was v88c24
+0x088c0e octant           # CONFIRMED: a heading in 8 (or 16) directions; was v88c0e
+0x07d328 octant_view      # STRONGLY SUPPORTED: the picture for each octant; was dirfr7d328
+0x07eccc total_time       # CONFIRMED: the time of the race; was v7eccc
+0x07ec88 duck_time        # CONFIRMED: the length of the duck shoot; was v7ec88
+0x07ec84 time_up          # CONFIRMED: the time is over; was v7ec84
+0x088c48 msg_shown        # CONFIRMED: result_msg set a text; was v88c48
+0x088b66 msg_x            # CONFIRMED: where it goes; was v88b66
+0x06aa18 msg_text         # CONFIRMED: the text; was str6aa18
+0x088b80 banner_steps     # CONFIRMED: the points in gig7b548; was v88b80
+0x07b548 banner_path      # CONFIRMED: how a banner moves; was gig7b548
+0x07d758 cycle_pal        # CONFIRMED: the colours that move; was v7d758
+0x07d6d0 cycle4_pal       # CONFIRMED: its second part: four steps of four colours; was v7d6d0
+0x088b38 cycle4_step      # CONFIRMED: which of the four; was v88b38
+0x088b3a cycle_step       # CONFIRMED: which of the nine; was v88b3a
+0x088b60 cycle_wait       # CONFIRMED: frames since the last step; 0 the track has none; was v88b60
+0x088b5a cycle_every      # CONFIRMED: a step after so many frames; was v88b5a
+0x088b4e cycle_rest       # CONFIRMED: the same for step 3; was v88b4e
+0x088b50 cycle4_wait      # CONFIRMED: frames since the last of the four; was v88b50
+0x088b4c cycle4_every     # CONFIRMED: a step after so many frames; was v88b4c
+0x07d80c effect_next      # CONFIRMED: where the next picture goes; was v7d80c
+0x07d820 effect_mem       # CONFIRMED: the memory for EFFECTS.SP; was v7d820
+0x07eba0 effect_size      # CONFIRMED: its size, from the settings; was v7eba0
+0x088b7c nsurfs           # CONFIRMED: surfaces, less one; was v88b7c
+0x07eba4 ent_size         # CONFIRMED: its size, from the settings; was v7eba4
+0x07ebac ticks2_kept      # CONFIRMED: ticks2 during a pause; was v7ebac
+0x07ec4c ticks_kept       # CONFIRMED: ticks during a pause; was v7ec4c
+0x07ed90 scan_now         # CONFIRMED: last_scan, for the giggles; was v7ed90
+0x088ce0 gig_asked        # CONFIRMED: player one wants giggle 1..6; was v88ce0
+0x088cdf gig_asked2       # CONFIRMED: the same for player two; was v88cdf
+0x07ed70 down2_kept       # CONFIRMED: ctl_down of the joystick of player two; was v7ed70
+0x07ed88 up2_kept         # CONFIRMED: ctl_up of the joystick of player two; was v7ed88
+0x07d5dc heading2         # CONFIRMED: curpos of player two; was v7d5dc
+0x07ed60 net_bad          # STRONGLY SUPPORTED: messages in a row that were wrong; was v7ed60
+0x088cf6 recv_keys        # CONFIRMED: the message that came in: keys; was v88cf6
+0x088cf5 recv_chat        # CONFIRMED: the same: giggle or letter; was v88cf5
+0x088cb0 recv_seq         # CONFIRMED: the same: number; was v88cb0
+0x07ed8c net_seq          # CONFIRMED: number of the message to send; was v7ed8c
+0x088cae seq_low          # CONFIRMED: its low byte; was v88cae
+0x088cf1 keys_next        # STRONGLY SUPPORTED: the keys that count in the next frame; was v88cf1
+0x088cf4 chat_next        # STRONGLY SUPPORTED: the same for the giggle or letter; was v88cf4
+0x07ed94 net_waits        # LIKELY: waits for an answer; was v7ed94
+0x07d9a0 demo_runs        # CONFIRMED: the demo: keys and for how many frames; was demo7d9a0
+0x07d994 demo_at          # CONFIRMED: which of demo_runs; was v7d994
+0x07e564 demo_left        # CONFIRMED: frames that it still lasts; was v7e564
+0x07eb68 demo_out         # CONFIRMED: the file with a new demo; was v7eb68
+0x088cca demo_keys        # CONFIRMED: the keys of this frame; was v88cca
+0x088c92 split_x          # CONFIRMED: edge of the arena for player one; was v88c92
+0x088c94 split_y          # CONFIRMED: the same; was v88c94
+0x07c654 song_demo        # STRONGLY SUPPORTED: number of the song in the demo; was v7c654
+0x07c650 song_over        # STRONGLY SUPPORTED: number of the song at game over; was v7c650
+0x07c64c song_win         # STRONGLY SUPPORTED: number of the song of the results; was v7c64c
+0x07c530 song_files       # CONFIRMED: the songs of the five races; was songs7c530
+0x07ee00 task_ticks       # CONFIRMED: counts ticks; was t7ee00
+0x07ee04 task_race        # CONFIRMED: counts racetime; was t7ee04
+0x07d644 scale_h          # LIKELY: 128: size of the table of render_scales; was v7d644
+0x07d648 scale_w          # LIKELY: 128: the same; was v7d648
+0x07d62c map_size         # CONFIRMED: bytes of map; was v7d62c
+0x07d604 tiles_size       # STRONGLY SUPPORTED: bytes of the pictures of the road; was v7d604
+0x07d600 tilemap_size     # CONFIRMED: bytes of tilemap; was v7d600
+0x07d640 vectors_size     # CONFIRMED: bytes of vectors; was v7d640
+0x07d628 kartsets_size    # CONFIRMED: bytes of the pictures of the karts; was v7d628
+0x07d688 tilep            # CONFIRMED: into tilemap; was v7d688
+0x07aa98 intro_sound      # CONFIRMED: voices[8].handle; was v7aa98
+0x07ecbc skip_intro       # CONFIRMED: from the command line; was v7ecbc
+0x07d7b8 file_name        # CONFIRMED: the name of a file to load; was str7d7b8
+0x07d770 track_name       # CONFIRMED: its first part: the number of the track; was str7d770
+0x06a4b8 par_file         # CONFIRMED: the .PAR file of the track; was str6a4b8
+0x07eb6c shrink_file      # CONFIRMED: the SHRINK picture of the track: the map; was str7eb6c
+0x07d784 pic_file         # LIKELY: gam7eabc[0], which track_load loads; was str7d784
+0x06a4e0 back_file        # CONFIRMED: the picture behind the track; was gam6a4e0
+0x0802cc map_dot_x        # CONFIRMED: where a point of the track is on the small map; was arr802cc
+0x07faca map_dot_y        # CONFIRMED: the same; was arr7faca
+0x080ace medal_file       # CONFIRMED: the file with the medal of the class; was lit80ace
+0x07d708 faces_mem        # CONFIRMED: the memory for the pictures of all animals; was v7d708
+0x088ca8 self_hidden      # CONFIRMED: the player's own kart is not drawn; was v88ca8

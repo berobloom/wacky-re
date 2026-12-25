@@ -210,7 +210,7 @@ A function defined under an alias (showlines is `showlines_def` with
 2. **Read its source diff, line by line, for behaviour.** A regex mutation can
    change the meaning: until iter 56 the commute and bound mutations broke
    expressions, and the statement swap moved a call before the call it
-   depended on and a read before its write (fn_173c4, overlay_draw,
+   depended on and a read before its write (faces_load, overlay_draw,
    players_project, netkeys_in, pic_at). The swap now refuses pairs that share
    an identifier or contain a call; still read every swap. A type change
    (`short` <-> `int`) must hold every value the variable takes.
@@ -222,12 +222,12 @@ A function defined under an alias (showlines is `showlines_def` with
    1-row gain that moves nmrefs counts is not worth keeping.
 
 **How often a probe winner loses in place (2026-11-18 batches):** 4 of 19 winners scored better as
-appended copies than in place (demo_mode, fn_16f24, fn_1be3c, volume_menu), 3 more in batch 3
-(fn_193a8 84 -> 88, kart_move 10 -> 11, leaderboard 36 -> 39): about 1 in 4 to 1 in 3.
+appended copies than in place (demo_mode, grid_random, grid_shuffle, volume_menu), 3 more in batch 3
+(zone_menu 84 -> 88, kart_move 10 -> 11, leaderboard 36 -> 39): about 1 in 4 to 1 in 3.
 
 **Statement swaps changed behaviour in 6 winners before the `independent()` guard** (line_points,
 netkeys_in read `c` before setting it, pic_at used `spr_w` before its store, overlay_draw,
-players_project, fn_173c4 moved `datfind()` after the `fread()` that needs it). Every regex mutation
+players_project, faces_load moved `datfind()` after the `fread()` that needs it). Every regex mutation
 is a behaviour risk; decomp-permuter mutates a parsed C tree (pycparser, `PERM_IGNORE`/`PERM_PRETEND`
 for `#pragma aux`), the step to take if the permuter is extended again. LIKELY (done in iter 107:
 `astperm.py`, below)
@@ -268,10 +268,10 @@ misses) proved the last two unsafe:** net_recv's 4 -> 2 wrote `crc = buf[4];` ov
 undoing its change hunks in place one at a time (repeated until stable); read what is left. `!` labels mark passes that move or copy an evaluation without checking calls in between
 (`temp_for_expr`, `expand_expr`): read the diff (point 2 above).
 **The second batch (iter 108, safe profile) found no clean match.** Two 0-row winners read a local
-that is never assigned (fn_1bf00's `nplayers = n`; in_sector's reduced `tbl6e858[new_var2]`, its
+that is never assigned (duck_targets's `nplayers = n`; in_sector's reduced `slopes[new_var2]`, its
 assignment lost with an undone hunk); `--reduce` now prints UNINITIALIZED for a permuter temp it
 never sees assigned. Four winners need only an empty test: net_recv 4 -> 0 (`if (buf) {}` /
-`if (&rcrc) {}` right after the crc loop), fn_16f24 26 -> 24 (`if (r && r) {}`), screenshot,
+`if (&rcrc) {}` right after the crc loop), grid_random 26 -> 24 (`if (r && r) {}`), screenshot,
 pcx_load. They show which value's live range decides the allocation, not what was written; none
 has a natural spelling yet (SPECULATIVE: a debug macro compiled to an empty test).
 

@@ -153,19 +153,19 @@ it can be copied back into DREA.
   fixup (the OBJ half of the check catches that).
 
 - **An absolute operand with no fixup is a bug, however identical its bytes.** Our
-  `WI(0x6e6e0 + edx)` in `fn_17928` was byte-for-byte the game's `mov [edx+0x6e6e0],eax` 0x17a3a,
+  `WI(0x6e6e0 + edx)` in `race_load` was byte-for-byte the game's `mov [edx+0x6e6e0],eax` 0x17a3a,
   and iter 65's globrefs pass read exactly that ("an absolute disp32 with no fixup on it") as SAME.
   The game has a fixup there; DOS/4GW loads DGROUP away from its link base, so ours wrote the raw
   link address and the race place icon read a NULL table (QUESTIONS 25, two sessions). Run
   `tools/link/fixcensus.py` after `tools/link/build.sh`: any data target the game relocates and the
-  hybrid never does is such a literal (it found six more: `fn_173c4`, `fn_16f90`, main). Spell
+  hybrid never does is such a literal (it found six more: `faces_load`, `drivers_reset`, main). Spell
   game addresses as `litNNNNN` (src/ww.c:15) or a `#pragma aux` alias, never as a number. A
   `difffn` run does not catch it either: it loads both images at their link base. [generic]
 
 - **Compare behaviour, not bytes: run the function.** `tools/wc/difffn.py` calls one function in
   `original/WW.EXE` and in the hybrid build (`.work/link/WWNEW.EXE`, leparsed to `.work/le/wwnew`),
   each on its own image, and compares every byte of the data segment plus the zero page, EAX, and the
-  library calls. It found `players[].f14` stored as 0 where the game stores `abs(v88c04 - x)` - one
+  library calls. It found `players[].f14` stored as 0 where the game stores `abs(finish_x - x)` - one
   store, same address, same instruction on both sides: no row count, address census or constant
   census can see that (iter 69, findings/game-loop.md). Traps of the tool itself: one function per
   process (a second `Uc` in the same Python process dies with "Could not allocate dynamic translator
@@ -206,7 +206,7 @@ it can be copied back into DREA.
   pointer but a **negative index**: a zero global run through a `dec` and an index multiply
   (`lea eax,[edx*4]; sub eax,edx` = *3) lands under the mapped page, so seed the source global to a
   legal value rather than moving the base (`SEED=0x88c96=1:w` for
-  `pal7d848 + 3*(v88c96-1)`, iter 79, findings/menus.md).
+  `pal7d848 + 3*(zone_choice-1)`, iter 79, findings/menus.md).
   Recipe and its evidence: findings/menus.md, findings/serial.md, findings/game-loop.md.
 - **A stubbed library read leaves the callee's stack local undefined, and a later function can turn it
   into a DIFF in a compared global** (iter 89). `kartsets_load` 0x280e2 reads each frameset header as two
@@ -219,7 +219,7 @@ it can be copied back into DREA.
   read's *count* feeds a copy loop, so filling it moves both sides from a return to a fault/cap and
   changes verdicts already recorded elsewhere. [generic]
 - **A thin `hotfn.py` count is a warning, not a verdict, in both directions** (iter 86). `kart_bump`
-  0x22bf4's 32-insn SAME meant nothing (gated on the record count `v88b78` 0x88b78 first, then six
+  0x22bf4's 32-insn SAME meant nothing (gated on the record count `ncrecs` 0x88b78 first, then six
   more globals - findings/game-loop.md `## Traps`), but `netkeys_in` 0x2d94c's 29-insn SAME was
   *complete*: its span 0x2d94c-0x2da7 is 29 instructions with no branch, so every byte ran. Compare
   the count with the function's own span (`(end-start)/3` is a fair floor) before seeding. Where the
@@ -229,7 +229,7 @@ it can be copied back into DREA.
 - **A capped `difffn.py` run is only as good as the progress its cap allows**, and `hotfn.py`'s
   `capped` does not say which limit fired (instruction cap, `CALLS`, or the quiet stop at an `in`/`out`
   or a fault), so read the stop point yourself: `Run(...).go(addr)` then print `done`, `calls`,
-  `ncalls` and EIP - that is how `fn_1c0f4` (CALLS=300, stop 0x27969 inside `wait_input`) turned out to
+  `ncalls` and EIP - that is how `help_screen` (CALLS=300, stop 0x27969 inside `wait_input`) turned out to
   be an input pump rather than a stuck loop (iter 77). Two rules for the seeds:
   `TICK=n` fires **only at a stubbed call or interrupt**, so it cannot end a wait whose body has no
   call (`credits_screen` 0x1f305, `showlines` 0x2a3bd, `intro` 0x34cb4) - seed the global there, or
@@ -242,9 +242,9 @@ it can be copied back into DREA.
   bug, and prove the fast clock did not skip the body by re-running at `TICKREAD=1`; and
   `SEED=` is applied once before the run, so a press is seedable and a release never is
   (findings/menus.md: `wait_release` 0x278c4 with mode 0 returns only when `key_select` and all four
-  joy flags are 0, and stores joy88b40=1 itself when `key_select` != 0) - **`RESEED=0x88cce=1:b`** now ends
+  joy flags are 0, and stores btn_go=1 itself when `key_select` != 0) - **`RESEED=0x88cce=1:b`** now ends
   that class: same syntax as `SEED=`, but it writes the value on every READ of those bytes except the
-  first, which gets `fn_1c0f4` 0x1c0f4 to return on both sides (findings/menus.md, iter 81). The
+  first, which gets `help_screen` 0x1c0f4 to return on both sides (findings/menus.md, iter 81). The
   first-read exception is not decoration: the READ hook fires **before** the value is fetched and
   unicorn 2.1.4's python wrapper comments `UC_HOOK_MEM_READ_AFTER` out of its handler table
   (`hook_add` raises UC_ERR_ARG), so writing on the first read parks the run in the earlier wait. It
@@ -255,12 +255,12 @@ it can be copied back into DREA.
   register use `ARGS=` (eax, edx, ebx, ecx): `showlines` prints its three lines with `ARGS=3,1,0` and
   its mode argument decides which tail runs (findings/menus.md). A run **still capped at the end** with
   `TICK=`/`TICKREAD=` on reports the injected clock 0x7e720 itself as its only DIFF byte (game 08, ours
-  10/0x18, `fn_1832c` at CALLS=3000/5000, iter 80): that value is where each side's cap fell, not a
+  10/0x18, `cup_menu` at CALLS=3000/5000, iter 80): that value is where each side's cap fell, not a
   behaviour difference - a verdict needs a seed that makes both sides *return*.
 - **A stubbed call that must return a different value every time makes its caller loop forever**
-  (iter 81): `fn_1be3c`'s start-seat draw keeps only a candidate in 0..7 (0x1bec2 `test ax,ax;
+  (iter 81): `grid_shuffle`'s start-seat draw keeps only a candidate in 0..7 (0x1bec2 `test ax,ax;
   jl 0x1beae`, 0x1bec8 `cmp ax,7; jg 0x1beae`) and re-draws otherwise, so with the call stub leaving
-  EAX = 0 the retry never ends and `fn_1be3c`/`demo_mode` look like a `CALLS` cap that no seed reaches.
+  EAX = 0 the retry never ends and `grid_shuffle`/`demo_mode` look like a `CALLS` cap that no seed reaches.
   `SEED=` writes memory, not a return value, and `srand` is stubbed too so the seed the game asks for
   is never installed; the knob is **`RAND=n`**, which returns the image's own clib LCG (0x43092 `imul
   edx,[eax],0x41c64e6d`, 0x43098 `add edx,0x3039`) shifted and taken mod n - `RAND=8` draws exactly
@@ -277,30 +277,30 @@ it can be copied back into DREA.
   stub knob needs its `r.<name> = D.<name>_addr('ww')` line added there or the env var silently does
   nothing and the "capped" verdict means nothing.
 - **One flag can be both the press and the release, and `RESEED=` on it is what ends the pair**
-  (iter 82): `fn_1d704` calls `wait_input` with mode 1 at 0x1da77 (returns EAX=1 only while `key88cd0` 1,
+  (iter 82): `scores_show` calls `wait_input` with mode 1 at 0x1da77 (returns EAX=1 only while `last_scan` 1,
   0x27984 -> 0x2798d) and then waits for that same byte to be 0 at 0x1daaa `cmp byte [0x88cd0],1;
   je 0x1daaa`, whose body calls nothing - `SEED=0x88cd0=1:b` alone burned 749369 passes there inside the
   3M-instruction cap. `SEED=0x88cd0=1:b,RESEED=0x88cd0=0:b` (first read sees the seeded 1, every read
   after it the injected 0) makes both sides return. Picking the wrong flag is its own trap:
-  `RESEED=0x88cce=1:b`, which frees `fn_1c0f4`'s mode-0 pair, parks `fn_1d704` in `wait_release`'s pump
-  because 0x278ef then stores `joy88b40 = 1` (19963 passes of 0x278ca-0x278ff). Worse in the other
+  `RESEED=0x88cce=1:b`, which frees `help_screen`'s mode-0 pair, parks `scores_show` in `wait_release`'s pump
+  because 0x278ef then stores `btn_go = 1` (19963 passes of 0x278ca-0x278ff). Worse in the other
   direction (iter 83, `trial_book` 0x2e4b8): seeding `key_select` to free that function's pump puts the
-  seeded 1 into `wait_release`'s test 0x278e7 first - 0x278ef's `joy88b40 = 1` store survives the
+  seeded 1 into `wait_release`'s test 0x278e7 first - 0x278ef's `btn_go = 1` store survives the
   injected 0 and the pump is never entered (2844 passes of 0x278ca-0x278ff). Check the hot-address list
   for who reads the global before picking it. And the pair is wrong where a later test wants the press
-  value again: `demo_mode` 0x1e2e4's race abort arm 0x31eae `cmp byte [key88cd0],1` is read thousands of
+  value again: `demo_mode` 0x1e2e4's race abort arm 0x31eae `cmp byte [last_scan],1` is read thousands of
   times after the press, so `RESEED=0x88cd0=0:b` keeps the race running to the cap (iter 84b: SAME but
   `CALLCAP 6000/6000`, neither side returns, while the plain `SEED=0x88cd0=1:b` run returns).
 - **A capped menu is often spinning in `fade_out`'s palette pass, not waiting for the player: seed
   the fade step** (iter 84): the hot loop of that class is 0x1c03a <-> 0x32cc5-0x32cd7 (`movsx
   eax,bx; cmp byte [esp+eax],0; jle` / `inc edx; cmp dx,2` / `inc ebx; cmp bx, word [esp+0x300]`),
   which is `fade_out` 0x1bf94 walking 768 palette entries and re-marking them changed. The step
-  `v88c46` 0x88c46 is 0 in an image that never ran `main` (the game stores 4 at 0x36334), so nothing
+  `fade_step` 0x88c46 is 0 in an image that never ran `main` (the game stores 4 at 0x36334), so nothing
   ever converges. `SEED=0x88c46=4:w` ends it, and it is what `intro` 0x348f4, `demo_mode` 0x1e2e4,
   `race_records_menu` 0x1d13c, `volume_menu` 0x1e760 and `main_menu` 0x1f858 were stuck on (three of
   those five then return: findings/menus.md iter 84).
 - **The `NEW=wworig` control is not SAME in a region that writes through a 0 pointer** (iter 84):
-  `main`'s `malloc` is stubbed, so the palette pointers it stores (`v7d858` 0x7d858, `v7d85c`
+  `main`'s `malloc` is stubbed, so the palette pointers it stores (`v7d858` 0x7d858, `main_pal`
   0x7d85c, `pal7d848/4c/50`, ...) are 0 and `pal_6bit` 0x26ec4 / `fade_in` 0x32cf8 scribble on the
   harness's 0x0-0x10000 zero page; the original and the relinked image leave different garbage there,
   so an unseeded `intro` run reported `DIFF 63 byte(s)` with `calls 1212/1187` **for the control**.
@@ -355,7 +355,7 @@ it can be copied back into DREA.
   writes that byte at its destination when the Watcom size register `edx == 1` (the byte-wise pattern;
   bulk reads of 0x80/0x300 stay untouched), and both `fread` addresses come out of the maps
   (`fread_` offset + that image's code base), never typed. Same run, a **zero global the game only
-  ever sets in `main`** is its own trap: `v88c46` (the fade step) is 4 from 0x36334, and with 0 the
+  ever sets in `main`** is its own trap: `fade_step` (the fade step) is 4 from 0x36334, and with 0 the
   fade loop 0x1c017/0x32ce2 marks every pass "changed" and repeats forever - seed it from the store's
   address, and say so in the note.
 - **`ARGS=` with only the four Watcom register arguments makes an eight-pointer function's `SAME`
@@ -377,7 +377,7 @@ it can be copied back into DREA.
   writer with a `UC_HOOK_MEM_WRITE` probe over `difffn.Run` before blaming the seed or the C.
 - **A record-field seed is dead when the function rewrites the cursor that points at the record, and a
   shared seed prefix silently switches the arm you meant to take** (iter 88, `kart_bump` 0x22bf4):
-  0x23746 reads `f20` through `p7d86c` 0x7d86c, which the function itself restocks each pass of its
+  0x23746 reads `f20` through `currec` 0x7d86c, which the function itself restocks each pass of its
   record loop (0x79a78 then 0x79aa0) - `SEED=0x79ac0=4:w` on the record the *seed* starts with does
   nothing. Fix: a `UC_HOOK_CODE` probe at the gate printing `[0x7d86c]`/`[curkart]`
   (`.work/kbprobe.py`), then seed the fields the gate's own record holds. Same trap in the seed
@@ -407,14 +407,14 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
 
 - **difflib's autojunk inflates row counts on long functions.** `SequenceMatcher`'s default ignores
   lines that make up over 1% of a 200+ line list (`call @`, `mov eax,@`), so whole blocks misalign:
-  fn_17928 counted 171 rows with it and 35 without, race_run 697 vs 213, and a harmless edit to main
+  race_load counted 171 rows with it and 35 without, race_run 697 vs 213, and a harmless edit to main
   read 80 -> 192. Turning it off is not always better (netkeys_in 29 -> 48), so `fndiff.align()` takes
   the smaller of the two; fndiff, variants.py and progress.py use it (iter 39). Use it in any new
   scorer. [generic]
 - **`src/check.sh` is the verdict, every other count is a hint.** `fndiff.py` (ours LEFT, game
   right) and `fncompare.py` print displacements as `@`, so swapped stack slots show 0 rows while
   check.sh says "differs" (net_send 0x2dc38). A MATCH masks fixup bytes, so read the `WRONG sym@addr`
-  lines after it too (fn_1c88c loaded save_c for save_a). [generic]
+  lines after it too (wait_box loaded save_c for save_a). [generic]
 - **A function out of address order can own another's jump table.** fndiff and check.sh measure a
   function up to the next public, and Watcom puts a switch's table in front of its function, so a
   function standing before a switch function in `src/ww.c` but not in the game counts that table as
@@ -436,7 +436,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   other register 6, `add dl,imm8` 3 vs 2), so one home shifts every later jump (shots_move 460 vs
   462 bytes at 0x2613b). Sum instruction sizes per side to find the store. [generic]
 - **Line up the two listings' loads before probing:** load ORDER differs = 9.5b's scheduler, only a
-  statement reordering can move it (net_input, fn_16ca0 fixed that way; fn_19db8's switch
+  statement reordering can move it (net_input, engine_set fixed that way; class_set's switch
   controlling expression is not a statement: SKIP). Order equal, homes permuted = the colourer, try
   the levers below, then SKIP. A whole function whose temporaries mirror the game's EAX<->EDX is
   that class: four C spellings of race_run's `x * 8` pointer walk (0x3066d, four sites) all scored
@@ -450,9 +450,9 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   `cmp word`, is the same signal. Pair the game-only and ours-only rows that agree on opcode and
   immediate but differ in width: menu 0x155c0 `isnet` int 267 -> 233, cars_menu 0x1a380 `cd15c`/
   `slide_up`/`slide_dn` short 499 -> 476. Fix the C types before logging a register pairing
-  (fn_16eac: `int cnt` 17 -> 11 rows). A
+  (duck_check: `int cnt` 17 -> 11 rows). A
   `short` that the game keeps in a register may take a stack slot in ours and the reverse
-  (fn_1c0f4 vs scores_screen): try the type before restructuring. `xor ah,ah` before `cmp ax,N` says
+  (help_screen vs scores_screen): try the type before restructuring. `xor ah,ah` before `cmp ax,N` says
   `short`, not `unsigned char` (com_open's `iir` 0x10401: 33 -> 19 rows). [generic]
 - **A lower row count can be a worse function**: a variant that drops one of the game's
   instructions realigns the rest (shots_clear lost `push ebx`, scored 11 vs 13). And a variant can
@@ -463,7 +463,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   (0x1c88c and 0x1c968 are dead code with their own prologue/ret/padding). Decide from
   prologue/ret/padding. [generic]
 
-- **A data address of ours can be plain wrong and no row count sees it** (iter 59, fn_173c4: a table
+- **A data address of ours can be plain wrong and no row count sees it** (iter 59, faces_load: a table
   written at 0x7b230 instead of 0x7b238, two record fans reading faces+0x44/+0x60 instead of +0x3c/
   +0x58 - 3 bugs, fndiff rows and the MATCH count unmoved). Our disp32 data operands are linker
   fixups, so fndiff masks them, and nmrefs labels an indexed access by the array it lands in
@@ -520,7 +520,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   on the way: a `.OBJ` data segment is a *list of offset/data records* (51 for CONST), so "its bytes
   at offset X" from the concatenated records is not what the link puts there - that version called 325
   of 327 literals different while the same 327 agree on base 0x60004; and a switch table whose targets
-  lie in a near miss is not decidable at all (54 entries in 6 tables - kart_frame, fn_19db8,
+  lie in a near miss is not decidable at all (54 entries in 6 tables - kart_frame, class_set,
   cars_menu, kart_fire, main_menu, trial_book), because a near miss's blocks are laid out differently
   and its intra-function offsets mean nothing (QUESTIONS 22). `tools/wc/test_fixsites.py` pins both.
   Its `--arms` pins are frame-slot sensitive: the C fix of iter 75 (`p7d838`'s bump, once per pass) moved
@@ -584,7 +584,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   `void f_x(int); #pragma aux f_x "f_"` (com_getc_x, waitkey_x, makepath_x, setvmode_x, ...); for
   a function called everywhere `#define readdat readdat_x` after its definition. Where the game
   DOES inline the real seekdat/readdat (effects_load 0x2754c) `#undef` them around that function.
-  Defining a small game function lets -oe inline it into callers that already match (fn_1c068 broke
+  Defining a small game function lets -oe inline it into callers that already match (screen_keep broke
   net_end): xref the callers first. Nothing turns -oe off per function. [generic]
 - **The register of a local follows its first DEFINITION, and among pointer temps the declaration
   order:** move the first assignment (classes_menu nrows got EDX 0x19f22); `d = q + q; c = base;
@@ -594,7 +594,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   [generic]
 - **Split the arithmetic with a compound assignment so the value stays live in its home:**
   `v = *p; v <<= 2; *p++ = v;` (pal_shift 0x114b0, whole-register shift + the game's registers);
-  `m = v88b88 - 1; m *= 0xf3c;` with m declared first (track_load 0x27a49 `movsx ecx` + `dec ecx`).
+  `m = cup_race - 1; m *= 0xf3c;` with m declared first (track_load 0x27a49 `movsx ecx` + `dec ecx`).
   [generic]
 - **A slot swap with a pointer the compiler made from `a[i]`: make the pointer an explicit local,**
   declared BEFORE the scalar it swaps with and assigned where the game first stores it
@@ -622,22 +622,22 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   `movsx ebx,di` + `idiv ebx` 0x26803, where an int gives `cmp r32` + `idiv dword [esp]`
   (lights_project `short sy`, `short a`: 112 -> 85). [generic]
 - **`(int)` casts on both arms of a short ternary index** give per-arm `movsx` with no `cwde` after
-  the join (draw_status `pnames[v7eb80 ? (int)myplayer : (int)v88c6a]`, 48 -> 30). [generic]
+  the join (draw_status `pnames[v7eb80 ? (int)myplayer : (int)player_two]`, 48 -> 30). [generic]
 - **A `je` straight to the epilogue is an early `return`, not the end of an `if`:** duck_screen
   0x2bad6 `if (!after) return;` - the rebuild had run the PRESS FIRE/fade tail for both callers. Check
   every conditional jump whose target is the epilogue against the C before probing codegen.
   [generic]
 - **Raw-address macros (`WS(0x6ab14)`) cost rows:** 9.5b loads the constant into a register and
   stores through it, the game addresses the symbol (`mov word [players+0x84],bx`). Rewrite with the
-  struct fields of the right global (fn_16d68). [generic]
+  struct fields of the right global (grid_place). [generic]
 - **A constant stored to a global through a register = an `int` local assigned inside that arm**
   (`int row; ... if (...) { row = 0x5c; spr_y = row; }`; a short local or a ternary folds to an
   immediate store): msgbox 0x2a45c. [generic]
 - **A conditional flip of a global = `if (g == 0) g = K; else g = 0;`, never a ternary** (the
   ternary is a value select through EAX; the game never materialises 0x3e80 in a register:
   55 `mov word [m],0x3e80` sites, 0 `mov eax,0x3e80`): cars_menu, enter_name. [generic]
-- **Load order:** write a load the game emits early as an earlier statement (fn_16ca0 0x16cf9:
-  `i = v7ea58s;` before `v88c7a = v88c7c >> 1;`), and sink an assignment the game loads late below
+- **Load order:** write a load the game emits early as an earlier statement (engine_set 0x16cf9:
+  `i = race_engine_s;` before `turn_slow = turn_fast >> 1;`), and sink an assignment the game loads late below
   the call that does not read it (net_key 0x2dd8a `send = 'Z'` after net_send). Independent bit
   tests in the game's load order (net_input). [generic]
 - **`volatile`:** a `volatile int t` local gives the game's `sub esp,4` slot and `[esp]`
@@ -665,10 +665,10 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   (p != end);` (track_load .SIN `lea edi,[esi+0x360]` 0x27d80); a guard clause `if (skip) { p++;
   continue; }` with the step at the body end keeps the game's tail order where every `for (...; p++,
   i++)` is re-sorted (anim_tick 0x261fc); a pointer re-loaded twice in a loop needs a second local
-  re-armed at the body end (fn_1c994 0x1ca83); a retry loop is `while (1) { if (x != 0) {...return;}
+  re-armed at the body end (date_text 0x1ca83); a retry loop is `while (1) { if (x != 0) {...return;}
   if (y != 0) break; }` (answer_call 0x1e0f4); 9.5b unrolls constant-count loops itself, write the
   plain `for` (crack_draw); a `while (i <= g)` keeps 9.5b's TOP test where the game has the test at
-  the bottom re-reading the global - write `for (i = 1, x = 4; i <= g; i++)` (fn_173c4 0x175d9). [generic]
+  the bottom re-reading the global - write `for (i = 1, x = 4; i <= g; i++)` (faces_load 0x175d9). [generic]
 - **Control-flow shapes:** a cold `then` block after the chain = `if (!c) { big } else small;`
   (classes_menu 0x19f61); a 3-case `switch` on a short is a compare tree with cold blocks
   (laps_menu 0x1a148), not an if-chain; `if (c != 4) { ... } else x = 6;` shares a store block that
@@ -676,9 +676,9 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   (shot_hit 0x218a4); a compare `movsx r,[m]; cmp r,N` is `k = m; if (k >= N)`, a direct `cmp word
   [m],N` is the field compared in place (ents_flags 0x213f0). [generic]
 - **An asm routine's prototype comes from its own prologue, not from what callers load:** pcx_blit
-  0x375cd is `pushal ... popal; ret` (0x376d5) and reads p7d714, so it is `void pcx_blit(void)` (all
-  registers survive). The "EAX/EDX arguments, result in DX" were the caller's `p7d714 = p` value and a
-  `short` save of page_draw held in DX across the call: `p7d714 = p; fs = page_draw; pcx_blit(); page_draw = fs;`
+  0x375cd is `pushal ... popal; ret` (0x376d5) and reads pcx_src, so it is `void pcx_blit(void)` (all
+  registers survive). The "EAX/EDX arguments, result in DX" were the caller's `pcx_src = p` value and a
+  `short` save of page_draw held in DX across the call: `pcx_src = p; fs = page_draw; pcx_blit(); page_draw = fs;`
   (0x1ce57/0x1ce6c). Retired the old "16-bit EDX argument" dead end; credits_screen 44 -> 32. [generic]
 - **A ternary as a call argument blocks 9.5b's strength reduction of the loop index**; the same
   call in an `if`/`else` lets it replace `k` by stepped pointers/offsets like the game
@@ -694,12 +694,12 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   before iter 56 that list `comm` or `bound` were scored on wrong code. [generic]
 - **Score the control copy before trusting a variants.py probe:** copies of a function appended to
   the end of a probe file do not always compile like the original in place. race_records_menu
-  0x1d13c: the unchanged copy scored 38 rows / 476 bytes appended, 12 / 512 in place (fn_1c0f4's
+  0x1d13c: the unchanged copy scored 38 rows / 476 bytes appended, 12 / 512 in place (help_screen's
   control did reproduce). When the control differs, compile each variant in place in its own
   directory (parallel wcc.sh runs are fine). [generic]
 - **A near miss can hide a behaviour bug the row count never shows:** a wrong field (cboxes[1].x2
   for .x), a swapped string, a store into the wrong table, or code made unreachable (no label after
-  a `goto`, which 9.5b drops without a warning: fn_1832c lost its joystick path and trial_book
+  a `goto`, which 9.5b drops without a warning: cup_menu lost its joystick path and trial_book
   call). `tools/wc/nmrefs.py` compares what both sides reference; run it after every change. One
   shape to watch: the game computes an expression over globals once and reuses that register on both
   sides of a store to one of them (`sub [spr_w],ax` then `mov [clipy],eax`, 0x34346/0x3435f) - the
@@ -711,7 +711,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   slot (0x25694 `mov [esp],edx` for `sy`) or a folded base (0x2134f `movsx edx,[ebp+0x7299c]` =
   `attrs[i].w`) mean shape, not behaviour; iter 58's three passes found only that. What is real: a
   store that is missing, and a global left with a different value at the return - xref the global and
-  check who reads it without writing (shots_project's v7d874: the game stores the past-the-table
+  check who reads it without writing (shots_project's curshot: the game stores the past-the-table
   pointer 0x26697, and it is dead because every reader sits under a writer, findings/game-loop.md).
   Two shapes that end the hunt: C's `g += x` is ONE address-bearing instruction (`add [p7d838],eax`
   0x2692e) where a rebuild that keeps the value in a register has load+store (lights_project 0x266a8,
@@ -724,19 +724,19 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   0x25ff1 stores x then `jmp 0x26021` 0x26008 into the shared y store, where our `return` jumps to
   the epilogue and our tail block re-reads the struct); (2) WITHDRAWN 2026-11-27: "the game skips a block it can prove dead from the condition that got
   it there" was ents_show 0x145c3 `jmp 0x146bd`, and that was a `continue;` in the source (lever
-  below) - try the statement before filing a jump as same-shape; (3) WITHDRAWN 2026-11-27 as well: fn_1be3c's "one head for nested retry loops" was `goto retry`
+  below) - try the statement before filing a jump as same-shape; (3) WITHDRAWN 2026-11-27 as well: grid_shuffle's "one head for nested retry loops" was `goto retry`
   to the top of the loop body (lever below). Two of the three were source statements, so try the
   statement first; compare reachability and stored values only to rule out a bug. [generic]
 - **An unsigned `cmp eax,1; jbe A` + `cmp eax,2; je B` + `jmp` chain is a `switch` with `case 0: case
   1:`**, not `if (v <= 1) ... else if (v == 2)` (signed `jg`, other block order). A block the game
   jumps BACK into from a later test is the same statements written twice in the source and
   cross-jumped: `if (netgame == 0) { A } else switch (v) { case 0: case 1: A; break; case 2: B; }`
-  (fn_1c0f4 0x1c538-0x1c58b, 67 -> 14). [generic]
+  (help_screen 0x1c538-0x1c58b, 67 -> 14). [generic]
 - **A row loop over `char rows[N][K]` from 1: an explicit `char *r` declared last and stepped in the
   for header** (`for (i = 1, r = rows[1]; i <= n; i++, r += K)`) took volume_menu 0x1e9cc 64 -> 48
   and fixed the scalar slots after it; declared first or set in the body, no gain. [generic]
 - **Two local arrays in each other's slots: a pointer to the one the game puts at [esp], initialised
-  at entry.** fn_17928's `char *nb = numbuf;` (declared last, used only in the itoa call) moved
+  at entry.** race_load's `char *nb = numbuf;` (declared last, used only in the itoa call) moved
   numbuf to [esp] and msg to [esp+0x50] like the game: 12 `lea edi,[esp+0x50]` rows gone for one
   `mov ecx,esp`. Declaration order, `(void)numbuf`, a block-local array or a late `nb = numbuf` did
   nothing; using nb everywhere cost an EBP frame. [generic]
@@ -787,17 +787,17 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
 - **Where a jump inside a loop lands says which statement it is.** Landing on the loop's bottom test
   = `continue;`; on the loop tail past the rest of the body = `continue;` from an if-arm (ents_show);
   on the TOP of the body, skipping the test, = `goto label;` with the label as the body's first
-  statement. fn_1be3c 0x1be3c: three retry jumps (two rand range checks, one duplicate found) all
+  statement. grid_shuffle 0x1be3c: three retry jumps (two rand range checks, one duplicate found) all
   land on 0x1beae, the first statement of the while body - `goto retry` for all three took it 10 ->
   4 and then MATCH; a do-while around rand plus `goto again` past the store (ours) and `continue`
   (9 rows) do not. Both were nmrefs "one-sided jump-target block, SAME-shape" verdicts: re-read
   every such verdict as a statement to try. [generic]
 - **fndiff cannot see where a jump goes: it prints every target as `@`.** A near miss at N rows can
   hold a jump that lands elsewhere and the rows never show it (shot_step 0x25e6c: 2 rows, plus a
-  `je` 0x25fef on our v7d874 reload instead of the game's store behind it). `tools/wc/jumpland.py
+  `je` 0x25fef on our curshot reload instead of the game's store behind it). `tools/wc/jumpland.py
   ww .work/src/WW.OBJ [NAME..]` follows both targets of every aligned jump through the alignment and
   lists the ones that land elsewhere (no names: all open near misses). Many hits in one function
-  that all land on a store of the same global (kart_fire, players_project, fn_193a8, main_menu) are
+  that all land on a store of the same global (kart_fire, players_project, zone_menu, main_menu) are
   the game keeping that global in a register and writing it back on each exit path, not statements;
   hits that land on `unaligned` instructions at the same address are register differences. [generic]
 - **Operand order of a product is a lever once the rest is right:** `data + w * h * frame` gives
@@ -823,47 +823,47 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   8 spilled) a random declaration order from permute.py's `declorder` mutation took 49 -> 36 rows -
   it moved register homes as much as slots. Hand-picked orders do not find this; let the permuter
   shuffle the declarations. 43 orders in enter_name, also
-  release_check, wtext, scores_screen, fn_1c0f4, showlines, cars_menu. In a function that already
+  release_check, wtext, scores_screen, help_screen, showlines, cars_menu. In a function that already
   has 20+ scalar slots the pointer lever backfires - it renumbers every slot (trial_book 0x2e4b8,
   four spellings: probe 155 -> 256). Size a local array from the
   frame, not its largest index (scores_screen `long sc[10]`); never-used locals are dropped, so a
   frame gap means the game used those slots - but a gap BETWEEN two arrays is the earlier array being
-  bigger than the code writes (fn_193a8: `char name[0x28]`, 12 bytes of a 40-byte buffer used, frame
+  bigger than the code writes (zone_menu: `char name[0x28]`, 12 bytes of a 40-byte buffer used, frame
   0x310 -> the game's 0x32c). The reverse too: an over-sized buffer inflates the frame
   and every slot displacement (`char buf[8]` gave time_str 0x2a61d a 0x14 frame where the game has
   0x10; `buf[4]` fixed it, 33 -> 31 rows). [generic]
 - **A global kept in a register across a loop** (load at entry, store before each call and at exit)
   is NOT a dead end: the game's source used the global itself as the working variable. Drop the
   local copy and compute in the global (`spr_x = p->x - 0x400; if (spr_x < 0) spr_x = 0; ...`):
-  minimap 0x2a4ac 44 -> MATCH, fn_16eac (`n = nplayers` copy removed) 11 -> MATCH. Signature to
+  minimap 0x2a4ac 44 -> MATCH, duck_check (`n = nplayers` copy removed) 11 -> MATCH. Signature to
   scan for: `mov [G],r ... call; mov r,[G]` in the game - the store can sit up to a dozen
-  instructions before the call (shot_fire 0x2d5ad: v7d874 walks the shot table, 57 -> MATCH;
-  fn_16d68: `v7d7f8 = &trklines[k]`, stored once at the exit, 58 -> 26). Mirror image: if the game ALSO
+  instructions before the call (shot_fire 0x2d5ad: curshot walks the shot table, 57 -> MATCH;
+  grid_place: `curline = &trklines[k]`, stored once at the exit, 58 -> 26). Mirror image: if the game ALSO
   reloads the global after its calls (`mov r,[G]` 0x26403/0x26491/0x2667e), the source used a local
   pointer plus `G = p;` in the body - shots_project 0x2632c 155 -> 117 that way (open in
   players_project/ents_project). A global that is already
-  the working variable and still is not cached (players_ahead's v7d800) is unexplained. The lever
+  the working variable and still is not cached (players_ahead's curdriver) is unexplained. The lever
   also fails when the cached global is a struct pointer used hundreds of times: kart_frame 0x290a0
   with `k = curkart` at entry, `k->` at all 139 sites and `curkart = k; k = curkart;` around every
   call and return scored 535 -> 533, and the game still had 19 more 0x7d5b0 references. It works for
-  a global only READ, and 9.5b does the promoting itself: fn_173c4's `short mp` local (myplayer) had
+  a global only READ, and 9.5b does the promoting itself: faces_load's `short mp` local (myplayer) had
   to go to get the load-at-entry/reload-after-call/store-at-exit trio (0x173ca/0x17405/0x17855) - a
   local also lets 9.5b CSE every derived `index * stride` address out of the loops, which is how it
   hid 3 array references and 6 jump blocks from nmrefs there (0x173c4, 189 -> 100). [generic]
 - **Which of two locals gets EAX, or which of two pushed registers** (QUESTIONS 1/2, the "coin
-  flip"): fn_19db8, pcx_load ESI/EDI, fade_in, netkeys_out/pack/in (c in DL), net_recv crc,
+  flip"): class_set, pcx_load ESI/EDI, fade_in, netkeys_out/pack/in (c in DL), net_recv crc,
   com_wait_byte, com_expect, self_project, drawsprite_clip, engines_menu (the int that reaches a shared
   tail: game EDX, ours [esp+8]; `short` wins EDX but every op turns 16-bit). Check the width rule and
   the levers above first. 9.5b has NO explicit register variables (`@ edx` is E1009 in a function,
   E1059 at file scope), and declaration order of globals or comma-`for` initializers is not a lever.
-  A loop-invariant literal argument is the one exception that moved a home (fn_16f24, 39 -> 26).
+  A loop-invariant literal argument is the one exception that moved a home (grid_random, 39 -> 26).
   Before calling it a flip, ask whether the original had the local at all: netkeys_out/pack/in
-  (DL) were the compiler's own temp for a global the source read or built in place (`v88cf0 = 0;
-  if (..) v88cf0 += 2;`, `x = v88cef & 1;` each line), iter 93s: 3 matches. Same for a global that is
-  a POINTER walked in place: shots_clear 0x2d4fc 11 -> 0 with `v7d874 = shots; ... (v7d874++)->f04 = 0;`
+  (DL) were the compiler's own temp for a global the source read or built in place (`keys_out = 0;
+  if (..) keys_out += 2;`, `x = keys_in & 1;` each line), iter 93s: 3 matches. Same for a global that is
+  a POINTER walked in place: shots_clear 0x2d4fc 11 -> 0 with `curshot = shots; ... (curshot++)->f04 = 0;`
   and no `struct shot *p` - the local is what handed EBX to the loop counter (iter 94). The *form of
-  the use* moves it too: `vec_x = v7d690[0]; vec_y = v7d690[1]; v7d690++;` gives shots_move 0x2602c
-  the game's EBX home for the walked pointer where `*v7d690++` had it in EDX (12 -> 7 rows, iter 94),
+  the use* moves it too: `vec_x = vecp[0]; vec_y = vecp[1]; vecp++;` gives shots_move 0x2602c
+  the game's EBX home for the walked pointer where `*vecp++` had it in EDX (12 -> 7 rows, iter 94),
   and two CONSTANT pseudos are a genuine tie - voices_reset 0x11b1e keeps -1 in EBX whichever store is
   written first (iter 94, 7 spellings). A flip can now be *proved and forced* inside the real
   compiler: `tools/wcc95/tieforce.py` rewrites the allocator's pre-sort conflict list under
@@ -884,7 +884,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   Deleting the local is the one compile that says which case you are in: the row survives the delete
   only when the register is 9.5b's own temp (com_wait_byte 0x2df70 - `if (ticks - t0 >= 0x110)` with
   no `d` anywhere still `mov eax,[0x7e720]`/`sub eax,edx`/`cmp eax,0x110`, iter 96), while a real home
-  shows up loudly (fn_1bf00 0x1bf00 - `players[i].face = v7ec6c;` with no `val` adds a fifth `push`,
+  shows up loudly (duck_targets 0x1bf00 - `players[i].face = duck_face_alias;` with no `val` adds a fifth `push`,
   128 -> 136 bytes, 9 -> 15 rows, iter 96). And `t = g & m` is one fused load+mask: splitting it
   (`b = g; b &= m`) makes every copy live, +20 bytes and 8 -> 31 rows (net_input 0x2f4a8, iter 96).
   Two more whole-file levers (iter 97): the *form of the loop* picks which counter gets the first
@@ -910,13 +910,13 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   changes nothing - no local owns that `movsx`), a store 9.5b hoists or sinks out of a group
   (classes_menu 0x1a05d, QUESTIONS 3), two independent load chains interleaved (in_sector 0x24a08; a
   statement written below a branch sinks past the whole branch), a dead copy of an incoming register
-  (fn_182d0 `mov esi,ebx`; iter 101, 9 more whole-file spellings - `lim = a3; lim *= 3;`,
+  (pal_flash `mov esi,ebx`; iter 101, 9 more whole-file spellings - `lim = a3; lim *= 3;`,
   `lim = lim * 3;`, `(short)(a3 * 3)`, `long t = a3; short lim = t * 3;`, `register`, three declaration
   orders - all fold it: 9.5b re-materialises `imul r,r,imm` from the argument register, so a dead copy
   in the game's bytes is a def for an unmodelled local, not a spelling, QUESTIONS 28), an allocator spill `mov [esp],eax; mov edx,[esp]` with no room for a
   local (view_at_curpos), a param a copy into a local will not spill the way the game does (its
   mirror image: the incoming value lands in the new slot at the prologue and the register is
-  reloaded after the call - fn_1d704 0x1d7b5, 11 spellings). `tools/wc/permute.py` does not move
+  reloaded after the call - scores_show 0x1d7b5, 11 spellings). `tools/wc/permute.py` does not move
   these pairs either (shot_step 0x25f46, track_setup 0x124f6: 270 copies over 9 rounds, best =
   control every round). `-3` vs `-3r` is not the cause
   (identical object). [generic]
@@ -931,14 +931,14 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   anyway). The game's `mov word [ebx+0xa],dx; mov cx,[ebx+0xa]` (kart_catchup 0x28bf8) is not
   reachable; a partial store breaks the form. SKIP. [generic]
 - **Extra bytes from a larger frame for one more local** cost spills and re-colour unrelated temps
-  far away (kart_draw 17 -> 28; track_load's v88b88 load): score the whole function. [generic]
+  far away (kart_draw 17 -> 28; track_load's cup_race load): score the whole function. [generic]
 - **The game's single `ret` is not a target to reach:** merging our returns into one tail (`goto`, one
   `return`) so the epilogue count matches costs rows - menu 0x155c0 has one epilogue at 0x163df and our
   five duplicates align with its per-site `jmp` tail better merged (233 -> 261). The game's C may well
   have had one exit; the row count does not care. [generic]
 - **There is no per-function optimisation control in WCC386:** `#pragma loopopt` is a WPP pragma
   and the pipeline (wcc386 on .C, no preprocessor) silently ignores it - `#pragma loopopt OFF`
-  on fn_16f90 changed nothing (0x16f90, the loop-strength-reduction dead-end class). [generic]
+  on drivers_reset changed nothing (0x16f90, the loop-strength-reduction dead-end class). [generic]
 
 ### General rebuild facts
 
@@ -1005,7 +1005,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   `call 0x357ac` at 0x1691d). Writing an `0xE8` sweep script is redundant; `.work` holds four.
   [generic]
 - **A block's fields need a range census, not an xref of its base**: Watcom reads a struct/array
-  element through its own absolute address (`cfg7ee1c + 0x3e` is `word [0x7ee5a]` = `v7ee5a`), so
+  element through its own absolute address (`cfg_game + 0x3e` is `word [0x7ee5a]` = `engine`), so
   `xref.py ww 0x7ee1c` returns only the whole-block transfers; `tools/le/rangexref.py ww 0x7ee1c
   0x7f2ae` -> 17 addresses, which is what proves the `WACKY.ING` record area is unread. The same trap
   in the listing: when the base is held in a register capstone prints the field reads with the base
@@ -1023,11 +1023,11 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   function). Signs: a function with no prologue that falls into the next, and a block right after
   another function's `ret` with no alignment and no entry of its own. [generic]
 - A caller placed after a small function's definition gets it inlined by -oe: when the game calls
-  it, call it through a `#pragma aux` alias (fade_out_screen_call in main_menu; fn_1c068 is
+  it, call it through a `#pragma aux` alias (fade_out_screen_call in main_menu; screen_keep is
   left undefined for the same reason).
 - A switch's jump table sits in the gap BEFORE the function (0x1a360 in cars_menu), table order is
   source-label order, and case bodies are emitted in source order: sort the cases by jump-table
-  target before writing the switch (main_menu case 7 before case 6; 0x19da8 for fn_19db8).
+  target before writing the switch (main_menu case 7 before case 6; 0x19da8 for class_set).
   [generic]
 - A Watcom switch table may be indexed by the switch value **minus one**: `mov bx,[obj+0x18]` +
   `dec ebx` + `cmp bx,0xd; ja default` (kart_frame 0x298cf, table 0x29068 - entry 0 is `case 1`,
@@ -1039,7 +1039,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
 - A call target can be an interior label of a library module (0x430f7 inside `__stos` 0x430be):
   declare it as its own extern with the call site's registers. [generic]
 - A short parameter whose callers do not sign-extend: the callers had no prototype - declare
-  `void f();` and define with `short` (fn_1d704). Call-site argument count must match the
+  `void f();` and define with `short` (scores_show). Call-site argument count must match the
   definition (E1151): pass a callee-ignored extra argument through an aux-pragma'd parameter list
   (voice_play 0x18da1). A stack slot incremented but never read is a parameter used as the counter
   (`first++`, credits_page 0x1eee4). [generic]
@@ -1061,13 +1061,13 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   RETRACTED 2026-11-20: that it crashes on an object lacking WCC386's COMENT records (`OS220`,
   `3fOp`) - tested and disproved; the real cause of that crash was nasm's `seg` fixup (the nasm/WLINK
   entry above).
-- A near miss with a low-looking row count can still be semantically wrong: fn_1832c read 0x300
+- A near miss with a low-looking row count can still be semantically wrong: cup_menu read 0x300
   bytes into a 20-byte stack array; only running the hybrid link (tools/link) showed it.
 - The LE entry is obj1 offset 201128 *decimal* = 0x311a8 -> 0x411a8, not 0x41128.
 - A game global written as a number in C (`strcpy((char *)0x80ace, ...)`) matches byte for byte,
   because the game's unrelocated bytes hold the same constant, but it has no fixup: the linked program
   writes to linear 0x80ace, not to the relocated variable (DOS/4GW loads the data object elsewhere).
-  It hung the hybrid's race load (fn_17928, music ISR starved). Use an extern symbol (`litNNNNN`,
+  It hung the hybrid's race load (race_load, music ISR starved). Use an extern symbol (`litNNNNN`,
   src/ww.c line 18). [generic]
 - `spr_draw` 0x36fd0 / `spr_draw_opaque` 0x373ee are column-major: `spr_w` = bytes per column = the height,
   `spr_h` = the number of columns = the width, cell byte = col*spr_w+row (findings/video.md Traps).

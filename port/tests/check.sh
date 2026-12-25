@@ -16,7 +16,7 @@
 # WINDOWS=1 port/tests/check.sh ...: the same with the Windows program (build/windows), under Wine.
 #
 # race and drive run in gdb, which writes the records at each `ticks2++` of race_run. The starting grid
-# depends on the time spent in the menus, so gdb gives fn_1be3c the original run's: 459.
+# depends on the time spent in the menus, so gdb gives grid_shuffle the original run's: 459.
 set -u
 cd "$(dirname "$0")/../.."
 out=$PWD/.work/port-check
@@ -85,7 +85,7 @@ trace() {                               # trace NAME FRAMES CAPTURE [INPUTS]
         echo "set pagination off"
         echo "set confirm off"
         echo "set breakpoint pending on"
-        printf 'break fn_1be3c\ncommands\nsilent\nset var racetime = 459\ncont\nend\n'
+        printf 'break grid_shuffle\ncommands\nsilent\nset var racetime = 459\ncont\nend\n'
         printf 'break race.c:%s\ncommands\nsilent\n' "$line"
         for range in 0x7ec64:0x7ec68 0x6aa90:0x6add0 0x70720:0x70730; do
             echo "append binary memory $bin ${range%:*} ${range#*:}"

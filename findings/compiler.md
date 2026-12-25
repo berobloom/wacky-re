@@ -63,7 +63,7 @@ real 9.5b compiler binary. Tools: `tools/wcc95/` (setup.sh, sweep.py, ratrace.py
 
 `tools/wcc95/shellsort.py` simulates 9.5b's sort over a trace's pre-sort list: in all 15 passes
 of the ten traced near misses (net_recv, pcx_load, netkeys_out/pack/in, shots_clear,
-drawsprite_clip, self_project, voices_reset, fn_1bf00) the simulated order equals the traced
+drawsprite_clip, self_project, voices_reset, duck_targets) the simulated order equals the traced
 allocation order. CONFIRMED. So a "coin flip" between two locals is: equal savings, and the
 Shell sort over their pre-sort positions puts one first; the first takes the first free register
 in list order when every candidate scores 0.
@@ -88,7 +88,7 @@ game's DL is the code generator's temp for a global used in place: writing the b
 CONFIRMED by the full check.
 
 **shots_clear 0x2D4FC (fixed, iter 94)**: the same lever one step further - a global that is a
-POINTER walked in place. `v7d874 = shots; ... (v7d874++)->f04 = 0;` with no `struct shot *p` local
+POINTER walked in place. `curshot = shots; ... (curshot++)->f04 = 0;` with no `struct shot *p` local
 MATCHes: the game's EBX is the cached global (`mov ebx,0x7f2b0` 0x2d4fe, one store 0x2d53c) and the
 local had handed EBX to the loop counter. CONFIRMED by the full check (211).
 
@@ -99,9 +99,9 @@ pre-sort position of a materialised constant is not the source order of its stor
 build (that one experiment); the game's EDX/EBX stays unexplained, and no spelling of the two loops
 (7 tried) moves it.
 
-**shots_move 0x2602C**: the *form* of the use does move a walked global's home. `*v7d690++` keeps the
-pointer in EDX and loads through `[edx]`/`[edx+4]`; the indexed pair `vec_x = v7d690[0];
-vec_y = v7d690[1]; v7d690++;` puts it in EBX like the game (12 -> 7 rows, whole check unchanged) and
+**shots_move 0x2602C**: the *form* of the use does move a walked global's home. `*vecp++` keeps the
+pointer in EDX and loads through `[edx]`/`[edx+4]`; the indexed pair `vec_x = vecp[0];
+vec_y = vecp[1]; vecp++;` puts it in EBX like the game (12 -> 7 rows, whole check unchanged) and
 leaves only the p+1 copy, `lea eax,[ebx+4]` 0x26136 vs the game's `mov edx,ebx` + `add edx,4`
 0x2612e/0x26136. CONFIRMED that the form changes the home; STRONGLY SUPPORTED that the game's C used
 the indexed pair (its two loads go through two registers, 0x26139/0x26141).
@@ -127,8 +127,8 @@ survives only in the second case.
   `sub eax,edx` + `cmp eax,0x110`, same 152 bytes, same 8 rows, and esc/t0 keep EBX/EDX through
   11 spellings (`.work/vbatch/com_wait_byte.py`, `cwb_nod.py`). That EAX/ECX row is a tie-break,
   not a home.
-- `fn_1bf00` 0x1bf00, `val` gone (`players[i].face = v7ec6c;` in both arms): a fifth `push edi`,
-  128 -> 136 bytes, `n` displaced into EDI, 9 rows -> 15 (`.work/vbatch/fn_1bf00.py`). The face
+- `duck_targets` 0x1bf00, `val` gone (`players[i].face = duck_face_alias;` in both arms): a fifth `push edi`,
+  128 -> 136 bytes, `n` displaced into EDI, 9 rows -> 15 (`.work/vbatch/duck_targets.py`). The face
   value's register is a declared local in the game as well.
 - One more fused form (STRONGLY SUPPORTED: 7 spellings, `.work/vbatch/net_input.py`): 9.5b
   compiles `t = g & m` as one load plus one `and` in one register, so the game's four grouped
@@ -167,11 +167,11 @@ survives only in the second case.
   declarations, and `crc` declared before `rcrc` all tie at 4; `p` assigned late (before the byte
   stores) 15, `short crc` 13, `unsigned crc` 9 (`.work/vbatch/net_recv.py`). Declaration position
   does not reach this home either - consistent with the iter 93 trace reading (crc is not in a tie).
-- `fn_19db8` 0x19db8 (18 rows): the written ORDER of a switch's case arms is compiled, not
+- `class_set` 0x19db8 (18 rows): the written ORDER of a switch's case arms is compiled, not
   canonical. Moving the `case 4:` arm of `switch (race_class)` to the end costs 18 -> 32 rows, moving it
   second 32, and moving `case 3:` first 49, same body, same jump table
   (the table is indexed by case value, so only the emitted arm order moves).
-  `.work/vbatch/fn_19db8.py`. So arm order is a real lever on switch-shaped near misses, and the
+  `.work/vbatch/class_set.py`. So arm order is a real lever on switch-shaped near misses, and the
   written 4,1,2,3 is the closest of the four tried - do not "tidy" case labels into numeric order.
   Caching `engine` in a local above the switch: 26 rows; `switch ((unsigned short)race_class)`: 18.
 
@@ -230,16 +230,16 @@ The register-home list of iters 95-100 is exhausted (every name on it is MATCH o
 same whole-file method went to the next 2-3 row lines of `src/nearmiss.txt`, none of which had had a
 vbatch run:
 
-- `track_setup` 0x124e8 (2 rows: the game loads `mov edx,[trk7ec44]` 0x124ea, `mov ebx,[trk7ebc8]`
+- `track_setup` 0x124e8 (2 rows: the game loads `mov edx,[boost_to]` 0x124ea, `mov ebx,[boost_from]`
   0x124f0, `mov eax,[track]` 0x124f6; ours puts the `[track]` load in the middle). 9 spellings: 7 are
-  byte-identical to the control (the comma statement, `int x = trk7ebc8, y = trk7ec44;`, two-step
+  byte-identical to the control (the comma statement, `int x = boost_from, y = boost_to;`, two-step
   copies through a third local, an unused third local, two case-label orders); the two that change
-  anything (`int y, x;` with the statements reversed, `int y = trk7ec44, x = trk7ebc8;`) are worse at
+  anything (`int y, x;` with the statements reversed, `int y = boost_to, x = boost_from;`) are worse at
   12 rows, and what they change is the **home** - which of EBX/EDX carries x - not the order.
   CONFIRMED with iter 99 (`car_laps`, `net_recv`): the emission order of independent global loads in
   one straight-line block is not a source property in 9.5b; declaration order is a source property of
   the register home only.
-- `fn_182d0` 0x182d0 (3 rows, 1 real: the game's dead `mov esi,ebx` 0x182d4 immediately before
+- `pal_flash` 0x182d0 (3 rows, 1 real: the game's dead `mov esi,ebx` 0x182d4 immediately before
   `imul esi,ebx,3` 0x182d6 - a copy of the argument in EBX into the short local's home ESI whose
   multiply is emitted from EBX anyway). 9 whole-file spellings (`lim = a3; lim *= 3;`,
   `lim = lim * 3;`, `(short)(a3 * 3)`, three declaration orders, `int a3`, `register short lim`,
@@ -400,7 +400,7 @@ spellings tried, and a permuter changing the IR beats forcing the allocation.
 `--alone` compiles a candidate with just its extracted externs/structs (~0.7 s), in-place splices
 the body into a ww.c copy (~2.4 min). Before trusting an alone run, its base score must equal the
 in-place row count (fndiff on the setup's base.c): pcx_load (5), drawsprite_clip (3), voices_reset
-(4), screenshot (6), fn_182d0 (2 alone / 3 in place) qualify; **com_expect (22 vs 4), com_wait_byte
+(4), screenshot (6), pal_flash (2 alone / 3 in place) qualify; **com_expect (22 vs 4), com_wait_byte
 (23 vs 8) and net_recv (43 vs 4) do not — their callees (com_getc, crcupdate) inline in ww.c**, so
 alone compiles a different function. Those three need astperm/permlib's batched in-place search.
 
@@ -419,7 +419,7 @@ MATCHES (each verified in place: 0 rows in a whole-ww.c compile, then full `src/
   pal/lineptr to the game's slots. Iter 102's pair-only decl-swap tied (bytes identical):
   slot binding follows the full declaration sequence here, a combination hand variants missed.
 
-Negatives: **fn_182d0** — 2864 alone iterations, nothing better than base (the dead a3 copy stays
+Negatives: **pal_flash** — 2864 alone iterations, nothing better than base (the dead a3 copy stays
 folded). **shots_move** — no candidate under base 7 in fndiff rows; the permuter's weight score
 improved while rows worsened (12 kept): its weights (5/60/100) are not row counts, which is why
 `run` recounts every kept candidate with fndiff.
@@ -427,7 +427,7 @@ improved while rows worsened (12 kept): its weights (5/60/100) are not row count
 Rejected leads (0 or better rows only via a no-op lever, per the iter 108/109 precedent —
 net_recv's empty test stayed a lead, not a source): **view_at_curpos** reaches 0 alone *and in
 place* only via `vec_kx + ((0, view_x))`; natural probes (`+ 0`, `^ 0`, `0 +`, a temp) all stay
-6 rows. **in_sector** improves 10 -> 8 alone only with an empty `if ((!v88b22) && (!v88b22)) {}`
+6 rows. **in_sector** improves 10 -> 8 alone only with an empty `if ((!thing_y) && (!thing_y)) {}`
 plus `return r & 0xFFFF;`. Both recorded on their nearmiss lines as leads: they prove which
 value's live range decides the allocation, not what the original source said.
 
@@ -445,7 +445,7 @@ grind's alone header also carries ww.c's `#pragma aux` lines and its own prototy
 functions (wcperm's had neither): classes_menu alone 0 -> 2 (= in place; the 0 was a false match),
 car_laps 53 -> 2 (= in place), duck_screen, demo_play and track_pics_load now compile alone (wcperm's
 did not); net_recv 43 -> 45 (in place 4: its callees inline, alone stays invalid). anim_tick, songs_load,
-msgbox, fn_1c994, pal_shift and track_pics_load score 0 alone AND in place (.work/src/WW.OBJ): their
+msgbox, date_text, pal_shift and track_pics_load score 0 alone AND in place (.work/src/WW.OBJ): their
 nearmiss.txt counts (3-6) are stale. CONFIRMED (2026-12-13)
 
 ## Stack slots (iter 106): how 9.5b orders a frame (CONFIRMED, traces of the real compiler)
@@ -553,11 +553,11 @@ C in ww.c has the game's instructions, and only these differ:
   demo_play; shot_hit (one lifted across a jcc); classes_menu (a store across two inlined strcpy
   copies); in_sector (5 moves);
 - a mirrored compare: car_laps;
-- a register over a region: com_wait_byte, com_expect, voices_load; fn_1bf00 (plus one move).
+- a register over a region: com_wait_byte, com_expect, voices_load; duck_targets (plus one move).
 
 This confirms GOTCHAS' "coin flip" verdicts for these lines: no transform changed what is computed.
 Still open, because they are not permutations: net_recv and view_at_curpos (where a copy sits),
-and fn_1c0f4 and kart_move (stack slots).
+and help_screen and kart_move (stack slots).
 
 ### tiesweep: which near misses are an allocation-ORDER tie (2026-12-12/13, partial: 15 lines)
 
@@ -567,30 +567,30 @@ combination over up to 3 rounds and compiles only moves whose simulated sort out
 (shellsort.py). The probe is src/ww.c with every function body except the target's and its
 callees' cut to a prototype, and moves are filtered to the target's source lines. Its baseline
 equals the in-place row count on most functions tried (com_expect and net_recv included, which the
-old alone probes could not do) - **not all**: fn_16f24 (ALONE 2 vs in-place 26) and players_ahead
+old alone probes could not do) - **not all**: grid_random (ALONE 2 vs in-place 26) and players_ahead
 (25 vs 26) fail it, so a line whose `alone` column is not flagged `alone=in-place` is no verdict.
 A forced order is not C: it says whether a C search for an order can succeed at all.
 
 | Function | Rows | Best forced | Verdict |
 |---|---|---|---|
 | view_at_curpos | 6 | **0** (`1:9`: temp id1, a compiler temp, to position 9) | pure order tie. The C that reaches it is still unknown (30+ spellings; the permuter's only 0 is the no-op `(0, view_x)`) |
-| fn_19db8 | 18 | 2 (`4!33,1:1`) under the 2026-12-12 probe | CONTRADICTED 2026-12-13: the same tool on the module probe gives 18 (`baseline`, 13 conflicts, 102 compiles). Two probes, two answers - one of them is not fn_19db8's allocation (QUESTIONS 32) |
+| class_set | 18 | 2 (`4!33,1:1`) under the 2026-12-12 probe | CONTRADICTED 2026-12-13: the same tool on the module probe gives 18 (`baseline`, 13 conflicts, 102 compiles). Two probes, two answers - one of them is not class_set's allocation (QUESTIONS 32) |
 | time_str | 29 | 19 (`1!0,2:0,34!0`); no position move alone changes it | not an order tie: t's EBX/EBP comes from GiveBestReg's scoring, not the sort |
-| com_open, fn_182d0, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
-| fn_1c0f4 | 8 | 8 (`baseline`; 14 conflicts, 196 compiles) | not an order tie |
+| com_open, pal_flash, net_recv, kartsets_load, shots_move | 10, 3, 4, 12, 7 | unchanged | not the allocation order; register-order spellings are wasted here |
+| help_screen | 8 | 8 (`baseline`; 14 conflicts, 196 compiles) | not an order tie |
 | credits_screen | 11 | 11 (`baseline`; 92 conflicts, 3276 compiles) | not an order tie |
 | showlines | 13 | 13 (`baseline`; 35 conflicts, 1254 compiles) | not an order tie |
 | enter_name | 19 | 19 (`baseline`; 58 conflicts, 1805 compiles) | not an order tie (as slottrace/slotsim predicted for its frame) |
 | draw_status | 17 | **4** (`4:37`: conflict 4 to pre-sort position 37; 54 conflicts, 5731 compiles) | an ORDER TIE - the C search is live: wcperm in place (1.2 h, 2 jobs) kept 1 candidate at 12 rows, a no-op local passed as print_at's 0 argument; no MATCH |
-| fn_16f24 | 26 | 2, but the probe is invalid (`ALONE 2 != in-place 26`) | callees inline in ww.c, so alone is another function (like com_expect/net_recv); needs wcperm in-place |
+| grid_random | 26 | 2, but the probe is invalid (`ALONE 2 != in-place 26`) | callees inline in ww.c, so alone is another function (like com_expect/net_recv); needs wcperm in-place |
 | time_str (re-run) | 29 | 19 (`1!0,2:0,34!0`; 13 conflicts, 322 compiles) | confirms the first run: savings nudges, no position move; not an order tie |
 | players_ahead | 26 | 17 (`2!0,37!1,34!0`; 57 conflicts, 6829 compiles) | probe suspect (`ALONE 25 != in-place 26`) - a lead, not a verdict |
 
 PAUSED (2026-12-13 17:14, 9 of the 39 open lines): `tools/wcc95/tiesweep.py --all --jobs 6` is
 SIGSTOPped with its in-flight functions' rounds intact; `.work/tiesweep/RESUME.md` has the resume
-line, the state and the verdicts. Landed: fn_1c0f4, credits_screen, showlines, enter_name, time_str
-and players_ahead, plus the older view_at_curpos/com_open/fn_182d0/net_recv/kartsets_load/shots_move;
-one ORDER TIE so far (**draw_status**) and two probes that do not match in place (fn_16f24,
+line, the state and the verdicts. Landed: help_screen, credits_screen, showlines, enter_name, time_str
+and players_ahead, plus the older view_at_curpos/com_open/pal_flash/net_recv/kartsets_load/shots_move;
+one ORDER TIE so far (**draw_status**) and two probes that do not match in place (grid_random,
 players_ahead). A compile is 3-13 s (one wcc95emu start per spec) and the big functions need hours
 each, so the rest is an overnight batch; it keeps finished lines in `.work/tiesweep/results.tsv`
 and redoes errors. The verdict only decides where a C search is worth it: `best == baseline` =
@@ -723,9 +723,9 @@ single spellings.
   search over 9 places reached 0 in 565 tries. time_str: 27 -> 2 in about 730.
 - **Ask the allocator oracle which value is wrong** (`vfast.py NAME --oracle SECONDS`: it changes one value's savings
   before the sort at image 0x44AC3 and scores the result). shots_move: 0 rows when one of several values moved, among
-  them the index of `players[v7d874->owner].f12--`; `n = owner; players[n].f12--;` was the match. When no nudge helps,
+  them the index of `players[curshot->owner].f12--`; `n = owner; players[n].f12--;` was the match. When no nudge helps,
   the C has another structure (shots_move before `x = *p++; y = *p;`).
-- **One variable instead of two** (`sec = t / 10; min = sec / 60; sec %= 60;`; fn_182d0 `a3 = a3 * 3;`), or a value
+- **One variable instead of two** (`sec = t / 10; min = sec / 60; sec %= 60;`; pal_flash `a3 = a3 * 3;`), or a value
   through a block local (com_open's divisor and mask: at function level the same locals cost 16 rows).
 - **`& ~0x1b` is not `& 0xe4`** to 9.5b, and `x = e; x &= k;` is not `x = e & k;` (com_open).
 - **A self-copy** `{ int k = v; v = k; }` emits nothing and adds a use (car_laps). It reproduces the bytes; that the
@@ -733,13 +733,13 @@ single spellings.
 - **0 rows is not a match:** rows mask addresses. A 0-row view_at_curpos loaded the wrong variables; vfast compares the
   references too.
 - **Start the next search from the best version of the last one** (CONFIRMED: kart_draw 12 -> 6 -> 2 -> 0, credits_screen
-  11 -> 6 -> 2 -> 0, intro 9 -> 7 -> 2 -> 0, fn_17928 18 -> 5 -> 0). A version with fewer rows shows the next cause clearly;
+  11 -> 6 -> 2 -> 0, intro 9 -> 7 -> 2 -> 0, race_load 18 -> 5 -> 0). A version with fewer rows shows the next cause clearly;
   `tools/wc/vauto.py` finds the first step on its own, then variants written for the rows left close it.
-- **An argument loaded before the others** (`mov eax,[v7eb00]` before `mov ecx,[datfile]`): `void *buf = v7eb00;
-  fread(buf, n, 1, datfile);` (fn_17928 0x182b2, intro 0x3499a, kartsets_load 0x2806a).
+- **An argument loaded before the others** (`mov eax,[race_song]` before `mov ecx,[datfile]`): `void *buf = race_song;
+  fread(buf, n, 1, datfile);` (race_load 0x182b2, intro 0x3499a, kartsets_load 0x2806a).
 - **A pointer sum in two steps** `p = voicedata; p += offs[..];` weighs more than `voicedata + offs[..]` (voices_load,
   once a "register-home dead end").
-- **`ticks - t` in EDX, t in EAX:** a self-copy of t inside the wait loop's empty body (fn_1c0f4 0x1c826, intro 0x35162).
+- **`ticks - t` in EDX, t in EAX:** a self-copy of t inside the wait loop's empty body (help_screen 0x1c826, intro 0x35162).
 - **A value computed above a branch that only the code after it uses** (kart_state `lea edx,[edx*4]` 0x225ab, before
   `if (f20 == 1)`): the statement stood in both arms, and 9.5b merged the two tails (18 -> 13 rows; the note from
   iter 57 had the other half). grind: `botharms`.
@@ -748,7 +748,7 @@ single spellings.
 - **A table index `t + row*A + col*B` with the wrong registers for the two products:** each product in an int of its own,
   row first, and the same form in every sibling loop (scores_screen: one loop alone 3 rows, all three 0). A compare with an
   extra `inc` (0x1d023) is `k >= j + 1`, not `k > j`; it moved registers elsewhere until the sibling loops had the form.
-- **A global kept in a register over a whole function, with dead reloads before the exits** (kart_fire's v7eb9c in ECX):
+- **A global kept in a register over a whole function, with dead reloads before the exits** (kart_fire's shot_heading in ECX):
   not a compiler difference. One loop used the global as its working value: `g = base; if (..) g += n; else g -= n;`
   instead of `g = base + n` in each arm. That one edit took kart_fire from 254 against 229 instructions to a near match.
 - **Slot order of locals follows weight** (leaderboard, volume_menu; STRONGLY SUPPORTED by weight series): of several
@@ -757,28 +757,28 @@ single spellings.
   `al = mode` in main's five copies, while its own body matches either way). Read the inlined copies of a small function
   before searching the caller.
 - **Suspect any C that looks like the listing** (byte cursors `eax += 4; *(int *)(t + eax)`, `q += 10` with negative
-  offsets, locals named after registers). It scores middling and stays there. Written as plain indexing fn_173c4 went
+  offsets, locals named after registers). It scores middling and stays there. Written as plain indexing faces_load went
   97 -> 53 -> 9 -> 0 without a stand-in; the strength-reduced cursors are the compiler's.
-- **A dead load of a global at the entry and one store of it at the end** (fn_173c4 v7d868, kart_fire v7eb9c, pic_at
+- **A dead load of a global at the entry and one store of it at the end** (faces_load v7d868, kart_fire shot_heading, pic_at
   spr_y): the source has no local; it steps the global itself.
 - **Load and store in an order the scheduler would swap** (`vfast --sched` names it): the two are in the same array. The
   "save area" 0x74190 was faces[9] (0x73c08 + 9 * 0x98 + 0x30).
-- **One counter for two unrelated loops** changes registers in both; try a variable per loop (fn_173c4 7 -> 0).
+- **One counter for two unrelated loops** changes registers in both; try a variable per loop (faces_load 7 -> 0).
 - **`imul r,r,4` or `imul r,r,8` instead of a `lea`/shift is a doubled index** (STRONGLY SUPPORTED: Open Watcom's
-  `FoldTimes`, bld/cg/c/treefold.c, and 25 forms tried on fn_16f90). `x * 4` becomes a shift at once, but
+  `FoldTimes`, bld/cg/c/treefold.c, and 25 forms tried on drivers_reset). `x * 4` becomes a shift at once, but
   `(x << a) * b` is folded to `x * (b << a)` and never looked at again. So the source is `shorts + x * 2` (imul 4) or
-  `dwords[x * 2]` (imul 8, fn_1d704's `sp7c800[(row - n) * 2]`; race_run's path walk 0x3066d, 0x30aa6, 0x30bc9). It has
+  `dwords[x * 2]` (imul 8, scores_show's `cup_pics[(row - n) * 2]`; race_run's path walk 0x3066d, 0x30aa6, 0x30bc9). It has
   to be pointer arithmetic: the C front end folds `x * 2 * 2` between ints itself.
-- **A loop counter in the register where a global lives in the other loops** (fn_16f90, ESI = v88b72): the counter is that
+- **A loop counter in the register where a global lives in the other loops** (drivers_reset, ESI = drv): the counter is that
   global. 9.5b drops its stores when the next loop sets it again, so the listing shows no trace of it. 40 -> 32 rows,
   and an `if (v) ;` that had looked necessary went away.
-- **`mov ecx,60; xor eax,eax; add ecx,eax`** (fn_16f90): a term that is 0 in a variable that was used before in the
+- **`mov ecx,60; xor eax,eax; add ecx,eax`** (drivers_reset): a term that is 0 in a variable that was used before in the
   function (j, the inner loops' counter). In a variable of its own it is folded away.
 - **`cmp ax,1; jb; ja` around one case** (lights_project 0x266c9): the switch has another case that does nothing.
 - **One working variable** (lights_project 83 -> 0): `t = sum >> 16; d = t; a = t * k >> 16;` and again `t = isqrt(..);
   r = t; if (m) { t *= m; r = t >> 14; .. }`. The sign is a copy (`mov esi,edx`) of a value that is worked on afterwards.
-- **A global loop pointer kept in a register, with stores before calls and reloads after them** (shots_project v7d874):
-  the pointer is the global itself, and the skips step it themselves (`v7d874++; continue;`, as anim_tick does); with the
+- **A global loop pointer kept in a register, with stores before calls and reloads after them** (shots_project curshot):
+  the pointer is the global itself, and the skips step it themselves (`curshot++; continue;`, as anim_tick does); with the
   step in the `for` the pointer has too few uses and stays in memory.
 - **A `test`/`cmp` far above its jump, or one that seems to do nothing: a dead store under an `if`** (in_sector 0x24a31,
   CONFIRMED). `if (dx == 0) q = dy;` with q set again on every path: 9.5b drops the store and keeps the compare.
@@ -802,7 +802,7 @@ single spellings.
   runs, so the order of plain stores in the listing is close to the source order: put that right first, accept the worse
   count, then run `--oracle` and `vauto.py` from there. When the oracle names one value among several of equal savings,
   the cause is the order of a tie, and an unrelated neutral change (a self-copy elsewhere) can turn it.
-- **A register stored to a slot in mid-function and read from the slot afterwards** (fn_1d704 0x1d7b5, CONFIRMED: 14 -> 0
+- **A register stored to a slot in mid-function and read from the slot afterwards** (scores_show 0x1d7b5, CONFIRMED: 14 -> 0
   rows) is a second variable assigned there. If the two come out the wrong way round (the first in memory, the second in
   the register), the C is right and only the weights are not: one self-copy of the first turned it.
 - **Order of two equal-size locals in the frame:** `wcc95native --slot-out FILE` writes the list the slot sort gets (id, size,
@@ -821,8 +821,8 @@ single spellings.
   removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
   chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.
 - **ents_project's last 2 rows** (MATCH 2026-12-24, see the end of this entry; before: frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
-  have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = v88b22;` plain plus
-  `{ short w_ = v7d7f4->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
+  have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = thing_y;` plain plus
+  `{ short w_ = curent->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
   2248) of `if (spr_y + (spr_h - 1) > 0xc7)` come out of the sort in another order and take each other's registers. In
   simulation, one entry less among those of `sx`, `side` and `c = 0xa0 - side * 0xa0 / (short)a` turns the tie back
   (tools: `--ra-out` list, tie.py). No C with one less was found: 889 spellings of that block, 938 type changes, 1,250
@@ -843,7 +843,7 @@ single spellings.
 - **kart_bump's last 2 rows** (history; MATCH since 2026-12-24, see its own section) (0x22cdf, 0x22ce5): two texts each miss one half (CONFIRMED). The committed one has the exact
   frame and the ox sum in EDX. The other (`.work/vfast/evo/kart_bump_regs_exact.c`, not committed) has every register and
   only `sy`, `oy` and `i` in each other's slots (8 rows): ox as `z + ((CR->f00 >> 1) - 1)` with `int z = CR->f04`, the
-  faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + cur_player]`. Order and weights decide both
+  faces index with f34 before face, the first f38 test as `((short *)curdriver)[28 + cur_player]`. Order and weights decide both
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
   both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. More in "The register trace of kart_bump".
 - **race_run, 48 -> 3 rows, then 0: MATCH 2026-12-24** (CONFIRMED by compiling; `tools/wc/vdesc.py`, then the last item here).
@@ -864,22 +864,22 @@ single spellings.
   - Declaration order is no lever here: 500 random orders give 6 results, none below 3 rows.
   - The module cut to what the function needs, in-lined callees included, compiles in 0.15 to 0.3 s instead of 2.5: without the callees that are expanded
     in line the count is wrong (116 rows).
-- **A global the game keeps in a register over whole blocks, and we do not** (fn_193a8 61 -> 0, CONFIRMED by the match):
+- **A global the game keeps in a register over whole blocks, and we do not** (zone_menu 61 -> 0, CONFIRMED by the match):
   look for what holds that register in ours. There it was the constant 20 of a wait loop in EBP, because one block of the
   source stood before an `if` where the game has it twice, once in each branch. Code that the game has twice is written
   twice; the compiler does not copy it. `mov edi,1` before a call is a statement before that call.
-- **A guessed `#pragma aux` can bar a register from every variable near the call** (fn_1832c, CONFIRMED by compiling):
+- **A guessed `#pragma aux` can bar a register from every variable near the call** (cup_menu, CONFIRMED by compiling):
   `showlines` was declared to take and return ECX, to explain one `mov ecx,1` before a call. The function itself takes three
   arguments and saves ECX (0x2a268). Without the pragma all 274 matches hold and ECX holds the caller's flag and its loop
   counters, as in the game. Check a callee's own code before giving it a pragma.
-- **After a `push`, [esp+N] names the slot at N-4.** Reading a diff without that had three flags of fn_1832c mixed up.
-- **Compare with the slots renamed** (`tools/wc/frevo.py`, fn_1832c: 33 rows -> 0, CONFIRMED). With several slots wrong the
+- **After a `push`, [esp+N] names the slot at N-4.** Reading a diff without that had three flags of cup_menu mixed up.
+- **Compare with the slots renamed** (`tools/wc/frevo.py`, cup_menu: 33 rows -> 0, CONFIRMED). With several slots wrong the
   row diff misaligns: a text with the right store order scored worse than the wrong one, and one store looked like a different
   flag. Map our slots to the game's one to one by votes (offsets corrected for pushes since the last call or jump), then
   count wrong instructions and inverted slot pairs apart, and search self-copies and declaration order on their sum.
   The order of the frame needed weights of thousands: slotsearch.py `--steps` of 2 and 40 gave no hit in 39,000 tries,
   steps of 40 to 16000 gave 107 in 48,000. Those hits take registers from other variables unless these get weight too.
-- **Stores to locals are moved up across a call.** `s364 = 0; s354 = 0;` stand after `dac_count = 1` in fn_1832c's source and
+- **Stores to locals are moved up across a call.** `s364 = 0; s354 = 0;` stand after `dac_count = 1` in cup_menu's source and
   before the call in its code (0x18f37, 0x18f67). If two stores will not come in the game's order, try them below the call.
 - **An empty `if (x) ;` ends a block, and that alone does four things** (main_menu, CONFIRMED, each needed): a constant kept in
   a variable is no longer folded (`mov edx,9` 0x1f950 and `movsx eax,dx` at each use); two equal tails stay apart
@@ -946,7 +946,7 @@ single spellings.
   each other over the whole function: annealing over equivalent spellings per site, judged by the aligned count.
 - **kart_frame MATCHES** (2026-12-24, 31 -> 0; CONFIRMED: check.sh, nmaddr 0, 128 jumps 0 elsewhere). In order of what it took:
   1. The operands first, though the rows went up (31 -> 85): the negated steps are added under their own names (`view_x += i7d610`, 0x2911f), `f06` is one
-     expression, `(v88b98 != 0) + 1` (0x29746 `setne bl` ... `inc ebx`).
+     expression, `(steer_right != 0) + 1` (0x29746 `setne bl` ... `inc ebx`).
   2. The game copies curkart into EAX at 20 places (`mov eax,edx`). At 0x29736 the copy is alive over three statements (hence BL, not AL): a local copy that
      *spans* statements, `{ struct kart *c = curkart; ...; curkart = c; }`. The same around the f1c/f18 lines after a left turn at a standstill was the last step.
   3. Cases 3 and 4 end in the same C line but in different registers. If a build gives them the same registers the compiler merges the two tails, which
@@ -991,7 +991,7 @@ single spellings.
 - **Know the target order before searching a frame** (ents_project): `slotsearch.py` leaves out a local without an entry of
   its own, and a temporary (`t23`) can stand for it. Get WANT from the trace of a text whose frame is right, if there is one.
 - **A global loop pointer that will not go into a register** (players_ahead, CONFIRMED: 22 -> 0 rows): write the step in every
-  skip (`v7d800++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
+  skip (`curdriver++; continue;`), not once behind a shared label. The merged tails look like one step in the listing, but
   each copy counts as uses when the registers are given out. Self-copies of the global do not have that effect.
 - **A value spilled to the stack while a register looks free** (ent_sprites_load, CONFIRMED: 11 -> 0 rows): the register is not
   free, a variable that the listing seems to be done with is still live. After `id == i` the compiler may use either name
@@ -1003,8 +1003,8 @@ single spellings.
   slotsearch.py order the frame and compile all its hits: 2 of 2,200 had frame and registers right together. The
   solution is not unique, so such a match says nothing about which variable the original used.
 - **Order of functions matters for the counts:** a function's jump table stands before it, so it is counted with
-  whatever function comes before. fn_16f24 had 24 rows of fn_17928's table until fn_16f90, fn_173c4 and fn_17888 stood
-  in the game's order (still out of order: music_start, save_ctl, fn_1c0f4, file_pal, fade_out).
+  whatever function comes before. grid_random had 24 rows of race_load's table until drivers_reset, faces_load and shadow_text stood
+  in the game's order (still out of order: music_start, save_ctl, help_screen, file_pal, fade_out).
 - From redcat-rrr-re (its MATCHING.md): the self-copies, the oracle and "question the structure" carry over to 9.5b.
   Not tried here yet: an empty second `case`, merged `return K;`, unreferenced labels.
 

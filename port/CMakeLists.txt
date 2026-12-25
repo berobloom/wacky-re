@@ -23,9 +23,9 @@ game_source(${ORIGINAL}/game GAME_TEXT)
 original_source(GAME ww.c
     "fade_in((unsigned char *)v7d854 = main_pal);" "fade_in((unsigned char *)(v7d854 = main_pal));" 3
     "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1
-    "void fn_1d704();  " "void fn_1d704(short, int);" 1
-    "v7d89c = curkart->ground;" "v7d89c = OR_NULL_PAGE(curkart->ground);" 1
-    "v7d89c = curkart->dust;" "v7d89c = OR_NULL_PAGE(curkart->dust);" 2
+    "void scores_show();" "void scores_show(short, int);" 1
+    "cursurf = curkart->ground;" "cursurf = OR_NULL_PAGE(curkart->ground);" 1
+    "cursurf = curkart->dust;" "cursurf = OR_NULL_PAGE(curkart->dust);" 2
     # The link game over the network (src/lan.c): the bytes, the end of a connection, and the menus.
     "short com_getc(void)\n{\n    short c;\n\n" "short com_getc(void)\n{\n    short c;\n\n    return lan_getc();\n" 1
     "void com_putc(char c)\n{\n    short out;\n\n" "void com_putc(char c)\n{\n    short out;\n\n    lan_putc(c); return;\n" 1

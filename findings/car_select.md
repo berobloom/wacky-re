@@ -9,7 +9,7 @@ Status: **CONFIRMED**: the whole function is mapped and `src/ww.c`'s `cars_menu`
 - 6861 bytes, one C function: one prologue (`push ebx,ecx,edx,esi,edi,ebp;
   sub esp,0x17c` 0x1a380-0x1a386) and one epilogue (0x1be2f-0x1be3b). Three
   early returns: 0x1b198 and 0x1b37b (both on the net `EXCESSIVE ERRORS` path)
-  and 0x1b540 (`escaped = 1`, set at 0x1b537 when `v88cec` is set).
+  and 0x1b540 (`escaped = 1`, set at 0x1b537 when `esc_now` is set).
   Largest function decoded so far.
 - The 0x20 bytes at 0x1a360 are **not padding** (STATUS said padding): two
   4-entry jump tables. 0x1a360 = 0x1b7d7, 0x1b828, 0x1b86e, 0x1b8c1, used by
@@ -33,7 +33,7 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
 
 | esp+ | value / use | address | level |
 |---|---|---|---|
-| 0x00 | buf0: this function only stores the pooled empty string byte there; passed to `print_at` (`mov ebx,esp`) and to `fn_1c0f4` as arg1 | 0x1a3ce, 0x1a5df, 0x1b2df, 0x1b415 | CONFIRMED stores, LIKELY use |
+| 0x00 | buf0: this function only stores the pooled empty string byte there; passed to `print_at` (`mov ebx,esp`) and to `help_screen` as arg1 | 0x1a3ce, 0x1a5df, 0x1b2df, 0x1b415 | CONFIRMED stores, LIKELY use |
 | 0x50 | buf1: `"CHOOSE VEHICLE"`, replaced by `"PLAYER TWO"` / `"PLAYER ONE"` | 0x1a3c9, 0x1a40e, 0x1a424 | CONFIRMED |
 | 0xa0 | buf2: `ctl_label`'s hint line (arg2), printed at (0x2e, 0xbc) | 0x1a437, 0x1a605 | CONFIRMED |
 | 0xf0 | short[8], the eight icon x values (cars 0-3, then 4-7) | 0x1a4f4, 0x1a567 | CONFIRMED store, no read here |
@@ -58,7 +58,7 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
 | 0x164 | stage machine 1 (set 0x1b97c), 2 (0x1bbde), 3 (0x1bc25), 4 (0x1bc45), 5 (0x1be08); loop while != 5 | 0x1be13 | CONFIRMED values |
 | 0x16c | = 0x2e, column 0 x (compared with `ents[i].x`) | 0x1a46d, 0x1b6d7, 0x1b765 | CONFIRMED |
 | 0x170, 0x174 | the cursor's y / x in the icon grid (car_at's args; start 0x72 / 0xee) | 0x1a513, 0x1a574, 0x1a864, 0x1a871 | CONFIRMED args |
-| 0x178 | 0 = PLAYER ONE, 2 = PLAYER TWO (the `cur_player == 1` case); base index into `sp6a878` | 0x1a3b9, 0x1a413, 0x1a6eb, 0x1ae37 | CONFIRMED |
+| 0x178 | 0 = PLAYER ONE, 2 = PLAYER TWO (the `cur_player == 1` case); base index into `aj_pics` | 0x1a3b9, 0x1a413, 0x1a6eb, 0x1ae37 | CONFIRMED |
 
 ## The eight car icons live in `ents[]` (CONFIRMED)
 
@@ -105,8 +105,8 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
   8-record setup loops) writes `ents[8].x` = 0xec, `ents[8].y` = 0x8e,
   `ents[8].f8` = 0 and `ents[8].frame` = 0; the draw at 0x1a6d2-0x1a710 takes
   spr_x/spr_y from `ents[8].x/y` with spr_h 0x1c / spr_w 0x26 and
-  `sprptr = sp6a878[pbase]` (0x1a6fb), and the second one at 0x1ae03-0x1ae37 uses
-  the box *locals* ([esp+0x168]/[esp+0x154]) with `sp6a878[pbase + flip]`. So
+  `sprptr = aj_pics[pbase]` (0x1a6fb), and the second one at 0x1ae03-0x1ae37 uses
+  the box *locals* ([esp+0x168]/[esp+0x154]) with `aj_pics[pbase + flip]`. So
   `ents[8].frame` is set to 0 here and the box's two-frame toggle lives in the
   0x160 local, not in the record.
 - Consequence: what the first pass of this file called `carbox_x` (0x7399c) /
@@ -114,7 +114,7 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
   `ents` has to be declared `struct ent ents[9]` for those writes to land. The
   rebuild does, and its writes match.
 
-## `v7d338[]` = the per-car lock (STRONGLY SUPPORTED; closes most of QUESTIONS 4)
+## `car_locked[]` = the per-car lock (STRONGLY SUPPORTED; closes most of QUESTIONS 4)
 
 Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 
@@ -122,16 +122,16 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   `spr_y`+0x12) over every ent whose slot flag is set and `sel == -1`
   (0x1462d-0x14659) — a lock mark over the icon.
 - `cars_menu` 0x1ac0e-0x1ac3f (net path) and 0x1b461-0x1b491: if
-  `v7d338[car under the cursor] != 0` then `btn_go = 0` and the two cursor
+  `car_locked[car under the cursor] != 0` then `btn_go = 0` and the two cursor
   counters (0x160, 0x118) are zeroed, so the choice cannot be confirmed.
 - On confirm with the car locked: `voice_play(0x1a)` and three lines into
   `str7c854` slots 0..2 then `showlines(3,1,0,0)` (0x1b493-0x1b4dc):
   `" PLEASE READ ORDERING INFO "`, `" TO FIND OUT HOW TO RACE   "`,
   `" WITH THIS ANIMAL.         "` — the order-the-full-game nag.
-- The only writer is `fn_1a2f8` 0x1a2f8 (clears all 8, then sets [0], [1],
-  [5], [6]): off-net when `v7e574`, on-net when `link_edition == 1`.
-- `v7e574` is the shareware flag: 0x34463-0x344d4 looks up `"42.GAM"` then
-  `"20.GAM"` with `datfind`, and sets `v7e574 = 1`, `edition = 1` when neither
+- The only writer is `cars_lock` 0x1a2f8 (clears all 8, then sets [0], [1],
+  [5], [6]): off-net when `upgrade_lock`, on-net when `link_edition == 1`.
+- `upgrade_lock` is the shareware flag: 0x34463-0x344d4 looks up `"42.GAM"` then
+  `"20.GAM"` with `datfind`, and sets `upgrade_lock = 1`, `edition = 1` when neither
   is present (2 when `20.GAM`, 3 when `42.GAM`); at 0x344e7 it prints
   `"SHAREWARE RELEASE."` in that case.
   So: the shareware release locks cars 0, 1, 5 and 6. CONFIRMED for the code,
@@ -142,7 +142,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - Caption is centred: `x = (0x140 - 8*strlen(buf1)) / 2` 0x1a43c-0x1a46b, kept
   in ECX (0x1a4a9) across both setup loops, then `movsx eax, cx` 0x1a5c8 as
   print_at's arg1.
-- The selection box (`sp6a878[id0 + id1]`, `spr_h = 0x1c`, `spr_w = 0x26`) is drawn in
+- The selection box (`aj_pics[id0 + id1]`, `spr_h = 0x1c`, `spr_w = 0x26`) is drawn in
   three places: 0x1a983-0x1a996, 0x1ae3f-0x1ae5d (right after the `ents_show` 0x1adfe)
   and 0x1ba13-0x1ba31. CONFIRMED by the three `call spr_draw`; our C had only two of
   them until iter 60 - the middle one was missing, and fndiff hid it.
@@ -153,7 +153,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   60 ticks 0x1aa04/0x1aa23, 0x1a ticks 0x1aeef, 10 ticks 0x1af1b/0x1bb37,
   4 ticks 0x1afb4).
 - Each frame ends with `page_show` (0x37de0, LIKELY the flip/present) and the
-  `key88ccd` screenshot hook (0x1a724, 0x1a9ae, 0x1ae99, 0x1baf5).
+  `key_f10_alias` screenshot hook (0x1a724, 0x1a9ae, 0x1ae99, 0x1baf5).
 - The car-name block 0x1a8a7-0x1a932 (CONFIRMED; our C was wrong until iter 75):
   `p7d838 = tab6e5b0[cd]` 0x1a8d1 and `p7d764 = p7d838 + 1` (stored twice, 0x1a8d6
   and 0x1a8ee - the first is dead), then `add dword [0x7d838],4` 0x1a8f6: the
@@ -178,7 +178,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 ## Control and net unpack (CONFIRMED pairs of `and`/store)
 
 - `btn_hop = (last_scan == 0x3b)` 0x1ab47-0x1ab55 — LIKELY the F1 help key: it
-  leads to `fn_1c0f4(buf0)` and `msgbox("REMOTE IS VIEWING HELP")`
+  leads to `help_screen(buf0)` and `msgbox("REMOTE IS VIEWING HELP")`
   (0x60b8c, 0x1b0a7) and to a full control reset 0x1b0b1-0x1b129.
 - F1 in a net game (CONFIRMED, listing): `ok` is set when it is this machine's turn (player 0 and netgame 1, or player 1 and
   netgame 2), and 0x1b05b `jne 0x1b2dd` then shows the help here. The other machine shows "REMOTE IS VIEWING HELP", sends one
@@ -192,10 +192,10 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   / je 0x1acd7`; the earlier note had the two player values swapped),
   bit2 -> `btn_go`,
   bit3 -> `btn_fire`, bit4 -> `btn_brake`, bit5 -> `btn_hop`,
-  bit6 -> `v88cec`; otherwise bit5 only, and only if `btn_hop == 0` (0x1ad23).
+  bit6 -> `esc_now`; otherwise bit5 only, and only if `btn_hop == 0` (0x1ad23).
 - `btn_fire != 0 || key_select != 0` forces `btn_go = 1` (0x1ab9a, 0x1b3a0,
   0x1b3b3) — LIKELY: `btn_go` is this screen's confirm/fire control.
-- Per-player control bytes: `v7b6d9` / `v7b6db` in 12-byte records set
+- Per-player control bytes: `left_key_down` / `right_key_down` in 12-byte records set
   `ctl_left` / `ctl_right` (0x1abc2, 0x1abd5), and `cfg7712c == 0` picks
   `btn_brake` vs `[cur_player*12+0x7b6df]` for `btn_go` (0x1b2c4-0x1b39a).
 - `net_key` returns an error count in AX into `net_error`; nonzero -> `screen_keep`
@@ -223,8 +223,8 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   loaded as a *word* here, 0x7ec74).
 - If that whole chain is skipped (`escaped != 0`, 0x1bd8c): with
   `ok = (!shoot_out && !duck_shoot) && (!two_race || cur_player == 1)`
-  (0x1bd9a-0x1bdca) `v7d854 = main_pal` and `fn_1832c()` runs (0x1bdcf-0x1bdd9);
-  else when `shoot_out || duck_shoot`: `race_cup = 3`, `v88b88 = v88c96`
+  (0x1bd9a-0x1bdca) `v7d854 = main_pal` and `cup_menu()` runs (0x1bdcf-0x1bdd9);
+  else when `shoot_out || duck_shoot`: `race_cup = 3`, `cup_race = zone_choice`
   (0x1bde0-0x1be02).
 - Exit: `myplayer = [esp+0x140]` (0x1be29) — the car the player picked.
 

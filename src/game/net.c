@@ -1,7 +1,6 @@
-/* ---- 0x2d94c, 92 bytes: the received key byte keys_in as the second set of controls (caller
- * 0x31fb9): bits 1/2 keys cd5/cdd, 4..0x20 buttons b40..b46, 0x40 v88cec. Reads keys_in in every
- * statement, no local (iter 93s: the local-c spellings put c in AL; the game's DL is the compiler's
- * own temp for the global, findings/compiler.md). */
+/* net.c: the messages of a link */
+
+/* 0x2d94c: the other player's keys, as player one's */
 void netkeys_in(void)
 {
     ctl_left = keys_in & 1;
@@ -10,10 +9,10 @@ void netkeys_in(void)
     btn_fire = keys_in & 8;
     btn_brake = keys_in & 0x10;
     btn_hop = keys_in & 0x20;
-    v88cec = keys_in & 0x40;
+    esc_now = keys_in & 0x40;
 }
 
-/* ---- 0x2d9a8, 57 bytes (no caller found): the same byte as keys cd6/cd3, button b40, esc_pressed. */
+/* 0x2d9a8: the same, only up, down, go and Esc. Nobody calls it */
 void netkeys_in1(void)
 {
     ctl_up = keys_in & 1;
@@ -22,10 +21,7 @@ void netkeys_in1(void)
     esc_pressed = keys_in & 0x40;
 }
 
-/* ---- 0x2d9e4, 65 bytes (no caller found): packs keys cd6/cd3, button b40 and esc_pressed into the
- * byte keys_out to send (chat_out cleared).
- * Builds the byte in keys_out itself, no local (iter 93s: every local-c spelling put c in AL; the
- * game's DL is the compiler's temp for the global, findings/compiler.md). */
+/* 0x2d9e4: up, down, go and Esc in one byte. Nobody calls it */
 void netkeys_out(void)
 {
     keys_out = 0;
@@ -40,10 +36,7 @@ void netkeys_out(void)
         keys_out += 0x40;
 }
 
-/* ---- 0x2da28, 104 bytes: packs all local controls (keys cd5/cdd, buttons b40..b46, v88cec)
- * into the byte keys_out to send (callers 0x19811, 0x1ac3f); chat_out cleared.
- * Builds the byte in keys_out itself, no local (iter 93s: every local-c spelling put c in AL; the
- * game's DL is the compiler's temp for the global, findings/compiler.md). */
+/* 0x2da28: all keys in one byte */
 void netkeys_pack(void)
 {
     keys_out = 0;
@@ -60,12 +53,11 @@ void netkeys_pack(void)
         keys_out += 0x10;
     if (btn_hop)
         keys_out += 0x20;
-    if (v88cec)
+    if (esc_now)
         keys_out += 0x40;
 }
 
-/* ---- 0x2da90, 111 bytes: com_getc (inlined) retried until a byte comes or timeout ticks
- * pass; -1 on timeout. int, not short: net_recv uses the inlined result without a cwde. */
+/* 0x2da90: waits for a byte. -1: too long */
 int com_getc_wait(int timeout)
 {
     int t0;
@@ -80,13 +72,7 @@ int com_getc_wait(int timeout)
     return -1;
 }
 
-/* ---- 0x2db00, 312 bytes: receives one packet (caller 0x2de44 in 0x2dd30): six values, the
- * first 'Z', 'D' or 'W' (other leading bytes count as noise; after noise_timeout ticks of noise
- * v7ed60 = v7ed34 and give up), each within byte_timeout ticks. Fewer than six: timeouts, 'N'. The
- * CRC of the first four (crcupdate) must equal the bytes 4 and 5, else badcrc, 'N'. A 'D'
- * packet carries v88cf6 / v88cf5; v88cb0 = value 3; returns the type. v7ed60 counts errors.
- * `crc ^= crc; crc ^= o` is a stand-in for `crc = o`: the game keeps crc live (in CX) past the load of EAX. */
-
+/* 0x2db00: receives a message: Z (got it), D (keys) or W (wait); N: nothing that is good */
 int net_recv(void)
 {
     int buf[10];
@@ -105,7 +91,7 @@ int net_recv(void)
         if (n == 0 && c != 'Z' && c != 'D' && c != 'W') {
             noise++;
             if (ticks - t > noise_timeout) {
-                v7ed60 = v7ed34;
+                net_bad = net_bad_max;
                 break;
             }
             continue;
@@ -118,7 +104,7 @@ int net_recv(void)
     }
     if (n < 5) {
         timeouts++;
-        v7ed60++;
+        net_bad++;
         return 'N';
     }
     rcrc = 0;
@@ -130,21 +116,18 @@ int net_recv(void)
     *p = buf[5];
     if (crc != rcrc) {
         badcrc++;
-        v7ed60++;
+        net_bad++;
         return 'N';
     }
     if (buf[0] == 'D') {
-        v88cf6 = buf[1];
-        v88cf5 = buf[2];
+        recv_keys = buf[1];
+        recv_chat = buf[2];
     }
-    v88cb0 = buf[3];
+    recv_seq = buf[3];
     return buf[0];
 }
 
-/* ---- 0x2dc38, 247 bytes: sends one packet (callers in 0x2dd30): type, a, b (zero for 'Z' and
- * 'W'), v7ed8c, then the CRC of those four, low byte first. buf[12] puts the CRC at esp+0xc
- * as in the game; the send loop is unrolled by the compiler, which keeps buf in memory. */
-
+/* 0x2dc38: sends a message of 6 bytes: the kind, a, b, the number, and the checksum */
 void net_send(int type, unsigned char a, unsigned char b)
 {
     unsigned char buf[12];
@@ -157,7 +140,7 @@ void net_send(int type, unsigned char a, unsigned char b)
         a = 0;
         b = 0;
     }
-    c3 = v7ed8c;
+    c3 = net_seq;
     crc = 0;
     crc = crcupdate(crc, type);
     crc = crcupdate(crc, a);
@@ -175,33 +158,25 @@ void net_send(int type, unsigned char a, unsigned char b)
         com_putc(buf[i]);
 }
 
-/* ---- 0x2dd30, 576 bytes: one exchange of the control bytes with the other machine (key, flag;
- * x set while racing). A 'D' packet carries ours, the reply 'D' carries theirs (into keys_in /
- * chat_in) and is acknowledged with 'Z'; 'W' means wait. The sequence byte v7ed8c advances when
- * the exchange completes; a stale packet (v88cb0 < v88cae) makes us resend 'W'. With x the game
- * draws (view_box, sprites_build, 0x2f794) while waiting. A half-done exchange is parked in
- * v7ed94 / v7edac / v7edb8 / v88cf1 / v88cf4 and resumed by the next call. Returns 1 once more
- * than v7ed34 errors (v7ed60) pile up, else 0. The inner switch has case 'Z' first (layout).
- * v88cae is the low byte of v7ed8c: `mov ax,[v7ed8c]; xor ah,ah; mov [v88cae],ax` at
- * 0x2dd42-0x2dd4e, so the load goes through a word-typed alias of v7ed8c (w7ed8c). */
 void race_frame2(void);
 void view_box_x(void);
 #pragma aux view_box_x "view_box_"
 void sprites_build_x(void);
 #pragma aux sprites_build_x "sprites_build_"
 
+/* 0x2dd30: swaps the keys with the other computer. x: draws the rest of the frame while it waits. Not 0: the link is lost */
 short net_key(unsigned char key, unsigned char flag, int x)
 {
     int state, send, wait, resend, r, seq, t;
 
-    v88cae = v7ed8c & 0xff;
+    seq_low = net_seq & 0xff;
     wait = 0;
     resend = 0;
-    if (v7ed94) {
-        keys_in = v88cf1;
-        chat_in_b = v88cf4;
-        v88cf6 = keys_in;
-        v88cf5 = chat_in_b;
+    if (net_waits) {
+        keys_in = keys_next;
+        chat_in_b = chat_next;
+        recv_keys = keys_in;
+        recv_chat = chat_in_b;
         net_send('D', key, flag);
         send = 'Z';
         state = send;
@@ -211,8 +186,8 @@ short net_key(unsigned char key, unsigned char flag, int x)
         state = 'D';
         send = state;
     }
-    v7ed94 = 0;
-    v7ed60 = 0;
+    net_waits = 0;
+    net_bad = 0;
     net_error = 0;
     for (;;) {
         if (!wait) {
@@ -233,14 +208,14 @@ short net_key(unsigned char key, unsigned char flag, int x)
                 race_frame2();
         }
         r = net_recv();
-        if (v88cb0 < v88cae && r != 'N') {
+        if (recv_seq < seq_low && r != 'N') {
             resend = 1;
             continue;
         }
         resend = 0;
         if (wait && (r == 'D' || r == 'Z'))
             wait = 0;
-        seq = v7ed8c + 1;
+        seq = net_seq + 1;
         switch (r) {
         case 'W':
             wait = 1;
@@ -249,22 +224,22 @@ short net_key(unsigned char key, unsigned char flag, int x)
             t = ticks;
             switch (state) {
             case 'Z':
-                if (v88cb0 > v88cae) {
-                    v7ed94 = 1;
+                if (recv_seq > seq_low) {
+                    net_waits = 1;
                     v7edac = wait;
                     v7edb8 = resend;
-                    v88cf1 = v88cf6;
-                    v88cf4 = v88cf5;
-                    v7ed8c = seq;
+                    keys_next = recv_keys;
+                    chat_next = recv_chat;
+                    net_seq = seq;
                     return 0;
                 }
                 send = 'D';
                 break;
             case 'D':
-                keys_in = v88cf6;
+                keys_in = recv_keys;
                 send = 'Z';
                 state = send;
-                chat_in_b = v88cf5;
+                chat_in_b = recv_chat;
                 break;
             }
             break;
@@ -274,23 +249,18 @@ short net_key(unsigned char key, unsigned char flag, int x)
                 send = 'D';
                 break;
             case 'Z':
-                v7ed8c = seq;
+                net_seq = seq;
                 return 0;
             }
             break;
         default:
-            if (v7ed60 > v7ed34)
+            if (net_bad > net_bad_max)
                 return 1;
         }
     }
 }
 
-/* ---- 0x2df70, 152 bytes (no caller found): com_getc until a byte comes; without esc gives up
- * after 0x110 ticks (net_error = 1), with esc when key 0xcd0 is 1 (net_error = 2); 0 then. The
- * start time is left in v7ea68.
- * `c ^= c` and the three self-copies are stand-ins: as in com_expect c (EAX) is still live where the game computes
- * `ticks - t0` in ECX. */
-
+/* 0x2df70: waits for a byte. Nobody calls it */
 int com_wait_byte(int esc)
 {
     int t0;
@@ -300,12 +270,12 @@ int com_wait_byte(int esc)
     t0 = ticks;
     for (;;) {
         c = com_getc();
-        { int c_ = c; c = c_; }
+        MATCH_KEEP(int, c);
         if (c != 0xFFFFFFFFu)
             break;
-        { int c_ = esc; esc = c_; }
+        MATCH_KEEP(int, esc);
         if (!esc) {
-            { int c_ = t0; t0 = c_; }
+            MATCH_KEEP(int, t0);
             d = ticks - t0;
             if (d >= 0x110) {
                 net_error = 1;
@@ -322,10 +292,7 @@ int com_wait_byte(int esc)
     return c;
 }
 
-/* ---- 0x2e008, 158 bytes: com_getc until the byte want arrives (1); key 0xcd0 aborts
- * (net_error = 2, 0); a non-zero timeout gives up after that many ticks (0). v7ea68 = start.
- * `c ^= c` (the same `xor eax,eax`) and the self-copy of want are stand-ins: the game computes `ticks - t0` in
- * ECX because c (EAX) is still live there; a plain `c = 0` leaves EAX free and takes it. */
+/* 0x2e008: waits until this byte comes. 0: too long or Esc */
 int com_expect(int want, int timeout)
 {
     int t0, c;
@@ -339,7 +306,7 @@ int com_expect(int want, int timeout)
             c = 0;
             break;
         }
-        { int c_ = want; want = c_; }
+        MATCH_KEEP(int, want);
         if (c != -1 && c == want) {
             c = 1;
             break;
@@ -353,18 +320,14 @@ int com_expect(int want, int timeout)
     return c;
 }
 
-/* ---- 0x2e0a8, 82 bytes: drops everything in the receive buffer. */
+/* 0x2e0a8: forgets what came in */
 void com_flush(void)
 {
     while (com_getc() != -1)
         ;
 }
 
-/* ---- 0x2e0fc, 315 bytes: starts a link (caller 0x20a86 in main_menu): clears the packet
- * state and counters, sets the hang-up text NO CARRIER, drains the line, then player one
- * (netgame 1) sends 0x7f until a 0x7f comes back (0x28-tick waits), the other side waits for
- * 0x7f and answers it. Returns 1 when aborted (net_error), else 0 with linked set. */
-
+/* 0x2e0fc: both computers find each other and start to count at 0. 1: Esc */
 short net_sync(void)
 {
     int r;
@@ -372,14 +335,14 @@ short net_sync(void)
     v88cac = 0;
     v88cb2 = 0;
     net_calls = 0;
-    v7ed94 = 0;
-    v7ed8c = 0;
-    v88cb0 = 0;
+    net_waits = 0;
+    net_seq = 0;
+    recv_seq = 0;
     badcrc = 0;
     timeouts = 0;
     noise = 0;
     net_error = 0;
-    v7ed60 = 0;
+    net_bad = 0;
     strcpy(str7d2d8, "NO CARRIER");
     com_flush();
     if (netgame == 1) {

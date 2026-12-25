@@ -1,3 +1,5 @@
+/* sound.c: music, the settings file, the voices, and starting the sound system */
+
 /* ---- music (Apogee Sound System MUSIC_ calls) */
 
 int MUSIC_SongPlaying(void);
@@ -5,6 +7,7 @@ int MUSIC_StopSong(void);
 int MUSIC_PlaySong(int song, int loop);
 char *MUSIC_ErrorString(int code);
 
+/* 0x11834: plays cursong; stops the program when that fails */
 void music_play(int loop)
 {
     union REGS r;
@@ -18,6 +21,7 @@ void music_play(int loop)
     }
 }
 
+/* 0x1180c: changes the song, and plays it when music is on */
 void music_start(int song, int loop)
 {
     music88bcc = 0;
@@ -29,9 +33,6 @@ void music_start(int song, int loop)
     }
 }
 
-/* music_start(s, 0) as the game has it at its four sites (0x11885, 0x2b697, 0x2cad8, 0x2e728): both arguments are
- * ready before the first store, so a block ends there, and it does not at the sites that pass 1. The `if` leaves
- * no code. A macro or a second function in 1994 is SPECULATIVE. */
 #define MUSIC_ONCE(s) { \
         int song_ = s; \
         int loop_ = 0; \
@@ -46,22 +47,19 @@ void music_start(int song, int loop)
         } \
     }
 
-/* MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
- * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
- * Here it keeps the inlined loop argument, a zero, ahead of the stores (`xor edx,edx` 0x11885). Inside
- * music_start itself the cut breaks the callers that pass 1. */
+/* 0x11884: plays a song once and waits, then the song of the menus again */
 void music_jingle(int song)
 {
     int loop = 0;
 
-    if (song)
-        ;                           /* no code; cuts the block, see the note */
+    MATCH_CUT(song);
     music_start(song, loop);
     while (MUSIC_SongPlaying())
         ;
     music_start(menusong, 1);
 }
 
+/* 0x118f8: no key or button of player one is held */
 void input_clear1(void)
 {
     ctl_left = 0;
@@ -74,23 +72,25 @@ void input_clear1(void)
     btn_hop = 0;
 }
 
+/* 0x1193c: the same for player two */
 void input_clear2(void)
 {
-    key88cc3 = 0;
-    key88ccc = 0;
-    key88cc4 = 0;
-    key88cc5 = 0;
-    key88cc6 = 0;
-    key88cc7 = 0;
+    ctl_left2 = 0;
+    ctl_right2 = 0;
+    btn_go2 = 0;
+    btn_fire2 = 0;
+    btn_brake2 = 0;
+    btn_hop2 = 0;
 }
 
 /* ---- configuration file */
 
 void waitkey(void);
-void waitkey_x(void);   /* called, not inlined: the game calls 0x341d8 */
+void waitkey_x(void);
 #pragma aux waitkey_x "waitkey_"
 int save_config(short keep);
 
+/* 0x11a38: writes the settings file. keep: clears the flag cfg7ee2a first */
 int save_config(short keep)
 {
     FILE *f;
@@ -111,13 +111,14 @@ int save_config(short keep)
     }
     if (keep && cfg7ee2a)
         cfg7ee2a = 0;
-    fwrite(cfg7ee1c, 0x492, 1, f);
+    fwrite(cfg_game, 0x492, 1, f);
     fwrite(ctl_keys, 0x18, 1, f);
-    fwrite(cfg77128, 0x630, 1, f);
+    fwrite(cfg_setup, 0x630, 1, f);
     fclose(f);
     return 1;
 }
 
+/* 0x119d8: notes that there is a saved game, with its engine and cups, and writes the settings file */
 int save_ctl(void)
 {
     if (two_race) {
@@ -133,6 +134,7 @@ int save_ctl(void)
     return save_config(0);
 }
 
+/* 0x11ac8: forgets the keys that DOS still has */
 void flushkeys(void)
 {
     while (kbhit())
@@ -143,10 +145,7 @@ void flushkeys(void)
 
 void FX_StopAllSounds(void);
 
-/* MATCH (iter 116, wcperm.py): the -1 constant goes through a local assigned before the `if`
- * (`new_var = -1;`, not an initializer - iter 94's `int m = -1` propagated and kept EBX/EDX swapped;
- * the separate earlier assignment gives the game's EDX/EBX at 0x11b1e). Was differs: 4 rows
- * (iter 94 vbatch 7 spellings, all 4; store order does not move a constant's home). */
+/* 0x11adc: silence: no sound plays any more */
 void voices_reset(void)
 {
     int new_var;
@@ -166,6 +165,7 @@ void voices_reset(void)
     }
 }
 
+/* 0x11bbc: voicebusy: does this voice still sound */
 void voice_check(int n)
 {
     voicebusy = 0;
@@ -180,6 +180,7 @@ void voice_check(int n)
 
 void voice_play(int n);
 
+/* 0x11c04: plays voice n: 0..7 the animals, from 8 the sounds of the race */
 void voice_play(int n)
 {
     char *data;                                 /* v unused: game callers pass 1 or 2 args (EDX) */
@@ -215,6 +216,7 @@ char *FX_ErrorString(int err);
 void FX_SetVolume(int vol);
 void joy_poll(void);
 
+/* 0x11c9c: starts music and sounds with the cards from the settings, and looks for a joystick. 0: failed */
 int sound_init(void)
 {
     int status;
@@ -279,14 +281,14 @@ int sound_init(void)
     joy_poll();
     input_clear1();
     if (joyfound) {
-        v7ee4a = 0;
-        ((short *)cfg77128)[0] = 0;
-        ((short *)cfg77128)[1] = 0;
-        ((short *)cfg77128)[2] = 1;
+        ctl_device = 0;
+        ((short *)cfg_setup)[0] = 0;
+        ((short *)cfg_setup)[1] = 0;
+        ((short *)cfg_setup)[2] = 1;
     }
-    if (!v7ee4a)
-        v7ee44 = 0;
-    else if (v7ee44)
+    if (!ctl_device)
+        joy_in_use = 0;
+    else if (joy_in_use)
         return 1;
     joy_skip = 1;
     return 1;
@@ -298,8 +300,7 @@ short datfind(char *name);
 long datsize(void);
 void readdat(void *buf, int n);
 
-/* MATCH (2026-12-23), no stand-ins: the sample pointer is built in a local in two steps (`p = voicedata; p += offs[..]`),
- * which gives it more savings than the priority counter, so it gets EBX (0x1202c) and the counter ECX. */
+/* 0x11f98: the voices for the PC speaker and AdLib, from AUDIOT.FX */
 void voices_load(void)
 {
     long *offs;
@@ -342,8 +343,7 @@ void voices_load(void)
     free(offs);
 }
 
-/* The second loop's name pointer is the explicit `nm`, declared before i/pri and set after the
-   MOTOR.VOC read: with `names[i]` the compiler's own pointer took pri's slot (0x168/0x16C swapped). */
+/* 0x12124: the voices for the other cards: the .VOC files, by priority */
 void sounds_load(void)
 {
     char names[27][12] = {

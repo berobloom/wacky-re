@@ -1,37 +1,37 @@
+/* race_screen.c: the first frame of a race, and the "dope" animation */
+
 /* ---- status bar */
 
 void spr_grab(void);
 
-/* MATCH (2026-12-23): sprptr through a local (9 rows -> 4), and after the one-player name's strcpy a block cut and buf
- * through a local, so print_at's arguments are set up after the copy (0x13123, 0x13133). Findings/compiler.md
- * "The scheduler's rule"; the cut reproduces a block's end, not a known source. */
+/* 0x12f80: what stays on the screen during a race: names, panels, the small map */
 void draw_status(void)
 {
     char buf[80];
 
-    if (v7d998 != 0 && v7d998 != 3)
+    if (demo_state != 0 && demo_state != 3)
         return;
-    if (v88ca0) {
+    if (map_mode) {
         spr_x = 0;
         spr_y = 0x3C;
         spr_w = 0x4E;
         spr_h = 0x32;
-        sprptr = img7eb5c;
+        sprptr = medal_pic;
         spr_draw();
-        if (v88ca0 == 1) {
+        if (map_mode == 1) {
             {
-                char *img = img7eb3c;
+                char *img = map_pic;
 
                 sprptr = img;
             }
             spr_grab();
-            v88ca0 = 2;
+            map_mode = 2;
         }
     }
-    if (v88bde) {
+    if (split_screen) {
         spr_x = 4;
         spr_y = 1;
-        strcpy(buf, driver_names[v88c6a]);
+        strcpy(buf, driver_names[player_two]);
         print_at(spr_x, spr_y, buf, 0);
         strcpy(buf, driver_names[myplayer]);
         spr_x = 4;
@@ -44,9 +44,8 @@ void draw_status(void)
             if (view_on[0])
                 strcpy(buf, driver_names[myplayer]);
             else
-                strcpy(buf, driver_names[v88c6a]);
-            if (shoot_out)
-                ;                       /* no code; cuts the block, see the note */
+                strcpy(buf, driver_names[player_two]);
+            MATCH_CUT(shoot_out);
             {
                 char *b = buf;
 
@@ -81,18 +80,18 @@ void draw_status(void)
                 if (netgame == 1)
                     strcpy(buf, driver_names[myplayer]);
                 else
-                    strcpy(buf, driver_names[v88c6a]);
+                    strcpy(buf, driver_names[player_two]);
                 print_at(spr_x, spr_y, buf, 0);
                 spr_x = 0x4A;
                 print_at(spr_x, spr_y, "SCORE", 0);
                 spr_x = 4;
                 spr_y += 0x1E;
                 if (netgame == 1)
-                    strcpy(buf, driver_names[v88c6a]);
+                    strcpy(buf, driver_names[player_two]);
                 else
                     strcpy(buf, driver_names[myplayer]);
                 print_at(spr_x, spr_y, buf, 0);
-                v7ec7c = spr_y;
+                status_y = spr_y;
                 spr_x = 0x4A;
                 print_at(spr_x, spr_y, "SCORE", 0);
             }
@@ -104,7 +103,7 @@ void draw_status(void)
         sprptr = img7d810;
         spr_draw();
     }
-    if (v7d998 == 3)
+    if (demo_state == 3)
         print_at(0xE8, 6, "DEMO MODE ", 0);
     if (!shoot_out && !two_race && !duck_shoot && race_class == 4)
         print_at(0xE8, 6, "TIME TRIAL", 0);
@@ -116,7 +115,7 @@ void getpalette(void);
 void page_copy(void);
 void pcx_load(char *name, int n);
 void fade_out(char *p);
-void pcx_blit(void);                  /* asm 0x375cd: pushal..popal, no arguments, reads pcx_src; every register survives */
+void pcx_blit(void);
 void view_box(void);
 void floor_draw(void);
 void players_frames(void);
@@ -133,16 +132,17 @@ void anim_tick(void);
 void page_show(void);
 void fade_in(unsigned char *target);
 
+/* 0x133d8: the first frame of a race, on all pages, with fades */
 void frame_draw(void)
 {
-    if (v7d998 == 2)
-        pcx_load(rec7c208[v88c8e].f00, 1);
-    for (v88b72 = 0; v88b72 <= 1; v88b72++) {
-        karts[v88b72].wrong_way = 0;
-        karts[v88b72].wrong_blink = 0;
-        karts[v88b72].lap_note = 0;
+    if (demo_state == 2)
+        pcx_load(rec7c208[demo_no].f00, 1);
+    for (drv = 0; drv <= 1; drv++) {
+        karts[drv].wrong_way = 0;
+        karts[drv].wrong_blink = 0;
+        karts[drv].lap_note = 0;
     }
-    if (!v7d998) {
+    if (!demo_state) {
         palptr = pal7d850;
         getpalette();
         fade_out(pal7d850);
@@ -152,7 +152,7 @@ void frame_draw(void)
     pcx_src = p6a97c;
     pcx_blit();
     page_draw = 16000;
-    if (v7d998 != 0 && v7d998 != 3) {
+    if (demo_state != 0 && demo_state != 3) {
         page_from = 16000;
         page_to = 32000;
         page_copy();
@@ -161,42 +161,42 @@ void frame_draw(void)
     if (view_on[0])
         floor_draw();
     v88bf4 = 0;
-    v88b78 = 0;
-    p7d86c = ((char *)crecs);
+    ncrecs = 0;
+    currec = ((char *)crecs);
     players_frames();
     players_project();
     ents_project();
     self_project();
-    if (v88c38)
+    if (lights_shown)
         lights_project();
     shots_project();
-    if (v88b78)
+    if (ncrecs)
         sprites_draw();
     if (shoot_out || two_race) {
         view2_in();
         view_box();
         if (view_on[1]) {
-            if (v88bde)
+            if (split_screen)
                 floor_draw_upper();
             else
                 floor_draw();
         }
         v88bf4 = 0;
-        v88b78 = 0;
-        p7d86c = ((char *)crecs);
+        ncrecs = 0;
+        currec = ((char *)crecs);
         players_frames();
         players_project();
         ents_project();
         self_project();
-        if (v88c38)
+        if (lights_shown)
             lights_project();
         shots_project();
-        if (v88b78)
+        if (ncrecs)
             sprites_draw();
         view2_out();
     }
-    if (v88ca0)
-        v88ca0 = 1;
+    if (map_mode)
+        map_mode = 1;
     draw_status();
     overlay_draw();
     hud_draw();
@@ -208,7 +208,7 @@ void frame_draw(void)
         while (key_f10)
             ;
     }
-    if (!v7d998)
+    if (!demo_state)
         fade_in((unsigned char *)p7d718);
     page_draw = 0;
     page_from = 16000;
@@ -220,6 +220,7 @@ void frame_draw(void)
 
 void ani_dope(void);
 
+/* 0x136f8: loads the animations of the giggles */
 void ani_giggles(void)
 {
     datfind("GIGGLES.SP");
@@ -231,6 +232,7 @@ void ani_giggles(void)
     anidope = 0;
 }
 
+/* 0x1375c: starts the "dope" animation when it is time */
 void ani_tick(void)
 {
     if (anitimer >= 0x36) {
@@ -240,6 +242,7 @@ void ani_tick(void)
     }
 }
 
+/* 0x13780: loads the "dope" animation, unless it is there, and starts it */
 void ani_dope(void)
 {
     if (!anidope) {
@@ -264,6 +267,7 @@ void ani_dope(void)
 
 void drawsprite_clip(void);
 
+/* 0x13858: draws a frame of it and makes a step: up, wait, burp, down */
 void ani_draw(void)
 {
     sprptr = anip1 + aniframe * (72 * 80);

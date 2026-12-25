@@ -6,11 +6,11 @@ usage: port/tests/racecmp.py ORIG.bin PORT.bin [FRAMES]       -> SAME ... / DIFF
 
 A trace is one record per race frame, taken at race_run's `ticks2++` (the game's 0x3114c `inc
 [0x7ec64]`; src/ww.c race_run): ticks2 (4 bytes), the eight player records `players` 0x6aa90
-(0x340 bytes) and the start order v70720 0x70720 (16 bytes). The port writes it from gdb
+(0x340 bytes) and the start order grid 0x70720 (16 bytes). The port writes it from gdb
 (port/tests/check.sh race, `append binary memory`); the original's comes from
 `tools/dosrun.py watch 0x3114c+codedelta 0x7ec64+d:4,0x6aa90+d:0x340,0x70720+d:0x10`, converted with
 --from-watch. The race steps once per frame (ticks only pace the display), so the frames compare
-whatever the speed; the start order depends on the grid seed (racetime at fn_1be3c), which the
+whatever the speed; the start order depends on the grid seed (racetime at grid_shuffle), which the
 caller makes equal. Every byte must be equal except players[].f5e (+0x5e, a pointer into a heap
 table, `*(int *)lit72350 + ...`), which must differ by one constant: the two heaps' bases.
 """

@@ -1,27 +1,27 @@
 # Classes and game modes
 
-Status: OPEN (the per-class users after `classes_menu` and the values at `tbl7e730` are not
+Status: OPEN (the per-class users after `classes_menu` and the values at `speeds` are not
 settled; the class menu itself is rebuilt, `classes_menu` 0x19eac in `src/ww.c`, one store
 out of place; the lap menu 0x1a148 and the pre-`cars_menu` setup 0x1a2f8 are byte-identical)
 
 ## Summary
 
 `race_class` (0x88bb2) is the class/game-mode index chosen by the menu at 0x19eac:
-1 AMATEUR, 2 PRO, 3 CHAMPION, 4 TIME TRIAL, 5 KID MODE. `fn_19db8` (0x19db8)
-maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
-(a per-class value) and `v88b84` (an index into the word table at 0x7e730).
+1 AMATEUR, 2 PRO, 3 CHAMPION, 4 TIME TRIAL, 5 KID MODE. `class_set` (0x19db8)
+maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `catch_up`
+(a per-class value) and `cpu_top` (an index into the word table at 0x7e730).
 `race_class == 4` is the time trial that `laptimes`/`calc_places` compare against.
 
 ## Findings
 
 - CONFIRMED (disassembly 0x19db8-0x19ea8; jump table 0x19da8 =
-  [0x19e02, 0x19e37, 0x19e6f, 0x19dde], index `race_class - 1`): `fn_19db8` sets,
-  per class, `v7ece0`, `cls_name` and `v88b84`, and leaves `v88b84` untouched
+  [0x19e02, 0x19e37, 0x19e6f, 0x19dde], index `race_class - 1`): `class_set` sets,
+  per class, `catch_up`, `cls_name` and `cpu_top`, and leaves `cpu_top` untouched
   when `race_class` is outside 1..4 (the default target 0x19e9e is the store of the
   loaded old value): AMATEUR → 8, "AMATEUR. " (0x6094c), 0x59 + (engine != 1);
   PRO → 4, "PRO. " (0x60958), engine == 1 ? 0x5e : 0x5c; CHAMPION → 1,
   "CHAMPION. " (0x60960), engine == 1 ? 0x63 : 0x5e; TIME TRIAL → 20, ""
-  (the pooled NUL 0x600ac), 0x54. Port: `src/ww.c` `fn_19db8` (near miss, one
+  (the pooled NUL 0x600ac), 0x54. Port: `src/ww.c` `class_set` (near miss, one
   register home, see the `differs:` mark).
 - CONFIRMED (the 5 row literals 0x6096c/0x60980/0x60994/0x609a8/0x609bc copied
   into `menu_text` 0x7bc3c + 0x3c*i in 0x19eac; `cmp word[0x88bb2], 5` at 0x19fb2
@@ -30,13 +30,13 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
   row): `race_class` is the 1-based index into that row list, so 4 = TIME TRIAL and
   5 = KID MODE. This confirms the earlier SPECULATIVE reading of
   `race_class == 4` as the time trial in `laptimes` 0x7d358 and `calc_places`
-  0x128a4, and shows KID MODE has no class line and no `v7ece0` setting.
+  0x128a4, and shows KID MODE has no class line and no `catch_up` setting.
 - CONFIRMED (0x28b9f: `mov ebx,7; sub ebx,eax; add ebx,[0x7ece0]; cmp ebx,[esp]`;
-  and 0x28de6 `add eax,[0x7ece0]`): `v7ece0` is added to (7 - eax) in the
+  and 0x28de6 `add eax,[0x7ece0]`): `catch_up` is added to (7 - eax) in the
   functions at 0x28b20 and 0x28cac. LIKELY a score bonus; easier class = bigger
   bonus (8/4/1), time trial 20. Gap: eax's provenance (LIKELY a place) not traced.
 - CONFIRMED (0x28bb1 `movsx edx,[0x88b84]`, 0x28bbb `movsx edx,[edx*2+0x7e730]`):
-  `v88b84` is a signed index into a word table at 0x7e730; that table is all
+  `cpu_top` is a signed index into a word table at 0x7e730; that table is all
   zero in the image, so it is filled at run time (SPECULATIVE what it holds).
 - STRONGLY SUPPORTED (0x1e501 sets 0x59 and 0x1e58f clears `cls_name`; the
   AMATEUR/PRO/CHAMPION pairs differ only in the second value, selected by
@@ -95,11 +95,11 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
   `classes_menu`. Both passes carry their own copy of the switch tree, but the `nlaps = 6` store of
   the TIME TRIAL path is shared with its case 1 (`je 0x1a246`), which is what pinned the C shape
   (GOTCHAS, Watcom entry).
-- CONFIRMED (rebuild `fn_1a2f8`, 103 bytes byte-identical at 0x1a2f8): three call sites in
+- CONFIRMED (rebuild `cars_lock`, 103 bytes byte-identical at 0x1a2f8): three call sites in
   `fn_1f858` (0x1fd7a, 0x201fa, 0x20478) each call it immediately before `cars_menu`; it clears the
-  eight ints at `v7d338` through the clib filler (`fn_430f7`, the dword path 0x39 into the `__stos`
-  module at 0x430be) and then, when `netgame` with `link_edition == 1` or (non-net) `v7e574 != 0`, sets
-  `v7d338[0]`, `[1]`, `[5]`, `[6]` to 1 (0x1a334-0x1a356). What those four flags mean is open
+  eight ints at `car_locked` through the clib filler (`fill_ints`, the dword path 0x39 into the `__stos`
+  module at 0x430be) and then, when `netgame` with `link_edition == 1` or (non-net) `upgrade_lock != 0`, sets
+  `car_locked[0]`, `[1]`, `[5]`, `[6]` to 1 (0x1a334-0x1a356). What those four flags mean is open
   (QUESTIONS.md).
 
 ## Traps

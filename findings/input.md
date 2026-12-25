@@ -43,7 +43,7 @@ calls it `aborted` / `last_scan`). The joystick is polled, not interrupt-driven:
   16-bit timeout that sets `joyfound` = 1 (no stick). Each of the four direction keys is set when
   the doubled count is past the centre `joy_cx`/`joy_cy` by at least its limit `joy_lim_l/r/u/d`.
   `ctl_setup(which)` loads the centre and limits from the CFG calibration - player one (which 0):
-  `cfg7ee1c` shorts +0x1c..+0x26, port bits 1/2/3; player two: `cfg77128` +8..+0x12, bits 4/8/12 -
+  `cfg_game` shorts +0x1c..+0x26, port bits 1/2/3; player two: `cfg_setup` +8..+0x12, bits 4/8/12 -
   and sets `joy_skip` when that player has no stick. SETUP's calibration screen (0x129a4: centre,
   top-left, bottom-right) writes those fields (findings/formats.md). LIKELY that each limit is a
   fraction of the calibrated range: SETUP's arithmetic is not read.

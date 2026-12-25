@@ -24,7 +24,7 @@ So `page_draw`/`page_from`/`page_to`/`page_shown` (0x88b24/0x88b1c/0x88b1a/0x88b
 `page_draw_kept`/`page_from_kept`/`page_to_kept` (0x88b04/0x88b12/0x88b06) are **page offsets into A000:0000**, not
 palette values: the name in the old notes is wrong. `48000 = 3 * 0x3e80` is the fourth page.
 `page_draw` is not used by this routine but the menus set it with `page_from`/`page_to` (0x1c09b-0x1c0a1),
-and `fn_17888` sets it to 0 and 0x3e80 (names line 546) — LIKELY the offset the *display* reads
+and `shadow_text` sets it to 0 and 0x3e80 (names line 546) — LIKELY the offset the *display* reads
 (read by the asm at 0x36f55 or by the retrace), SPECULATIVE.
 
 Two helpers wrap the copy and are called at 11 sites each (menus, `cars_menu`, `modem`):
@@ -101,9 +101,9 @@ Rebuild byte-identical: `src/check.sh` MATCH, 32 bytes, 0x114a8-0x114c5.
   go to planes 0..3 of one Mode X address (CONFIRMED live, findings/formats.md ".PAR").
 - 0x7d00 = 32000 = the start of the third 0x3e80-byte page. The blob is a 1280x20 horizon
   panorama stored off-screen there; every race frame the asm copier 0x395dd latch-copies a
-  20-row, 80-address (320-pixel) window of it from `v7d860` to screen rows 110..129 (`page_draw +
+  20-row, 80-address (320-pixel) window of it from `sky_at` to screen rows 110..129 (`page_draw +
   0x2260`) - CONFIRMED live (findings/formats.md ".PAR").
-- Callers pass `screen2` and guard on `v7d998` being 0 or 3 (`src/ww.c:4416-4417` where `screen2`
+- Callers pass `screen2` and guard on `demo_state` being 0 or 3 (`src/ww.c:4416-4417` where `screen2`
   holds the `<n>.PAR` blob, `src/ww.c:17259-17260`, `src/ww.c:17479-17480`): the image is
   blitted once at race start, not per frame.
 
@@ -163,7 +163,7 @@ QUESTIONS 25. Owners to try first: `race_run` 0x2fd8c, `overlay_draw` 0x2a92c, `
 ## The HUD box's figure is the `place` icon; the C reads the right slot, the state is wrong — iter 72
 
 Draw site (CONFIRMED, `overlay_draw`): 0x2aec8-0x2af50 — when the `one` local (`[esp+0x2c]`, test
-0x2aec2) is set, `spr_w = 0x16`, `spr_h = 0x1d`, `spr_x = 0x19`, `spr_y = 0x6f` if `v88bde` else
+0x2aec2) is set, `spr_w = 0x16`, `spr_h = 0x1d`, `spr_x = 0x19`, `spr_y = 0x6f` if `split_screen` else
 `0xc` (0x2aeed `mov [spr_y],0x6f`, 0x2af8 `mov [spr_y],0xc`); per viewer
 word `viewer7eb80[i]` (0x2af07 `cmp word [ecx+0x7eb80],0`, ecx steps 2, `ebx` steps 0x104) it reads
 the index 0x2af11 `movsx eax, word [ebx+0x684bc]` = `cars[i].place` (= `karts[i].fac`, 0x684bc /
@@ -181,7 +181,7 @@ therefore `spr_w` columns wide by `spr_h` rows tall, and the cell is column-majo
 (`spr_w` 0x16, `spr_h` 0x1d at 25,12) both land where the screenshots show them.
 
 The table (CONFIRMED): `0x6e6ec[1..8] = lapdata + 0x27e*k` (or `lapdata + 0x166e + 0x27e*k` when
-`v88bde`), written only by `fn_17928`'s tail, 0x17a35-0x17a69 (`xor edx,edx` then `add edx,0x10`,
+`split_screen`), written only by `race_load`'s tail, 0x17a35-0x17a69 (`xor edx,edx` then `add edx,0x10`,
 four stores `[edx+0x6e6e0..0x6e6ec]`, `cmp edx,0x20; jne`), guarded by 0x17a07 `shoot_out == 0` and
 0x17a11 `duck_shoot == 0`. Slot 0 (0x6e6ec itself) is *never written*, so `place == 0` means
 `sprptr == NULL`. Rebuilt in C at src/ww.c:4412-4421 with the same guard, the same 0x166e and the
@@ -213,12 +213,12 @@ which is what a colourful noise block looks like.
 
 Handoff experiment (no new tooling): `ORIG=<fn> tools/link/racetest.sh` builds the hybrid with
 those C functions taken from the game's bytes, so it bisects state bugs by function — run it with
-`ORIG=kartsets_load`, then `ORIG=fn_17928`, then `ORIG=overlay_draw`, and after each run render
+`ORIG=kartsets_load`, then `ORIG=race_load`, then `ORIG=overlay_draw`, and after each run render
 `.work/link/racetest_race.png[24:82,50:92]` with the census one-liner above: the fix shows up as
 278 px of (255,255,0) (place 8) appearing again.
 
-**Cause (iter 73, CONFIRMED by bisect and fix):** the bisect put it in `fn_17928` (ORIG=kartsets_load
-and ORIG=overlay_draw: 4 yellow / 1288 black shot px; ORIG=fn_17928: 1112 / 88, the original's own
+**Cause (iter 73, CONFIRMED by bisect and fix):** the bisect put it in `race_load` (ORIG=kartsets_load
+and ORIG=overlay_draw: 4 yellow / 1288 black shot px; ORIG=race_load: 1112 / 88, the original's own
 count). The filler's four stores were the game's bytes without the game's fixups (0x17a3c, 0x17a47,
 0x17a52, 0x17a5d): DOS/4GW loads DGROUP away from its link base, so our stores wrote the raw link
 address and the relocated table `overlay_draw` reads (fixup 0x2af1b) stayed NULL; slot NULL draws
@@ -280,14 +280,14 @@ the link still resolves (1174 externals).
   So the point table at `[ebx]` has 320 entries of 8 bytes (one per screen column) and the scale
   table at `[esi]` 70 dwords per column (one per floor row). After a column `edi` goes back down
   0x15e0 = 70 rows (+1 address on Low, and on High/Medium when the plane mask wraps).
-- **Screen rows:** `floor_draw` copies the horizon (20 rows of `[v7d860]`, 80 of each 320 addresses)
+- **Screen rows:** `floor_draw` copies the horizon (20 rows of `[sky_at]`, 80 of each 320 addresses)
   to rows 110-129 and draws the floor from row 199 (`edi` 0x3e30) up to row 130; `floor_draw_upper`
   (`floor_upper_hi/med/lo`) is the same code with rows 10-29 and 99 (0x1ef0) up to 30, the
   two-player top view. CONFIRMED (the only differing lines are those offsets and the arms below).
-- **`v7d998` arms only in `floor_draw`, and not the same per detail** (CONFIRMED the bytes): High
-  skips the horizon copy when `v7d998` == 1; Medium, when `v7d998` == 2, instead copies 0x28a0 bytes
+- **`demo_state` arms only in `floor_draw`, and not the same per detail** (CONFIRMED the bytes): High
+  skips the horizon copy when `demo_state` == 1; Medium, when `demo_state` == 2, instead copies 0x28a0 bytes
   (130 rows) from VRAM 0x7d00 to the top of the page and skips the horizon; Low has neither.
-  `v7d998` 1/2 are the record/playback modes (formats.md), in which the horizon strip is not loaded.
+  `demo_state` 1/2 are the record/playback modes (formats.md), in which the horizon strip is not loaded.
   Why the arms differ per detail level is unknown (QUESTIONS 29).
 - **Six routines nothing reaches** (no call, jump or LE fixup; CONFIRMED by the census in
   findings/executables.md "Open"): `strips_restore` 0x36a69, `rect_overlap` 0x36d69, `pt_load` 0x379ec,
@@ -345,7 +345,7 @@ fixup sites) follow the same `.kind_<address>` scheme. CONFIRMED by reading each
 | `.chk_btn2_`..`.chk_btn4_` | `buttons_poll` | port 0x201 bits 0x10/0x20/0x40/0x80: a bit set is a button **up** |
 | `.poll_`, `.axes_busy_`, `.axes_flag_`, `.no_timeout_`, `.timeout_flag_`, `.found_`, `.left_done_`, `.right_`, `.y_axis_`, `.up_done_`, `.down_` | `joy_poll` | the sampling loop's two exit flags (axis bits low, `si` sign = timeout) and the four direction tests against `joy_cx`/`joy_cy` and the `joy_lim_*` dead zones |
 | `.y_hi_ok_`..`.x_lo_ok_`, `.class_b_` | `surface_at` | probe_x/probe_y clamped to 0..0xFFF; a non-zero map pixel takes the second class word (`ecx`), zero the first |
-| `.lo_`, `.bg_done_`, `.bg_rows_`, `.pos_ok_`, `.wrap_ok_`, `.next_col_` | `floor_draw`, `floor_draw_upper` | the detail-level dispatch; the horizon band copy skipped when `v7d998` is 1 (hi) / copied whole from 0xA7D00 when 2 (med); `curpos - 0xA0` wrapped by +0x780; the `[ebx]` pointer wrapped from `v7d698` to `v7d6a0`; `loop` cannot reach the column head, so it lands on a `jmp near` |
+| `.lo_`, `.bg_done_`, `.bg_rows_`, `.pos_ok_`, `.wrap_ok_`, `.next_col_` | `floor_draw`, `floor_draw_upper` | the detail-level dispatch; the horizon band copy skipped when `demo_state` is 1 (hi) / copied whole from 0xA7D00 when 2 (med); `facing - 0xA0` wrapped by +0x780; the `[ebx]` pointer wrapped from `v7d698` to `vectors`; `loop` cannot reach the column head, so it lands on a `jmp near` |
 | `.enter_`, `.not_e0_`, `.scan_`, `.not_enter_`..`.not_up_`, `.keytab_`, `.next_key_`, `.last_scan_`, `.leave_` | `kbd_isr` | re-entry guard (`kbd_busy`); an 0xE0 prefix replaced by `last_scan`; a scan code above 0x52 is a release (`bl` 0, -0x80); Enter and Space set `key_select`, F10 `key_f10` (and skips the table), Up/Down `key_up`/`key_down`, then the 12-pair `keytab` |
 
 - New while naming (CONFIRMED, bytes): the DAC palette routines wait on **0x3DA bit 0** around every
@@ -357,7 +357,7 @@ fixup sites) follow the same `.kind_<address>` scheme. CONFIRMED by reading each
   horizontal blank goes through at once if six reads did not outlast the blank. With ~1 us reads
   (an ISA bus; DOSBox-X charges 1020 ns an 8-bit read, iohandler.cpp) that is about one scanline an
   entry, 8 ms a 256-entry step; with free reads several entries share a blank. The intro's fades
-  (`v88c46` = 4, 16 steps): 27 ms in the port with free I/O, 357 ms with DOSBox-X's delays, about
+  (`fade_step` = 4, 16 steps): 27 ms in the port with free I/O, 357 ms with DOSBox-X's delays, about
   0.3 s on the original under DOSBox-X (burst screenshots, findings/menus.md).
 - `pcx_blit` preserves every register (`pushal`/`popal`) and takes no argument, so `pcx_row` 0x88b58 and
   `plane_bit` 0x88ccf are its only state; a PCX run longer than the rest of a row crosses the row

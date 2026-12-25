@@ -1,55 +1,50 @@
-/* ---- 0x336c8, 2832 bytes (caller 0x35ca4 at 0x363f3, start-up): allocates every fixed buffer:
- * the voice / engine / horn sample buffers (only for fx cards other than -1, 2 and 7), the six kart
- * sprite set names and sizes (kartsets[], 38X28 .. 18X13.INF), the level block v7d750 (0x4fa00 +
- * v7d648 * v7d644 * 4 + the set sizes), the car pool, palettes, picture buffers, sprite sets and
- * fonts. v7ebb8 sums the sizes; on a failure the request size goes to v7eb88, the message (the
- * game's own names: "Car_pool", "posmap", "sel_pal", ...) to the log when v88bea, and it returns 0.
- * Returns 1 after logging "tot malloc". */
+/* startup.c: starting and ending the game */
 
+/* 0x336c8: asks for all the memory. 0: not enough, mem_need says for what */
 int mem_alloc(void)
 {
     short i;
     int n;
 
-    v7ebb8 = 0;
+    mem_total = 0;
     if (fxcard != -1 && fxcard != 7 && fxcard != 2) {
-        v7ebb8 += 0x29810;
+        mem_total += 0x29810;
         voicedata = malloc(0x29810);
         if (voicedata == NULL) {
-            if (v88bea)
+            if (edited)
                 logerr("VOC buffer failed");
-            v7eb88 = 0x29810;
+            mem_need = 0x29810;
             return 0;
         }
-        v7ebb8 += 0x942;
+        mem_total += 0x942;
         enginedata = malloc(0x942);
         if (enginedata == NULL) {
-            if (v88bea)
+            if (edited)
                 logerr("Engine VOC failed");
-            v7eb88 = 0x942;
+            mem_need = 0x942;
             return 0;
         }
-        v7ebb8 += 0xe3a;
+        mem_total += 0xe3a;
         sfx2data = malloc(0xe3a);
         if (sfx2data == NULL) {
-            if (v88bea)
+            if (edited)
                 logerr("My VOC failed");
-            v7eb88 = 0xe3a;
+            mem_need = 0xe3a;
             return 0;
         }
-        v7ebb8 += 0xa410;
+        mem_total += 0xa410;
         gigdata = malloc(0xa410);
         if (gigdata == NULL) {
-            if (v88bea)
+            if (edited)
                 logerr("Devil Voices Failed");
-            v7eb88 = 0xa410;
+            mem_need = 0xa410;
             return 0;
         }
         sfxdata = malloc(0xfe5);
         if (sfxdata == NULL) {
-            if (v88bea)
+            if (edited)
                 logerr("Horn voice failed");
-            v7eb88 = 0xfe5;
+            mem_need = 0xfe5;
             return 0;
         }
     }
@@ -63,282 +58,281 @@ int mem_alloc(void)
     strcpy(kartsets[3].name, "32X24.INF");
     kartsets[4].f00 = 0xffc;
     strcpy(kartsets[4].name, "15X13.INF");
-    v7d628 = 0;
+    kartsets_size = 0;
     kartsets[5].f00 = 0x1324;
     strcpy(kartsets[5].name, "18X13.INF");
     for (i = 0; i < 6; i++)
-        v7d628 += kartsets[i].f00;
-    v7d640 = 0x3c00;
+        kartsets_size += kartsets[i].f00;
+    vectors_size = 0x3c00;
     v7d658 = 0x15e00;
-    v7d604 = 0x36000;
-    v7d62c = 0x2000;
-    v7d600 = v7d648 * v7d644 * 4;
-    n = 0x4fa00 + v7d600 + v7d628;
-    v7ebb8 += n;
+    tiles_size = 0x36000;
+    map_size = 0x2000;
+    tilemap_size = scale_w * scale_h * 4;
+    n = 0x4fa00 + tilemap_size + kartsets_size;
+    mem_total += n;
     A_v7d750 = malloc(n);
     if (A_v7d750 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Buffer failed");
-        v7eb88 = n;
+        mem_need = n;
         return 0;
     }
-    v7ebb8 += 0x1f2c0;
-    v7d708 = malloc(0x1f2c0);
-    if (v7d708 == NULL) {
-        if (v88bea)
+    mem_total += 0x1f2c0;
+    faces_mem = malloc(0x1f2c0);
+    if (faces_mem == NULL) {
+        if (edited)
             logerr("Car_pool failed");
-        v7eb88 = 0x1f2c0;
+        mem_need = 0x1f2c0;
         return 0;
     }
-    v7ebb8 += v7d62c;
-    map = malloc(v7d62c);
+    mem_total += map_size;
+    map = malloc(map_size);
     if (map == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("posmap failed");
-        v7eb88 = v7d62c;
+        mem_need = map_size;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     pal7d848 = malloc(0x300);
     if (pal7d848 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("sel_combat_pal failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     pal7d84c = malloc(0x300);
     if (pal7d84c == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("sel_pal failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     pal7d850 = malloc(0x300);
     if (pal7d850 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("spare_pal failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     v7d858 = malloc(0x300);
     if (v7d858 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("dum_pal failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0xfa00;
+    mem_total += 0xfa00;
     screen0 = malloc(0xfa00);
     if (screen0 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Picbufs[0] Failed");
-        v7eb88 = 0xfa00;
+        mem_need = 0xfa00;
         return 0;
     }
     A_v7ed14 = screen0;
     v7ec98 = screen0;
-    v7ebb8 += 0xabe0;
+    mem_total += 0xabe0;
     p6a97c = malloc(0xabe0);
     if (p6a97c == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("picbufs[1] failed");
-        v7eb88 = 0xabe0;
+        mem_need = 0xabe0;
         return 0;
     }
-    v7ebb8 += 0x13880;
+    mem_total += 0x13880;
     screen2 = malloc(0x13880);
     if (screen2 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Picbufs[2] Failed");
-        v7eb88 = 0x13880;
+        mem_need = 0x13880;
         return 0;
     }
-    v7ebb8 += 0x15c6;
+    mem_total += 0x15c6;
     icons = malloc(0x15c6);
     if (icons == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Icons sp Failed");
-        v7eb88 = 0x15c6;
+        mem_need = 0x15c6;
         return 0;
     }
-    v7ebb8 += 0x1900;
+    mem_total += 0x1900;
     hogdata = malloc(0x1900);
     if (hogdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Weapons sp Failed");
-        v7eb88 = 0x1900;
+        mem_need = 0x1900;
         return 0;
     }
-    v7ebb8 += 0x1458;
+    mem_total += 0x1458;
     crackdata = malloc(0x1458);
     if (crackdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("crack sp Failed");
-        v7eb88 = 0x1458;
+        mem_need = 0x1458;
         return 0;
     }
-    v7ebb8 += v7eba4;
-    v7eb20 = malloc(v7eba4);
-    if (v7eb20 == NULL) {
-        if (v88bea)
+    mem_total += ent_size;
+    ent_mem = malloc(ent_size);
+    if (ent_mem == NULL) {
+        if (edited)
             logerr("ingame sprites failed");
-        v7eb88 = v7eba4;
+        mem_need = ent_size;
         return 0;
     }
-    v7ebb8 += v7eba0;
-    v7d820 = malloc(v7eba0);
-    if (v7d820 == NULL) {
-        if (v88bea)
+    mem_total += effect_size;
+    effect_mem = malloc(effect_size);
+    if (effect_mem == NULL) {
+        if (edited)
             logerr("effects Failed");
-        v7eb88 = v7eba0;
+        mem_need = effect_size;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     v7d710 = malloc(0x300);
     if (v7d710 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("tmp_pal Failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     p7d718 = malloc(0x300);
     if (p7d718 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("pp Failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
-    v7d758 = malloc(0x300);
-    if (v7d758 == NULL) {
-        if (v88bea)
+    mem_total += 0x300;
+    cycle_pal = malloc(0x300);
+    if (cycle_pal == NULL) {
+        if (edited)
             logerr("cpl Failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x300;
+    mem_total += 0x300;
     main_pal = malloc(0x300);
     if (main_pal == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("menu_pal Failed");
-        v7eb88 = 0x300;
+        mem_need = 0x300;
         return 0;
     }
-    v7ebb8 += 0x1ffe;
+    mem_total += 0x1ffe;
     wfont = malloc(0x1ffe);
     if (wfont == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("font1_ptr Failed");
-        v7eb88 = 0x1ffe;
+        mem_need = 0x1ffe;
         return 0;
     }
-    v7ebb8 += 0xf40;
+    mem_total += 0xf40;
     ofont = malloc(0xf40);
     if (ofont == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("font2_ptr Failed");
-        v7eb88 = 0xf40;
+        mem_need = 0xf40;
         return 0;
     }
-    v7ebb8 += 0x2240;
+    mem_total += 0x2240;
     ofont3 = malloc(0x2240);
     if (ofont3 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("s_font Failed");
-        v7eb88 = 0x2240;
+        mem_need = 0x2240;
         return 0;
     }
-    v7ebb8 += 0xb6e0;
+    mem_total += 0xb6e0;
     anidata = malloc(0xb6e0);
     if (anidata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("gigdat failed");
-        v7eb88 = 0xb6e0;
+        mem_need = 0xb6e0;
         return 0;
     }
-    v7ebb8 += 0xebc;
+    mem_total += 0xebc;
     ofont2 = malloc(0xebc);
     if (ofont2 == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("Logo failed");
-        v7eb88 = 0xebc;
+        mem_need = 0xebc;
         return 0;
     }
-    v7ebb8 += 0x10a0;
+    mem_total += 0x10a0;
     ajdata = malloc(0x10a0);
     if (ajdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("aj Failed");
-        v7eb88 = 0x10a0;
+        mem_need = 0x10a0;
         return 0;
     }
-    v7ebb8 += 0x10a0;
+    mem_total += 0x10a0;
     pufdata = malloc(0x10a0);
     if (pufdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("puf Failed");
-        v7eb88 = 0x10a0;
+        mem_need = 0x10a0;
         return 0;
     }
-    v7ebb8 += 0xe60;
+    mem_total += 0xe60;
     handledata = malloc(0xe60);
     if (handledata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("handle Failed");
-        v7eb88 = 0xe60;
+        mem_need = 0xe60;
         return 0;
     }
-    v7ebb8 += 0x4c56;
+    mem_total += 0x4c56;
     lapdata = malloc(0x4c56);
     if (lapdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("lap_sp Failed");
-        v7eb88 = 0x4c56;
+        mem_need = 0x4c56;
         return 0;
     }
-    v7ebb8 += 0x168;
+    mem_total += 0x168;
     sparkdata = malloc(0x168);
     if (sparkdata == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("orig_spark Failed");
-        v7eb88 = 0x168;
+        mem_need = 0x168;
         return 0;
     }
-    v7ebb8 += 0x3964;
+    mem_total += 0x3964;
     genef = malloc(0x3964);
     if (genef == NULL) {
-        if (v88bea)
+        if (edited)
             logerr("genef Failed");
-        v7eb88 = 0x3964;
+        mem_need = 0x3964;
         return 0;
     }
-    img7eb5c = malloc(0xf3c);
-    v7ebb8 += 0xf3c;
-    if (img7eb5c == NULL) {
-        if (v88bea)
+    medal_pic = malloc(0xf3c);
+    mem_total += 0xf3c;
+    if (medal_pic == NULL) {
+        if (edited)
             logerr("Little maps failed");
-        v7eb88 = 0xf3c;
+        mem_need = 0xf3c;
         return 0;
     }
-    img7eb3c = malloc(0xf3c);
-    v7ebb8 += 0xf3c;
-    if (img7eb3c == NULL) {
-        if (v88bea)
+    map_pic = malloc(0xf3c);
+    mem_total += 0xf3c;
+    if (map_pic == NULL) {
+        if (edited)
             logerr("Little maps save SP failed");
-        v7eb88 = 0xf3c;
+        mem_need = 0xf3c;
         return 0;
     }
-    if (v88bea)
-        fprintf(errlog, "tot malloc=%d\n", v7ebb8);
+    if (edited)
+        fprintf(errlog, "tot malloc=%d\n", mem_total);
     return 1;
 }
 
-/* ---- 0x341d8, 48 bytes (callers sound setup 0x1127, 0x1146, ...; T2.C): drains the key buffer,
- * prints "Press any key when ready.." and waits for a key. */
+/* 0x341d8: waits for a key, in text mode */
 void waitkey(void)
 {
     while (kbhit())
@@ -348,29 +342,22 @@ void waitkey(void)
     getch();
 }
 
-/* ---- 0x34208, 408 bytes (no direct caller found): draws every player with f00 == 1 straight ahead
- * of the camera (no turn, no side offset: spr_x centred on 0xa0) with the 4th face frame
- * (img[4]) at the scale of its distance |view_y - y|; a player more than 1000 away gets f00 = 2.
- * A cut-down players_project; LIKELY the start-line view of the karts in front.
- * clipy = the rows cut off the bottom * 4, from the n computed before spr_h is shortened (0x34332-0x3435f).
- * MATCH (2026-12-23), no stand-ins: every skip steps the global itself (`v7d800++; continue;`) and so does the end of the
- * body; 9.5b merges the tails (0x3437c), only the far skip keeps its own (0x3425b). With one shared step the pointer has
- * too few uses for a register and stays in memory: that was the "promotion" this function was thought to miss. */
+/* 0x34208: the karts of the intro, that drive away */
 void players_ahead(void)
 {
     short c, k, n;
     int d;
 
-    for (v7d800 = players, v88b72 = 0; v88b72 <= 7; v88b72++) {
-        if (v7d800->to_line != 1) {
-            v7d800++;
+    for (curdriver = players, drv = 0; drv <= 7; drv++) {
+        if (curdriver->to_line != 1) {
+            curdriver++;
             continue;
         }
-        d = abs(view_y - v7d800->y);
+        d = abs(view_y - curdriver->y);
         c = 0xa0;
         if (d > 1000) {
-            v7d800->to_line = 2;
-            v7d800++;
+            curdriver->to_line = 2;
+            curdriver++;
             continue;
         }
         k = (d - 0x7c) / 0x46;
@@ -380,14 +367,14 @@ void players_ahead(void)
             k = 9;
         spr_y = tb6bd00[d];
         p7d838 = tab6e470[k];
-        sprptr = faces[v88b72].img[4];
+        sprptr = faces[drv].img[4];
         p7d764 = p7d838;
         p7d838 += 2;
         spr_w = *p7d764++;
         spr_h = *p7d764;
         spr_y -= spr_h;
         if (spr_y > 0xc7) {
-            v7d800++;
+            curdriver++;
             continue;
         }
         c -= spr_w >> 1;
@@ -396,22 +383,18 @@ void players_ahead(void)
             n = spr_h - 1 + spr_y - 0xc7;
             spr_h -= n;
             if (spr_h <= 0) {
-                v7d800++;
+                curdriver++;
                 continue;
             }
             clipy = 4 * n;
         }
         spr_x = c;
         spr_draw_scaled();
-        v7d800++;
+        curdriver++;
     }
 }
 
-/* ---- 0x343a0, 184 bytes (caller 0x348f4 at 0x34c08): draws the screen2 picture at the scale of
- * distance d (row tb6bd00[d], frame size tab6e470[(d - 0x7c) / 0x46, 0..9]), lifted by `lift` and
- * centred on x.
- * spr_y itself is the register value (BX): stored before the call, loaded again after it, 0x3444b. c is a copy of d used
- * once, so it lives in a stack slot (0x343a9). Stand-ins without code: the empty ifs and the self-copies. */
+/* 0x343a0: a picture at a distance d, for the intro */
 void pic_at(int d, int lift, short x)
 {
     short k, y; int n, c;
@@ -421,11 +404,11 @@ void pic_at(int d, int lift, short x)
     k = (d - 0x7c) / 0x46;
     if (k < 0)
         k = 0;
-    { short c_ = k; k = c_; }
+    MATCH_KEEP(short, k);
     if (k > 9)
         k = 9;
     { short v_ = tb6bd00[c];
-    { short c_ = spr_y; spr_y = c_; }
+    MATCH_KEEP(short, spr_y);
     spr_y = v_; }
     if (k) ;
     p7d838 = tab6e470[k];
@@ -441,19 +424,7 @@ void pic_at(int d, int lift, short x)
     spr_draw_scaled();
 }
 
-/* ---- 0x34458, 860 bytes (caller 0x35ca4 at 0x3677f, start-up): the release check. 42.GAM in the
- * DAT means registered and upgraded (edition 3), 20.GAM registered (2), neither shareware (1, and
- * v7e574 1). Shows CHECK.PCX (palette from its last 0x300 bytes into v7d858) with the release
- * lines, the copyright and PRESS FIRE; unless v7ecbc, fades in and waits up to 2000 ticks for fire
- * (or the key_select key) or Esc.
- * differs: only the stack slots of n and y swap (game n esp+0x190 and y esp+0x194 - fndiff's game
- * column at 0x344f5 is `mov dword [esp+0x190],2` and at 0x345f0 `mov dword [esp+0x194],0x54`; ours
- * the reverse); declaration order, placement and int/short mixes do not move them. Documented dead end: Watcom's
- * scalar slot permutation (GOTCHAS "Watcom does not allocate scalar stack slots in declaration
- * order", 43 declaration orders probed for enter_name). Iter 30: y first assigned at the top or
- * before the v7e574 test (8 rows), int n, y (34 rows). Iter 54: `volatile short n, y` - 18 rows, the
- * two slots unchanged (0x190/0x194): volatile forces memory but not the slot order. */
-
+/* 0x34458: which version this is, and the first screen */
 void release_check(void)
 {
     char lines[10][40];
@@ -462,21 +433,21 @@ void release_check(void)
     char *pal;
 
     strcpy(lines[1], "WACKY WHEELS VERSION 1.1");
-    v88bd6 = datfind("42.GAM");
-    if (!v88bd6) {
-        v88bd6 = datfind("20.GAM");
-        if (!v88bd6) {
-            v7e574 = 1;
+    file_found = datfind("42.GAM");
+    if (!file_found) {
+        file_found = datfind("20.GAM");
+        if (!file_found) {
+            upgrade_lock = 1;
             edition = 1;
         } else {
-            v7e574 = 0;
+            upgrade_lock = 0;
             edition = 2;
         }
     } else {
-        v7e574 = 0;
+        upgrade_lock = 0;
         edition = 3;
     }
-    if (v7e574) {
+    if (upgrade_lock) {
         n = 2;
         strcpy(lines[2], "SHAREWARE RELEASE.");
     } else {
@@ -500,7 +471,7 @@ void release_check(void)
     pcx_src = screen0;
     pcx_blit();
     page_draw = 0x3e80;
-    for (i = 1; i <= n; i = 1 + i) {    /* this spelling gives the game's slot order (permute.py, iter 56) */
+    for (i = 1; i <= n; i = 1 + i) {
         print_at(center_x(strlen(lines[i]) * 8), y, lines[i], 0);
         y += 10;
     }
@@ -514,7 +485,7 @@ void release_check(void)
             while (key_f10)
                 ;
     }
-    if (!v7ecbc) {
+    if (!skip_intro) {
         fade_in((unsigned char *)v7d858);
         wait_release(0);
         ticks = 0;
@@ -529,12 +500,9 @@ void release_check(void)
     }
 }
 
-/* ---- 0x347b4, 320 bytes (caller 0x348f4 at 0x34b63): draws the 60 32x32 tiles of v7d75c
- * (0x400 bytes each) as a 10 x 6 grid with grab32, then fills the 128 x 128 tile-pointer map at
- * tilemap (through v7d688) with them repeated: row r of the map uses tile row r % 6, column c tile
- * c % 10. LIKELY the background of a menu screen. */
 void grab32(void);
 
+/* 0x347b4: the ground of the intro */
 void tiles_setup(void)
 {
     int i, j, k, row;
@@ -543,7 +511,7 @@ void tiles_setup(void)
     spr_w = 0x20;
     spr_h = 0x20;
     spr_y = 0;
-    p = v7d75c;
+    p = tiles_mem;
     for (j = 0; j <= 5; j++) {
         spr_x = 0;
         for (i = 0; i <= 9; i++) {
@@ -555,13 +523,13 @@ void tiles_setup(void)
         spr_y += 0x20;
     }
     row = 0;
-    v7d688 = (int *)tilemap;
+    tilep = (int *)tilemap;
     for (j = 0; j <= 0x7f; j++) {
-        p = v7d75c + row * 0x2800;
+        p = tiles_mem + row * 0x2800;
         base = p;
         k = 0;
         for (i = 0; i <= 0x7f; i++) {
-            *v7d688++ = (int)p;
+            *tilep++ = (int)p;
             p += 0x400;
             if (++k > 9) {
                 p = base;
@@ -573,22 +541,10 @@ void tiles_setup(void)
     }
 }
 
-/* ---- 0x348f4, 2534 bytes (caller 0x35ca4 at 0x36784, start-up): the intro. Unless v7ecbc (skip):
- * the APOGEE song (+ pathext) into v7eb00; TABLES.DAT as a picture (up to 3000 ticks, fire / Esc
- * after 100); then APOG1.PCX as the camera flies along the demo track (curpos from 0x5a0, the view
- * growing from a 1-line strip, spr_y 0x81 / spr_h 1, by 6 a frame) while the screen0 logo drops in
- * with pic_at once the view is full (voice 0xc); the APOGEE song plays once (to its end with music,
- * else 0x16 logo steps). Then the menu song, BEAVIS.PCX (0x110 ticks), and WINTRO.PCX with the
- * eight karts driving past one by one (players_ahead, voice 8 as each starts) until the last is
- * gone, 0x3c ticks and a key. Ends with the WINTRO palette copied to v7d858 and CHECK.PCX loaded
- * (palette into main_pal). v7d998 is 1 during the fly-over and restored after.
- * MATCH (2026-12-23), from 12 rows: the fread buffer in a local (0x3499a); MUSIC_ONCE for music_start(v7eb00, 0)
- * (0x34c5c); frame_start in a local with one self-copy in the wait loop (EAX, the difference EDX, 0x3515d); `j == k + 1`
- * once that was right; y and w declared before lift and dist; two self-copies of oldmode for the frame order. The
- * self-copies are stand-ins for weight the source had by other means. */
 void vram_clear(void);
 void rows_restore(void);
 
+/* 0x348f4: the intro */
 void intro(void)
 {
     char buf[20];
@@ -598,11 +554,11 @@ void intro(void)
     short i, k, j;
     char *pal;
 
-    v88bd4 = 1;
-    oldmode = v7d998;
-    { int c = oldmode; oldmode = c; } /* self-copies: they order the frame slots, see the note */
-    { int c = oldmode; oldmode = c; }
-    if (v7ecbc) {
+    after_intro = 1;
+    oldmode = demo_state;
+    MATCH_KEEP(int, oldmode); /* self-copies: they order the frame slots, see the note */
+    MATCH_KEEP(int, oldmode);
+    if (skip_intro) {
         kartsets_load(0);
         goto out;
     }
@@ -610,7 +566,7 @@ void intro(void)
         makepath(buf, "APOGEE");
         datfind(buf);
         {
-            void *music = (void *)v7eb00; /* 0x3499a: loaded before datfile */
+            void *music = (void *)race_song; /* loaded before datfile */
             FILE *f = datfile;
 
             fread(music, datdir[datidx].size, 1, f);
@@ -658,7 +614,7 @@ void intro(void)
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);
     pal_6bit_x((unsigned char *)pal);
-    v7d998 = 1;
+    demo_state = 1;
     pcx_skip = 0;
     i = page_draw;
     pcx_src = screen0;
@@ -673,7 +629,7 @@ void intro(void)
     }
     tiles_setup();
     detail_lvl = 1;
-    curpos = 0x5a0;
+    facing = 0x5a0;
     view_x = 0xbcc;
     view_y = 0x834;
     page_draw = 0x3e80;
@@ -706,7 +662,7 @@ void intro(void)
         else
             page_draw = 0;
         if (first) {
-            MUSIC_ONCE(v7eb00);
+            MUSIC_ONCE(race_song);
             dac_count = 0x100;
             dac_first = 0;
             first = 0;
@@ -749,17 +705,17 @@ void intro(void)
         }
         if (y == 0 && w == 0x82) {
             path_pt_scale();
-            v7d798 = probe_x;
-            v7d79c = probe_y;
-            curpos += 0x1e;
-            if (curpos >= 0x780)
-                curpos -= 0x780;
+            from_x = probe_x;
+            from_y = probe_y;
+            facing += 0x1e;
+            if (facing >= 0x780)
+                facing -= 0x780;
             path_pt_scale();
-            v7d768 = v7d798 - probe_x;
-            v7d76c = v7d79c - probe_y;
-            view_x += v7d768;
+            step_x = from_x - probe_x;
+            step_y = from_y - probe_y;
+            view_x += step_x;
             ticks2++;
-            view_y += v7d76c;
+            view_y += step_y;
             if (ticks2 > 3) {
                 if (!fly) {
                     fly = 1;
@@ -773,7 +729,7 @@ void intro(void)
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    v7d998 = oldmode;
+    demo_state = oldmode;
     music_start(menusong, 1);
     kartsets_load(0);
     pcx_load("BEAVIS.PCX", 0);
@@ -833,11 +789,11 @@ void intro(void)
         ;
     page_from = 0x7d00;
     view_y = 0;
-    for (v7d800 = players, i = 0; i <= 7; i++) {
-        v7d800->to_line = 0;
-        v7d800->x = view_x;
-        v7d800++;
-        v7d800[-1].y = view_y + 0x3c;
+    for (curdriver = players, i = 0; i <= 7; i++) {
+        curdriver->to_line = 0;
+        curdriver->x = view_x;
+        curdriver++;
+        curdriver[-1].y = view_y + 0x3c;
     }
     players[0].to_line = 1;
     k = 0;
@@ -871,18 +827,18 @@ void intro(void)
                 t0 = c;
             }
         }
-        for (v7d800 = players, j = 0; j <= 7; j++, v7d800++) {
-            done = v7d800->to_line == 2;
-            if (v7d800->to_line)
-                v7d800->y += 0x1c;
-            if (!v7d800->to_line && j == k + 1 && abs(v7d800->y - players[k].y) >= 400) {
+        for (curdriver = players, j = 0; j <= 7; j++, curdriver++) {
+            done = curdriver->to_line == 2;
+            if (curdriver->to_line)
+                curdriver->y += 0x1c;
+            if (!curdriver->to_line && j == k + 1 && abs(curdriver->y - players[k].y) >= 400) {
                 if (sfxon) {
-                    if (FX_SoundActive(v7aa98))
-                        FX_StopSound(v7aa98);
+                    if (FX_SoundActive(intro_sound))
+                        FX_StopSound(intro_sound);
                     voice_play(snd);
                 }
                 k++;
-                v7d800->to_line = 1;
+                curdriver->to_line = 1;
             }
         }
         if (done)
@@ -908,9 +864,7 @@ out:
     pal_6bit_x((unsigned char *)pal);
 }
 
-/* ---- 0x352dc, 69 bytes (missing from the start list; caller see names file): sets text mode 3
- * (int 10h AX 3), then asks for the display combination code (AX 0x1a00); returns 1 when the BIOS
- * answers AL 0x1a, i.e. a VGA BIOS is present. */
+/* 0x352dc: is there a VGA card */
 int vga_check(void)
 {
     union REGS m, r;
@@ -923,9 +877,7 @@ int vga_check(void)
     return r.h.al == 0x1a;
 }
 
-/* ---- 0x35324, 261 bytes (caller trial_book 0x2f01b): writes the time-trial book trial70730
- * (0xe10 bytes) to <savedir>WACKY<n>.TIM. */
-
+/* 0x35324: writes the records of the time trials */
 void trial_write(int n)
 {
     char name[0x80];
@@ -938,12 +890,11 @@ void trial_write(int n)
     strcat(name, num);
     strcat(name, ".TIM");
     f = fopen(name, "wb");
-    fwrite(trial70730, 0xe10, 1, f);
+    fwrite(trials, 0xe10, 1, f);
     fclose(f);
 }
 
-/* ---- 0x3542c, 261 bytes (caller 0x1d0d0, the high-score entry): writes the score rows from
- * tbl77758 + 0x450 (0x19e0 bytes, six rows of 0x450) to <savedir>WACKY<n>.HI. */
+/* 0x3542c: writes the records */
 void scores_write(int n)
 {
     char name[0x80];
@@ -960,11 +911,7 @@ void scores_write(int n)
     fclose(f);
 }
 
-/* ---- 0x35534, 483 bytes (caller 0x35ca4 at 0x36845, start-up): reads WACKY.DTT (0x60 bytes: four
- * records {name padded with blanks to 16, value}) into dtt6e768. When the file is missing it first
- * writes the defaults SHAUN 16, ANDY 12, NUGGET 8, RUEBEN 6. This is the Duck Shoot hall of fame
- * (duckfame, shown and updated by duck_screen). */
-
+/* 0x35534: loads the best of the duck shoot, or makes them */
 void duckfame_load(void)
 {
     char name[0x80];
@@ -996,8 +943,7 @@ void duckfame_load(void)
     fclose(f);
 }
 
-/* ---- 0x35718, 148 bytes (caller main_menu 0x20585): writes the Duck Shoot hall of fame to
- * <savedir>WACKY.DTT. */
+/* 0x35718: writes them */
 void duckfame_write(void)
 {
     char name[0x80];
@@ -1010,9 +956,7 @@ void duckfame_write(void)
     fclose(f);
 }
 
-/* ---- 0x357ac, 970 bytes (callers detail_full_menu 0x... and start-up, n = the save slot engine):
- * reads <savedir>WACKY<n>.TIM into trial70730 (0xe10) and WACKY<n>.HI into tbl77758 + 0x450
- * (0x19e0); a missing file is first created from the DAT's defaults WAC<n>.OTT / WAC<n>.HTT. */
+/* 0x357ac: loads all records, or takes the ones that came with the game */
 void records_load(int n)
 {
     char name[0x80];
@@ -1032,13 +976,13 @@ void records_load(int n)
         strcat(dname, num);
         strcat(dname, ".OTT");
         datfind(dname);
-        fread(trial70730, 0xe10, 1, datfile);
+        fread(trials, 0xe10, 1, datfile);
         f = fopen(name, "wb");
-        fwrite(trial70730, 0xe10, 1, f);
+        fwrite(trials, 0xe10, 1, f);
         fclose(f);
         f = fopen(name, "rb");
     }
-    fread(trial70730, 0xe10, 1, f);
+    fread(trials, 0xe10, 1, f);
     fclose(f);
     strcpy(name, savedir);
     itoa(n, num, 10);
@@ -1062,8 +1006,7 @@ void records_load(int n)
     fclose(f);
 }
 
-/* ---- 0x35b78, 54 bytes (caller end_screen): puts the text cursor at column x, row y (1-based;
- * int 10h AH 2, page 0); without `show` parks it below the screen (row 0x19, column 0). */
+/* 0x35b78: puts the cursor of text mode at (x, y), or hides it */
 void cursor_at(int x, int y, int show)
 {
     union REGS in, out;
@@ -1081,14 +1024,11 @@ void cursor_at(int x, int y, int show)
     int386(0x10, &in, &out);
 }
 
-/* ---- 0x35bb0, 241 bytes (caller 0x35ca4 at 0x36a2f, on exit): shows the DOS end screen `name`
- * from the DAT (0xfa0 bytes = 80 x 25 text cells, read into screen0 and put on screen by textscreen_show),
- * cursor to the last row, waits for a key. When the entry is missing: beep, "Cannot find DOS end
- * screen %s", key. */
 void textscreen_show(void);
 void cursor_at_x(int x, int y, int show);
 #pragma aux cursor_at_x "cursor_at_"
 
+/* 0x35bb0: the last screen, in text mode */
 void end_screen(char *name)
 {
     int found;
@@ -1112,19 +1052,6 @@ void end_screen(char *name)
     getch();
 }
 
-/* ---- 0x35ca4, 3498 bytes: main (called from the C start-up 0x4374a). Initialises the globals,
- * opens WACKY.DAT and reads WACKY.ING into cfg7ee1c, finds WACKY.CFG (in %APOGEECD% when set),
- * checks its size (0xada) and its 0xfa marker, parses the command line (cheats TURBO 1, JUMP 2,
- * HOG 4, ICE 8, FIRE 0x10 into the karts' fe0 flags; NOW skips the intro; /1 /2 /3 the frame
- * rate v7ed08 12 / 6 / 0; /DEBUG the error log), checks for VGA, allocates (mem_alloc), starts
- * sound and the three timer tasks, loads songs, sprites and tables (VEL.TAB, VEL2.TAB, VIEW,
- * SLP), sets mode 0x13 with the BEACH.PCX palette, installs the keyboard handler, runs the
- * release check, the intro and the main menu; on the way out END1.PCX for the shareware
- * release, shuts everything down and shows the DOS end screen (WWSW.BIN / WWREG.BIN).
- * MATCH (2026-12-23). `k = 6` stands before the sprites_load call (0x3656f). Which uses share a variable decided the rest:
- * the exact text has one flag for the CD path and the VGA test, one palette pointer, `v` for the options too and `bad` as
- * the VEL2 counter. The sharing is what the search found, not proof of the author's names. setvmode sets ah before al
- * (0x35dd0), the size test is an inlined flength (0x36002). Self-copies and the int copies are stand-ins, no code. */
 struct task *TS_ScheduleTask(void (*f)(struct task *), int rate, int prio, void *data);
 void TS_Dispatch(void);
 void TS_Terminate(struct task *t);
@@ -1142,6 +1069,7 @@ short save_config_s(short keep);
 short mem_alloc_s(void);
 #pragma aux mem_alloc_s "mem_alloc_"
 
+/* 0x35ca4: starts the game: the command line, the settings, the memory, the menu */
 int main(int argc, char **argv)
 {
     int size;
@@ -1161,12 +1089,12 @@ int main(int argc, char **argv)
     baud_shown = 0;
     signal(7, (void (*)(int))1);
     signal(4, (void (*)(int))1);
-    v7ed34 = 0x50;
-    v7ed08 = 0xc;
+    net_bad_max = 0x50;
+    frame_ticks0 = 0xc;
     countplays = 0;
-    v7ecbc = 0;
+    skip_intro = 0;
     v7ecdc = 0;
-    v88ca0 = 0;
+    map_mode = 0;
     musicpaused = 0;
     v7ec78 = 0;
     keys_one = (int)ctl_keys;
@@ -1174,17 +1102,16 @@ int main(int argc, char **argv)
     keytab = (int)ctl_keys;
     player_keys = (int)ctl_keys;
     duck_shoot = 0;
-    v7d998 = 0;
+    demo_state = 0;
     v7ea68 = 0;
     netgame = 0;
     linked = 0;
     net_error = 0;
     v7ec54 = 0;
-    v88caa = 0;
+    fade_song = 0;
     music88bcc = 0;
     w88bce = 0;
-    if (v)
-        ;
+    MATCH_CUT(v);
     if (datopen_s("WACKY.DAT") == -1) {
         setvmode(3);
         printf("\n");
@@ -1193,16 +1120,16 @@ int main(int argc, char **argv)
         exit(1);
     }
     datfind("WACKY.ING");
-    fread(cfg7ee1c, 0x492, 1, datfile);
-    v7eba4 = *(int *)(cfg7ee1c + 0x18);
-    v7eba0 = *(int *)(cfg7ee1c + 0x14);
+    fread(cfg_game, 0x492, 1, datfile);
+    ent_size = *(int *)(cfg_game + 0x18);
+    effect_size = *(int *)(cfg_game + 0x14);
     strcpy(savedir, "");
     strcpy(cfgname, "");
     flag = 0;
-    { int c = flag; flag = c; }
+    MATCH_KEEP(int, flag);
     env = getenv("APOGEECD");
     if (env) {
-        { char *c = env; env = c; }
+        MATCH_KEEP(char *, env);
         strcpy(cfgname, env);
         size = strlen(cfgname);
         if (size == 0)
@@ -1228,9 +1155,9 @@ int main(int argc, char **argv)
     }
     { char c = flength(f) != 0xada; bad = c; }
     if (!bad) {
-        fread(cfg7ee1c, 0x492, 1, f);
+        fread(cfg_game, 0x492, 1, f);
         fread(ctl_keys, 0x18, 1, f);
-        fread(cfg77128, 0x630, 1, f);
+        fread(cfg_setup, 0x630, 1, f);
         if (w77430 != 0xfa)
             bad = 1;
     }
@@ -1251,14 +1178,14 @@ int main(int argc, char **argv)
     }
     if (!save_config_s(0))
         exit(1);
-    { int c = flag; flag = c; }
-    { int c = flag; flag = c; }
+    MATCH_KEEP(int, flag);
+    MATCH_KEEP(int, flag);
     if (flag)
         waitkey_x();
     v88c78 = 0;
     kfe0_684f0 = 0;
     kfe0_685f4 = 0;
-    v88bea = 0;
+    edited = 0;
     if (argc - 1 > 0)
     for (v = 1; v < argc; v++) {
         strupr(argv[v]);
@@ -1273,16 +1200,16 @@ int main(int argc, char **argv)
         if (!strcmp(argv[v], "FIRE"))
             kfe0_684f0 += 0x10;
         if (!strcmp(argv[v], "NOW"))
-            v7ecbc = 1;
+            skip_intro = 1;
         if (!strcmp(argv[v], "/1"))
-            v7ed08 = 0xc;
+            frame_ticks0 = 0xc;
         if (!strcmp(argv[v], "/2"))
-            v7ed08 = 6;
+            frame_ticks0 = 6;
         if (!strcmp(argv[v], "/3"))
-            v7ed08 = 0;
+            frame_ticks0 = 0;
         if (!strcmp(argv[v], "/DEBUG")) {
             printf("Debug ON\n");
-            v88bea = 1;
+            edited = 1;
         }
     }
     kfe0_685f4 = kfe0_684f0;
@@ -1292,12 +1219,12 @@ int main(int argc, char **argv)
     r.w.ax = 0x1a00;
     int386(0x10, &r, &r);
     flag = r.h.al == 0x1a;
-    { int c = flag; flag = c; }
+    MATCH_KEEP(int, flag);
     if (!flag) {
         printf("WACKY WHEELS requires a VGA card you do not seem to have one\n");
         exit(1);
     }
-    w88c46 = 4;
+    fade_step_alias = 4;
     w7d328[6] = 4;
     w7d328[7] = 5;
     w7d328[0] = 6;
@@ -1308,7 +1235,7 @@ int main(int argc, char **argv)
     w7d328[5] = 3;
     v88c1c = 1;
     render_scales();
-    if (v88bea || v7ec78)
+    if (edited || v7ec78)
         errlog = fopen("ERR.LOG", "wt");
     if (v7ec78)
         printf("Trace on\n");
@@ -1316,23 +1243,23 @@ int main(int argc, char **argv)
 nomem:
         setvmode(3);
         printf("Insufficient memory/Allocation failure. ");
-        printf("Allocated %d bytes\n", v7ebb8 - v7eb88);
-        printf("Needed a further %d bytes \n", v7eb88);
+        printf("Allocated %d bytes\n", mem_total - mem_need);
+        printf("Needed a further %d bytes \n", mem_need);
         printf("Please execute HELP_ME.EXE for possible solutions.\n");
         waitkey_x();
         exit(1);
     }
     if (!sound_init())
         exit(1);
-    v7edbc = w775e6;
-    if (v7edbc < 0 || v7edbc > 0x63)
-        v7edbc = 0;
+    com_delay0 = w775e6;
+    if (com_delay0 < 0 || com_delay0 > 0x63)
+        com_delay0 = 0;
     ticks = 0;
     ticks2 = 0;
     racetime = 0;
     ticks3 = 0;
-    t7ee00 = TS_ScheduleTask(tick_task, 0x88, 1, (void *)&ticks);
-    t7ee04 = TS_ScheduleTask(tick_task, 10, 1, (void *)&racetime);
+    task_ticks = TS_ScheduleTask(tick_task, 0x88, 1, (void *)&ticks);
+    task_race = TS_ScheduleTask(tick_task, 10, 1, (void *)&racetime);
     comtask_t = TS_ScheduleTask(tick_task, 1, 1, (void *)&ticks3);
     TS_Dispatch();
     printf("Loading...\n");
@@ -1362,31 +1289,31 @@ nomem:
     rowtab_init();
     v7d81c = 0x462;
     v7d818 = 0x460;
-    v88bd6 = datfind("VEL.TAB");
-    if (!v88bd6 && v88bea)
+    file_found = datfind("VEL.TAB");
+    if (!file_found && edited)
         logerr("vel.tab");
-    fread(vel7e8c4, 0x190, 1, datfile);
+    fread(speeds_slow, 0x190, 1, datfile);
     datfind("VEL2.TAB");
-    fread(vel2_7e584, 0x190, 1, datfile);
+    fread(speeds_fast, 0x190, 1, datfile);
     for (bad = 0; bad <= 199; bad++)
-        tbl7e730[bad] = vel7e8c4[bad];
-    v88bd6 = datfind("VIEW");
-    if (!v88bd6 && v88bea)
+        speeds[bad] = speeds_slow[bad];
+    file_found = datfind("VIEW");
+    if (!file_found && edited)
         logerr("view");
     fread(tb6b7f8, 0x500, 1, datfile);
-    v88bd6 = datfind("SLP");
-    if (!v88bd6 && v88bea)
+    file_found = datfind("SLP");
+    if (!file_found && edited)
         logerr("slp");
     fread(slp6e858, 0x1e00, 1, datfile);
-    v7d6d0 = v7d758 + 0x87;
+    cycle4_pal = cycle_pal + 0x87;
     dac_count = 0x100;
     palptr = v7d858;
     dac_first = 0;
     setvmode_keep(0x13);
     dac_load();
     modex_init();
-    pal = v7d758;
-    { char *c = pal; pal = c; }
+    pal = cycle_pal;
+    MATCH_KEEP(char *, pal);
     datfind("BEACH.PCX");
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);
@@ -1399,12 +1326,12 @@ nomem:
     ytab_init();
     release_check();
     intro();
-    v7d824 = 0xa7d00;
-    v7d828 = 0xa7d50;
-    v7d82c = 0xa7da0;
-    v7d830 = 0xa7df0;
-    v7d860 = 0xa7d50;
-    v7d840 = 0xa7d50;
+    sky_first = 0xa7d00;
+    sky_from_last = 0xa7d50;
+    sky_from_first = 0xa7da0;
+    sky_last = 0xa7df0;
+    sky_at = 0xa7d50;
+    sky2_at = 0xa7d50;
     page_draw = 0x3e80;
     kbd_busy = 0;
     ctl_left = 0;
@@ -1422,7 +1349,7 @@ nomem:
     comopen = 0;
     duckfame_load();
     main_menu();
-    if (v7e574) {
+    if (upgrade_lock) {
         palptr = pal7d850;
         getpalette();
         fade_out(pal7d850);
@@ -1438,21 +1365,21 @@ nomem:
         pcx_blit();
         page_draw = j;
         page_show();
-        if (key88ccd) {
+        if (key_f10_alias) {
             screenshot();
-            while (key88ccd != 0)
+            while (key_f10_alias != 0)
                 ;
         }
         fade_in((unsigned char *)pal7d850);
         wait_release(0);
         wait_input(1);
     }
-    v88caa = 1;
+    fade_song = 1;
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    TS_Terminate(t7ee00);
-    TS_Terminate(t7ee04);
+    TS_Terminate(task_ticks);
+    TS_Terminate(task_race);
     TS_Terminate(comtask_t);
     if (musicon) {
         MUSIC_StopSong();
@@ -1466,9 +1393,9 @@ nomem:
     setvmode(3);
     while (kbhit())
         getch();
-    if (v88bea)
+    if (edited)
         fclose(errlog);
-    if (v7e574)
+    if (upgrade_lock)
         end_screen("WWSW.BIN");
     else
         end_screen("WWREG.BIN");

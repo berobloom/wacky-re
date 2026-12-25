@@ -1,16 +1,12 @@
-/* ---- 0x29e0c, 1114 bytes: the race HUD (callers 0x13684, 0x314f2, 0x3195d), not in split
- * screen without v88bde, a v7d998 mode other than 0/3, or a net game. One player: the lives
- * digit karts[view_on[0] ? 0 : 1].f6c at (0x76, 0xb); two players: both scores (karts[0].wins/karts[1].wins, the own
- * one first by netgame) as two zero-padded digits from the font at 0x6e380 by character. With
- * v88bde: the two 'SCORE' panels (box_draw) and in the full screen both scores at (0x107, 0x64)
- * and (0x107, 0). Then, in a one-player race with no lives left (curkart->f6c), GAME OVER and
- * the v7c650 tune to its end (or 500 ticks without music), then the menu song. */
+/* hud.c: what is shown during a race */
+
 void spr_draw_key(void);
 void music_start_c(int song, int loop);         /* music_start, called (not inlined) */
 #pragma aux music_start_c "music_start_"
 
 #define PAD2(b) { if ((b)[1] == 0) { c = (b)[0]; (b)[2] = 0; (b)[0] = '0'; (b)[1] = c; } }
 
+/* 0x29e0c: the lives or the scores; also GAME OVER */
 void hud_draw(void)
 {
     char buf[4];
@@ -18,17 +14,17 @@ void hud_draw(void)
 
     spr_w = 0xa;
     spr_h = 9;
-    if (two_race && v88bde == 0)
+    if (two_race && split_screen == 0)
         return;
-    if (v7d998 != 0 && v7d998 != 3)
+    if (demo_state != 0 && demo_state != 3)
         return;
     if (duck_shoot)
         return;
-    if (v88bde == 0) {
+    if (split_screen == 0) {
         if (shoot_out == 0) {
             spr_x = 0x76;
             spr_y = 0xb;
-            sprptr = sp6e440[view_on[0] ? (int)karts[0].lives : (int)karts[1].lives];
+            sprptr = lives_pics[view_on[0] ? (int)karts[0].lives : (int)karts[1].lives];
             spr_draw_opaque();
         } else {
             ink = '.';
@@ -51,7 +47,7 @@ void hud_draw(void)
             else
                 itoa(karts[0].wins, buf, 10);
             spr_x = 0x76;
-            spr_y = v7ec7c;
+            spr_y = status_y;
             PAD2(buf)
             sprptr = font6e380[(unsigned char)buf[0]];
             spr_draw_key();
@@ -109,9 +105,9 @@ void hud_draw(void)
         spr_y -= 0x64;
     }
     if (!shoot_out && !two_race && curkart->lives == 0) {
-        fn_17888("GAME OVER", 0);
+        shadow_text("GAME OVER", 0);
         if (musicon) {
-            music_start_c(v7c650, 0);
+            music_start_c(song_over, 0);
             while (MUSIC_SongPlaying())
                 ;
             music_start_c(menusong, 1);
@@ -124,23 +120,10 @@ void hud_draw(void)
     }
 }
 
-/* ---- 0x2a268, 425 bytes: shows netstats[1..n] in a centred box (the width from netstats[1]) on
- * the dimmed palette (page_to 0xbb80, page_draw = page_from = page_shown; restored after), then with `wait`
- * waits for a key (escaped = wait_input(1)) or else until ticks passes t (callers 0x113f3,
- * 0x18de3 and more). Defined under its own name: the callers' prototype carries a pragma for
- * the ECX pass-through.
- * Iter 73: 18 -> 13 rows and the game's 428 bytes with `for (i = 1; i <= n; i++, y += 9)
- * print_at(x, y, netstats[i], 0)` - an index loop, not the line pointer: 9.5b folds a pointer's
- * `&netstats[1]` into one immediate, an index's strength-reduced pointer starts as `mov esi,0x3c` +
- * `add esi,netstats` like the game (probe: the shape needs an int index, GOTCHAS dead-end entry
- * rewritten). Left: the x/y vs n/wait slot order and the two `mov ax` loads (`int x, y` fixes the
- * loads but gives y a register: 24 rows).
- * MATCH (2026-12-23): x and y are ints cast to short at print_at, i starts before the loop, page_draw is stored before
- * page_from (0x2a2b1) and page_to (0x2a3dc), and x is mentioned first so it gets the slot at esp+0 (the self-copy is a
- * stand-in for whatever did that). */
 void showlines_def(int n, int wait, int t);
 #pragma aux showlines_def "showlines_"
 
+/* 0x2a268: a box with n lines of netstats; wait: until a key, else t ticks. 1: Esc */
 void showlines_def(int n, int wait, int t)
 {
     int i;
@@ -174,7 +157,7 @@ void showlines_def(int n, int wait, int t)
     y = spr_y + 4;
     x = spr_x + 4;
     i = 1;
-    for (; i <= n; i++, y += 9)   /* index, not a pointer: the game's `mov esi,0x3c; add esi,netstats` */
+    for (; i <= n; i++, y += 9)
         print_at((short)x, (short)y, netstats[i], 0);
     if (wait) {
         wait_release(0);
@@ -193,7 +176,7 @@ void showlines_def(int n, int wait, int t)
     page_draw = page_draw_kept;
 }
 
-/* ---- 0x2a414, 152 bytes: one line in a centred box, 0x10 high, at row y (0x5c when 0). */
+/* 0x2a414: a box with a text; y 0: in the middle */
 void msgbox(char *s, int y)
 {
     short h;
@@ -214,26 +197,20 @@ void msgbox(char *s, int y)
     print_at((short)(spr_x + 4), (short)(spr_y + 4), s, 0);
 }
 
-/* ---- 0x2a4ac, 364 bytes: the minimap (caller 0x2a935 in 0x2a92c), while v88ca0: the map image
- * img7eb3c at (0, 0x3c), 0x32 x 0x4e, then a dot per player (pixel_plot) at the track position mapped
- * through the 0x800-entry tables MAP.XY (arr802cc for x, arr7faca for y, +0x3c), x/y - 0x400
- * clamped to 0..0x7ff. Colour 0xff for the own player (1 for netgame 2), 0x54 for the other one
- * in a net game with more than two players, else 0x5a.
- * MATCH (iter 36): spr_x and spr_y are the clamp variables themselves; the game caches spr_y in
- * ESI across the loop because it is the working variable (no local copies). */
 void pixel_plot(void);
 
+/* 0x2a4ac: the small map, with a dot for each driver */
 void minimap(void)
 {
     int me, i;
 
-    if (v88ca0 == 0)
+    if (map_mode == 0)
         return;
     spr_x = 0;
     spr_y = 0x3c;
     spr_w = 0x4e;
     spr_h = 0x32;
-    sprptr = img7eb3c;
+    sprptr = map_pic;
     spr_draw_opaque();
     me = 0;
     if (netgame && netgame != 1)
@@ -259,18 +236,13 @@ void minimap(void)
             spr_y = 0;
         else if (spr_y > 0x7ff)
             spr_y = 0x7ff;
-        spr_x = (unsigned char)arr802cc[spr_x];
-        spr_y = (unsigned char)arr7faca[spr_y] + 0x3c;
+        spr_x = (unsigned char)map_dot_x[spr_x];
+        spr_y = (unsigned char)map_dot_y[spr_y] + 0x3c;
         pixel_plot();
     }
 }
 
-/* ---- 0x2a618, 224 bytes: formats a race time t (tenths) as "MM:SS:T" into out (callers 0x2a9a4,
- * 0x2aa19 in 0x2a92c); a time over 0x8ca0 (one hour) shows as 0 and clears racetime.
- * MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
- * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
- * Here t = 0 stays before the store to racetime (0x2a62b). 27 -> 2 rows before that: `buf[6]` (5 to 8 give the
- * frame) and `sec = t / 10; min = sec / 60; sec %= 60;`. */
+/* 0x2a618: a time in tenths of a second as "MM:SS:T" */
 void time_str(int t, char *out)
 {
     char buf[6];                   /* 5 to 8 give the game's frame (0x10) */
@@ -278,8 +250,7 @@ void time_str(int t, char *out)
 
     if (t > 0x8ca0) {
         t = 0;
-        if (t)
-            ;                       /* no code; cuts the block, see the note */
+        MATCH_CUT(t);
         racetime = 0;
     }
     tenths = t % 10;
@@ -305,9 +276,7 @@ void time_str(int t, char *out)
     out[6] = buf[0];
 }
 
-/* ---- 0x2a6f8, 70 bytes: draws the 7 characters of s at (x, y) with the 7 x 9 font at 0x7d618
- * (indexed by character; callers 0x2a9c9, 0x2a9e4). */
-
+/* 0x2a6f8: draws such a time */
 void time_draw(short x, short y, char *s)
 {
     int i;
@@ -323,21 +292,14 @@ void time_draw(short x, short y, char *s)
     }
 }
 
-/* ---- 0x2a740, 491 bytes: the lap / finish banner for the two players (caller 0x2b15a in
- * 0x2a92c), outside v7d998 modes. While karts[i].fe4 (the banner, 1-based into sp7b210) runs: the
- * frame fe4 (0..3) of sp7b210[fd4 - 1] (0x688 bytes each), or with fe0 (finished) sp6a538[3 - fe4]
- * moved down 8; shown for split-screen players (the second one p2offset higher) or the viewers in
- * view_on[0]; offset by the GIG.MOV path entry fe8 (0x7b548: x + 0xfa, y), which advances until fe0
- * is 1 and after v88b80 restarts with fe0 = 1. n is reused for the 3 - f index and the show flag
- * (one register in the game); 3 - f is written f + 3 - (f + f) for the game's lea/lea/sub. After frame 3 a finished banner ends (fd4/fdc 0, its sound stopped);
- * an ended sound (FX_SoundActive) calls car_finished first. */
 int FX_SoundActive(int handle);
 
+/* 0x2a740: the giggles that jump up when a lap is done */
 void lap_banner(void)
 {
     int i, n, f, k;
 
-    if (v7d998)
+    if (demo_state)
         return;
     for (i = 0; i <= 1; i++) {
         n = karts[i].banner;
@@ -350,11 +312,11 @@ void lap_banner(void)
         if (karts[i].banner_there)
         {
             n = f + 3 - (f + f);
-            sprptr = sp6a538[n];
+            sprptr = puff_pics[n];
         }
         else
-            sprptr = sp7b210[n] + f * 0x688;
-        if (v88bde) {
+            sprptr = giggle_pics[n] + f * 0x688;
+        if (split_screen) {
             n = 1;
             if (i == 0)
                 spr_y = 0x78;
@@ -375,11 +337,11 @@ void lap_banner(void)
                 spr_y += 8;
             } else
                 spr_h = 0x2c;
-            spr_x = 0xfa + gig7b548[k].x;
-            spr_y += gig7b548[k].y;
+            spr_x = 0xfa + banner_path[k].x;
+            spr_y += banner_path[k].y;
             spr_draw();
         }
-        if (karts[i].banner_there != 1 && ++karts[i].banner_step > v88b80) {
+        if (karts[i].banner_there != 1 && ++karts[i].banner_step > banner_steps) {
             karts[i].banner_step = 0;
             karts[i].banner_there = 1;
             karts[i].banner_frame = 0;
@@ -399,22 +361,10 @@ void lap_banner(void)
     }
 }
 
-/* ---- 0x2a92c, 2370 bytes: the race overlay (callers 0x1367f, 0x2fb6e): the minimap; in a
- * one-player race the clock (racetime, v7eccc while v88c3c; reset unless v88c44 is 2) when
- * optclock or race_class 4; in a net game the countdown v7ec88 - racetime (v7ec84 set at 0) and the
- * count v7edb4; the v88c48 message; in two-player / split screen the second banner (karts[].fc0,
- * like lap_banner at x 0x8d, but shown where view_on[0] is clear); per player the engine pitch from the speed karts[].f26 and the
- * speedometer needle f28 (shown with optspeed: icon ic7ea84 and two digits of 0x7c118) easing
- * toward 2 * f26; the place icons (0x6e6ec); the pickup counts karts[].f6a; the blinking light
- * f96/f98 (lp6e720/lp6e724); in v7d998 modes 2/3 the ofont2 panel instead of the rest; else
- * lap_banner and LAP n / LAST LAP! / FINISHED! (v88c3c) while f94, unless banner fd4 runs.
- * MATCH (2026-12-23): the last loop counts with t, not i. With i in all six loops the allocator's ties fall the other way
- * in the place-icon loop (0x2af07), whatever the declaration order; a second counter turns them. That it is t and only the last loop
- * is one of several solutions, and the declaration order was found with tools/wcc95/slotsearch.py: neither is known to be
- * the 1994 text. The three self-copies are weight stand-ins without code. */
 void gig_sound2(int i);
 void FX_SetPitch(int handle, int pitchoffset);
 
+/* 0x2a92c: the clock, the speed, the place, the weapon's count and messages */
 void overlay_draw(void)
 {
     int n;
@@ -433,33 +383,33 @@ void overlay_draw(void)
 
     minimap();
     one = 1;
-    if (shoot_out || (v7d998 != 0 && v7d998 != 3) || duck_shoot)
+    if (shoot_out || (demo_state != 0 && demo_state != 3) || duck_shoot)
         one = 0;
     if (one) {
-        if (v88c44 != 2)
+        if (race_state != 2)
             racetime = 0;
         t = racetime;
-        if (v88c3c)
-            t = v7eccc;
+        if (race_over)
+            t = total_time;
         time_str(t, str);
         if (optclock || race_class == 4) {
             time_draw(0x108, 0x70, str);
-            if (v88bde)
+            if (split_screen)
                 time_draw(0x108, 0xc, str);
         }
     }
     if (duck_shoot) {
         t = racetime;
-        t = v7ec88 - t;
+        t = duck_time - t;
         if (t <= 0) {
-            v7ec84 = 1;
+            time_up = 1;
             t = 0;
         }
         time_str(t, str);
         time_draw(0x108, 0x70, str);
         spr_w = 0xa;
         spr_h = 9;
-        itoa(v7edb4, buf, 10);
+        itoa(duck_score, buf, 10);
         if (buf[1] == 0) {
                 buf[1] = buf[0];
                 buf[2] = 0;
@@ -474,8 +424,8 @@ void overlay_draw(void)
         spr_draw_opaque();
         spr_x -= 0xa;
     }
-    if (v88c48)
-        print_at(v88b66, 0x64, str6aa18, 1);
+    if (msg_shown)
+        print_at(msg_x, 0x64, msg_text, 1);
     if (shoot_out || two_race) {
         spr_x = 0x8d;
         for (i = 0; i <= 1; i++) {
@@ -490,12 +440,12 @@ void overlay_draw(void)
             {
                 int twice = f + f, ix;
                 ix = f + 3;
-                { int c_ = ix; ix = c_; }
-                sprptr = sp6a538[ix - twice];
+                MATCH_KEEP(int, ix);
+                sprptr = puff_pics[ix - twice];
             }
             else
-                sprptr = sp7b210[n] + f * 0x688;
-            if (v88bde) {
+                sprptr = giggle_pics[n] + f * 0x688;
+            if (split_screen) {
                 n = 1;
                 if (0 == i)
                     spr_y = 0x78 - p2offset;
@@ -516,11 +466,11 @@ void overlay_draw(void)
                     spr_y += 8;
                 } else
                     spr_h = 0x2c;
-                spr_x = 0x8d + gig7b548[k].x;
-                spr_y += gig7b548[k].y;
+                spr_x = 0x8d + banner_path[k].x;
+                spr_y += banner_path[k].y;
                 spr_draw();
             }
-            if (karts[i].gig_there != 1 && ++karts[i].gig_step > v88b80) {
+            if (karts[i].gig_there != 1 && ++karts[i].gig_step > banner_steps) {
                 karts[i].gig_step = 0;
                 karts[i].gig_there = 1;
                 karts[i].gig_frame = 0;
@@ -544,7 +494,7 @@ void overlay_draw(void)
     else
         lim = 0;
     for (i = 0; i <= lim; i++) {
-        if (v88c44 == 2) {
+        if (race_state == 2) {
             up = 2;
             down = 4;
         } else {
@@ -553,11 +503,11 @@ void overlay_draw(void)
         }
         if (soundon)
             FX_SetPitch(karts[i].engine_sound, karts[i].speed * 0x14 - 0x708);
-        if (view_on[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
+        if (view_on[i] && !duck_shoot && !shoot_out && !demo_state && optspeed) {
             v = karts[i].rev_speed;
             if (v > 0x63)
                 v = 0x63;
-            if (v88c44 != 2)
+            if (race_state != 2)
                 v = 0;
             itoa(v, buf, 10);
             if (i == 1)
@@ -594,13 +544,13 @@ void overlay_draw(void)
                 karts[i].rev_speed = s;
         }
     }
-    { int c_ = one; one = c_; }
-    { int c_ = one; one = c_; }
+    MATCH_KEEP(int, one);
+    MATCH_KEEP(int, one);
     if (one) {
         spr_w = 0x16;
         spr_h = 0x1d;
         spr_x = 0x19;
-        if (v88bde)
+        if (split_screen)
             spr_y = 0x6f;
         else
             spr_y = 0xc;
@@ -609,7 +559,7 @@ void overlay_draw(void)
                 sprptr = sp6e6ec[karts[i].place];
                 if (i == 1)
                     spr_y -= p2offset;
-                if (v88bde) {
+                if (split_screen) {
                     spr_x = 4;
                     spr_draw();
                 } else
@@ -617,7 +567,7 @@ void overlay_draw(void)
             }
         }
     }
-    if (v88bde) {
+    if (split_screen) {
         spr_x = 0x9a;
         spr_y = 0x64;
     } else {
@@ -634,7 +584,7 @@ void overlay_draw(void)
                 buf[2] = 0;
                 buf[0] = '0';
             }
-            if (v7d998 == 0 || v7d998 == 3) {
+            if (demo_state == 0 || demo_state == 3) {
                 if (i == 1)
                     spr_y -= p2offset;
                 sprptr = font6e380[(unsigned char)buf[0]];
@@ -664,12 +614,12 @@ void overlay_draw(void)
             if (view_on[i]) {
                 if (i == 1)
                     spr_y -= p2offset;
-                if (v7d998 == 0)
+                if (demo_state == 0)
                     spr_draw();
             }
         }
     }
-    if (v7d998 == 2 || v7d998 == 3) {
+    if (demo_state == 2 || demo_state == 3) {
         spr_y = 0x9b;
         spr_x = 4;
         spr_w = 0x5c;
@@ -684,7 +634,7 @@ void overlay_draw(void)
         if (karts[t].lap_note == 0)
             continue;
         if (karts[t].lap >= nlaps) {
-            if (v88c3c)
+            if (race_over)
                 strcpy(str, "FINISHED!");
             else
                 strcpy(str, "LAST LAP!");

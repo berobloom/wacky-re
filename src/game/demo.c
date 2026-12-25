@@ -1,23 +1,22 @@
-/* ---- 0x2e238..0x2e3f4: demo recording and playback (v7d998 1 = record, 2/3 = play). The
- * recording is the .MAC file (one control byte per frame, demo_rec); playback reads the .BMC
- * entry, runs of (count, control byte) at 0x7d9a0. */
+/* demo.c: demos, and the records of the time trials */
+
 #pragma pack(1)
 #pragma pack()
 
-/* 0x2e238, 145 bytes (caller 0x30f77): record: opens <level>.MAC for writing; play: first run. */
+/* 0x2e238: starts to record or play a demo */
 void demo_start(void)
 {
-    if (v7d998 == 1) {
-        strcpy((char *)str7d7b8, (char *)str7d770);
-        strcat((char *)str7d7b8, ".MAC");
-        v7eb68 = fopen((char *)str7d7b8, "wb");
+    if (demo_state == 1) {
+        strcpy((char *)file_name, (char *)track_name);
+        strcat((char *)file_name, ".MAC");
+        demo_out = fopen((char *)file_name, "wb");
         return;
     }
-    v7d994 = 0;
-    v7e564 = demo7d9a0[0].n;
+    demo_at = 0;
+    demo_left = demo_runs[0].n;
 }
 
-/* 0x2e2cc, 75 bytes (no caller found): loads the runs of DAT entry name. */
+/* 0x2e2cc: loads a demo */
 void demo_load(char *name)
 {
     short n;
@@ -26,48 +25,41 @@ void demo_load(char *name)
     datfind(name);
     fread(&n, 2, 1, datfile);
     m = n * 3;
-    fread(demo7d9a0, m, 1, datfile);
+    fread(demo_runs, m, 1, datfile);
 }
 
-/* 0x2e318, 47 bytes (no caller found): packs this frame's controls and appends them.
- * differs: only the call displacement to netkeys_pack (the near misses before it are 4 bytes
- * shorter here in total); the code is identical. */
+/* 0x2e318: records a frame. Nobody calls it */
 void demo_rec(void)
 {
     netkeys_pack();
-    v88cca = keys_out;
-    fwrite(&v88cca, 1, 1, v7eb68);
+    demo_keys = keys_out;
+    fwrite(&demo_keys, 1, 1, demo_out);
 }
 
-/* 0x2e348, 169 bytes (no caller found): sets this frame's controls from the current run.
- * MATCH (2026-12-23): `if (v) ;` leaves no code but ends the basic block, and 9.5b's scheduler works block
- * by block (findings/compiler.md "The scheduler's rule"). That the original had such a test is SPECULATIVE. 
- * Here the store to v88cca must stay with the copy before the first mask (0x2e35f-0x2e367). */
+/* 0x2e348: plays a frame. Nobody calls it */
 void demo_play(void)
 {
     unsigned char k, j;
 
-    k = demo7d9a0[v7d994].k;
+    k = demo_runs[demo_at].k;
     j = k;
-    v88cca = k;
-    if (k)
-        ;                           /* no code; cuts the block, see the note */
+    demo_keys = k;
+    MATCH_CUT(k);
     ctl_left = j & 1;
     ctl_right = k & 2;
     btn_go = k & 4;
     btn_fire = k & 8;
     btn_brake = k & 0x10;
     btn_hop = k & 0x20;
-    v88cec = k & 0x40;
-    if (--v7e564 <= 0) {
-        v7d994++;
-        v7e564 = demo7d9a0[v7d994].n;
+    esc_now = k & 0x40;
+    if (--demo_left <= 0) {
+        demo_at++;
+        demo_left = demo_runs[demo_at].n;
     }
     keys_in = k;
 }
 
-/* ---- 0x2e3f4, 172 bytes (no caller found): pads menu rows 1..n with spaces to the length of
- * row a. */
+/* 0x2e3f4: makes n rows of a menu as long as row a */
 void rows_pad(int a, int n)
 {
     int len, i;
@@ -78,22 +70,11 @@ void rows_pad(int a, int n)
             strcat(menu_rows[i], " ");
 }
 
-/* ---- 0x2e4b8, 4080 bytes: the TIME TRIAL hall of fame for track b of group a (1..3 bronze /
- * silver / gold, 4..6 bonus). With show set (after a time trial, caller 0x31e98) the six lap
- * times of the run (laptimes) and the race time v7eccc are shown first; a best lap that makes
- * the top four, or a race time at least as good as the record, asks for a name (enter_name)
- * and goes into the book, trial70730[(a - 1) * 5 + b - 1]. Records are marked with a blinking
- * pointer (gn7eae4) until fire / Esc / a joystick button. The menu calls (0x1911f, 0x1d6ca)
- * only show the book.
- * MATCH. ny and my are plain `y - 10`: the compiler makes the stepped copies itself (0x2ec8b, 0x2eb0a). The music starts
- * through MUSIC_ONCE (0x2e728). The loop counters are shared: i is the counter of the two searches and the blink flag, j that of
- * the shift loop, the lap list and the hall of fame; only `at` is on its own. That this sharing is the original's is likely, not
- * certain. The self-copies give i, pos and nx the weight that puts the variables in the game's stack slots: they emit no code,
- * and what the original had in their place is not known. */
 void trial_write(int n);
 void print_at_s(short x, short y, char *s, short mode);
 #pragma aux print_at_s "print_at_"
 
+/* 0x2e4b8: the records of a track; show: after a race, with the player's times */
 void trial_book(int a, int b, int show)
 {
     int at;
@@ -134,7 +115,7 @@ void trial_book(int a, int b, int show)
     page_draw = 0;
     switch (a) {
     case 1:
-        { int k_ = i; i = k_; }       /* emits nothing, see above; so do the next five */
+        MATCH_KEEP(int, i);       /* emits nothing, see above; so do the next five */
         strcpy(title, "BRONZE WHEELS. TRACK ");
         idx = b;
         break;
@@ -173,25 +154,25 @@ void trial_book(int a, int b, int show)
     if (show) {
         best = laptimes[0];
         for (i = 0; i <= 5; i++) {
-            { int k_ = pos; pos = k_; }
+            MATCH_KEEP(int, pos);
             if (best > laptimes[i]) {
                 bestlap = i;
                 best = laptimes[i];
             }
         }
         for (i = 0; i <= 3; i++) {
-            if (best <= trial70730[idx].lap[i]) {
+            if (best <= trials[idx].lap[i]) {
                 pos = i;
                 break;
             }
         }
         if (pos == -1) {
             bestlap = pos;
-            if (v7eccc <= trial70730[idx].race)
+            if (total_time <= trials[idx].race)
                 pos = 6;
         }
         if (pos != -1) {
-            MUSIC_ONCE(v7c64c);
+            MUSIC_ONCE(song_win);
             enter_name(name, "TIME TRIAL - HALL OF FAME!", 15);
             palptr = pal7d850;
             getpalette();
@@ -202,22 +183,22 @@ void trial_book(int a, int b, int show)
             pcx_blit();
             page_draw = 0;
             entered = 1;
-            if (v7eccc <= trial70730[idx].race) {
-                trial70730[idx].race = v7eccc;
-                strcpy(trial70730[idx].racename, name);
+            if (total_time <= trials[idx].race) {
+                trials[idx].race = total_time;
+                strcpy(trials[idx].racename, name);
                 newrace = 1;
             }
             if (pos != 6) {
                 for (at = 0; at <= 3; at++) {
-                    if (best <= trial70730[idx].lap[at]) {
+                    if (best <= trials[idx].lap[at]) {
                         if (at != 3)
                         for (j = 3; j >= at + 1; j--) {
-                            trial70730[idx].lap[j] = trial70730[idx].lap[j - 1];
-                            strcpy(trial70730[idx].lapname[j], trial70730[idx].lapname[j - 1]);
+                            trials[idx].lap[j] = trials[idx].lap[j - 1];
+                            strcpy(trials[idx].lapname[j], trials[idx].lapname[j - 1]);
                         }
                         newlap = at;
-                        trial70730[idx].lap[at] = best;
-                        strcpy(trial70730[idx].lapname[at], name);
+                        trials[idx].lap[at] = best;
+                        strcpy(trials[idx].lapname[at], name);
                         break;
                     }
                 }
@@ -245,7 +226,7 @@ void trial_book(int a, int b, int show)
             y += 10;
         }
         strcpy(buf, "RACE - ");
-        time_str(v7eccc, num);
+        time_str(total_time, num);
         strcat(buf, num);
         y += 6;
         print_at_s(center_x(strlen(buf) * 8), y, buf, 0);
@@ -262,9 +243,9 @@ void trial_book(int a, int b, int show)
         y += 20;
     }
     for (j = 0; j <= 3; j++) {
-        strcpy(buf, trial70730[idx].lapname[j]);
+        strcpy(buf, trials[idx].lapname[j]);
         strcat(buf, " ");
-        time_str(trial70730[idx].lap[j], num);
+        time_str(trials[idx].lap[j], num);
         strcat(buf, num);
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
@@ -284,9 +265,9 @@ void trial_book(int a, int b, int show)
     } else {
         strcpy(buf, "RACE - ");
     }
-    strcat(buf, trial70730[idx].racename);
+    strcat(buf, trials[idx].racename);
     strcat(buf, " ");
-    time_str(trial70730[idx].race, num);
+    time_str(trials[idx].race, num);
     strcat(buf, num);
     spr_x = center_x(strlen(buf) * 8);
     print_at_s(spr_x, y, buf, 0);
@@ -302,15 +283,15 @@ void trial_book(int a, int b, int show)
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
     }
-    { int k_ = nx; nx = k_; }
-    { int k_ = nx; nx = k_; }
-    { int k_ = nx; nx = k_; }
-    { int k_ = nx; nx = k_; }
+    MATCH_KEEP(int, nx);
+    MATCH_KEEP(int, nx);
+    MATCH_KEEP(int, nx);
+    MATCH_KEEP(int, nx);
     page_draw = 0;
     if (entered)
         trial_write(engine);
-    if (cursong != v7c658)
-        music_start(v7c658, 1);
+    if (cursong != song_menu2)
+        music_start(song_menu2, 1);
     page_from = 0;
     page_to = 0x7d00;
     first = 1;
@@ -393,7 +374,7 @@ void trial_book(int a, int b, int show)
         else
             page_draw = 0;
         do {
-            v88cec = 0;
+            esc_now = 0;
             done = 0;
             btn_go = 0;
             btn_fire = 0;
@@ -405,7 +386,7 @@ void trial_book(int a, int b, int show)
                 done = 1;
             if (last_scan == 1) {
                 done = 1;
-                v88cec = 1;
+                esc_now = 1;
             }
             if (key_f10) {
                 screenshot();

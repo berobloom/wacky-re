@@ -182,7 +182,7 @@ def frames(path):
 def masked(f, mode=''):
     """without the pointers into each process's heap, and what belongs to the own screen or sound"""
     b = bytearray(f)
-    if mode == 'shoot':     # six drivers who aren't there: fn_1be3c draws them from the computer's own clock
+    if mode == 'shoot':     # six drivers who aren't there: grid_shuffle draws them from the computer's own clock
         for i in range(2, 8):
             b[4 + i * 0x68 + 0x26:4 + i * 0x68 + 0x28] = b[0x344 + i * 2:0x346 + i * 2] = bytes(2)
     for i in range(8):

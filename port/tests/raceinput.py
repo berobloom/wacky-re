@@ -10,7 +10,7 @@ SCRIPT: `FRAME CONTROL down|up` per line ('#' comments); FRAME is ticks2 before 
 The controls are player one's 12-byte record at 0x7b6d8 (keys_one): scancode/state pairs, the state
 bytes read by race_run (0x7b6d9 left -> ctl_left, 0x7b6db right -> ctl_right) and buttons_poll
 (+5 accelerate btn_go, +7 fire btn_fire, +9 brake btn_brake, +11 hop btn_hop; findings/input.md).
-The pokes file also sets the grid seed (racetime 0x7e71c = SEED at fn_1be3c's entry), as check.sh
+The pokes file also sets the grid seed (racetime 0x7e71c = SEED at grid_shuffle's entry), as check.sh
 does in the port."""
 import sys
 
@@ -18,7 +18,7 @@ TABLE = 0x7b6d8
 CONTROLS = {'left': 1, 'right': 3, 'accel': 5, 'fire': 7, 'brake': 9, 'hop': 11}
 TICK = 0x3114c          # race_run: inc dword [ticks2]
 TICKS2 = 0x7ec64
-GRID = 0x1be3c          # fn_1be3c: srand(racetime)
+GRID = 0x1be3c          # grid_shuffle: srand(racetime)
 RACETIME = 0x7e71c
 
 

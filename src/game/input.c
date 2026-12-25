@@ -1,31 +1,34 @@
+/* input.c: the joystick, waiting, and the chat */
+
 /* ---- controls, timing */
 
+/* 0x14b00: sets the joystick of player one (0) or two */
 void ctl_setup(short which)
 {
     joy_skip = 0;
     if (joyfound)
         joy_skip = 1;
     if (which == 0) {
-        if (!v7ee4a)
+        if (!ctl_device)
             joy_skip = 1;
-        joy_cx = ((short *)cfg7ee1c)[14];
-        joy_cy = ((short *)cfg7ee1c)[15];
-        joy_lim_l = ((short *)cfg7ee1c)[16];
-        joy_lim_r = ((short *)cfg7ee1c)[17];
-        joy_lim_u = ((short *)cfg7ee1c)[18];
-        joy_lim_d = ((short *)cfg7ee1c)[19];
+        joy_cx = ((short *)cfg_game)[14];
+        joy_cy = ((short *)cfg_game)[15];
+        joy_lim_l = ((short *)cfg_game)[16];
+        joy_lim_r = ((short *)cfg_game)[17];
+        joy_lim_u = ((short *)cfg_game)[18];
+        joy_lim_d = ((short *)cfg_game)[19];
         joy_xbit = 1;
         joy_ybit = 2;
         joy_bits = 3;
     } else {
-        if (((short *)cfg77128)[2])
+        if (((short *)cfg_setup)[2])
             joy_skip = 1;
-        joy_cx = ((short *)cfg77128)[4];
-        joy_cy = ((short *)cfg77128)[5];
-        joy_lim_l = ((short *)cfg77128)[6];
-        joy_lim_r = ((short *)cfg77128)[7];
-        joy_lim_u = ((short *)cfg77128)[8];
-        joy_lim_d = ((short *)cfg77128)[9];
+        joy_cx = ((short *)cfg_setup)[4];
+        joy_cy = ((short *)cfg_setup)[5];
+        joy_lim_l = ((short *)cfg_setup)[6];
+        joy_lim_r = ((short *)cfg_setup)[7];
+        joy_lim_u = ((short *)cfg_setup)[8];
+        joy_lim_d = ((short *)cfg_setup)[9];
         joy_xbit = 4;
         joy_ybit = 8;
         joy_bits = 12;
@@ -33,16 +36,19 @@ void ctl_setup(short which)
     joy_poll();
 }
 
+/* 0x14c10: where something w wide starts, to be in the middle */
 int center_x(int w)
 {
     return (320 - w) / 2;
 }
 
+/* 0x14c24: the same for the height */
 int center_y(int h)
 {
     return (200 - h) / 2;
 }
 
+/* 0x14c38: waits comdelay between two bytes */
 void wait_ticks3(void)
 {
     ticks3 = 0;
@@ -50,6 +56,7 @@ void wait_ticks3(void)
         ;
 }
 
+/* 0x14c64: waits n ticks */
 void delay(int n)
 {
     int start;
@@ -59,6 +66,7 @@ void delay(int n)
         ;
 }
 
+/* 0x14c7c: waits n ticks. Esc stops it, when there is a link */
 void wait_or_key(int n)
 {
     ticks = 0;
@@ -71,6 +79,7 @@ void wait_or_key(int n)
     } while (n > ticks);
 }
 
+/* 0x14cc0: looks whether there is a joystick */
 void joy_reset(void)
 {
     joyfound = 0;
@@ -78,9 +87,10 @@ void joy_reset(void)
     joy_poll();
 }
 
+/* 0x14cd8: the arrow keys up and down are not "go" in a menu */
 void joy_clear_y(void)
 {
-    if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
+    if (go_key_down && (go_key == 0x48 || go_key == 0x50))
         btn_go = 0;
 }
 
@@ -90,10 +100,7 @@ void kbd_off(void);
 void kbd_on(void);
 short net_key(unsigned char key, unsigned char flag, int x);
 
-/* MATCH (2026-12-24). Each of these was needed: strcpy(blank, mine) before the four start values, in the order x1, y1, x2, y2;
-   spr_y = 10 after center_x in the first line only; net_key's result in a short of its own (q), compared after keys_in is
-   read; n2 > 0; n1 = 0 before the redraw after Enter. The declaration order is one of several that give the game's
-   frame (found by tools/wcc95/slotsearch.py --heat), not evidence of the original's order. */
+/* 0x14d00: both players type; Esc ends it */
 void chat(void)
 {
     int other, y1m, x2, sw;
@@ -117,7 +124,7 @@ void chat(void)
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
-    s34 = v7ed34;
+    s34 = net_bad_max;
     s20 = byte_timeout;
     s1c = noise_timeout;
     sh = spr_w;
@@ -246,7 +253,7 @@ void chat(void)
     spr_y = sy;
     byte_timeout = s20;
     noise_timeout = s1c;
-    v7ed34 = s34;
+    net_bad_max = s34;
     kbd_on();
     input_clear1();
     input_clear2();

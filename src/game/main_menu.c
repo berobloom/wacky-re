@@ -1,39 +1,28 @@
-/* ---- 0x1e6dc, 132 bytes: keeps one looping sample going (callers 0x1eab7, 0x1ecb5 in 0x1e760).
- * With no voice (v7eaf8 == -1) it plays p7abc0 at fxvol, priority 1. When that voice ends it sets
- * the pause flag v7eb08 and restarts ticks2, and the next start waits until ticks2 >= 0x13. */
+/* main_menu.c: the main menu, the volumes and the credits */
 
-void fn_1e6dc(void)
+/* 0x1e6dc: plays a sound again and again in the volume menu */
+void sound_test(void)
 {
     int play = 0;                     /* ECX */
 
-    if (v7eb08 != 0) {                /* 0x1e6e1 */
+    if (test_first != 0) {
         if (ticks2 >= 0x13)
-            v7eb08 = play;
+            test_first = play;
         return;
     }
-    if (v7eaf8 != -1) {               /* 0x1e6fd; `play = 1` is the cold arm (0x1e730) */
-        if (!FX_SoundActive(v7eaf8)) {
-            v7eb08 = 1;
-            v7eaf8 = -1;
+    if (test_sound != -1) {               /* 0x1e6fd; `play = 1` is the cold arm (0x1e730) */
+        if (!FX_SoundActive(test_sound)) {
+            test_first = 1;
+            test_sound = -1;
             ticks2 = play;
         }
     } else
         play = 1;
-    if (play)                         /* 0x1e735 */
-        v7eaf8 = FX_PlayVOC(p7abc0, 0, fxvol, fxvol, fxvol, 1, 0);   /* fxvol 0x77428, not sfxvol */
+    if (play)
+        test_sound = FX_PlayVOC(test_data, 0, fxvol, fxvol, fxvol, 1, 0);   /* fxvol 0x77428, not sfxvol */
 }
 
-/* MATCH (2026-12-23): written plainly (`rows[i]`, `i <= n`) every instruction was the game's and only the frame order was
- * not. The order came from the slot sort: the int `x` of the first centred line adds the list entries that let the loop
- * limit and `step` change places, and the declaration order and the copies below were found with tools/wcc95/slotsearch.py.
- * The self-copies are weight stand-ins without code; the 1994 declaration order is not known from this. */
-/* ---- 0x1e760, 1922 bytes: the SOUND VOLUMES screen (caller 0x21198 in fn_1f858). Rows are indexed
- * from 1 like menu_rows: MUSIC when musicready, SOUND FX and ENGINE FX when sfxsoft, kind[] 1/2/3.
- * Each row's volume is a bar of (vol / 5) clamped to 1..0x33, times 4 pixels (box_draw); a blinking
- * cursor (gn7eae4) marks the selected row while fn_1e6dc keeps the test sample looping. Left and
- * right change the volume by 5 within 5..255 and apply it at once; up and down move the row; ESC
- * (last_scan) saves the config. */
-
+/* 0x1e760: the volumes of the music, the sounds and the engines */
 void volume_menu(void)
 {
     int n;
@@ -50,7 +39,7 @@ void volume_menu(void)
     int changed;
     char buf[0x50];                   /* esp+0xa0: the centred help lines */
 
-    if (!musicready && !sfxsoft) {    /* 0x1e76c */
+    if (!musicready && !sfxsoft) {
         screen_keep();
         msgbox("BOTH SOUND DEVICES SET TO NONE!", 0);
         ticks = 0;
@@ -60,7 +49,7 @@ void volume_menu(void)
         screen_back();
         return;
     }
-    duck_shoot = 0;                    /* 0x1e7c5 */
+    duck_shoot = 0;
     v7ec90 = 0;
     shoot_out = 0;
     two_race = 0;
@@ -72,7 +61,7 @@ void volume_menu(void)
         short fs;
         pcx_src = screen0;
         fs = page_draw;
-        pcx_blit();    /* 0x1e824 */
+        pcx_blit();
         page_draw = fs;
     }
     n = 0;
@@ -81,7 +70,7 @@ void volume_menu(void)
         strcpy(rows[n], "MUSIC     -");
         kind[n] = 1;
     }
-    if (sfxsoft) {                    /* 0x1e851 */
+    if (sfxsoft) {
         n++;
         strcpy(rows[n], "SOUND FX  -");
         kind[n] = 2;
@@ -95,7 +84,7 @@ void volume_menu(void)
         int x = (0x140 - (int)strlen(buf) * 8) / 2;
         spr_x = x;
     }
-    print_at(spr_x, spr_y, buf, 0);   /* 0x1e903 */
+    print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, "LEFT AND RIGHT TO ADJUST. ESC TO QUIT");
     spr_y += 10;
     spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
@@ -103,7 +92,7 @@ void volume_menu(void)
     strcpy(buf, "SOUND VOLUMES");
     spr_y = 0x46;
     spr_x = (0x140 - (int)strlen(buf) * 8) / 2;
-    print_at(spr_x, spr_y, buf, 0);   /* 0x1e9b6 */
+    print_at(spr_x, spr_y, buf, 0);
     spr_y += 0x14;
     for (i = 1; i <= n; i++) {
         ys[i] = spr_y;
@@ -112,25 +101,25 @@ void volume_menu(void)
         print_at(spr_x, spr_y, rows[i], 0);
         spr_y += 0x14;
     }
-    page_to = 0xbb80;                   /* 0x1ea65 */
+    page_to = 0xbb80;
     page_from = page_draw;
     page_copy();
     sel = 1;
     ticks2 = 0;
-    v7eaf8 = -1;
-    v7eb08 = 0;
+    test_sound = -1;
+    test_first = 0;
     page_from = page_to;
-    if (sfxsoft) {                    /* 0x1eaae */
-        fn_1e6dc();
+    if (sfxsoft) {
+        sound_test();
         karts[0].engine_sound = -1;
         karts[1].engine_sound = -1;
         engine_start();
     }
     for (;;) {
-        v7e724 = ticks;               /* 0x1eada */
+        frame_began = ticks;
         page_to = page_draw;
         page_copy();
-        for (i = 1; i <= n; i++) {    /* 0x1eafa-0x1ebeb */
+        for (i = 1; i <= n; i++) {
             k = kind[i];
             spr_x = textx;
             spr_y = ys[i] + 2;
@@ -149,12 +138,12 @@ void volume_menu(void)
             spr_h = 5;
             ink = 0x2c;
             border = 0x26;
-            box_draw();                 /* 0x1ebc2: the bar */
+            box_draw();                 /* the bar */
             if (i == sel)
                 { int q = spr_x; barx = q + (spr_w - 2); }
         }
         spr_x = barx;
-        /* 0x1ebf1 */
+
         spr_y = ys[sel] - 8;
         if (blink) {
             blink = 0;
@@ -165,7 +154,7 @@ void volume_menu(void)
         spr_w = 0xc;
         spr_h = 0xd;
         sprptr = gn7eae4;
-        spr_draw();                 /* 0x1ec64 */
+        spr_draw();
         page_show();
         if (key_f10) {
             screenshot();
@@ -179,43 +168,43 @@ void volume_menu(void)
         for (;;) {
             int t0;
             if (sfxsoft)
-                fn_1e6dc();
-            t0 = v7e724; if (ticks - t0 >= 0xe) break;
+                sound_test();
+            t0 = frame_began; if (ticks - t0 >= 0xe) break;
         }
-        /* 0x1ecac-0x1ecca */
+
         ticks2++;
-        if (last_scan == 1)            /* 0x1ecd2 */
+        if (last_scan == 1)
             break;
         { unsigned v_ = keys_one; player_keys = v_; }
         ctl_setup(0);
-        buttons_poll();                     /* 0x1ecf0 */
+        buttons_poll();
         changed = 0;
         {
             int kd = kind[sel];
-            { int c_ = kd; kd = c_; }
-            { int c_ = kd; kd = c_; }
-            switch (kd) {          /* 0x1ecfe */
+            MATCH_KEEP(int, kd);
+            MATCH_KEEP(int, kd);
+            switch (kd) {
             case 1: vol = musicvol; break;
             case 2: vol = fxvol; break;
             case 3: vol = enginevol; break;
             }
         }
-        if (ctl_left || v7b6d9) {     /* left */
+        if (ctl_left || left_key_down) {     /* left */
             vol -= 5;
             blink = 0;
             if (vol < 5)
                 vol = 5;
             changed = 1;
         }
-        if (ctl_right || v7b6db) {     /* right */
+        if (ctl_right || right_key_down) {     /* right */
             blink = 0;
             vol += 5;
             changed = 1;
             if (vol > 0xff)
                 vol = 0xff;
         }
-        { int c_ = changed; changed = c_; }
-        if (changed) {                /* 0x1edac */
+        MATCH_KEEP(int, changed);
+        if (changed) {
             switch (kind[sel]) {
             case 1:
                 musicvol = vol;
@@ -252,20 +241,16 @@ void volume_menu(void)
                 sel++;
         }
     }
-    while (last_scan == 1)             /* 0x1eea2 */
+    while (last_scan == 1)
         ;
     if (sfxsoft)
         FX_StopAllSounds();
-    save_config(1);                   /* 0x1eebe */
+    save_config(1);
     menu_fade = 0;
     escaped = 0;
 }
 
-/* ---- 0x1eee4, 201 bytes: prints n centred credit lines from line `first` (1-based) at y 0x4c, 10
- * apart, and records each line's box (x, y, right edge; 0 for an empty line) in cboxes[1..n]
- * (callers 0x1f02b, 0x1f41c in 0x1efb0). `first` itself is the line counter: the game keeps the
- * incremented parameter in esp+0 though nothing reads it, which a separate `i` does not give. */
-
+/* 0x1eee4: draws n lines of the credits, from line first */
 void credits_page(int n, int first)
 {
     int k, w;
@@ -287,24 +272,7 @@ void credits_page(int n, int first)
     }
 }
 
-/* differs: near miss, 1164 bytes like the game since iter 36, 32 rows, two causes:
- * 1. slots: the game has dir at esp+0x08 and y at esp+0x10, ours the other way round (QUESTIONS 9/10
- *    class); 48 declaration orders tried, `dir, page, first, y` is the closest (52 -> 47 scored).
- *    (The `mov edx,1` at 0x1f01f and the reload at 0x1f414 went with `void pcx_blit(void)`, iter 36.)
- * 2. scheduling around page_copy: the game computes `imul edi,esi,0x98` (face) into the dead save
- *    register before the call and stores page_from last (0x1f0d0-0x1f10e). Tried iter 36: all 6 orders of
- *    the page_draw/page_to/page_from stores (no change), `char **img = faces[face].img` before the call (44),
- *    `struct face *fp` (44), save reused as `face * 0x98` (75).
- * Levers that did matter: `int save` (movzx), `if (dir != 0)` arms in both places, and `++face`
- * repeated in each direction arm. */
-/* ---- 0x1efb0, 1164 bytes: the credits (caller 0x21099 in fn_1f858). Up to five pages of 12 lines
- * (credits_page); on each, a driver's face (faces[face].img[frame], frames 0-7) walks along the
- * printed lines - right along one line, left along the next, skipping empty lines and switching to
- * the next driver at each line - then runs in place for 0x88 ticks2 or until a key or button.
- * ESC (last_scan) leaves at any point.
- * MATCH (2026-12-23): 11 rows were three scheduler ties (the later statement wins): `page = 1` after credits_page, spr_y
- * before spr_w in both draws; plus the weight of `first` and `y` (self-copies) and spr_y through a local in the first draw.
- * The self-copies are stand-ins for uses the source had, not known source. */
+/* 0x1efb0: the credits, with an animal that walks over the lines */
 void credits_screen(void)
 {
     int save;                         /* EDI: movzx loads (0x1efd2) */
@@ -313,7 +281,7 @@ void credits_screen(void)
 
     first = 1;
     save = page_draw;
-    pcx_load("CHECK.PCX", 2);   /* 0x1efd9 */
+    pcx_load("CHECK.PCX", 2);
     pcx_skip = 0;
     page_draw = 0x7d00;
     pcx_src = screen2;
@@ -328,16 +296,16 @@ void credits_screen(void)
 
         first = k_first;
     }
-    credits_page(12, first);          /* 0x1f02b */
+    credits_page(12, first);
     page = 1;                         /* 0x1efcb; the scheduler moves it up, its place breaks a tie */
     page_draw = save;
     for (;;) {
-        k = 1;                        /* 0x1f037 */
-        x = cboxes[1].x;              /* 0x1f03c: .x (0x7b19e), not .x2 */
+        k = 1;
+        x = cboxes[1].x;              /* .x (0x7b19e), not .x2 */
         frame = 0;
         dir = 1;
         for (;;) {
-            y = cboxes[k].y - 10;     /* 0x1f049 */
+            y = cboxes[k].y - 10;
             ticks = 0;
             save = page_draw;
             page_draw = 0xbb80;
@@ -349,7 +317,7 @@ void credits_screen(void)
             spr_y = cboxes[k].y;
             spr_h = 8;
             sprptr = p6a97c;
-            spr_grab();              /* 0x1f0bd */
+            spr_grab();
             page_draw = 0x7d00;
             spr_draw_opaque();
             page_draw = save;
@@ -365,7 +333,7 @@ void credits_screen(void)
             spr_h = 0x1c;
             sprptr = faces[face].img[frame];
             spr_x = x;
-            spr_draw();             /* 0x1f121 */
+            spr_draw();
             page_show();
             if (key_f10) {
                 screenshot();
@@ -378,11 +346,11 @@ void credits_screen(void)
                 page_draw = 0;
             while (ticks <= 4)
                 ;
-            if (last_scan == 1)        /* 0x1f172 */
+            if (last_scan == 1)
                 return;
             if (++frame > 7)
                 frame = 0;
-            if (dir != 0) {           /* 0x1f197 */
+            if (dir != 0) {
                 x += 8;
                 if (x <= cboxes[k].x2)
                     continue;
@@ -397,7 +365,7 @@ void credits_screen(void)
                 x = cboxes[k].x2 - 0x26;
                 if (++face > 7)
                     face = 0;
-            } else {                  /* 0x1f205 */
+            } else {
                 x -= 8;
                 if (x > cboxes[k].x - 0x2e)
                     continue;
@@ -414,13 +382,13 @@ void credits_screen(void)
                     face = 0;
             }
         }
-        ticks2 = 0;                   /* 0x1f264 */
+        ticks2 = 0;
         if (dir != 0)
             x += 0x10;
         else
             x -= 0x10;
         for (;;) {
-            ticks = 0;                /* 0x1f288 */
+            ticks = 0;
             page_from = 0xbb80;
             page_to = page_draw;
             page_copy();
@@ -448,7 +416,7 @@ void credits_screen(void)
                 page_draw = 0x3e80;
             else
                 page_draw = 0;
-            if (ticks2 > 0x88)        /* 0x1f331 */
+            if (ticks2 > 0x88)
                 break;
             btn_go = 0;
             btn_fire = 0;
@@ -463,7 +431,7 @@ void credits_screen(void)
             if (++frame > 7)
                 frame = 0;
         }
-        pcx_skip = 0;                   /* 0x1f3c3 */
+        pcx_skip = 0;
         first += 12;
         save = page_draw;
         page_draw = 0x7d00;
@@ -474,24 +442,20 @@ void credits_screen(void)
         page_to = 0xbb80;
         page_copy();
         page++;
-        credits_page(12, first);      /* 0x1f41c */
+        credits_page(12, first);
         page_draw = save;
-        if (page > 5)                 /* 0x1f428 */
+        if (page > 5)
             return;
     }
 }
 
-/* ---- 0x1f43c, 803 bytes: the link game menu (caller 0x1f9d9 in fn_1f858). Mode: RACE HEAD TO HEAD
- * (v7ed9c 1), RACE WITH ALL CARS (2), SHOOT OUT GAME (link_game 3) or TERMINATE LINK (link_game 4);
- * then SPLIT SCREEN or FULL SCREEN (v88bd0). Each side sends its detail level (detail_split split, detail_full
- * full) with net_key, keeps the lower detail of the two (the higher number) in w88cb8 and says which. */
-
+/* 0x1f43c: what to play over a link, and with how much detail */
 void link_menu(void)
 {
     short sel;                        /* EDX after the second menu */
 
     do {
-        strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");    /* 0x1f441 */
+        strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");
         escaped = 0;
         strcpy(&menu_text[0x3c], " RACE WITH ALL CARS ");
         menu_kind = 0x10;
@@ -500,7 +464,7 @@ void link_menu(void)
         strcpy(&menu_text[0x78], " SHOOT OUT GAME     ");
         strcpy(&menu_text[0xb4], " TERMINATE LINK     ");
         menu_choice = 1;
-        menu_choice = menu(4, menu_fade, 0, 0);           /* 0x1f4c8 */
+        menu_choice = menu(4, menu_fade, 0, 0);
         if (menu_fade)
             menu_fade = 0;
         if (net_error)
@@ -510,32 +474,32 @@ void link_menu(void)
             return;
         }
         if (menu_choice == 1) {
-            v7ed9c = 1;
+            link_race = 1;
             link_game = 2;
         }
         if (menu_choice == 2) {
-            v7ed9c = 2;
+            link_race = 2;
             link_game = 2;
         }
         if (menu_choice == 3)
             link_game = 3;
-        v88bd0 = 1;
-        strcpy(&menu_text[0], " SPLIT SCREEN MODE ");     /* 0x1f559 */
+        link_split = 1;
+        strcpy(&menu_text[0], " SPLIT SCREEN MODE ");
         menu_kind = 0xd;
         strcpy(&menu_text[0x3c], " FULL SCREEN MODE  ");
         menu_choice = 1;
-        sel = menu(2, 0, 0, 0);                   /* 0x1f5a1 */
-        v88bd0 = sel;
+        sel = menu(2, 0, 0, 0);
+        link_split = sel;
         if (net_error)
             return;
-    } while (esc_pressed != 0);                        /* 0x1f5bc */
+    } while (esc_pressed != 0);
     if (sel == 2)
-        v88bd0 = 0;
-    if (v88bd0 != 0)
-        w88cb8 = detail_split;
+        link_split = 0;
+    if (link_split != 0)
+        link_detail = detail_split;
     else
-        w88cb8 = detail_full;
-    net_error = net_key((unsigned char)w88cb8, 0, 0);   /* 0x1f601 */
+        link_detail = detail_full;
+    net_error = net_key((unsigned char)link_detail, 0, 0);
     {
         int start = ticks;
         while (ticks - start < 0x46)
@@ -543,9 +507,9 @@ void link_menu(void)
     }
     if (net_error)
         return;
-    if (keys_in > w88cb8)                          /* 0x1f62c: the other side's level */
-        w88cb8 = keys_in;
-    switch (w88cb8) {                             /* 0x1f643: the tree 2 / <2 / 3 */
+    if (keys_in > link_detail)                          /* the other side's level */
+        link_detail = keys_in;
+    switch (link_detail) {                             /* the tree 2 / <2 / 3 */
     case 1:
         screen_keep();
         msgbox("HIGH DETAIL SELECTED", 0);
@@ -574,14 +538,13 @@ void link_menu(void)
         screen_back();
         break;
     }
-    karts[0].powers = 0;                              /* 0x1f731 */
+    karts[0].powers = 0;
     karts[1].powers = 0;
     byte_timeout = 0x440;
     noise_timeout = 0x2a8;
 }
 
-/* ---- 0x1f760, 196 bytes: fills the main menu's nine rows (callers 0x1f963, 0x1f9a1, 0x1fa7d in
- * fn_1f858). " COMM#BAT~ PLAY" is the game's own spelling of the row text (0x61118). */
+/* 0x1f760: the rows of the main menu */
 void main_menu_names(void)
 {
     strcpy(&menu_text[0], " SINGLE PLAYER RACING ");
@@ -596,22 +559,6 @@ void main_menu_names(void)
     strcpy(&menu_text[0x1e0], " LEAVE GAME           ");
 }
 
-/* ---- 0x1f858-0x2130c, 0x1ab5 bytes: the main menu dispatcher (no callers in the code: entered from
- * the game's main loop setup). Loops forever around menu(9): 1 one player (saved_games[] restore, cars, the
- * race loop), 3 two player, 4 the shoot-out (voices on), 5 the link (modem/serial, phonebook, SYNC and
- * version check), 6 options (detail, volumes, race-screen toggles), 7 info (ordering, instructions,
- * famous drivers, credits), 8 the demo, 9 return (the jump table sends 9 to engines_menu's identical
- * epilogue at 0x16978: GOTCHAS cross-function epilogue merge). v88bd4 != 0 shows the menu once with
- * the palette reloaded and item 1 forced.
- * MATCH (2026-12-24; 62 -> 0 rows). What was wrong before: each failure of the modem branches closes the port
- * itself (`if (comopen)` stands four times: 0x20993, 0x209ff, 0x20a24, 0x20b33), and `out:` stands inside the
- * failed-sync branch, before the success path 0x20b84 (a `fail:` label at the end gave 0x20b27 a long jump);
- * baud_menu returns an int; FADE stores pcx_src before it reads page_draw and has its own variable each time.
- * Stand-ins, all needed: five empty `if (k) ;` that end a block (without the first two the 9 of `m` is folded;
- * the one after the second CHECK.PCX keeps the two copies 0x1ff96 and 0x20096 apart), two self-copies of m,
- * and the address of a phone book entry worked out in an int. */
-/* fade_out_screen 0x1bf80 is defined above; called by its own name -oe inlines it here, where the
- * game calls 0x1bf80 (0x1ffa9, 0x200a9), so main_menu calls it through an alias. */
 void fade_out_screen_call(void);
 #pragma aux fade_out_screen_call "fade_out_screen_"
 void digger_load(void);
@@ -624,6 +571,7 @@ short net_sync(void);
 #define PALSAVE() { page_draw_kept = page_draw; page_from_kept = page_from; page_to_kept = page_to; page_to = 48000; page_draw = page_shown; page_from = page_shown; page_copy(); }
 #define PALREST() { page_from = 48000; page_draw = page_shown; page_to = page_shown; page_copy(); page_from = page_from_kept; page_to = page_to_kept; page_draw = page_draw_kept; }
 
+/* 0x1f858: the main menu: chooses a game and plays it, until LEAVE GAME */
 void main_menu(void)
 {
     short i;
@@ -646,13 +594,13 @@ void main_menu(void)
     link_game = 0;
     for (;;) {
         kid_mode = 0;
-        v7ec60 = 0;
+        demo_player = 0;
         idle_frames = 0;
-        v7d998 = 0;
+        demo_state = 0;
         cup_offset = 0;
         anidope = 0;
-        v88ca0 = optmap;
-        w88c98 = 0;
+        map_mode = optmap;
+        resume_game = 0;
         if (cursong != menusong)
             music_start(menusong, 1);
         ticks = 0;
@@ -664,10 +612,10 @@ void main_menu(void)
         two_race = 0;
         m = 9;
         ents_init();
-        v88b88 = 1;
+        cup_race = 1;
         main_menu_names();
         menu_kind = 1;
-        if (v88bd4 == 0) {
+        if (after_intro == 0) {
             if (netgame) {
                 for (;;) {
                     if (net_error != 0 || link_game == 4) {
@@ -698,12 +646,12 @@ void main_menu(void)
             if (menu_fade)
                 menu_fade = 0;
         } else {
-            v88bd4 = 0;
+            after_intro = 0;
             if (k) ;
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
-            { short c = m; m = c; } { short c = m; m = c; }
+            MATCH_KEEP(short, m); MATCH_KEEP(short, m);
             sel = menu(m, 1, 0, 0);
             if (idle_frames >= 500) {
                 demo_mode(3);
@@ -713,10 +661,10 @@ void main_menu(void)
         two_race = 0;
         main_choice = sel;
         if (netgame == 0)
-            v7ed9c = 1;
+            link_race = 1;
         if (sel == 2) {
             sel = 1;
-            two_race = v7ed9c;
+            two_race = link_race;
         }
         switch (sel) {
         case 1:
@@ -727,19 +675,19 @@ void main_menu(void)
             v7ec90 = 0;
             v88c58 = 0;
             race_cup = 1;
-            v88b88 = 1;
+            cup_race = 1;
             escaped = 0;
             pcx_skip = 0;
             FADE(d1);
-            w88c98 = 0;
+            resume_game = 0;
             if (netgame == 0) {
                 if (two_race) {
                     if (saved_games[1].on)
-                        w88c98 = 2;
+                        resume_game = 2;
                 } else if (saved_games[0].on)
-                    w88c98 = 1;
+                    resume_game = 1;
             }
-            if (w88c98) {
+            if (resume_game) {
                 cup_offset = 0;
                 menu_choice = 1;
                 strcpy(&menu_text[0], " RESTORE SAVED GAME ");
@@ -750,12 +698,12 @@ void main_menu(void)
                 pcx_skip = 0;
                 FADE(d2);
                 if (menu_choice == 2) {
-                    saved_games[w88c98 - 1].on = 0;
-                    w88c98 = 0;
+                    saved_games[resume_game - 1].on = 0;
+                    resume_game = 0;
                 }
             }
             cur_player = 0;
-            if (w88c98 == 0) {
+            if (resume_game == 0) {
                 if (two_race == 1 && netgame == 0) {
                     menu_choice = 1;
                     strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");
@@ -771,7 +719,7 @@ void main_menu(void)
                         continue;
                     two_race = menu_choice;
                 }
-                fn_1a2f8();
+                cars_lock();
                 cars_menu();
             } else {
                 v88c58 = 0;
@@ -788,14 +736,14 @@ void main_menu(void)
                     cup_offset = ctl775dc;
                 }
                 myplayer = saved_games[escaped].myplayer;
-                v88c6a = saved_games[escaped].other;
+                player_two = saved_games[escaped].other;
                 nlaps = saved_games[escaped].laps;
                 race_class = saved_games[escaped].cls;
                 race_cup = saved_games[escaped].cup;
-                v88b88 = saved_games[escaped].track;
+                cup_race = saved_games[escaped].track;
                 for (i = 0; i <= 7; i++) {
                     players[i].points = saved_games[escaped].points[i];
-                    v70720[i] = saved_games[escaped].seats[i];
+                    grid[i] = saved_games[escaped].seats[i];
                 }
                 karts[0].ammo = saved_games[escaped].ammo0;
                 karts[0].weapon = saved_games[escaped].weapon0;
@@ -808,14 +756,14 @@ void main_menu(void)
             }
             if (two_race) {
                 v88c1e = detail_lvl;
-                if (escaped == 0 && w88c98 == 0) {
+                if (escaped == 0 && resume_game == 0) {
                     pcx_skip = 0;
-                    v88c68 = myplayer;
+                    car_taken = myplayer;
                     FADE(d4);
                     cur_player = 1;
                     cars_menu();
-                    v88c6a = myplayer;
-                    myplayer = v88c68;
+                    player_two = myplayer;
+                    myplayer = car_taken;
                 }
             }
             if (escaped) {
@@ -829,19 +777,19 @@ void main_menu(void)
             } else {
                 if (two_race) {
                     if (netgame)
-                        detail_lvl = w88cb8;
+                        detail_lvl = link_detail;
                     else
                         detail_lvl = detail_split;
                 }
-                if (w88c98 == 0)
-                    fn_1be3c();
+                if (resume_game == 0)
+                    grid_shuffle();
                 for (;;) {
                     v7d854 = main_pal;
                 again:
                     w88c08 = 0;
-                    fn_17928();
+                    race_load();
                     if (escaped == 0) {
-                        w88c98 = 0;
+                        resume_game = 0;
                         countplays = 1;
                         race_run();
                         countplays = 0;
@@ -849,11 +797,11 @@ void main_menu(void)
                     }
                     if (w88c08 != 3 || race_class == 4) {
                         escaped = 0;
-                        if (w88c98 == 0)
-                            fn_1832c();
+                        if (resume_game == 0)
+                            cup_menu();
                         else {
                             escaped = 1;
-                            w88c98 = 0;
+                            resume_game = 0;
                         }
                         if (escaped == 0)
                             continue;
@@ -865,7 +813,7 @@ void main_menu(void)
             if (k) ;
                         break;
                     }
-                    v88b88++;
+                    cup_race++;
                     goto again;
                 }
             }
@@ -881,7 +829,7 @@ void main_menu(void)
             engine = 2;
             if (k) ;
             w88bce = 1;
-            v88c96 = 6;
+            zone_choice = 6;
             v88c58 = 0;
             escaped = 0;
             pcx_skip = 0;
@@ -891,37 +839,37 @@ void main_menu(void)
             shoot_out = 1;
             v88c1e = detail_lvl;
             if (netgame)
-                detail_lvl = w88cb8;
+                detail_lvl = link_detail;
             else
                 detail_lvl = detail_split;
             if (escaped == 0) {
                 pcx_skip = 0;
                 FADE(d2);
                 cur_player = 0;
-                fn_1a2f8();
+                cars_lock();
                 cars_menu();
                 if (escaped == 0) {
                     pcx_skip = 0;
-                    v88c68 = myplayer;
+                    car_taken = myplayer;
                     FADE(d6);
                     cur_player = 1;
                     cars_menu();
-                    v88c6a = myplayer;
-                    myplayer = v88c68;
+                    player_two = myplayer;
+                    myplayer = car_taken;
                 }
             }
             if (escaped == 0) {
                 for (;;) {
                     escaped = 0;
-                    fn_193a8();
+                    zone_menu();
                     if (escaped)
                         break;
-                    v88c90 = v88c96 - 6;
-                    v88b88 = v88c96;
+                    zone = zone_choice - 6;
+                    cup_race = zone_choice;
                     v7d854 = main_pal;
-                    fn_17928();
+                    race_load();
                     if (escaped == 0) {
-                        fn_1be3c();
+                        grid_shuffle();
                         w88bce = 1;
                         music88bcc = 0;
                         countplays = 1;
@@ -939,7 +887,7 @@ void main_menu(void)
             }
             race_cup = 1;
             detail_lvl = v88c1e;
-            v88b88 = 1;
+            cup_race = 1;
             engine = engine_kept;
             shoot_out = 0;
             race_engine = engine_kept;
@@ -954,7 +902,7 @@ void main_menu(void)
             engine = 2;
             if (k) ;
             w88bce = 1;
-            v88c96 = 6;
+            zone_choice = 6;
             v88c58 = 0;
             escaped = 0;
             pcx_skip = 0;
@@ -967,20 +915,20 @@ void main_menu(void)
                 pcx_skip = 0;
                 FADE(d4);
                 cur_player = 0;
-                fn_1a2f8();
+                cars_lock();
                 cars_menu();
             }
             if (escaped == 0) {
                 digger_load();
                 for (;;) {
                     escaped = 0;
-                    fn_193a8();
+                    zone_menu();
                     if (escaped)
                         break;
-                    v88c90 = v88c96 - 6;
-                    v88b88 = v88c96;
+                    zone = zone_choice - 6;
+                    cup_race = zone_choice;
                     v7d854 = main_pal;
-                    fn_17928();
+                    race_load();
                     if (escaped == 0) {
                         w88bce = 1;
                         music88bcc = 0;
@@ -995,13 +943,13 @@ void main_menu(void)
                 getpalette();
                 fade_out(pal7d850);
                 datfind("CARS.SP");
-                { char *p = v7d708; fread(p, 0x18f00, 1, datfile); }
+                { char *p = faces_mem; fread(p, 0x18f00, 1, datfile); }
                 faces_reset();
                 page_draw = 0;
                 menu_fade = 1;
             }
             race_cup = 1;
-            v88b88 = 1;
+            cup_race = 1;
             duckfame_write();
             duck_shoot = 0;
             engine = engine_kept;

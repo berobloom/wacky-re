@@ -31,10 +31,10 @@ Record layout (`struct datent`, `src/ww.c:1223`, and `datopen` reads exactly
   the first record whose `name[0] == 0` (the terminator), sets `datidx`
   0x88b00 and, when found, `seekdat(datdir[datidx].offset + 2)`
   (`src/ww.c:2408-2430`). Return value 1/0 = found, and that is what
-  `v88bd6` 0x88bd6 holds: every write to it is `mov [0x88bd6], ax` straight
+  `file_found` 0x88bd6 holds: every write to it is `mov [0x88bd6], ax` straight
   after a `datfind` call (`tools/le/xref.py ww 0x88bd6`: 0x17e60, 0x2149d,
-  0x27c9b, ...), and the callers test `if (v88bd6 == 0 && v88bea != 0)`
-  (0x12135, 0x12448, ...). STATUS iter 47's "`v88bd6` = `datfind`'s index" is
+  0x27c9b, ...), and the callers test `if (file_found == 0 && edited != 0)`
+  (0x12135, 0x12448, ...). STATUS iter 47's "`file_found` = `datfind`'s index" is
   wrong - the index is `datidx` 0x88b00.
 - The offsets are relative to 2, not absolute (CONFIRMED, two independent
   checks): the directory with its terminator ends at 2 + 578*22 = 0x31ae, and
@@ -72,19 +72,19 @@ palette. Checked in the file for `APOG1.PCX` (0x73ae), `CHECK.PCX` (0x2596) and
 last 0x300 is 0x0c, the standard PCX palette selector. `pcxfile_load` 0x270dc
 applies the same `- 0x380` to a loose `.PCX` file (its size limit is 0xfa00).
 The 116 `.PCX` entries include the title/logo pages and the menus' one-file
-pictures, e.g. `BSBCS.PCX` / `SBCS.PCX` picked by `fn_193a8` 0x193a8
+pictures, e.g. `BSBCS.PCX` / `SBCS.PCX` picked by `zone_menu` 0x193a8
 (findings/menus.md).
 
 ## .GAM - per track text (CONFIRMED: 25 or 28 CRLF-separated lines)
 
 `gam_load` 0x2717c (byte-identical rebuild, `src/ww.c:12126-12180`) reads one
 value per line: four picture names into the 14-byte slots `gam7eabc[0..1]` and
-`gam7eaa0[0..1]`, a fifth name into `gam6a4e0`, two numbers (the start point
+`gam7eaa0[0..1]`, a fifth name into `back_file`, two numbers (the start point
 `view_x`/`view_y`, each `+ 0x400`), one line nobody reads (line 8, `1` in every
 file), eight pairs of numbers (the start-grid slots `order_a[0..7]` /
-`order_b[0..7]`, each `+ 0x3e0`), then `v88b60`; if that is non-zero, three more
-numbers (`v88b5a`, `v88b4e`, `v88b4c`). CONFIRMED by the line census over all 42
-files: 36 have exactly 25 lines, 6 have 28, `v88b60` is 0 or 1 and 28 lines
+`order_b[0..7]`, each `+ 0x3e0`), then `cycle_wait`; if that is non-zero, three more
+numbers (`cycle_every`, `cycle_rest`, `cycle4_every`). CONFIRMED by the line census over all 42
+files: 36 have exactly 25 lines, 6 have 28, `cycle_wait` is 0 or 1 and 28 lines
 occurs exactly when it is 1 (`1.GAM` 162 bytes/25 lines, `16.GAM` and `42.GAM`
 160/159 bytes/28 lines).
 
@@ -93,9 +93,9 @@ prefixed name exists in WACKY.DAT (census over all 42: `1.GAM` line 1 `f1.pcx`
 -> entry `A_F1.PCX`), as do the fifth names, which are only `back1.pcx`,
 `back2.pcx`, `back3.pcx`; `datfind` 0x1418c uppercases its argument (findings
 note in `analysis/ww_names.txt:256`), which is why the mixed case works.
-`str7d784` = `gam7eabc[0]` (whose trailing 0x300 bytes are the track's palette,
-`src/ww.c:12440-12444`), `gam6a4e0` is `pcx_load`ed as screen 1 (0x27de0), and
-the four `A_` names are the tile and mask pictures painted into `v7d75c` by
+`pic_file` = `gam7eabc[0]` (whose trailing 0x300 bytes are the track's palette,
+`src/ww.c:12440-12444`), `back_file` is `pcx_load`ed as screen 1 (0x27de0), and
+the four `A_` names are the tile and mask pictures painted into `tiles_mem` by
 `track_pics_load` 0x277b8 - see `.M` below.
 
 ## The per-track payloads: `.POS`, `.SIN`, `.M`, `.PAR`, `.RD`, `.SPW`
@@ -141,7 +141,7 @@ first stored dword, otherwise the second (0x37b9e / 0x37ba9). So the file's
 `.SIN[12*i+12]` = the class over its solid part. `surf_class` indexes the 0x12e-byte
 `surfs[]` records (src/ww.c:1425), and the two dwords run 0..27 across all 42
 files (24 and 23 distinct values) while `WACKY.SDX`'s count word is 30, 29
-records read after `v88b7c--` (`src/ww.c:12592-12593`) - LIKELY the surface
+records read after `nsurfs--` (`src/ww.c:12592-12593`) - LIKELY the surface
 index; CONFIRMED that these dwords are what `surface_at` stores into `surf_class`.
 
 The discarded leading 4 bytes are 0x1, 0x10000 or 0x10001 (two shorts, each 0 or
@@ -152,8 +152,8 @@ record, which is the file's +8 and +12): meaning OPEN.
 ### .M - 64x64 tile indices (CONFIRMED)
 
 4096 bytes. `track_load` reads one byte per column for rows 0x20..0x5f of the
-dword map at `tilemap` and stores `v7d75c + (byte << 10)` per column
-(`src/ww.c:12471-12479`); `v7d648 = v7d644 = 0x80` (`src/ww.c:17557-17558`) so
+dword map at `tilemap` and stores `tiles_mem + (byte << 10)` per column
+(`src/ww.c:12471-12479`); `scale_w = scale_h = 0x80` (`src/ww.c:17557-17558`) so
 the map is 128x128 dwords and the file fills its centre 64x64. Observed byte
 range over all 42 files: 1..107, i.e. 108 tiles. A tile is 0x400 bytes = 32x32
 8-bit pixels (`>> 0xa` at 0x37b7a above, and the pixel address
@@ -161,8 +161,8 @@ range over all 42 files: 1..107, i.e. 108 tiles. A tile is 0x400 bytes = 32x32
 
 The tile *graphics* are not in `.M`: `track_pics_load` 0x277b8 `pcx_load`s the
 four `A_` names from the `.GAM` and the asm `pcx_tiles` 0x376d7 paints them into
-`v7d75c` in four quarters `q = v7d604 / 4` apart (`src/ww.c:12288-12305`,
-`v7d604 = 0x36000` at `src/ww.c:18127`): `gam7eabc[0..1]` at +0 and +0xd800,
+`tiles_mem` in four quarters `q = tiles_size / 4` apart (`src/ww.c:12288-12305`,
+`tiles_size = 0x36000` at `src/ww.c:18127`): `gam7eabc[0..1]` at +0 and +0xd800,
 `gam7eaa0[0..1]` at +0x1b000 and +0x28800. 0x36000 / 0x400 = 216 tiles = 108
 picture tiles plus 108 mask tiles, which is exactly the `.SIN` record count and
 the +0x1b000 `surface_at` adds. CONFIRMED for the addresses; what `pcx_tiles` does
@@ -173,8 +173,8 @@ inside a quarter is asm and unpinned (OPEN).
 (The external pc-wackywheels-doc `docs/03-tracks.md` reads it as 640x40 by row smoothness alone;
 the copier and the live screenshot fit below make it 1280x20 - do not take that over.)
 
-Read raw (no PCX header) into `screen2` (`src/ww.c:4415`); when `v7d998` is 0 or
-3 - not in the record/playback modes 1 and 2 (`v7d998` is set to 2 or 3 at
+Read raw (no PCX header) into `screen2` (`src/ww.c:4415`); when `demo_state` is 0 or
+3 - not in the record/playback modes 1 and 2 (`demo_state` is set to 2 or 3 at
 0x1e450-0x1e485, to 1 by `demo_start`) - `v7eb54 = screen2` and the asm
 `horizon_upload` 0x36f55 streams it (disasm):
 
@@ -198,19 +198,19 @@ CONFIRMED (iter 56c, live harness on track 22 plus the copier's disasm):
   CPU read of A000:7d00..e0ff in the race returned one plane, and it equals
   `22.PAR[1::4]` in all 6400 bytes. So blob byte `4a + k` is plane `k` at address
   `a`, i.e. pixel `4a + k` of the off-screen area.
-- The copier (asm, 0x395dd-0x396c8, in the race branch `v7d998 != 2`) copies 20
+- The copier (asm, 0x395dd-0x396c8, in the race branch `demo_state != 2`) copies 20
   rows of 0x50 bytes, adding 0xf0 to the source after each (a 320-byte = 1280-pixel
-  source row), from `v7d860` (the scroll window, a pointer into A000:7d00..) to
+  source row), from `sky_at` (the scroll window, a pointer into A000:7d00..) to
   `0xa0000 + 0x2260 + page_draw` = screen rows 110..129 of the page being drawn, with
   `rep movsb` (the latch copy moves 4 pixels a byte). So the screen shows a
   320-pixel window of a 1280-pixel horizon strip: the 20 rows directly above the
   horizon, scrolled with the view.
-- Live check: with `v7d860` = 0xa7d2a (window 42 addresses = 168 pixels in), the
+- Live check: with `sky_at` = 0xa7d2a (window 42 addresses = 168 pixels in), the
   screenshot's rows 110..129 against `22.PAR` as 1280x20 from x = 168 give one
   colour per index for 93.9% of the 6400 pixels (karts and HUD cover the rest);
   rows 108..112 and other offsets score 0.83 or less. 22.PAR is a sunset sky
   gradient (indices 235..254) with the sun's disc.
-- `v7d998 == 2` (demo playback) instead copies 0x28a0 bytes in one block (0x39604).
+- `demo_state == 2` (demo playback) instead copies 0x28a0 bytes in one block (0x39604).
 - The old statistic (mean |Δ| smallest at lag 640) only says the strip is smooth
   over half its width; the earlier LIKELY "4 bytes per pixel, 320x20" was wrong.
 
@@ -218,7 +218,7 @@ CONFIRMED (iter 56c, live harness on track 22 plus the copier's disasm):
 
 A word count then that many 14-byte records; `(size - 2) / 14` equals the count
 word in all 42 files (census, no exceptions) - 22..83 lines. `track_load` reads
-`v88b7a` and then `readdat_in(&rd7ee0c, 0xe)` per line and adds 0x400 to the
+`nlines` and then `readdat_in(&rd7ee0c, 0xe)` per line and adds 0x400 to the
 four coordinates, so the record is `short x0, y0, x1, y1, f08, f0a, f0c` with
 the coordinates in the 0x400-based world (`src/ww.c:12485-12502`,
 `struct rdrec` at `src/ww.c:12375`).
@@ -264,7 +264,7 @@ name at +0x10 via `add eax,0x10` 0x2137c):
 
 | Offset | Field | Evidence |
 |---|---|---|
-| 0x00 | `short kind` | `cmp word [ebp+0x72998],2` 0x2139d (first kind-2 id -> `v7eda4`), `movsx ... ,2`/`jl` 0x21439/`jle` 0x21454 in `ents_flags` 0x213f0, 0x2322d, and the hit tests (`src/ww.c:9038,9043,10121`) |
+| 0x00 | `short kind` | `cmp word [ebp+0x72998],2` 0x2139d (first kind-2 id -> `weapon_ent`), `movsx ... ,2`/`jl` 0x21439/`jle` 0x21454 in `ents_flags` 0x213f0, 0x2322d, and the hit tests (`src/ww.c:9038,9043,10121`) |
 | 0x02 | unused, 10 in all 36 records | no read anywhere (offset scan above) |
 | 0x04 | `short w` | `movsx edx,[ebp+0x7299c]` 0x2134f |
 | 0x06 | `short h` | `movsx eax,[ebp+0x7299e]` 0x21356 |
@@ -273,7 +273,7 @@ name at +0x10 via `add eax,0x10` 0x2137c):
 | 0x0e | `short nframes` | `movsx eax,[ebp+0x729a6]` 0x21360 |
 | 0x10 | `char name[8]` - the WACKY.DAT entry to load | `lea`/`add eax,0x10` 0x2137c feeding `datfind` 0x21384 |
 | 0x18-0x23 | zero, unused | no read |
-| 0x24 | `char *data` (zero in the file) | `mov [ebp+0x729bc],eax` 0x2136f, re-read 0x2138f/0x213b9 as `v7eb4c += size` |
+| 0x24 | `char *data` (zero in the file) | `mov [ebp+0x729bc],eax` 0x2136f, re-read 0x2138f/0x213b9 as `ent_next += size` |
 
 `w * h * nframes` is the payload size, CONFIRMED by census: for all 36 records
 the DAT entry named at +0x10 exists and its `size` equals `w*h*nframes` exactly
@@ -294,7 +294,7 @@ meaning): kind 0 = the 12 OB sets (one frame, never animated by `ents_show`'s
 838 entity records, every id 0..35 used at least once, id 0 in 69 records.
 `ents_flags` 0x213f0 clears `ents[].f2` for `kind >= 2` in a one-player off-line
 KID MODE race and, with `duck_shoot`, rewrites every `kind > 2` entity's id to
-`v7eda4` = the first kind-2 record (`src/ww.c:9035-9050`).
+`weapon_ent` = the first kind-2 record (`src/ww.c:9035-9050`).
 
 Trap: `SPRITE.ATR` record offsets reach the disassembler as folded immediates
 (`movsx eax, word ptr [eax + 0x72998]`), not as `sprattr + id*40`, so an xref of
@@ -357,7 +357,7 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
   slots put them beside the six grid rows (x 190..450, y 384..1300). Order
   pairs 3..8 are a six-row grid in all 42: the y step is 96 except in 7, 15 and
   23 (64), and the x alternates between two values except in 17, 20, 39, 41
-  where one row sits at x 300. `fn_16f90` 0x16f90 rewrites
+  where one row sits at x 300. `drivers_reset` 0x16f90 rewrites
   only `order_a[4..7]` when `shoot_out == 0` (`src/ww.c:4071-4081`), so pairs
   0..3 always come from the file. The same census: the twelve write line 8 as
   a bare `1` where the other 30 pad it to 17 chars - both parse to 1, no
@@ -369,23 +369,23 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
   zone-having slots.
 - What the engine can reach: `track` 0x7e728, the number `track_load` 0x279e8
   and `gam_load` 0x2717c turn into the `<n>.EXT` names, has exactly three
-  stores in the whole image, all inside `fn_17928` - 0x17aa5, 0x17ac6 (`= 7`,
-  the `v7ec80` override) and 0x17b52 (`tools/le/xref.py ww 0x7e728`). The
+  stores in the whole image, all inside `race_load` - 0x17aa5, 0x17ac6 (`= 7`,
+  the `bonus_race` override) and 0x17b52 (`tools/le/xref.py ww 0x7e728`). The
   switch subject is `(short)race_cup + cup_offset - 1`, guarded `cmp eax,5; ja`
   0x17a79-0x17a7c with jump table 0x17910, and its six arms copy `BRONZEM.SP`,
   `SILVERM.SP`, `GOLDM.SP`, `BONUSB.SP`, `BONUSS.SP`, `BONUSG.SP` to 0x80ace
-  while assigning `v88b88 + {0, 5, 0xa, 0x15, 0x1a, 0x1f}`
-  (`src/ww.c:4321-4350`). `v88b88` wraps 1..5 (`fn_1832c`, `src/ww.c:5006-5017`);
+  while assigning `cup_race + {0, 5, 0xa, 0x15, 0x1a, 0x1f}`
+  (`src/ww.c:4321-4350`). `cup_race` wraps 1..5 (`cup_menu`, `src/ww.c:5006-5017`);
   `cup_offset` is 0 or 3 (`zones_menu` 0x16664 stores 0 at 0x16669 and 3 at 0x167c8 -
   the only other stores, in `main_menu` 0x1f858, restore the value `save_ctl`
   0x119d8 saved: `ctl775dc` 0x775dc in split screen (0x1fdec), `ctl775da` 0x775da
-  otherwise, so they hold 0 or 3 as well); `race_cup` 1..3 is LIKELY (`fn_1832c`). An out-of-range subject takes
+  otherwise, so they hold 0 or 3 as well); `race_cup` 1..3 is LIKELY (`cup_menu`). An out-of-range subject takes
   the `ja` and writes nothing. The same two switch inputs are also restored from
   the saved-game records `rsave774e8` 0x774e8 (`struct rsave` fields `metal`
   +0x10, `track` +0x14, read back as words at 0x1fdf1-0x1fe4a, written by
   `race_run` 0x2fd8c, `src/ww.c:16543-16548`).
   CONFIRMED (static, and live iter 56c): the arms give 1..5, 6..10, 11..15
-  (regular; 7 for the `v7ec80` case) and 22..26, 27..31, 32..36 (bonus pack:
+  (regular; 7 for the `bonus_race` case) and 22..26, 27..31, 32..36 (bonus pack:
   0x15/0x1a/0x1f = 21/26/31 plus 1..5), so **the loadable tracks are 1..15 and
   22..36 - exactly the 30 slots with a zone map - and the twelve zone-less slots
   16..21 and 37..42 are never loaded** (iter 53 said "1..30" by adding 0x15 as 15).
@@ -411,9 +411,9 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
 ## WACKY.ING / WACKY.CFG - the config block (layout CONFIRMED)
 
 `main` 0x35ca4 (0x35e15: `mov eax, 0x6201c`, the literal at 0x6201c) does
-`datfind("WACKY.ING")` + `fread(cfg7ee1c 0x7ee1c, 0x492, 1, datfile)` (0x35e29);
+`datfind("WACKY.ING")` + `fread(cfg_game 0x7ee1c, 0x492, 1, datfile)` (0x35e29);
 then it requires `WACKY.CFG` to be exactly **0xada** bytes (`cmp edi, 0xada`
-0x36020) and reads it as `cfg7ee1c` 0x492 + `ctl_keys` 0x18 + `cfg77128` 0x630
+0x36020) and reads it as `cfg_game` 0x492 + `ctl_keys` 0x18 + `cfg_setup` 0x630
 (freads 0x36041 / 0x36057 / 0x3606d), and requires `word [0x77430] == 0xfa`
 (0x36072; `w77430`, and the shipped `original/WACKY.CFG` has 0xfa there).
 0x492 + 0x18 + 0x630 = 0xada = 2778 = that file's size, and the writer does the
@@ -429,12 +429,12 @@ The records have the shape already pinned for `tbl77758` (findings/scores.md):
 strings sit 0x14 apart (stamps at +0x48, 0x76, ... 0x46a; names at +0x5c, 0x8a,
 ... 0x47e) and the record starts 0x2e apart, the last ending exactly at 0x492.
 **The "0x44 stride" of iter 49's note is wrong** - it mis-counted those pairs;
-0x2e is the same stride `fn_1cad0` walks `tbl77758` with.
+0x2e is the same stride `score_row` walks `tbl77758` with.
 
 All 24 names are `"KNOCK ME OFF!"`, all 24 stamps `"MAR 1994"`, all 24 `f04 = 0`,
 and (f00, f02) = group 1 slots 0-7, group 2 slots 4,5,6,7,0,1,2,3, group 3 slots
 7,0,1,2,3,4,5,6. LIKELY: `f00` is the class group and `f02` the slot inside it -
-three groups of eight is exactly how `fn_1cad0` splits a row (`{0, 0x170, 0x2e0}`
+three groups of eight is exactly how `score_row` splits a row (`{0, 0x170, 0x2e0}`
 = 8 and 16 records). Why each group starts at slot 0 / 4 / 7: not answerable
 from the shipped programs - neither WW.EXE nor SETUP.EXE reads or writes the
 records (QUESTIONS.md 16).
@@ -453,8 +453,8 @@ Header fields (offsets from 0x7ee1c; ING / CFG values from the two byte images):
 | +0x02 | `"1.1\0"` | never read | "1.1" | zeroed |
 | +0x0a | dword | never read | 15476 | 0 |
 | +0x0e | `cfg7ee2a` | tested 0x1196c, cleared 0x11976 | 1 | 1 |
-| +0x14 | dword -> `v7eba0` | 0x35e43 | 14666 | 0 |
-| +0x18 | dword -> `v7eba4` | 0x35e39 | 51456 | 0 |
+| +0x14 | dword -> `effect_size` | 0x35e43 | 14666 | 0 |
+| +0x18 | dword -> `ent_size` | 0x35e39 | 51456 | 0 |
 | +0x1c..+0x26 | six words -> `joy_cx, joy_cy, joy_lim_l, joy_lim_r, joy_lim_u, joy_lim_d` | `ctl_setup` 0x14b00, 0x14b34-0x14b82 (`src/ww.c:3015`) | 0 | 0 |
 | +0x28, +0x2a, +0x2e, +0x30, +0x32 | five flags `0x7ee44/46/4a/4c/4e` | written by the startup helper 0x11c9c (0x11cc8-0x11f79) | 0,1,0,0,0 | same |
 | +0x34, +0x36, +0x38, +0x3a | 1, 1, 7, 544 | never read | as shown | as shown |
@@ -462,11 +462,11 @@ Header fields (offsets from 0x7ee1c; ING / CFG values from the two byte images):
 | +0x3e | `engine` - the save slot | 0x1d0c9 -> `scores_write(engine)`, 0x31b26 | 3 | 1 |
 | +0x40 | `v7ee5c` | never read | 3 | 1 |
 
-`v7eba0`/`v7eba4` are `malloc` sizes: `v7ebb8 += v7eba4; A_v7eb20 = malloc(v7eba4)`
-whose failure logs "ingame sprites failed", and `v7ebb8 += v7eba0; A_v7d820 =
-malloc(v7eba0)` which logs "effects Failed" (`src/ww.c:18237-18250`; the sizes
+`effect_size`/`ent_size` are `malloc` sizes: `mem_total += ent_size; A_v7eb20 = malloc(ent_size)`
+whose failure logs "ingame sprites failed", and `mem_total += effect_size; A_v7d820 =
+malloc(effect_size)` which logs "effects Failed" (`src/ww.c:18237-18250`; the sizes
 reaching `malloc` is CONFIRMED, the buffer purposes are LIKELY from those two
-logerr strings, and `v7ebb8`/`v7eb88` look like a bytes-allocated counter).
+logerr strings, and `mem_total`/`mem_need` look like a bytes-allocated counter).
 
 CONFIRMED (byte compare `original/WACKY.CFG` against the DAT entry `WACKY.ING`):
 560 of the first 0x492 bytes differ - the CFG's version field, +0x0a, +0x14,
@@ -495,7 +495,7 @@ it creates carries the zeros of its uninitialised data there.
   through `keytab` and writes 1/0 into the high byte of the slot whose low byte is the scancode;
   `buttons_poll` copies player one's +5/+7/+9/+11 (accelerate, fire, brake, hand-brake) into
   `btn_go`/`42`/`44`/`46`, then lets the game-port buttons set them too.
-- `cfg77128` 0x630: 56 distinct addresses inside it are touched
+- `cfg_setup` 0x630: 56 distinct addresses inside it are touched
   (`rangexref.py ww 0x77128 0x77758`); `ctl_setup` 0x14b00 reads +0x08..+0x12
   (0x14ba6-0x14bf4), `main` tests +0x308 (`w77430 == 0xfa`, 0x36072), and the
   control names are strings inside it - the CFG bytes at 0x77432 read "LEFT
@@ -515,8 +515,8 @@ it creates carries the zeros of its uninitialised data there.
 (LE header at 0x290FC, the same stub), Watcom C/C++32 run-time, "WACKY WHEELS VER
 1.1 setup. Copyright BEAVIS-SOFT 1994". Load it with `tools/le/leparse.py
 original/SETUP.EXE .work/le/setup`; addresses below are its own image's (its
-copies of the three blocks: 0x61708 = `cfg7ee1c`, 0x5e230 = `ctl_keys`,
-0x48100 = `cfg77128`).
+copies of the three blocks: 0x61708 = `cfg_game`, 0x5e230 = `ctl_keys`,
+0x48100 = `cfg_setup`).
 
 - Start (0x196cc): requires WACKY.DAT, honours `APOGEECD` like the game, opens
   `WACKY.CFG`; missing (0x198d8) or not 0xada bytes (0x1990c: "Incorrect config
@@ -542,9 +542,9 @@ copies of the three blocks: 0x61708 = `cfg7ee1c`, 0x5e230 = `ctl_keys`,
 | File | Size | What is known |
 |---|---|---|
 | `WACKY.DTT` | 96 | Duck Shoot hall of fame: 4 records of 0x18 = `char name[12]` (space padded), a zero dword, a dword score. Bytes read: SHAUN 16, ANDY 12, NUGGET 8, RUEBEN 6 - exactly the defaults `duckfame_load` 0x35534 writes when the file is missing, and `duckfame_write` 0x35718 writes the same shape (CONFIRMED, both byte-identical rebuilds; literal `WACKY.DTT` at 0x61fb0, used at 0x355a6 and 0x3574a). |
-| `WACKY.CFG` | 2778 | 0xada = the config block `cfg7ee1c` 0x492 + `ctl_keys` 0x18 + `cfg77128` 0x630, read at 0x36041/0x36057/0x3606d and written by `save_config` 0x11a38 (MATCH); a wrong size or `w77430 != 0xfa` means "Incorrect Wacky Wheels Config File!" (`src/ww.c:19288-19316`, `main` is a near miss but this block is straight-line). The `WACKY.CFG` literal 0x6208a, the "WACKY.CFG will be written here." text 0x62065. This copy's date is 2018, so it is a runtime artifact of an earlier run, not shipped data (LIKELY, from the mtime alone); its 0x492 block differs from the shipped `WACKY.ING` in 560 bytes - version, sizes and all 24 default records zeroed, save slot 1 (see above). |
+| `WACKY.CFG` | 2778 | 0xada = the config block `cfg_game` 0x492 + `ctl_keys` 0x18 + `cfg_setup` 0x630, read at 0x36041/0x36057/0x3606d and written by `save_config` 0x11a38 (MATCH); a wrong size or `w77430 != 0xfa` means "Incorrect Wacky Wheels Config File!" (`src/ww.c:19288-19316`, `main` is a near miss but this block is straight-line). The `WACKY.CFG` literal 0x6208a, the "WACKY.CFG will be written here." text 0x62065. This copy's date is 2018, so it is a runtime artifact of an earlier run, not shipped data (LIKELY, from the mtime alone); its 0x492 block differs from the shipped `WACKY.ING` in 560 bytes - version, sizes and all 24 default records zeroed, save slot 1 (see above). |
 | `WACKY1.HI` | 6624 | Score book of save slot n = `engine`: **six rows of 0x450**, loaded at `tbl77758 + 0x450` (0x35b4d) by `records_load` 0x357ac and rewritten by `scores_write` 0x3542c (0x35512) - both byte-identical rebuilds, so the name construction is pinned: `savedir` 0x7c158 (0x357bc) + `"WACKY"` 0x61f9c + `itoa(n,10)` + `".HI"` 0x61fac, which is the tail of the pooled literal `"UPG.HI"` 0x61fa9 (byte dump of the pool 0x61f90-0x61fcf: `"WACKY"`, `".TIM"` 0x61fa4, `"UPG.HI"`, `"WACKY.DTT"` 0x61fb0, `" YWAC"`, `".OTT"` 0x61fbf, `"T P.HTT"` 0x61fc4). The shipped copy is byte-identical to the DAT entry `WAC1.HTT` (6624 bytes at file offset 7750632; `WAC2.HTT` 7757256 equals it too), 144 filler records - name "KNOCK ME OFF!", stamp "01 SEP 1994" (findings/scores.md). |
-| `WACKY1.TIM` | 3600 | The same slot's time-trial book: `trial70730` = 30 * 0x78 (`struct trialrec`, 0xe10) via `records_load` (`.TIM` 0x61fa4, the DAT fallback `WAC<n>.OTT` at 7743432/7747032) and `trial_write` 0x35324; 0xe10 = 30 * 0x78 and the shipped bytes are `struct trialrec` field for
+| `WACKY1.TIM` | 3600 | The same slot's time-trial book: `trials` = 30 * 0x78 (`struct trialrec`, 0xe10) via `records_load` (`.TIM` 0x61fa4, the DAT fallback `WAC<n>.OTT` at 7743432/7747032) and `trial_write` 0x35324; 0xe10 = 30 * 0x78 and the shipped bytes are `struct trialrec` field for
 field (`src/ww.c:15797`: four 20-byte lap names at +0/+0x14/+0x28/+0x3c, the four lap times as
 +dwords at +0x50, the race name at +0x60, the race time at +0x74 - CONFIRMED from a byte dump). The
 shipped copy is byte-identical to `WAC1.OTT`; its records are real names with dword times (BRIAN
@@ -563,24 +563,24 @@ DHATT, CHRIST WHITE, ...). |
 - 42 tracks ≠ 42 `.GAM` "records": `42.GAM` is the file of track 42. Its
   presence in the archive - not its contents - is what `release_check` tests,
   and slots 31..42 are never loaded: `track` 0x7e728 has three stores, all in
-  `fn_17928`. A track-number range census that greps the port for `track =`
+  `race_load`. A track-number range census that greps the port for `track =`
   also hits the record-book menus, whose `track` is a local.
 - The 24 record slots inside `WACKY.ING` are **inert** (range census: nothing
   touches +0x42..+0x491). Seeding `tbl77758` from them is wrong - the table's
   defaults come from the DAT entries `WAC<n>.HTT`/`WAC<n>.OTT` through
   `records_load` 0x357ac (MATCH).
-- Take `v7eba0`/`v7eba4` from the ING block *before* reading `WACKY.CFG`: the
+- Take `effect_size`/`ent_size` from the ING block *before* reading `WACKY.CFG`: the
   shipped CFG has 0 in those dwords, so a port that copies them after the CFG
   read calls `malloc(0)` twice (0x35e39/0x35e43 precede 0x36030).
 - `xref.py ww 0x7ee1c` alone does not tell you what a config block holds:
-  Watcom reaches each field through its own absolute address (`cfg7ee1c + 0x3e`
+  Watcom reaches each field through its own absolute address (`cfg_game + 0x3e`
   is `word [0x7ee5a]` = `engine`). Census the range with
   `tools/le/rangexref.py` before concluding a field is unused.
 - The `.GAM` picture names are not DAT entry names: the exe prepends `A_`
   (`src/ww.c:12143-12151`) and `datfind` uppercases. Asking the archive for
   `f1.pcx` finds nothing; `A_F1.PCX` is the entry.
 - Two different "maps" per track. The surface class under a point comes from
-  `.M` (tile indices) + `.SIN` + the mask half at `v7d75c + 0x1b000`
+  `.M` (tile indices) + `.SIN` + the mask half at `tiles_mem + 0x1b000`
   (`surface_at` 0x37b62-0x37baf); the `.POS` zone classes and their `ncells` are a
   separate lookup (`map_at`, `src/ww.c:1513`). Indexing `.SIN` by a `.POS` cell
   value is wrong - it is indexed by tile index, and 108 = the number of tiles
@@ -590,10 +590,10 @@ DHATT, CHRIST WHITE, ...). |
   used again; a port that parses the record as three dwords from +0 indexes the
   wrong pair (the live pair is file +8 and +12).
 
-## The face record and the tables fn_173c4 fans it into (CONFIRMED, iter 59)
+## The face record and the tables faces_load fans it into (CONFIRMED, iter 59)
 
-`fn_173c4` (0x173c4) loads one player's record (`datfind(arr7bba0 + myplayer*0xc)`, `fread` into
-`v7d6c8`) and fans fields of `faces[myplayer]` (0x73c08, 0x98-byte records) into per-player pointer
+`faces_load` (0x173c4) loads one player's record (`datfind(face_files + myplayer*0xc)`, `fread` into
+`face_mem`) and fans fields of `faces[myplayer]` (0x73c08, 0x98-byte records) into per-player pointer
 tables: eight dwords from `faces+eax+0x3c` into the table at 0x7b324
 (`mov edx,[ebx+eax+0x73c44]` 0x17594) and eight from `faces+eax+0x58` into 0x7b2d0
 (`mov ebx,[ebx+eax+0x73c60]` 0x175cb), and the eight-write fan 0x17661-0x17714 writes the
@@ -601,7 +601,7 @@ animation table at **0x7b238** (dwords 0x7b238..0x7b270, indexed `cur_player*4` 
 sources img[8],9,8,4,10,11,10,4). 0x7b238 is the base stored into `curkart+0x4e` at 0x3174a and
 walked by 0x2bff0 (`tools/le/xref.py 0x7b238`); no instruction in the image mentions 0x7b230.
 Our port had all three addresses wrong (table written at 0x7b230, fans reading +0x44/+0x60) until
-iter 59 - the byte diff never moved (src/ww.c fn_173c4 note, `BEHAV:` row in src/nearmiss.txt).
+iter 59 - the byte diff never moved (src/ww.c faces_load note, `BEHAV:` row in src/nearmiss.txt).
 
 ## The PCX writer `screenshot` 0x114c8 (CONFIRMED, iter 80)
 
@@ -643,7 +643,7 @@ was only the `fputc` count: 200 rows of the screen emit ~2 `fputc` each plus the
 
 ## `gam_load` 0x2717c's line reader and the fade step (CONFIRMED, iter 80)
 
-- CONFIRMED (`tools/wc/difffn.py fn_17928 FREAD=13 SEED=0x88cd0=1:b,0x7ebc0=1:d,0x88c46=4:w` prints
+- CONFIRMED (`tools/wc/difffn.py race_load FREAD=13 SEED=0x88cd0=1:b,0x7ebc0=1:d,0x88c46=4:w` prints
   SAME with both sides returning; control `NEW=wworig MAP=.work/link/WWORIG.MAP` with the same env
   SAME; `hotfn.py` with those seeds: 303784 insns at 1579 addrs, `returned`): `read_line` 0x26ff0 is a
   **CR-terminated** reader - it calls `fread(ptr, 1, 1, fp)` once per byte and stops when the byte it
@@ -655,13 +655,13 @@ was only the `fputc` count: 200 rows of the screen emit ~2 `fputc` each plus the
 - CONFIRMED (`difffn.Run` stub, `tools/wc/difffn.py`, new `FREAD=<byte>`): with the fread stub
   returning 0 and writing nothing, `read_line`'s loop never sees 0x0d and ESI walks up through the
   callee's saved registers until it faults (`write_prot at 0xf00000`), which is what kept
-  `gam_load` - and with it `fn_17928` - from ever returning. `FREAD=13` makes the stub write 13 at its
+  `gam_load` - and with it `race_load` - from ever returning. `FREAD=13` makes the stub write 13 at its
   destination **only for one-element reads** (`edx == 1`, the Watcom size register), so the bulk reads
   of palettes and PCX bodies (size 0x80 / 0x300) stay untouched and every .GAM line reads as empty.
   The two `fread` addresses are taken from the maps, not typed: `WWORIG.MAP` `0001:00032c68 fread_` +
   code base 0x10000 = 0x42c68 (the `call 0x42c68` in the disassembly) and `WWNEW.MAP`
   `0001:0000c22a fread_` + 0x10000 = 0x1c22a, whose first six bytes equal the game's.
-- CONFIRMED (0x36334 `mov word ptr [0x88c46], 4` in `main`): `v88c46` is the palette-fade step, and an
+- CONFIRMED (0x36334 `mov word ptr [0x88c46], 4` in `main`): `fade_step` is the palette-fade step, and an
   emulator that starts a function directly never runs `main`, so it reads 0. `fade_out` 0x1bf94 then
   never converges: its per-entry test 0x1c03d `cmp byte ptr [esp+eax],0` / 0x1c04d `xor edi,edi` marks
   the pass "changed" for every entry above 0, `sub byte ptr [esp+eax], cl` 0x1c05d subtracts the step

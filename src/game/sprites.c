@@ -1,5 +1,8 @@
+/* sprites.c: the pictures, the data file WACKY.DAT, and text */
+
 /* ---- sprites */
 
+/* 0x13a74: loads the pictures that are always in memory, and sets where each one starts */
 void sprites_load(void)
 {
     char *p;
@@ -32,23 +35,23 @@ void sprites_load(void)
     readdat(icons, 0x15C6);
     p = ofont3;
     for (i = 0; i < 137; i++) {
-        sp6a548[i] = p;
+        font3_pics[i] = p;
         p += 0x40;
     }
     p = anidata;
     for (i = 0; i < 7; i++) {
-        sp7b210[i] = p;
+        giggle_pics[i] = p;
         p += 0x1A20;
     }
     p = icons;
     for (i = 0; i < 6; i++) {
-        sp7c0b0[i] = p;
+        icon_pics[i] = p;
         p += 0x222;
     }
     ic7ea84 = p;
     p += 0x31E;
     for (i = 0; i < 10; i++) {
-        sp7c1d8[i] = p;
+        icon2_pics[i] = p;
         p += 0x96;
     }
     p = hogdata;
@@ -75,7 +78,7 @@ void sprites_load(void)
     p = lapdata;
     p += 0x13F0;
     for (i = 0; i < 10; i++) {
-        sp6e410[i] = p;
+        lap_pics[i] = p;
         p += 0x27E;
     }
     lp6e720 = p;
@@ -89,7 +92,7 @@ void sprites_load(void)
     img7d810 = p;
     p += 0x487;
     for (i = 0; i < 10; i++) {
-        sp6e440[i] = p;
+        lives_pics[i] = p;
         p += 0x5A;
     }
     lp7d804 = p;
@@ -98,17 +101,17 @@ void sprites_load(void)
     readdat(((char *)attrs), nsprattr * 40);
     p = wfont;
     for (i = 0; i < 42; i++) {
-        sp6a888[i] = p;
+        wfont_pics[i] = p;
         p += 0xC3;
     }
     p = ajdata;
     for (i = 0; i < 4; i++) {
-        sp6a878[i] = p;
+        aj_pics[i] = p;
         p += 0x428;
     }
     p = pufdata;
     for (i = 0; i < 4; i++) {
-        sp6a538[i] = p;
+        puff_pics[i] = p;
         p += 0x428;
     }
     p = handledata;
@@ -118,12 +121,12 @@ void sprites_load(void)
     }
     p = ofont;
     for (i = 0; i < 61; i++) {
-        sp6a778[i] = p;
+        font_pics[i] = p;
         p += 0x40;
     }
     p = genef;
     for (i = 0; i < 6; i++) {
-        sp7c800[i] = p;
+        cup_pics[i] = p;
         p += 0x284;
     }
     flags7eb24[0] = p;
@@ -155,14 +158,13 @@ void sprites_load(void)
     gn7eae4 = p;
     p += 0x9C;
     for (i = 0; i < 11; i++) {
-        sp7d6d8[i] = p;
+        genef_pics[i] = p;
         p += 0x3F;
     }
     img7eb60 = p;
 }
 
-/* ---- the data file (readdat, datsize and seekdat are inlined into callers before and after them) */
-
+/* 0x14128: opens the data file and reads its list of files. -1: failed */
 int datopen(char *name)
 {
     short n;
@@ -176,6 +178,7 @@ int datopen(char *name)
     return 1;
 }
 
+/* 0x1418c: looks up a file in the data file and goes to its start. 0: not there */
 short datfind(char *name)
 {
     short found;
@@ -198,35 +201,37 @@ short datfind(char *name)
     return found;
 }
 
+/* 0x14204: closes the data file */
 void datclose(void)
 {
     if (datfile)
         fclose(datfile);
 }
 
+/* 0x14218: goes to a place in the data file */
 void seekdat(long ofs)
 {
     fseek(datfile, ofs, SEEK_SET);
 }
 
+/* 0x1422c: the place in the data file */
 long telldat(void)
 {
     return ftell(datfile);
 }
 
+/* 0x14238: the size of the file that datfind found */
 long datsize(void)
 {
     return datdir[datidx].size;
 }
 
+/* 0x1424c: reads n bytes */
 void readdat(void *buf, int n)
 {
     fread(buf, n, 1, datfile);
 }
 
-/* The game CALLS readdat (24 sites), seekdat, telldat and datsize (11-12 each) everywhere; defined
- * above, -oe would inline their bodies. Later sites call them under another name (same symbol), which
- * -oe cannot inline. */
 void readdat_x(void *buf, int n);
 #pragma aux readdat_x "readdat_"
 #define readdat readdat_x
@@ -240,8 +245,7 @@ long datsize_x(void);
 #define telldat telldat_x
 #define datsize datsize_x
 
-/* ---- the menu pointers (0x73938) */
-
+/* 0x14264: the four things in the corners of a menu */
 void ents_init(void)
 {
     short i;
@@ -270,12 +274,13 @@ void ents_init(void)
     }
 }
 
+/* 0x14324: draws them as smoke */
 void ents_draw(int n)
 {
     int i;
 
     for (i = 0; i < n; i++) {
-        sprptr = sp6a538[ents[i].frame];
+        sprptr = puff_pics[ents[i].frame];
         spr_x = ents[i].x;
         spr_y = ents[i].y;
         spr_w = 0x26;
@@ -286,21 +291,7 @@ void ents_draw(int n)
 
 void spr_draw_scaled(void);
 
-/* MATCH (2026-11-27, 7 rows -> 0). Three things did it:
-   - `int m = n; int a = animate;` - the two spilled parameters read through local copies, in that
-     declaration order. Parameters spilled in place sat n [esp+8], animate [esp], w temp [esp+4];
-     the copies get the game's n [esp+4], animate [esp+8], temp [esp]. `int a ..; int m ..;` is 5 rows,
-     one copy alone grows the frame 12 bytes (.work/vbatch/ents_show3.py).
-   - `continue;` after spr_draw_scaled(): the game's `jmp 0x146bd` 0x145c3 to the loop tail. It was
-     read as the compiler skipping two dead `sel == -1` blocks; it is a statement (9.5b never
-     derived it - the else arm stays, the game re-tests sel at 0x14623/0x1468d).
-   - `w * h * frame`, not `frame * (w * h)`: with the continue in, the product's operand order
-     picks `imul ebx,edi` 0x14409 (.work/vbatch/ents_show4.py; `(w * h) * frame` is the same bytes).
-   Whether the game's source had the two copies or something else that orders the slots, the bytes
-   cannot say. What did not move the slots: declaration order, `volatile int sl[]` (frame +12), an
-   explicit local for the temp, parameter renames, dead early references to n/animate.
-   The braced `if (..) { two = 1; } else { two = 0; }` gives `mov ebx,1`/`xor ebx,ebx` and the loop
-   shape (jmp to the bottom test, one epilogue). */
+/* 0x14380: draws the faces (or, with custom, things of a track) of a menu and moves them; sel: their size, -1 is the real one */
 void ents_show(short sel, int n, int animate, int custom, int skip)
 {
     short i;
@@ -374,7 +365,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
         } else {
             two = 0;
         }
-        if (sel == -1 && v7d338[i]) {
+        if (sel == -1 && car_locked[i]) {
             spr_w = 0x36;
             spr_h = 9;
             sprptr = lp7d804;
@@ -386,7 +377,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             spr_x += 0xB;
             spr_y -= 0x12;
         }
-        if (sel == -1 && two && cur_player == 1 && i == v88c68) {
+        if (sel == -1 && two && cur_player == 1 && i == car_taken) {
             sprptr = gn7eae8;
             spr_draw();
         }
@@ -395,6 +386,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
 
 /* ---- text */
 
+/* 0x146d4: text in large letters, 11 pixels each; scaled: of the size wfont_w, wfont_h */
 void wtext(int x, int y, char *s, int scaled)
 {
     int i, ok, c, xv;
@@ -407,8 +399,8 @@ void wtext(int x, int y, char *s, int scaled)
     if (strlen(s) == 0)
         return;
     if (sl[1]) {
-        spr_w = v88c2e;
-        spr_h = v88c10;
+        spr_w = wfont_w;
+        spr_h = wfont_h;
         sl[2] = spr_w >> 1;
         sl[3] = spr_h >> 1;
     } else {
@@ -454,7 +446,7 @@ void wtext(int x, int y, char *s, int scaled)
         }
         if (!ok)
             c = 0x24;
-        sprptr = sp6a888[c];
+        sprptr = wfont_pics[c];
         if (sl[1]) {
             sx = spr_x;
             sy = spr_y;
@@ -475,6 +467,7 @@ void wtext(int x, int y, char *s, int scaled)
 void spr_draw_opaque(void);
 void box_draw(void);
 
+/* 0x14890: text in small letters without a background */
 void stext(int x, int y, char *s)
 {
     int i, n;
@@ -491,6 +484,7 @@ void stext(int x, int y, char *s)
     }
 }
 
+/* 0x148f4: text in letters of 8 by 8; mode 1 and 2: in a box */
 void print_at(short x, int y, char *s, short mode)
 {
     int i, ok, c;
@@ -578,7 +572,7 @@ void print_at(short x, int y, char *s, short mode)
             }
         }
         if (ok) {
-            sprptr = sp6a778[c];
+            sprptr = font_pics[c];
             spr_draw();
         }
         spr_x += 8;

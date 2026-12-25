@@ -153,21 +153,21 @@ def case(img, sym, name, rng, k):
     put('v7d870', HEAP + 0xf0000)
     for i in range(0, 108 * 1024, 7):           # the ground's masks: some zeros
         heap[TILES + 0x1b000 + i] = 0
-    put('v7d6a0', HEAP + WAYS)
+    put('vectors', HEAP + WAYS)
     put('v7d698', HEAP + WAYS + 8 * 0x77f)
     put('v7d660', HEAP + FAR)
     # directions within a unit of 16.16 and distances that keep the view on the map, as in a race
     fill(WAYS, [rng.randrange(0x4000) for _ in range(2 * 0x780)])
     fill(FAR, [rng.randrange(0x3000) for _ in range(320 * 70)])
-    put('curpos', rng.choice([0, 159, 160, 0x77f, rng.randrange(0x780)]))
+    put('facing', rng.choice([0, 159, 160, 0x77f, rng.randrange(0x780)]))
     for v in 'view_x', 'view_y':
         put(v, rng.randrange(0x400), 2)
     page = [0, 0x3e80, 0x7d00, 0xbb80][k % 4]   # the game's pages
     for v in 'page_draw', 'page_from', 'page_to':
         put(v, page if v == 'page_draw' else rng.choice([0, 0x3e80, 0x7d00, 0xbb80]), 2)
     put('detail_lvl', 1 + k % 3, 2)
-    put('v7d998', (k // 3) % 4)
-    put('v7d860', 0xa0000 + rng.choice([0x7d00, 0x7d50, 0x7da0, 0x7df0]))
+    put('demo_state', (k // 3) % 4)
+    put('sky_at', 0xa0000 + rng.choice([0x7d00, 0x7d50, 0x7da0, 0x7df0]))
     put('spr_x', rng.choice([0, 1, 2, 3, 319, rng.randrange(320)]), 2)
     # on the last page nothing goes past 64 KB: the original's EDI leaves the video memory there for good
     put('spr_y', rng.randrange(100) if page == 0xbb80 else rng.choice([0, 199, rng.randrange(200)]), 2)

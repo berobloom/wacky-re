@@ -64,13 +64,13 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
   the two defaults in some layouts (GOTCHAS "the duplicated ISR epilogue").
 
 - CONFIRMED (rebuild `src/ww.c` byte-identical at 0x2dd30-0x2df70, `src/check.sh` MATCH, iter 21;
-  bytes 0x2dd42-0x2dd4e): `net_key` keeps `v88cae` as the **low byte** of the sequence counter
-  `v7ed8c` - `mov ax,word [0x7ed8c]; xor ah,ah; mov word [0x88cae],ax` - so the stale-packet test
-  `v88cb0 < v88cae` compares truncated sequence bytes, and `v88cb0` is the byte the reply carried
-  (`net_recv` stores `buf[3]`). The packet itself is `type, a, b, v7ed8c(byte), crc16 low first`
+  bytes 0x2dd42-0x2dd4e): `net_key` keeps `seq_low` as the **low byte** of the sequence counter
+  `net_seq` - `mov ax,word [0x7ed8c]; xor ah,ah; mov word [0x88cae],ax` - so the stale-packet test
+  `recv_seq < seq_low` compares truncated sequence bytes, and `recv_seq` is the byte the reply carried
+  (`net_recv` stores `buf[3]`). The packet itself is `type, a, b, net_seq(byte), crc16 low first`
   (`net_send` 0x2dc38; the `'Z'`/`'W'` types zero `a` and `b`). A half-done exchange is parked in
-  `v7ed94` (resume flag) / `v7edac` (wait) / `v7edb8` (resend) / `v88cf1`, `v88cf4` (our `a`, `b`),
-  and resumed at 0x2dd5d-0x2dd8f by byte-copying `v88cf1`->`keys_in` and `v88cf4`->`chat_in`
+  `net_waits` (resume flag) / `v7edac` (wait) / `v7edb8` (resend) / `keys_next`, `chat_next` (our `a`, `b`),
+  and resumed at 0x2dd5d-0x2dd8f by byte-copying `keys_next`->`keys_in` and `chat_next`->`chat_in`
   (each value loaded back out of the global it was just stored to - five load/store pairs).
 
 - CONFIRMED (com_open 0x102f4-0x104fb, iter 33): the divisor is `1843200UL / (rate * 16)` with
@@ -120,11 +120,11 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
   advance it.
 
 - CONFIRMED (iter 110, difffn seeds): a whole `net_key` handshake is seedable through the same ring.
-  `net_recv`'s packets are `type, a, b, v7ed8c, crc16`; `crctbl` 0x7d380 is **zero** in a fresh
+  `net_recv`'s packets are `type, a, b, net_seq, crc16`; `crctbl` 0x7d380 is **zero** in a fresh
   image (`mk_crctbl` runs only from init), so `crcupdate` folds to 0 and the packet CRC must be
   `0,0`. Two 'D' packets (seq 1 then 2) at `0x84b03` with `0x84afc=3:w,0x84afe=12:w` and
   `0x7ed34=0x7fffffff:d` (the error threshold) take `net_key` from its entry to `return 0`
-  (state 'D'->'Z' on the first, `v88cb0` 2 > `v88cae` 0 on the second), which is how `net_input`
+  (state 'D'->'Z' on the first, `recv_seq` 2 > `seq_low` 0 on the second), which is how `net_input`
   0x2f4a8 got its full 132-of-132 coverage (findings/game-loop.md).
 
 ## Traps
