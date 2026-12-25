@@ -102,7 +102,8 @@ On 2026-12-11 the human approved a **second, separate count**: near misses whose
 becomes the game's under recorded, condition-checked rewrites (`src/rewrites.txt`,
 `tools/wc/rewrite.py`, isle's ReproBit "retail_exact" class). A rewrite is not a MATCH, the
 MATCH count and `src/matched.baseline` never include it, and `src/ww.c` is not changed for it.
-`src/check.sh` prints the second number last (`rewrites: N functions gated, M stale`). A line goes
+`src/check.sh` prints the second number last (`rewrites: N functions gated, M stale`). Since 2026-12-25 the progress
+pages leave it out (the human's decision): every function matches from C, so it is 0. A line goes
 STALE when the C changes under it: search it again (`rewrite.py search NAME 0xADDR --write`) or
 delete it. A C change that turns a gated function into a MATCH removes its line in the same commit.
 Two such changes are pending (QUESTIONS, "Undecided by the human"): asm stand-ins, a patched compiler.

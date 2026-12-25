@@ -77,7 +77,6 @@
   td.addr { white-space: nowrap; color: var(--muted); }
   .s-match { color: var(--match); }
   .s-near { color: var(--near); }
-  .s-rw { color: var(--near); border: 1px solid var(--near); border-radius: 3px; padding: 0 4px; font-size: 0.85em; }
   .s-none { color: var(--none); }
   tr.diff > td { background: #00003a; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px; }
   .diffnote { color: var(--muted); margin: 0 0 8px; font-family: system-ui, sans-serif; }
@@ -169,8 +168,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&
 function pctText(f) {
   if (f.s === 'none') return '<span class="s-none">not written</span>';
   if (f.s === 'match') return '<span class="s-match">100%</span>';
-  return '<span class="s-near">' + (Math.min(f.r, 0.999) * 100).toFixed(1) + '%</span>' +
-    (f.rw ? ' <span class="s-rw" title="becomes the game\'s code under recorded rewrites (src/rewrites.txt); not a match">gated</span>' : '');
+  return '<span class="s-near">' + (Math.min(f.r, 0.999) * 100).toFixed(1) + '%</span>';
 }
 
 function rows() {
@@ -232,9 +230,8 @@ function init() {
   const fs = REPORT.functions, done = fs.filter(f => f.s === 'match').length;
   const near = fs.filter(f => f.s === 'near').length, pct = (100 * done / fs.length).toFixed(1);
   $('headline').textContent = done + ' of ' + fs.length + ' C functions byte-identical (' + pct + '%)';
-  const rw = fs.filter(f => f.rw).length;
   const pg = REPORT.page;
-  $('sub').textContent = pg.note ? pg.note + ', ' + near + ' near misses' : near + ' near misses (' + rw + ' gated by recorded rewrites, not counted as matches), ' +
+  $('sub').textContent = pg.note ? pg.note + ', ' + near + ' near misses' : near + ' near misses, ' +
     (fs.length - done - near) + ' not written';
   $('grouplegend').textContent = $('grouphead').textContent = pg.group;
   $('subsys').setAttribute('aria-label', pg.group);
