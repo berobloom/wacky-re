@@ -3,10 +3,10 @@
 /* 0x327b4: Nobody calls it */
 void render_scales(void)
 {
-    scale_w = 0x80;
-    scale_h = 0x80;
-    v7d664 = 0x1000;
-    v7d634 = 0x1000;
+    scale_w = 128;
+    scale_h = 128;
+    v7d664 = 4096;
+    v7d634 = 4096;
 }
 
 /* 0x327e0: the faces of the targets of the duck shoot */
@@ -25,18 +25,18 @@ void digger_load(void)
             duck_face = i;
             break;
         }
-    p = faces_mem + digger_face * 0x31e0;
+    p = faces_mem + digger_face * 12768;
     datfind("DIGGER.SP");
-    fread(p, 0x2140, 1, datfile);
+    fread(p, 8512, 1, datfile);
     for (i = 0; i < 8; i++) {
         faces[digger_face].img[i] = p;
-        p += 0x428;
+        p += 1064;
     }
-    p = faces_mem + duck_face * 0x31e0;
-    fread(p, 0x2140, 1, datfile);
+    p = faces_mem + duck_face * 12768;
+    fread(p, 8512, 1, datfile);
     for (i = 0; i < 8; i++) {
         faces[duck_face].img[i] = p;
-        p += 0x428;
+        p += 1064;
     }
 }
 
@@ -47,62 +47,62 @@ void faces_reset(void)
     char *p;
 
     strcpy(face_files, "PANDA.SP");
-    strcpy(face_files + 0xc, "CAMEL.SP");
-    strcpy(face_files + 0x18, "MOOSE.SP");
-    strcpy(face_files + 0x24, "PELICAN.SP");
-    strcpy(face_files + 0x30, "SHARK.SP");
-    strcpy(face_files + 0x3c, "RINGO.SP");
-    strcpy(face_files + 0x48, "ELE.SP");
-    strcpy(face_files + 0x54, "TIGER.SP");
+    strcpy(face_files + 12, "CAMEL.SP");
+    strcpy(face_files + 24, "MOOSE.SP");
+    strcpy(face_files + 36, "PELICAN.SP");
+    strcpy(face_files + 48, "SHARK.SP");
+    strcpy(face_files + 60, "RINGO.SP");
+    strcpy(face_files + 72, "ELE.SP");
+    strcpy(face_files + 84, "TIGER.SP");
     p = faces_mem;
     for (i = 0; i <= 7; i++) {
         for (j = 0; j < 8; j++) {
             faces[i].img[j] = p;
-            p += 0x428;
+            p += 1064;
         }
         for (j = 0; j < 4; j++) {
             faces[i].img[8 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
     }
-    faces[0].f90 = 4;
-    faces[0].f92 = 2;
-    faces[1].f90 = 4;
-    faces[1].f92 = 4;
-    faces[2].f90 = 4;
-    faces[2].f92 = 8;
-    faces[3].f90 = 4;
-    faces[3].f92 = 8;
-    faces[4].f90 = 2;
-    faces[4].f92 = 2;
-    faces[5].f90 = 1;
-    faces[5].f92 = 7;
-    faces[6].f90 = 2;
-    faces[6].f92 = 2;
-    faces[7].f90 = 1;
-    faces[7].f92 = 4;
+    faces[0].fall_n = 4;
+    faces[0].lose_n = 2;
+    faces[1].fall_n = 4;
+    faces[1].lose_n = 4;
+    faces[2].fall_n = 4;
+    faces[2].lose_n = 8;
+    faces[3].fall_n = 4;
+    faces[3].lose_n = 8;
+    faces[4].fall_n = 2;
+    faces[4].lose_n = 2;
+    faces[5].fall_n = 1;
+    faces[5].lose_n = 7;
+    faces[6].fall_n = 2;
+    faces[6].lose_n = 2;
+    faces[7].fall_n = 1;
+    faces[7].lose_n = 4;
     for (i = 0; i <= 7; i++) {
         p = (char *)face_mem;
-        faces[i].f94 = (faces[i].f90 + 0xc + faces[i].f92) * 0x428;
+        faces[i].size = (faces[i].fall_n + 12 + faces[i].lose_n) * 1064;
         for (j = 0; j < 2; j++) {
             faces[i].img[12 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
         for (j = 0; j < 2; j++) {
             faces[i].img[14 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
         for (j = 0; j < 8; j++) {
             faces[i].img[16 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
-        for (j = 0; j < faces[i].f90; j++) {
+        for (j = 0; j < faces[i].fall_n; j++) {
             faces[i].img[24 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
-        for (j = 0; j < faces[i].f92; j++) {
+        for (j = 0; j < faces[i].lose_n; j++) {
             faces[i].img[28 + j] = p;
-            p += 0x428;
+            p += 1064;
         }
     }
 }
@@ -192,16 +192,16 @@ int MUSIC_FadeVolume(int tovolume, int milliseconds);
 /* 0x1bf94: makes the screen black, and stops the music with it */
 void fade_out(char *p)
 {
-    signed char cur[0x300];
+    signed char cur[768];
     short hi, lo;
     short k, i, same;
 
     lo = 0;
-    hi = 0x2ff;
-    dac_count = 0x100;
+    hi = 767;
+    dac_count = 256;
     dac_first = 0;
     k = 0;
-    while (k <= 0x2ff) {
+    while (k <= 767) {
         cur[k] = p[k];
         k++;
     }
@@ -232,12 +232,12 @@ void fade_out(char *p)
 /* 0x32cf8: from black to a palette */
 void fade_in(unsigned char *target)
 {
-    signed char cur[0x300];
+    signed char cur[768];
     short lo, hi;
     short k, i, same;
 
     lo = 0;
-    hi = 0x2ff;
+    hi = 767;
     k = 0;
     i = 0;
     do {
@@ -245,9 +245,9 @@ void fade_in(unsigned char *target)
         if (++k > 2)
             k = 0;
         i++;
-    } while (i <= 0x2ff);
+    } while (i <= 767);
     palptr = (char *)cur;
-    dac_count = 0x100;
+    dac_count = 256;
     dac_first = 0;
     do {
         same = -1;
@@ -285,7 +285,7 @@ void songs_pick(void)
     char a[16], b[16], c[16];
     int i;
 
-    w88bce = 1;
+    song_turn = 1;
     if (!shoot_out && !duck_shoot) {
         switch (race_cup + cup_offset) {
         case 1:
@@ -338,18 +338,18 @@ void songs_pick(void)
             break;
         }
         for (i = 0; i < 4; i++) {
-            switch (w88bce) {
+            switch (song_turn) {
             case 1:
                 strcpy(song_files[i], a);
-                w88bce = 2;
+                song_turn = 2;
                 break;
             case 2:
                 strcpy(song_files[i], b);
-                w88bce = 3;
+                song_turn = 3;
                 break;
             case 3:
                 strcpy(song_files[i], c);
-                w88bce = 1;
+                song_turn = 1;
                 break;
             }
         }
@@ -384,8 +384,8 @@ int songs_load(void)
 
     mem_total = 0;
     if (musicon) {
-        mem_total = 0xcb20;
-        race_song = (int)malloc(0xcb20);
+        mem_total = 52000;
+        race_song = (int)malloc(52000);
         if (!race_song)
             return 0;
         for (i = 0; i <= 4; i++) {

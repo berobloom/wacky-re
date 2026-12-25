@@ -155,7 +155,7 @@ def case(img, sym, name, rng, k):
         heap[TILES + 0x1b000 + i] = 0
     put('vectors', HEAP + WAYS)
     put('v7d698', HEAP + WAYS + 8 * 0x77f)
-    put('v7d660', HEAP + FAR)
+    put('ndist', HEAP + FAR)
     # directions within a unit of 16.16 and distances that keep the view on the map, as in a race
     fill(WAYS, [rng.randrange(0x4000) for _ in range(2 * 0x780)])
     fill(FAR, [rng.randrange(0x3000) for _ in range(320 * 70)])
@@ -179,7 +179,7 @@ def case(img, sym, name, rng, k):
     put('clipy', 4 * rng.randrange(4) if name == 'spr_draw_scaled' else rng.randrange(20))
     put('ink', heap[SPRITE + 5], 1)
     put('border', rng.randrange(256), 1)
-    put('p7d838', HEAP + STEPS)
+    put('scalep', HEAP + STEPS)
     fill(STEPS, [rng.randrange(4) for _ in range(0xa000)])
     put('pcx_src', HEAP + SPRITE)
     if name.startswith('pcx'):
@@ -190,9 +190,9 @@ def case(img, sym, name, rng, k):
             n += r or 1
         heap[SPRITE:SPRITE + len(pcx)] = pcx[:0x18000]
         heap[SPRITE + len(pcx):SPRITE + 0x20000] = b'\x07' * (0x20000 - len(pcx))
-    put('v7d99c', HEAP + 0x20000)
-    put('v7eb58', HEAP + 0x40000)
-    put('v7eb54', HEAP + 0x30000)
+    put('road_from', HEAP + 0x20000)
+    put('road_to', HEAP + 0x40000)
+    put('page_src', HEAP + 0x30000)
     put('pcx_skip', 0, 2)
     put('palptr', HEAP + 0x50000)
     put('dac_src', HEAP + 0x51000)

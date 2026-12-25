@@ -16,7 +16,6 @@
 
 /* ---- the checksum of a message: the public-domain CRC with a table */
 
-/* 0x10260 */
 unsigned short crchware(unsigned short data, unsigned short genpoly, unsigned short accum)
 {
     static short i;
@@ -32,7 +31,6 @@ unsigned short crchware(unsigned short data, unsigned short genpoly, unsigned sh
     return accum;
 }
 
-/* 0x10298 */
 void mk_crctbl(unsigned short poly)
 {
     unsigned short i;
@@ -41,7 +39,6 @@ void mk_crctbl(unsigned short poly)
         crctbl[i] = crchware(i, poly, 0);
 }
 
-/* 0x102cc */
 unsigned short crcupdate(unsigned short accum, unsigned short data)
 {
     /* stays static: findings/matching-notes.md */
@@ -69,7 +66,7 @@ void com_open(short port, short irq, short baud, short comnum)
     short iir;
     unsigned short mcr;
 
-    mk_crctbl(0x1021);
+    mk_crctbl(4129);
     txcount = 0;
     txtail = 0;
     txhead = 0;
@@ -95,7 +92,7 @@ void com_open(short port, short irq, short baud, short comnum)
     outp(comport + UART_LCR, 3);
     outp(comport + UART_FCR, 0x41);
     iir = inp(comport + UART_IIR) & 0xf8;
-    if (iir == 0xc0) {
+    if (iir == 192) {
         uarttype = 1;
         hasfifo = 1;
     } else {
@@ -133,13 +130,11 @@ void com_dtr_off(void)
     outp(comport + UART_MCR, inp(comport + UART_MCR) & ~1);
 }
 
-/* 0x1051c */
 void com_dtr_on(void)
 {
     outp(comport + UART_MCR, inp(comport + UART_MCR) | 1);
 }
 
-/* 0x1053c */
 void com_close(void)
 {
     outp(comport + UART_IER, 0);
@@ -367,7 +362,6 @@ int xalloc(void **p, int size)
     return 0;
 }
 
-/* 0x10b90 */
 int xfree(void *p)
 {
     if (p == NULL)
@@ -376,20 +370,17 @@ int xfree(void *p)
     return 0;
 }
 
-/* 0x10ba4 */
 void engine_keep(void)
 {
     engine_kept = engine;
 }
 
-/* 0x10bb4 */
 void engine_back(void)
 {
     engine = engine_kept;
     race_engine = engine_kept;
 }
 
-/* 0x10bcc */
 void com_shutdown(void)
 {
     if (comopen) {

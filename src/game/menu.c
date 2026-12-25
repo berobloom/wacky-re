@@ -37,7 +37,7 @@ short menu(short count, short fade, short place, short sponsor_y)
     int top;
     char player_text[ROW_SIZE];
     short distance;                     /* of the corner karts: 9 far away to 0 near */
-    char chat_text[0x48];
+    char chat_text[72];
     int pointer_top;
     int turning;                        /* the pointer turns around, before it goes to another row */
     short row;
@@ -46,8 +46,8 @@ short menu(short count, short fade, short place, short sponsor_y)
     if (place == AFTER_LINK)
         linked = 0;
     net_calls = 0;
-    byte_timeout = 0x440;
-    noise_timeout = 0x2a8;
+    byte_timeout = 1088;
+    noise_timeout = 680;
     esc_pressed = 0;
     mowers = 0;
     is_linked = linked != 0;
@@ -125,7 +125,7 @@ short menu(short count, short fade, short place, short sponsor_y)
         page_kept = page_draw;
         spr_w = box_w;
         page_draw = PAGE_ONE;
-        sprptr += 0x6400;
+        sprptr += 25600;
         spr_h = box_h;
         spr_grab();
         page_draw = page_kept;
@@ -244,8 +244,8 @@ short menu(short count, short fade, short place, short sponsor_y)
             net_calls++;
             if (net_calls > 1) {
                 net_calls = 2;
-                byte_timeout = 0x88;
-                noise_timeout = 0x2a8;
+                byte_timeout = 136;
+                noise_timeout = 680;
             }
             if (net_error) {
                 screen_keep();

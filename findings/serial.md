@@ -69,7 +69,7 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
   `recv_seq < seq_low` compares truncated sequence bytes, and `recv_seq` is the byte the reply carried
   (`net_recv` stores `buf[3]`). The packet itself is `type, a, b, net_seq(byte), crc16 low first`
   (`net_send` 0x2dc38; the `'Z'`/`'W'` types zero `a` and `b`). A half-done exchange is parked in
-  `net_waits` (resume flag) / `v7edac` (wait) / `v7edb8` (resend) / `keys_next`, `chat_next` (our `a`, `b`),
+  `net_waits` (resume flag) / `wait_kept` (wait) / `resend_kept` (resend) / `keys_next`, `chat_next` (our `a`, `b`),
   and resumed at 0x2dd5d-0x2dd8f by byte-copying `keys_next`->`keys_in` and `chat_next`->`chat_in`
   (each value loaded back out of the global it was just stored to - five load/store pairs).
 

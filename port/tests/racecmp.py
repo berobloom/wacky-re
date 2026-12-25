@@ -55,7 +55,7 @@ def load(path):
 
 # kart pointer fields (32-bit): equal if both are 0, else orig - port is one constant per field over
 # every kart and frame (--survey on captures/race_drive_ww.bin: these four were all that differed).
-# f4e (&tb7b448[..]), f72 and f76 (surface records) point into the data object: their delta is the
+# f4e (&spin_anim[..]), f72 and f76 (surface records) point into the data object: their delta is the
 # original boot's data delta (0x1d9000), the port maps the object at the game's own 0x60000. f4a
 # (sparkdata) points past it (orig 0x26dd80 = game 0x94d80, the port's own copy at 0x0806a430).
 KART_PTRS = (0x4a, 0x4e, 0x72, 0x76)

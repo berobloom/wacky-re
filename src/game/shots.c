@@ -3,32 +3,32 @@
 /* 0x2d3fc: turns the kart after a bump */
 void bump_turn(void)
 {
-    if (v88bf4 == 0)
+    if (bump_now == 0)
         return;
-    if (v88bfe == 5) {
-        facing -= 0x12;
+    if (bump_side == 5) {
+        facing -= 18;
         if (facing < 0)
-            facing += 0x780;
+            facing += HEADINGS;
     } else {
-        facing += 0x12;
-        if (facing >= 0x780)
-            facing -= 0x780;
+        facing += 18;
+        if (facing >= HEADINGS)
+            facing -= HEADINGS;
     }
     move_heading = facing;
     track_around();
     VEC(dir_x, dir_y, 1);
     view_x += vec_kx;
     view_y += vec_ky;
-    if (v88bfc == 2 && v88bf6) {
-        curkart->throttle += 0x28;
-        if (curkart->throttle > 0xbe)
-            curkart->throttle = 0xbe;
-    } else if (v88bfc == 1 && v88bf6) {
-        curkart->throttle -= 0x28;
+    if (bump_row == 2 && bump_speed) {
+        curkart->throttle += 40;
+        if (curkart->throttle > 190)
+            curkart->throttle = 190;
+    } else if (bump_row == 1 && bump_speed) {
+        curkart->throttle -= 40;
         if (curkart->throttle < 0)
             curkart->throttle = 0;
     }
-    v88bf4 = 0;
+    bump_now = 0;
 }
 
 /* 0x2d4fc: there are no shots */
@@ -41,7 +41,7 @@ void shots_clear(void)
         karts[i].f12 = 0;
         karts[i].reversed = 0;
     }
-    for (i = 0; i <= 0x3c; i++) {
+    for (i = 0; i <= 60; i++) {
         (curshot++)->on = 0;
     }
 }
@@ -52,18 +52,18 @@ void shot_fire(short kind, short player)
     short i;
 
     curshot = shots;
-    for (i = 0; i <= 0x3c; i++, curshot++) {
+    for (i = 0; i <= 60; i++, curshot++) {
         if (curshot->on == 0) {
             if (kind == 1)
-                curshot->speed = 0x10;
+                curshot->speed = 16;
             else
-                curshot->speed = 0xa;
+                curshot->speed = 10;
             if (kind == 6)
-                curshot->speed = 0x10;
+                curshot->speed = 16;
             curshot->fresh = 1;
             curshot->end = 0;
             curshot->on = 1;
-            curshot->range = 0x3e8;
+            curshot->range = 1000;
             curshot->kind = kind;
             curshot->owner = player;
             curshot->dir = shot_heading;
@@ -73,7 +73,7 @@ void shot_fire(short kind, short player)
             shot_step(0);
             curshot->dist = 0;
             curshot->frame = 0;
-            curshot->fsize = 0xea;
+            curshot->fsize = 234;
             curshot->spr = shot_pic;
             curshot->nframes = shot_frames;
             return;
@@ -88,7 +88,7 @@ void gig_sound2(int i)
 
     n = karts[i].gig;
     n--;
-    karts[i].gig_sound = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
+    karts[i].gig_sound = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 34, 0);
     if (karts[i].gig_sound > 0)
         karts[i].gig_playing = 1;
 }
@@ -100,7 +100,7 @@ void car_finished(int i)
 
     n = karts[i].banner_gig;
     n--;
-    karts[i].banner_sound = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
+    karts[i].banner_sound = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 34, 0);
     if (karts[i].banner_sound > 0)
         karts[i].banner_playing = 1;
 }
@@ -108,7 +108,7 @@ void car_finished(int i)
 /* 0x2d6d0: giggles, jumping, and no keys while the kart cannot react */
 void kart_buttons(void)
 {
-    if (race_state != 2) {
+    if (race_state != RACE_ON) {
         btn_fire = 0;
         btn_brake = 0;
         btn_hop = 0;
@@ -116,7 +116,7 @@ void kart_buttons(void)
     if (shoot_out || two_race) {
         if (gig_asked && curkart->gig_count >= 6) {
             gig_asked = 0;
-            voice_play(0x1a);
+            voice_play(V_NO);
         }
         if (gig_asked && curkart->gig == 0) {
             curkart->gig_there = 0;
@@ -147,10 +147,10 @@ void kart_buttons(void)
     if (btn_brake && btn_fire && (curkart->powers & 1)) {
         if (curkart->boost == 0) {
             curkart->boost = 1;
-            curkart->throttle = 0xa0;
-            curkart->boost_frames = 0x10;
+            curkart->throttle = 160;
+            curkart->boost_frames = 16;
             curkart->speed = speeds[curkart->throttle];
-            voice_play(0xc);
+            voice_play(V_WARP);
         }
         btn_brake = 0;
         btn_hop = 0;
@@ -164,11 +164,11 @@ void kart_buttons(void)
                 curkart->splash = 0;
             }
             curkart->jump = 1;
-            voice_play(0xc);
+            voice_play(V_WARP);
             curkart->jump_frames = 8;
             curkart->height = 8;
-            hit_what = 4;
-            curkart->jump_top = 0x28;
+            hit_what = HIT_RAMP;
+            curkart->jump_top = 40;
         }
         btn_brake = 0;
         btn_go = 0;

@@ -4,11 +4,11 @@ Status: OPEN (five helpers of this area are rebuilt - `score_row`, `date_text`,
 `enter_name` 0x1cb44, the table's owner `scores_screen` 0x1ce14 (near miss, 97
 aligned instruction diffs) and the class record book `race_records_menu` 0x1d13c
 (near miss, one diff block); the loader `records_load` 0x357ac is byte-identical,
-so the gap "what first fills `tbl77758`" is closed)
+so the gap "what first fills `scores`" is closed)
 
 ## Summary
 
-Records live in `tbl77758`: six used rows of 0x450 bytes, 0x77ba8 .. 0x79587 (the row at
+Records live in `scores`: six used rows of 0x450 bytes, 0x77ba8 .. 0x79587 (the row at
 0x77758 is slack, see below); each row is 24 records of 0x2e (46) bytes - three class groups of
 eight - read through the pointer `cur_score`. `score_row`
 (0x1cad0) selects a record into `cur_score`, `date_text` (0x1c994) builds the
@@ -24,7 +24,7 @@ car-select chain and the name entry.
   four address fixups checked against the game's bytes): `score_row(which, idx)`
   with arg1 = EAX and arg2 = EDX computes `idx * 0x2e` first (0x1cad0), then a
   switch over 1/2/3 (the compare chain 0x1cad3-0x1cadd) and stores
-  `cur_score = tbl77758 + (race_cup + cup_offset) * 0x450 + {0, 0x170, 0x2e0} + idx * 0x2e`
+  `cur_score = scores + (race_cup + cup_offset) * 0x450 + {0, 0x170, 0x2e0} + idx * 0x2e`
   (0x1cb3b-0x1cb40); anything else returns without storing (0x1cadf). The three
   groups start 8 and 16 records into the row.
 - CONFIRMED (disassembly 0x43169 `mov ah,0x2a`, stores 0x4316d-0x43179): `dos_getdate`
@@ -90,7 +90,7 @@ car-select chain and the name entry.
   **the table's row 0 is never read or written, because the row index is never 0.** `race_cup` is
   clamped to 1..3 (0x192e8-0x19318: `inc [0x88bb6]` + `cmp word [0x88bb6],3` + `mov 1`, then
   `dec` + `cmp ..,1` + `mov 3`) and
-  `cup_offset` is 0 or 3 (0x16669, 0x167c8), so `race_cup + cup_offset` spans 1..6 and `tbl77758 + 0..0x44f`
+  `cup_offset` is 0 or 3 (0x16669, 0x167c8), so `race_cup + cup_offset` spans 1..6 and `scores + 0..0x44f`
   is slack. Reads through `0x7775c/0x778cc/0x77a3c` at 0x1cebf/0x1ceee/0x1cf1d are that slack plus
   4 *plus the runtime row product* (`movsx edx,[ecx+edx+0x7775c]`, `ecx = (race_cup+cup_offset)*0x450`).
 - CONFIRMED (the rows are named by metal): row `race_cup + cup_offset` 1..6 = BRONZE / SILVER / GOLD
@@ -110,7 +110,7 @@ car-select chain and the name entry.
   **the save slot is the engine setting**: each setting owns one `WACKY<n>.HI` score book and one
   `WACKY<n>.TIM` trial book, and `scores_show`'s box title says " 12 HP" / " 6 HP" off `records_engine` for
   exactly that reason.
-- CONFIRMED (`original/WACKY1.HI` is 6624 = 6 * 0x450 bytes, matching the `fread(tbl77758 + 0x450,
+- CONFIRMED (`original/WACKY1.HI` is 6624 = 6 * 0x450 bytes, matching the `fread(scores + 0x450,
   0x19e0, 1, f)` at 0x35b4d - the file *is* rows 1..6, no row 0 - and it is byte-identical to the
   DAT entry `WAC1.HTT`, 6624 bytes at file offset 7750632, which `WAC2.HTT` (7757256) also equals;
   `original/WACKY1.TIM` is 3600 = 0xe10 = `WAC1.OTT` at 7743432, the `trials` size): the
@@ -145,7 +145,7 @@ car-select chain and the name entry.
   name-entry screen. It centred-prints `heading` at y 0xa with `wtext`
   (`center_x(strlen * 11)` inlined, 0x1cb74-0x1cba5), copies "PLEASE ENTER NAME.."
   (0x60d8c) into a local 0x28-byte buffer and prints it at (0xa, 0x60) (0x1cbbf-0x1cbce),
-  then per key redraws: `page_to = page_draw` + `page_copy`, the caret sprite `gn7eb2c`
+  then per key redraws: `page_to = page_draw` + `page_copy`, the caret sprite `caret_pic`
   0xd x 0xf at (`cx`, 0x5b) with `cx = 0xaa + 8i` (0x1ccf0-0x1cd16), `wtext`, the
   prompt at (0xa, 0x60) and the name at (0xaa, 0x60), then `page_show`, the
   `key_f10_alias` screenshot wait and the `page_draw` flip (0x1cd45-0x1cd87).
@@ -179,7 +179,7 @@ car-select chain and the name entry.
   " BRONZE RACE     " / " SILVER RACE     " / " GOLD RACE       " / " LEAVE THIS MENU "
   (0x60dd8/0x60dec/0x60e00/0x604d0) go through `menu`
   (0x1d2e9) and a selection calls `scores_show(class, cup_offset + choice)` (0x1d321) - so the group of
-  `tbl77758` is `cup_offset + choice`, `cup_offset` being 0 regular / 3 bonus pack (`zones_menu` 0x16664).
+  `scores` is `cup_offset + choice`, `cup_offset` being 0 regular / 3 bonus pack (`zones_menu` 0x16664).
   CONFIRMED: the item names are built by `strcat` on top of a prefix - `strcpy(row, " BONUS")` for
   the first three and `strcpy(row, "")` for the fourth when `cup_offset != 0`, `strcpy(row, "")` for all
   four otherwise (0x1d16f-0x1d1c7), then `strcat` of the row text (0x1d1cc-0x1d28b: the inline first
@@ -211,12 +211,12 @@ car-select chain and the name entry.
   which, int row)` draws the record table. LEAD.PCX (0x1d71f), then a box titled from a local
   `char cls[3][40] = {"AMATEUR CLASS", "PRO CLASS", "CHAMP CLASS"}` (the initializer at 0x10184,
   after the month table) plus " 12 HP" when `records_engine == 1`, else " 6 HP" (0x60e8c/0x60e94). Then
-  the four records from `tbl77758 + row*0x450 + (which-1)*0x170`, one per 0x1a pixels from y = 0x53:
+  the four records from `scores + row*0x450 + (which-1)*0x170`, one per 0x1a pixels from y = 0x53:
   name (+0x1a) at x 10, the face `faces[player].img[0]` (+2) at x 0x7a, stamp (+6) at x 0xaa,
   then the metal sprite `cup_pics[(row - cup_offset - 1) * 2]` and the score (+4) printed with two
   digits ("7" -> "07"). "POINTS" heads the score column on the first row only. It returns after
   the fade once `last_scan` is no longer 1 (0x1daa1).
-- So the 0x170-byte third of a `tbl77758` row is a class (AMATEUR/PRO/CHAMP, `which` = `race_class`),
+- So the 0x170-byte third of a `scores` row is a class (AMATEUR/PRO/CHAMP, `which` = `race_class`),
   and `row - cup_offset` (1-3) is the metal, which picks the sprite. Eight records per class, of which
   this screen shows the first four. The scores are two digits. LIKELY (read from the code, not
   seen on screen).
@@ -257,7 +257,7 @@ car-select chain and the name entry.
   sequence - it cost 7 phantom instruction diffs in the first rebuild.
 - The row index of these tables is `race_cup + cup_offset`, not either global alone
   (0x1cae5-0x1caf2); a port that uses one of them reads the wrong row.
-- `WACKY<n>.HI` holds **rows 1..6** and is loaded at `tbl77758 + 0x450` (0x35b4d). A port that
+- `WACKY<n>.HI` holds **rows 1..6** and is loaded at `scores + 0x450` (0x35b4d). A port that
   reads the file into its row 0 shows every class one race off, and the `+0` field the insert
   writes (`race_cup + cup_offset`) stops matching the row it lives in.
 - `score_row` returns without touching `cur_score` for `which` not in 1..3

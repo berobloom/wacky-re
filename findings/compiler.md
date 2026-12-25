@@ -149,7 +149,7 @@ survives only in the second case.
   it (2 rows of the 13; 13 -> 12 on its own).
 - `com_expect` 0x2e008: ONE local for the `com_getc` result and the return code (no `r`) flips two
   other homes - want ESI -> EBX (0x2e00b `mov ebx,eax`) and t0 EBX -> ESI (0x2e016) - 8 -> 4 rows,
-  whole check unchanged at 211. `t0` deleted in favour of the global `v7ea68` it is stored into
+  whole check unchanged at 211. `t0` deleted in favour of the global `com_start` it is stored into
   scores the same 4 (so t0 is a real local), and an added `d` for `ticks - t0` in four types and
   three declaration positions never moves the last 4 rows (`ticks - t0` in EAX here, the game's
   ECX at 0x2e08e).
@@ -759,7 +759,7 @@ single spellings.
 - **Suspect any C that looks like the listing** (byte cursors `eax += 4; *(int *)(t + eax)`, `q += 10` with negative
   offsets, locals named after registers). It scores middling and stays there. Written as plain indexing faces_load went
   97 -> 53 -> 9 -> 0 without a stand-in; the strength-reduced cursors are the compiler's.
-- **A dead load of a global at the entry and one store of it at the end** (faces_load v7d868, kart_fire shot_heading, pic_at
+- **A dead load of a global at the entry and one store of it at the end** (faces_load setp, kart_fire shot_heading, pic_at
   spr_y): the source has no local; it steps the global itself.
 - **Load and store in an order the scheduler would swap** (`vfast --sched` names it): the two are in the same array. The
   "save area" 0x74190 was faces[9] (0x73c08 + 9 * 0x98 + 0x30).
@@ -819,7 +819,7 @@ single spellings.
   only `<< 3` written as `* 8` compiled to 0. So `x * 8` and `x << 3` are the same code but not the same list.
 - **Entries that must go, not come** (kartsets_load, CONFIRMED: 10 -> 0): on a short list, simulate every single insertion and
   removal. Here any one of ten entries less gave the game's order and no single insertion did, which pointed at a
-  chained store (`p = kartfr[k][i] = p7d838`) and a value read back through a pointer.
+  chained store (`p = kartfr[k][i] = scalep`) and a value read back through a pointer.
 - **ents_project's last 2 rows** (MATCH 2026-12-24, see the end of this entry; before: frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
   have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = thing_y;` plain plus
   `{ short w_ = curent->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
@@ -945,7 +945,7 @@ single spellings.
   nothing. The rest (168 -> 31) was the order of the if arms, since2, and the spelling of the table lookups, which influence
   each other over the whole function: annealing over equivalent spellings per site, judged by the aligned count.
 - **kart_frame MATCHES** (2026-12-24, 31 -> 0; CONFIRMED: check.sh, nmaddr 0, 128 jumps 0 elsewhere). In order of what it took:
-  1. The operands first, though the rows went up (31 -> 85): the negated steps are added under their own names (`view_x += i7d610`, 0x2911f), `f06` is one
+  1. The operands first, though the rows went up (31 -> 85): the negated steps are added under their own names (`view_x += vec_kx_alias`, 0x2911f), `f06` is one
      expression, `(steer_right != 0) + 1` (0x29746 `setne bl` ... `inc ebx`).
   2. The game copies curkart into EAX at 20 places (`mov eax,edx`). At 0x29736 the copy is alive over three statements (hence BL, not AL): a local copy that
      *spans* statements, `{ struct kart *c = curkart; ...; curkart = c; }`. The same around the f1c/f18 lines after a left turn at a standstill was the last step.

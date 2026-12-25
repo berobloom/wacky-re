@@ -12,7 +12,6 @@ int FX_SoundActive(int handle);
 int FX_StopSound(int handle);
 int FX_PlayVOC(char *ptr, int pitchoffset, int vol, int left, int right, int priority, unsigned long callbackval);
 
-/* 0x10bf0 */
 void engine_stop(int i)
 {
     if (soundon) {
@@ -21,11 +20,10 @@ void engine_stop(int i)
     }
 }
 
-/* 0x10c20 */
 void sfx_play2(void)
 {
     if (soundon)
-        FX_PlayVOC(sfx2data, 0, sfxvol, sfxvol, sfxvol, 0x20, 0);
+        FX_PlayVOC(sfx2data, 0, sfxvol, sfxvol, sfxvol, 32, 0);
 }
 
 /* 0x10c50: sfx: a second set of sounds, one for each driver (sfxchans) */
@@ -41,11 +39,10 @@ int sfx_busy(int ch)
     return 0;
 }
 
-/* 0x10c90 */
 void sfx_play(int ch)
 {
     if (soundon && sfx_busy(ch) == 0) {
-        sfxchans[ch].handle = FX_PlayVOC(sfxdata, sfxchans[ch].pitch, sfxvol, sfxvol, sfxvol, 0x16, 0);
+        sfxchans[ch].handle = FX_PlayVOC(sfxdata, sfxchans[ch].pitch, sfxvol, sfxvol, sfxvol, 22, 0);
         if (sfxchans[ch].handle >= 0) {
             sfxchans[ch].active = 1;
             sfxchans[ch].plays++;
@@ -53,7 +50,6 @@ void sfx_play(int ch)
     }
 }
 
-/* 0x10cec */
 void engine_clear(void)
 {
     karts[0].engine_sound = -1;
@@ -70,7 +66,7 @@ void engine_start(void)
     if (soundon) {
         n = (shoot_out || two_race) ? 1 : 0;
         for (i = 0; i <= n; i++) {
-            h = FX_PlayVOC(enginedata, -1800, enginevol, enginevol, enginevol, 0x28, 0);
+            h = FX_PlayVOC(enginedata, -1800, enginevol, enginevol, enginevol, 40, 0);
             if (h > 0)
                 karts[i].engine_sound = h;
         }

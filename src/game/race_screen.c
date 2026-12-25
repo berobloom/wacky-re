@@ -9,13 +9,13 @@ void draw_status(void)
 {
     char buf[80];
 
-    if (demo_state != 0 && demo_state != 3)
+    if (demo_state != 0 && demo_state != DEMO_IDLE)
         return;
     if (map_mode) {
         spr_x = 0;
-        spr_y = 0x3C;
-        spr_w = 0x4E;
-        spr_h = 0x32;
+        spr_y = 60;
+        spr_w = 78;
+        spr_h = 50;
         sprptr = medal_pic;
         spr_draw();
         if (map_mode == 1) {
@@ -35,12 +35,12 @@ void draw_status(void)
         print_at(spr_x, spr_y, buf, 0);
         strcpy(buf, driver_names[myplayer]);
         spr_x = 4;
-        spr_y = 0x65;
+        spr_y = 101;
         print_at(spr_x, spr_y, buf, 0);
     } else {
         if (!shoot_out) {
             spr_x = 4;
-            spr_y = 0x32;
+            spr_y = 50;
             if (view_on[0])
                 strcpy(buf, driver_names[myplayer]);
             else
@@ -51,62 +51,62 @@ void draw_status(void)
 
                 print_at(spr_x, spr_y, b, 0);
             }
-            spr_x = 0x11;
+            spr_x = 17;
             spr_y = 6;
-            spr_w = 0x26;
-            spr_h = 0x29;
-            sprptr = img7d83c;
+            spr_w = 38;
+            spr_h = 41;
+            sprptr = weapon_panel;
             spr_draw();
             if (duck_shoot) {
-                spr_x = 0x1A;
-                spr_y = 0xE;
-                spr_w = 0x13;
-                spr_h = 0xE;
-                sprptr = img7eb60;
+                spr_x = 26;
+                spr_y = 14;
+                spr_w = 19;
+                spr_h = 14;
+                sprptr = duck_panel;
                 spr_draw();
             }
         }
         if (!two_race && !duck_shoot) {
             if (!shoot_out) {
-                spr_x = 0x44;
+                spr_x = 68;
                 spr_y = 6;
-                spr_w = 0x41;
-                spr_h = 0x13;
-                sprptr = img7d814;
+                spr_w = 65;
+                spr_h = 19;
+                sprptr = lives_panel;
                 spr_draw();
             } else {
                 spr_x = 4;
-                spr_y = 0xB;
-                if (netgame == 1)
+                spr_y = 11;
+                if (netgame == HOST)
                     strcpy(buf, driver_names[myplayer]);
                 else
                     strcpy(buf, driver_names[player_two]);
                 print_at(spr_x, spr_y, buf, 0);
-                spr_x = 0x4A;
+                spr_x = 74;
                 print_at(spr_x, spr_y, "SCORE", 0);
                 spr_x = 4;
-                spr_y += 0x1E;
-                if (netgame == 1)
+                spr_y += 30;
+                if (netgame == HOST)
                     strcpy(buf, driver_names[player_two]);
                 else
                     strcpy(buf, driver_names[myplayer]);
                 print_at(spr_x, spr_y, buf, 0);
                 status_y = spr_y;
-                spr_x = 0x4A;
+                spr_x = 74;
                 print_at(spr_x, spr_y, "SCORE", 0);
             }
         }
-        spr_x = 0x92;
+        spr_x = 146;
         spr_y = 6;
-        spr_w = 0x3D;
-        spr_h = 0x13;
-        sprptr = img7d810;
+        spr_w = 61;
+        spr_h = 19;
+        sprptr = ammo_panel;
         spr_draw();
     }
-    if (demo_state == 3)
-        print_at(0xE8, 6, "DEMO MODE ", 0);
-    if (!shoot_out && !two_race && !duck_shoot && race_class == 4)
-        print_at(0xE8, 6, "TIME TRIAL", 0);
+    if (demo_state == DEMO_IDLE)
+        print_at(232, 6, "DEMO MODE ", 0);
+    if (!shoot_out && !two_race && !duck_shoot && race_class == TIME_TRIAL)
+        print_at(232, 6, "TIME TRIAL", 0);
 }
 
 /* ---- one frame */
@@ -135,34 +135,34 @@ void fade_in(unsigned char *target);
 /* 0x133d8: the first frame of a race, on all pages, with fades */
 void frame_draw(void)
 {
-    if (demo_state == 2)
-        pcx_load(rec7c208[demo_no].f00, 1);
+    if (demo_state == DEMO_PLAY)
+        pcx_load(demo_pics[demo_no].name, 1);
     for (drv = 0; drv <= 1; drv++) {
         karts[drv].wrong_way = 0;
         karts[drv].wrong_blink = 0;
         karts[drv].lap_note = 0;
     }
     if (!demo_state) {
-        palptr = pal7d850;
+        palptr = screen_pal;
         getpalette();
-        fade_out(pal7d850);
+        fade_out(screen_pal);
     }
     pcx_skip = 0;
-    page_draw = 16000;
-    pcx_src = p6a97c;
+    page_draw = PAGE_TWO;
+    pcx_src = back_pic;
     pcx_blit();
-    page_draw = 16000;
-    if (demo_state != 0 && demo_state != 3) {
-        page_from = 16000;
-        page_to = 32000;
+    page_draw = PAGE_TWO;
+    if (demo_state != 0 && demo_state != DEMO_IDLE) {
+        page_from = PAGE_TWO;
+        page_to = PAGE_BACK;
         page_copy();
     }
     view_box();
     if (view_on[0])
         floor_draw();
-    v88bf4 = 0;
+    bump_now = 0;
     ncrecs = 0;
-    currec = ((char *)crecs);
+    currec = (char *)crecs;
     players_frames();
     players_project();
     ents_project();
@@ -181,9 +181,9 @@ void frame_draw(void)
             else
                 floor_draw();
         }
-        v88bf4 = 0;
+        bump_now = 0;
         ncrecs = 0;
-        currec = ((char *)crecs);
+        currec = (char *)crecs;
         players_frames();
         players_project();
         ents_project();
@@ -209,10 +209,10 @@ void frame_draw(void)
             ;
     }
     if (!demo_state)
-        fade_in((unsigned char *)p7d718);
-    page_draw = 0;
-    page_from = 16000;
-    page_to = 0;
+        fade_in((unsigned char *)next_pal);
+    page_draw = PAGE_ONE;
+    page_from = PAGE_TWO;
+    page_to = PAGE_ONE;
     page_copy();
 }
 
@@ -224,10 +224,10 @@ void ani_dope(void);
 void ani_giggles(void)
 {
     datfind("GIGGLES.SP");
-    readdat(anidata, 0xB6E0);
+    readdat(anidata, 46816);
     if (soundon) {
         datfind("QUACK.VOC");
-        readdat(sfx2data, 0xE3A);
+        readdat(sfx2data, 3642);
     }
     anidope = 0;
 }
@@ -235,7 +235,7 @@ void ani_giggles(void)
 /* 0x1375c: starts the "dope" animation when it is time */
 void ani_tick(void)
 {
-    if (anitimer >= 0x36) {
+    if (anitimer >= 54) {
         anikick = 1;
         ani_dope();
         anitimer = 0;
@@ -247,20 +247,20 @@ void ani_dope(void)
 {
     if (!anidope) {
         datfind("DOPE.SP");
-        readdat(anidata, 0x2E77);
+        readdat(anidata, 11895);
         if (soundon) {
             datfind("BELCH.VOC");
-            readdat(sfx2data, 0xD99);
+            readdat(sfx2data, 3481);
         }
     }
     aniphase = 0;
     aniframe = 0;
-    ani7eb0c = 0xC7;
-    ani7ea98 = 0x78;
-    ani7ea8c = 0;
+    ani_y = 199;
+    ani_x = 120;
+    burp_on = 0;
     anip1 = anidata;
-    ani7ea94 = 0xB0;
-    anip2 = anidata + 0x2D00;
+    burp_x = 176;
+    anip2 = anidata + 11520;
     anidope = 1;
     anistart = ticks2;
 }
@@ -271,63 +271,63 @@ void drawsprite_clip(void);
 void ani_draw(void)
 {
     sprptr = anip1 + aniframe * (72 * 80);
-    spr_x = ani7ea98;
-    spr_h = 0x48;
-    spr_y = ani7eb0c;
-    spr_w = 0x50;
+    spr_x = ani_x;
+    spr_h = 72;
+    spr_y = ani_y;
+    spr_w = 80;
     if (spr_y <= 199)
         drawsprite_clip();
-    if (ani7ea8c) {
+    if (burp_on) {
         sprptr = anip2;
-        spr_x = ani7ea94;
-        spr_w = 0x19;
-        spr_y = ani7ea9c;
-        spr_h = 0xF;
-        if (ani7ea8c == 1) {
-            ani7ea8c = 2;
+        spr_x = burp_x;
+        spr_w = 25;
+        spr_y = burp_y;
+        spr_h = 15;
+        if (burp_on == 1) {
+            burp_on = 2;
             spr_x++;
         } else {
-            ani7ea8c = 1;
+            burp_on = 1;
             spr_x--;
         }
         if (spr_y <= 199)
             drawsprite_clip();
-        if (ani7ea9c == 0x6E) {
-            ani7ea8c = 0;
+        if (burp_y == 110) {
+            burp_on = 0;
         } else {
-            ani7ea9c -= 2;
-            if (ani7ea9c < 0x6E)
-                ani7ea9c = 0x6E;
+            burp_y -= 2;
+            if (burp_y < 110)
+                burp_y = 110;
         }
     }
     switch (aniphase) {
     case 0:
-        ani7eb0c -= 8;
-        if (ani7eb0c <= 0x70) {
-            ani7eb0c = 0x70;
+        ani_y -= 8;
+        if (ani_y <= 112) {
+            ani_y = 112;
             aniphase = 1;
             anistart = ticks2;
         }
         break;
     case 1:
-        if (since2(anistart) >= 0x10) {
+        if (since2(anistart) >= 16) {
             aniphase = 2;
             anistart = ticks2;
             aniframe = 1;
-            ani7ea8c = 1;
-            ani7ea9c = ani7eb0c + 0x25;
+            burp_on = 1;
+            burp_y = ani_y + 37;
             sfx_play2();
         }
         break;
     case 2:
-        if (since2(anistart) >= 0x14) {
+        if (since2(anistart) >= 20) {
             aniphase = 3;
             aniframe = 0;
         }
         break;
     case 3:
-        ani7eb0c += 4;
-        if (ani7eb0c > 0xC7)
+        ani_y += 4;
+        if (ani_y > 199)
             anikick = 0;
         break;
     }

@@ -72,7 +72,7 @@ void wait_or_key(int n)
     ticks = 0;
     ticks2 = 0;
     do {
-        if (last_scan == 1 && connected) {
+        if (last_scan == KEY_ESC && connected) {
             sendfail = 1;
             break;
         }
@@ -103,44 +103,44 @@ short net_key(unsigned char key, unsigned char flag, int x);
 /* 0x14d00: both players type; Esc ends it */
 void chat(void)
 {
-    int other, y1m, x2, sw;
+    int other, above1, x2, h_kept;
     char blank[80];
-    int t, y2, s34, c8;
+    int t, y2, bad_max_kept, border_kept;
     struct SREGS s;
     char theirs[80];
-    int n2, y2m;
+    int n2, above2;
     char buf[80];
-    int key, c9;
+    int key, ink_kept;
     char ch[80];
-    int sy, y1, sh, s20, n1, s1c;
+    int y_kept, y1, w_kept, byte_kept, n1, noise_kept;
     union REGS r;
-    int x1, sx;
+    int x1, x_kept;
     char mine[80];
 
     page_draw_kept = page_draw;
     page_from_kept = page_from;
     page_to_kept = page_to;
-    page_to = 48000;
+    page_to = PAGE_KEEP;
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
-    s34 = net_bad_max;
-    s20 = byte_timeout;
-    s1c = noise_timeout;
-    sh = spr_w;
+    bad_max_kept = net_bad_max;
+    byte_kept = byte_timeout;
+    noise_kept = noise_timeout;
+    w_kept = spr_w;
     spr_w = 320;
-    sw = spr_h;
+    h_kept = spr_h;
     spr_h = 200;
-    c9 = ink;
-    ink = 0x2C;
-    c8 = border;
-    border = 0x26;
-    sx = spr_x;
+    ink_kept = ink;
+    ink = 44;
+    border_kept = border;
+    border = 38;
+    x_kept = spr_x;
     spr_x = 0;
-    sy = spr_y;
+    y_kept = spr_y;
     spr_y = 0;
     box_draw();
-    while (last_scan == 0x2E)
+    while (last_scan == KEY_C)
         ;
     r.x.eax = 0x2509;
     s.es = 0;
@@ -153,15 +153,15 @@ void chat(void)
     spr_y = 10;
     print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, "BI-DIRECTIONAL CHITTER CHATTER!");
-    spr_y = 0x14;
+    spr_y = 20;
     spr_x = center_x(strlen(buf) * 8);
     print_at(spr_x, spr_y, buf, 0);
     strcpy(buf, " YOUR GOOD SELF ");
-    spr_y = 0x28;
+    spr_y = 40;
     spr_x = center_x(strlen(buf) * 11);
     wtext(spr_x, spr_y, buf, 0);
     strcpy(buf, " THE OTHER DUDE ");
-    spr_y = 0x71;
+    spr_y = 113;
     spr_x = center_x(strlen(buf) * 11);
     wtext(spr_x, spr_y, buf, 0);
     strcpy(mine, "");
@@ -172,16 +172,16 @@ void chat(void)
         strcat(theirs, " ");
     strcpy(blank, mine);
     x1 = 8;
-    y1 = 0x49;
+    y1 = 73;
     x2 = 8;
-    y2 = 0x8F;
+    y2 = 143;
     n1 = 0;
-    byte_timeout = 0x1C;
-    noise_timeout = 0x220;
+    byte_timeout = 28;
+    noise_timeout = 544;
     n2 = 0;
-    delay(0x18);
-    y2m = y2 - 10;
-    y1m = y1 - 10;
+    delay(24);
+    above2 = y2 - 10;
+    above1 = y1 - 10;
     net_error = 0;
     for (;;) {
         t = ticks;
@@ -199,13 +199,13 @@ void chat(void)
                 break;
         }
         if (key == 13) {
-            stext((short)x1, (short)y1m, mine);
+            stext((short)x1, (short)above1, mine);
             strcpy(mine, blank);
             n1 = 0;
             stext((short)x1, (short)y1, mine);
         }
         if (other == 13) {
-            stext((short)x2, (short)y2m, theirs);
+            stext((short)x2, (short)above2, theirs);
             strcpy(theirs, blank);
             n2 = 0;
             stext((short)x2, (short)y2, theirs);
@@ -222,20 +222,20 @@ void chat(void)
             theirs[n2] = ' ';
             stext((short)(x2 + n2 * 8), (short)y2, " ");
         }
-        if (key >= 0x20 && key <= 0xA8 && n1 <= 0x24) {
+        if (key >= 32 && key <= 168 && n1 <= 36) {
             ch[0] = key;
             ch[1] = 0;
             stext((short)(x1 + n1 * 8), (short)y1, ch);
             mine[n1++] = key;
         }
-        if (other >= 0x20 && other <= 0xA8 && n2 <= 0x24) {
+        if (other >= 32 && other <= 168 && n2 <= 36) {
             ch[0] = other;
             ch[1] = 0;
             stext((short)(x2 + n2 * 8), (short)y2, ch);
             theirs[n2++] = other;
         }
-        ink = 0xFF;
-        border = 0xFF;
+        ink = 255;
+        border = 255;
         spr_w = 8;
         spr_h = 8;
         spr_x = x1 + n1 * 8;
@@ -245,21 +245,21 @@ void chat(void)
         spr_y = y2;
         box_draw();
     }
-    spr_w = sh;
-    spr_h = sw;
-    ink = c9;
-    border = c8;
-    spr_x = sx;
-    spr_y = sy;
-    byte_timeout = s20;
-    noise_timeout = s1c;
-    net_bad_max = s34;
+    spr_w = w_kept;
+    spr_h = h_kept;
+    ink = ink_kept;
+    border = border_kept;
+    spr_x = x_kept;
+    spr_y = y_kept;
+    byte_timeout = byte_kept;
+    noise_timeout = noise_kept;
+    net_bad_max = bad_max_kept;
     kbd_on();
     input_clear1();
     input_clear2();
     last_scan = 0;
-    delay(0x18);
-    page_from = 48000;
+    delay(24);
+    page_from = PAGE_KEEP;
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();

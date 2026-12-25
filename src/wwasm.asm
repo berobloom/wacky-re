@@ -75,7 +75,7 @@ REG bh, 7, 0, 0
         EXT _vec_kx, 0x7d610
         EXT _vec_ky, 0x7d620
         EXT _tiles_base, 0x7d64c
-        EXT _v7d660, 0x7d660
+        EXT _ndist, 0x7d660
         EXT D_7d680, 0x7d680
         EXT _v7d698, 0x7d698
         EXT _vectors, 0x7d6a0
@@ -86,7 +86,7 @@ REG bh, 7, 0, 0
         EXT _palptr, 0x7d760
         EXT _probe_x, 0x7d7a4
         EXT _probe_y, 0x7d7a8
-        EXT _p7d838, 0x7d838
+        EXT _scalep, 0x7d838
         EXT _sky_at, 0x7d860
         EXT _swap_n, 0x7d864
         EXT _v7d870, 0x7d870
@@ -97,10 +97,10 @@ REG bh, 7, 0, 0
         EXT _player_keys, 0x7d8a4
         EXT _keytab, 0x7d990
         EXT _demo_state, 0x7d998
-        EXT _v7d99c, 0x7d99c
+        EXT _road_from, 0x7d99c
         EXT _surf_class, 0x7e568
-        EXT _v7eb54, 0x7eb54
-        EXT _v7eb58, 0x7eb58
+        EXT _page_src, 0x7eb54
+        EXT _road_to, 0x7eb58
         EXT _rowtab, 0x7eb84
         EXT _view_x, 0x88b0a
         EXT _view_y, 0x88b0e
@@ -739,11 +739,11 @@ page_copy_:
         popad
         ret
 
-; ---- 0x36f55 horizon_upload: CONFIRMED the bytes: 0x6400 linear bytes from [v7eb54] to planar A000:7d00, map mask 1,2,4,8 per source byte (four pixels per address); the horizon strip floor_draw copies from 0x7d00 is 1280x20 = 0x6400 (findings/video.md)
+; ---- 0x36f55 horizon_upload: CONFIRMED the bytes: 0x6400 linear bytes from [page_src] to planar A000:7d00, map mask 1,2,4,8 per source byte (four pixels per address); the horizon strip floor_draw copies from 0x7d00 is 1280x20 = 0x6400 (findings/video.md)
 horizon_upload_:
         pushad
         rr xor, ecx, ecx
-        mov esi, dword [_v7eb54]
+        mov esi, dword [_page_src]
         mov edi, 0xa0000
         add di, 0x7d00
         mov cx, 0x6400
@@ -1315,7 +1315,7 @@ spr_draw_opaque_:
         pop eax
         ret
 
-; ---- 0x37487 spr_draw_scaled: Mode X scaled sprite blit: per screen column (plane mask 0x3c4), source sprptr stepped by the p7d838 .INF delta table, colour 0 skipped (findings/formats.md .SP)
+; ---- 0x37487 spr_draw_scaled: Mode X scaled sprite blit: per screen column (plane mask 0x3c4), source sprptr stepped by the scalep .INF delta table, colour 0 skipped (findings/formats.md .SP)
 spr_draw_scaled_:
         push eax
         push ebx
@@ -1340,7 +1340,7 @@ spr_draw_scaled_:
         rr xor, al, al
         add di, word [_page_draw]
         rr xor, ecx, ecx
-        mov edx, dword [_p7d838]
+        mov edx, dword [_scalep]
         mov cx, word [_spr_w]
         mov bx, word [_spr_h]
         mov esi, dword [_sprptr]
@@ -1588,13 +1588,13 @@ pcx_blit_:
         popad
         ret
 
-; ---- 0x376d7 pcx_tiles: decodes a 320x200 PCX RLE image from [pcx_src] to [v7d99c] (0xc0 = run), then cuts it into 54 tiles of 32x32 at [v7eb58], 10 tiles per row
+; ---- 0x376d7 pcx_tiles: decodes a 320x200 PCX RLE image from [pcx_src] to [road_from] (0xc0 = run), then cuts it into 54 tiles of 32x32 at [road_to], 10 tiles per row
 pcx_tiles_:
         pushad
         rr xor, ecx, ecx
         rr xor, ax, ax
         mov word [_pcx_row], ax
-        mov edi, dword [_v7d99c]
+        mov edi, dword [_road_from]
         mov esi, dword [_pcx_src]
 .row_376ef:
         mov bx, 0
@@ -1654,8 +1654,8 @@ pcx_tiles_:
 .tiles_37766:
         cld
         rr xor, ecx, ecx
-        mov esi, dword [_v7d99c]
-        mov edi, dword [_v7eb58]
+        mov esi, dword [_road_from]
+        mov edi, dword [_road_to]
         mov bl, 1
         mov bh, 0x36
 .tile_row_37779:
@@ -1957,7 +1957,7 @@ tilemap_fill_:
         pop edi
         ret
 
-; ---- 0x37a21 path_pt_scale: CONFIRMED the bytes: probe_x/probe_y = round(16.16 product of point facing of [vectors] (8 bytes per point) and [v7d660]); LIKELY the track path
+; ---- 0x37a21 path_pt_scale: CONFIRMED the bytes: probe_x/probe_y = round(16.16 product of point facing of [vectors] (8 bytes per point) and [ndist]); LIKELY the track path
 path_pt_scale_:
         push ebx
         push eax
@@ -1966,7 +1966,7 @@ path_pt_scale_:
         mov ebx, dword [_facing]
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov eax, dword [ebx]
         mov edx, dword [esi]
         imul edx
@@ -2627,7 +2627,7 @@ floor_hi:
 .pos_ok_37fc9:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x3e30
         add di, word [_page_draw]
@@ -4724,7 +4724,7 @@ floor_med:
 .pos_ok_396f4:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x3e30
         add di, word [_page_draw]
@@ -6807,7 +6807,7 @@ floor_lo:
 .pos_ok_3adf6:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x3e30
         add di, word [_page_draw]
@@ -8907,7 +8907,7 @@ floor_upper_hi:
 .pos_ok_3c510:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x1ef0
         add di, word [_page_draw]
@@ -10990,7 +10990,7 @@ floor_upper_med:
 .pos_ok_3dc12:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x1ef0
         add di, word [_page_draw]
@@ -13073,7 +13073,7 @@ floor_upper_lo:
 .pos_ok_3f314:
         shl ebx, 3
         add ebx, dword [_vectors]
-        mov esi, dword [_v7d660]
+        mov esi, dword [_ndist]
         mov edi, 0xa0000
         add edi, 0x1ef0
         add di, word [_page_draw]

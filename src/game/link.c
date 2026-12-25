@@ -3,10 +3,10 @@
 /* 0x1dac0: no weapons. Nobody calls it */
 void karts_clear(void)
 {
-    short i;                                  /* EDX: movsx eax,dx / cmp dx,1 */
+    short i;
 
     for (i = 0; i <= 1; i++) {
-        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
+        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face */
         karts[i].weapon = 0;
     }
 }
@@ -14,8 +14,8 @@ void karts_clear(void)
 /* 0x1dae8: opens the serial port with the settings */
 void link_open(void)
 {
-    char num[0x2c];                   /* esp+0x00: itoa's buffer */
-    char msg[0x28];                   /* esp+0x2c */
+    char num[0x2c];                   /* itoa's buffer */
+    char msg[0x28];
     int irq, port;
 
     if (musicon) {
@@ -31,7 +31,7 @@ void link_open(void)
     }
     port = comports[com_port].port;
     irq = comports[com_port].irq;
-    itoa(com_port, num, 10);            /* 0x1db72, overwritten below when comdelay is set */
+    itoa(com_port, num, 10);            /* overwritten below when comdelay is set */
     if (comdelay) {
         itoa(comdelay, num, 10);
         strcpy(msg, "INTERBYTE DELAY IS SET TO ");
@@ -46,7 +46,7 @@ void link_open(void)
         TS_SetTaskRate(comtask, 1000);
     }
     com_open(port, irq, link_baud, com_port);
-    wait_or_key(0x88);                /* 0x1dc41-0x1dc7d, inlined */
+    wait_or_key(0x88);
     while (com_getc_x() != -1)
         ;
     comopen = 1;
@@ -57,27 +57,27 @@ int wait_connect(void)
 {
     int ok;
 
-    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_draw_kept = page_draw;
     page_from_kept = page_from;
     page_to_kept = page_to;
-    page_to = 48000;
+    page_to = PAGE_KEEP;
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
     msgbox("WAITING FOR CONNECT", 0);
     ok = com_waitfor("CONNECT");
     if (ok) {
-        page_from = 48000;                /* screen_back, inline */
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
         page_from = page_from_kept;
         page_to = page_to_kept;
         page_draw = page_draw_kept;
-        page_draw_kept = page_draw;               /* screen_keep, inline */
+        page_draw_kept = page_draw;
         page_from_kept = page_from;
         page_to_kept = page_to;
-        page_to = 48000;
+        page_to = PAGE_KEEP;
         page_draw = page_shown;
         page_from = page_shown;
         page_copy();
@@ -89,8 +89,8 @@ int wait_connect(void)
                 sendfail = 1;
                 break;
             }
-        } while (ticks < 0x88);
-        page_from = 48000;                /* screen_back, inline */
+        } while (ticks < 136);
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -100,7 +100,7 @@ int wait_connect(void)
         return 1;
     }
     if (sendfail || !ok) {
-        page_from = 48000;                /* screen_back, inline */
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -121,15 +121,15 @@ int wait_connect(void)
 /* 0x1deb0: calls the number. 0: Esc */
 int dial(void)
 {
-    char cmd[0x2c];                   /* esp+0x00 */
-    char msg[0x28];                   /* esp+0x2c */
-    char c[2];                        /* esp+0x54 */
-    unsigned i;                       /* EDX; jb against strlen (0x1df71) */
+    char cmd[0x2c];
+    char msg[0x28];
+    char c[2];
+    unsigned i;
 
-    i = 0;                            /* first: the game's xor edx,edx sits in the strcat (0x1decc) */
+    i = 0;
     strcpy(msg, "DIALING ");
     strcat(msg, phone);
-    c[1] = 0;                         /* before the copy: the game's store is in its unit (0x1defb) */
+    c[1] = 0;
     strcpy(cmd, modemdial);
     for (; i < strlen(phone); i++) {
         if (phone[i] != ' ') {
@@ -137,20 +137,20 @@ int dial(void)
             strcat(cmd, c);
         }
     }
-    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_draw_kept = page_draw;
     page_from_kept = page_from;
     page_to_kept = page_to;
-    page_to = 48000;
+    page_to = PAGE_KEEP;
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
     msgbox(msg, 0);
     while (com_getc_x() != -1)
         ;
-    wait_or_key(0x110);               /* 0x1dfcf-0x1e00b, inlined */
-    sendstr(cmd);
     wait_or_key(0x110);
-    page_from = 48000;                    /* screen_back, inline */
+    sendstr(cmd);
+    wait_or_key(272);
+    page_from = PAGE_KEEP;
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
@@ -173,33 +173,33 @@ int dial(void)
 /* 0x1e0f4: waits for a call. 0: Esc */
 int answer_call(void)
 {
-    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_draw_kept = page_draw;
     page_from_kept = page_from;
     page_to_kept = page_to;
-    page_to = 48000;
+    page_to = PAGE_KEEP;
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
     msgbox("WAITING FOR CALL....", 0);
     while (1) {                       /* `for (;;)` + `if (x)` costs one instruction */
-        if (com_waitfor("RING") != 0) {   /* 0x1e14a; the failed wait goes to 0x1e234, after the return */
-        page_from = 48000;                    /* screen_back, inline */
+        if (com_waitfor("RING") != 0) {
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
         page_from = page_from_kept;
         page_to = page_to_kept;
         page_draw = page_draw_kept;
-        page_draw_kept = page_draw;                   /* screen_keep, inline */
+        page_draw_kept = page_draw;
         page_from_kept = page_from;
         page_to_kept = page_to;
-        page_to = 48000;
+        page_to = PAGE_KEEP;
         page_draw = page_shown;
         page_from = page_shown;
         page_copy();
         msgbox("ANSWERING CALL...", 0);
         sendstr("ATA");
-        page_from = 48000;                    /* screen_back, inline */
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -211,7 +211,7 @@ int answer_call(void)
         if (sendfail != 0)
             break;
     }
-    page_from = 48000;                    /* screen_back, inline (0x1e241) */
+    page_from = PAGE_KEEP;
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
@@ -240,20 +240,20 @@ void race_run(void);
 /* 0x1e2e4: shows pictures and races that play themselves, until a key. mode 3: after a while without keys */
 void demo_mode(int mode)
 {
-    char set[0x14];                   /* esp+0x00 */
-    char num[0x14];                   /* esp+0x14 */
-    int i;                            /* esp+0x2c */
-    int s58, s5a;                     /* ESI, EDI: movsx loads (0x1e461) */
+    char set[0x14];
+    char num[0x14];
+    int i;
+    int detail_was, engine_was;
     short k;
 
     resume_game = 0;
     kid_mode = 0;
-    switch (mode) {                   /* the tree 2 / <2 / 3 */
+    switch (mode) {
     case 1:
         demo_cup = 2;
         strcpy(set, "OR");
         demo_race = 2;
-        demo_count = 0xb;
+        demo_count = 11;
         break;
     case 2:
         demo_cup = 1;
@@ -269,18 +269,18 @@ void demo_mode(int mode)
         break;
     }
     demo_no = 1;
-    for (i = 1; i <= demo_count; i++) {   /* 0x1e397-0x1e44a, rec7c208[i] in EBP */
+    for (i = 1; i <= demo_count; i++) {
         itoa(i, num, 10);
-        strcpy(rec7c208[i].f00, set);
-        strcat(rec7c208[i].f00, num);
-        strcat(rec7c208[i].f00, ".PCX");
+        strcpy(demo_pics[i].name, set);
+        strcat(demo_pics[i].name, num);
+        strcat(demo_pics[i].name, ".PCX");
     }
     demo_state = (mode == 3) + 2;
     pcx_skip = 0;
-    s58 = detail_full;
-    s5a = engine;
+    detail_was = detail_full;
+    engine_was = engine;
     detail_full = 2;
-    engine = 1;
+    engine = ENGINE_FAST;
     {
         short fs;
         pcx_src = screen0;
@@ -297,16 +297,16 @@ void demo_mode(int mode)
         link_game = 0;
         myplayer = demo_player;
         MATCH_CUT(mode);
-        w88bce = 0;
+        song_turn = 0;
         MATCH_CUT(mode);
         nlaps = 10;
-        cpu_top = 0x59;
+        cpu_top = 89;
         shoot_out = 0;
         two_race = 0;
-        v88c58 = 0;
+        from_cup_menu = 0;
         escaped = 0;
-        v7ec68 = 0;
-        race_class = 1;
+        demo_quit = 0;
+        race_class = AMATEUR;
         karts[0].wins = 0;
         karts[1].wins = 0;
         players[0].points = 0;           /* eight stores, no loop */
@@ -325,7 +325,7 @@ void demo_mode(int mode)
             karts[k].weapon = 0;
         }
         grid_shuffle();
-        w88c08 = 0;
+        race_next = 0;
         race_load();
         countplays = 1;
         race_run();                     /* the race */
@@ -333,21 +333,21 @@ void demo_mode(int mode)
         voices_reset();
         if (++demo_player > 7)
             demo_player = 0;
-        palptr = pal7d850;
+        palptr = screen_pal;
         getpalette();
-        fade_out(pal7d850);
+        fade_out(screen_pal);
         pcx_load("CHECK.PCX", 0);
-        if (v7ec68 != 0)
+        if (demo_quit != 0)
             break;
         if (++demo_race > 5)
             break;
         pcx_skip = 0;
-        page_draw = 0;
+        page_draw = PAGE_ONE;
         pcx_src = screen0;
         pcx_blit();
-        page_to = 0x3e80;
-        page_draw = 0;
-        page_from = 0;
+        page_to = PAGE_TWO;
+        page_draw = PAGE_ONE;
+        page_from = PAGE_ONE;
         page_copy();
         page_show();
         if (key_f10_alias) {
@@ -359,9 +359,9 @@ void demo_mode(int mode)
     }
     demo_state = 0;
     menu_fade = 1;
-    detail_full = s58;
-    engine = s5a;
-    detail_lvl = detail_full;                  /* re-read as the setup does: movsx eax,di (0x1e6c0) */
+    detail_full = detail_was;
+    engine = engine_was;
+    detail_lvl = detail_full;
     race_engine = engine;
 }
 

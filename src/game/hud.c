@@ -1,7 +1,7 @@
 /* hud.c: what is shown during a race */
 
 void spr_draw_key(void);
-void music_start_c(int song, int loop);         /* music_start, called (not inlined) */
+void music_start_c(int song, int loop);
 #pragma aux music_start_c "music_start_"
 
 #define PAD2(b) { if ((b)[1] == 0) { c = (b)[0]; (b)[2] = 0; (b)[0] = '0'; (b)[1] = c; } }
@@ -12,97 +12,97 @@ void hud_draw(void)
     char buf[4];
     char c;
 
-    spr_w = 0xa;
+    spr_w = 10;
     spr_h = 9;
     if (two_race && split_screen == 0)
         return;
-    if (demo_state != 0 && demo_state != 3)
+    if (demo_state != 0 && demo_state != DEMO_IDLE)
         return;
     if (duck_shoot)
         return;
     if (split_screen == 0) {
         if (shoot_out == 0) {
-            spr_x = 0x76;
-            spr_y = 0xb;
+            spr_x = 118;
+            spr_y = 11;
             sprptr = lives_pics[view_on[0] ? (int)karts[0].lives : (int)karts[1].lives];
             spr_draw_opaque();
         } else {
             ink = '.';
-            if (netgame == 1)
+            if (netgame == HOST)
                 itoa(karts[0].wins, buf, 10);
             else
                 itoa(karts[1].wins, buf, 10);
-            spr_x = 0x76;
-            spr_y = 0xb;
+            spr_x = 118;
+            spr_y = 11;
             PAD2(buf)
-            spr_w = 0xa;
-            sprptr = font6e380[(unsigned char)buf[0]];
+            spr_w = 10;
+            sprptr = small_digits[(unsigned char)buf[0]];
             spr_h = 9;
             spr_draw_key();
-            spr_x += 0xa;
-            sprptr = font6e380[(unsigned char)buf[1]];
+            spr_x += 10;
+            sprptr = small_digits[(unsigned char)buf[1]];
             spr_draw_key();
-            if (netgame == 1)
+            if (netgame == HOST)
                 itoa(karts[1].wins, buf, 10);
             else
                 itoa(karts[0].wins, buf, 10);
-            spr_x = 0x76;
+            spr_x = 118;
             spr_y = status_y;
             PAD2(buf)
-            sprptr = font6e380[(unsigned char)buf[0]];
+            sprptr = small_digits[(unsigned char)buf[0]];
             spr_draw_key();
-            spr_x += 0xa;
-            sprptr = font6e380[(unsigned char)buf[1]];
+            spr_x += 10;
+            sprptr = small_digits[(unsigned char)buf[1]];
             spr_draw_key();
         }
     } else if (two_race) {
         border = '.';
         ink = '.';
-        spr_y = 0x65;
-        spr_x = 0xdd;
-        spr_w = 0x26;
+        spr_y = 101;
+        spr_x = 221;
+        spr_w = 38;
         spr_h = 8;
         box_draw();
-        spr_x = 0xdd;
+        spr_x = 221;
         spr_y = 1;
         box_draw();
     } else {
         border = '.';
         ink = '.';
-        spr_y = 0x65;
-        spr_x = 0xdd;
-        spr_w = 0x26;
+        spr_y = 101;
+        spr_x = 221;
+        spr_w = 38;
         spr_h = 8;
         box_draw();
         print_at(spr_x, spr_y, "SCORE", 0);
-        spr_w = 0x26;
+        spr_w = 38;
         spr_h = 8;
-        spr_x = 0xdd;
+        spr_x = 221;
         spr_y = 1;
         box_draw();
         print_at(spr_x, spr_y, "SCORE", 0);
         itoa(karts[0].wins, buf, 10);
         PAD2(buf)
-        spr_w = 0xa;
+        spr_w = 10;
         spr_h = 9;
-        spr_y = 0x64;
-        spr_x = 0x107;
-        sprptr = font6e380[(unsigned char)buf[0]];
+        spr_y = 100;
+        spr_x = 263;
+        sprptr = small_digits[(unsigned char)buf[0]];
         spr_draw_opaque();
-        spr_x += 0xa;
-        sprptr = font6e380[(unsigned char)buf[1]];
+        spr_x += 10;
+        sprptr = small_digits[(unsigned char)buf[1]];
         spr_draw_opaque();
-        spr_x -= 0xa;
-        spr_y -= 0x64;
+        spr_x -= 10;
+        spr_y -= 100;
         itoa(karts[1].wins, buf, 10);
         PAD2(buf)
-        sprptr = font6e380[(unsigned char)buf[0]];
+        sprptr = small_digits[(unsigned char)buf[0]];
         spr_draw_opaque();
-        spr_x += 0xa;
-        sprptr = font6e380[(unsigned char)buf[1]];
+        spr_x += 10;
+        sprptr = small_digits[(unsigned char)buf[1]];
         spr_draw_opaque();
-        spr_x -= 0xa;
-        spr_y -= 0x64;
+        spr_x -= 10;
+        spr_y -= 100;
     }
     if (!shoot_out && !two_race && curkart->lives == 0) {
         shadow_text("GAME OVER", 0);
@@ -114,7 +114,7 @@ void hud_draw(void)
         } else {
             ticks = 0;
             ticks2 = 0;
-            while (ticks < 0x1f4)
+            while (ticks < 500)
                 ;
         }
     }
@@ -131,8 +131,7 @@ void showlines_def(int n, int wait, int t)
     int x;
     short h;
 
-#ifdef __WATCOMC__                    /* emits nothing; the first mention of x gives it the slot at esp+0. x is not set
-                                       * yet, so other compilers must not see this */
+#ifdef __WATCOMC__
     {
         int k_x = x;
 
@@ -143,15 +142,15 @@ void showlines_def(int n, int wait, int t)
     page_draw_kept = page_draw;
     page_from_kept = page_from;
     page_to_kept = page_to;
-    page_to = 0xbb80;
+    page_to = PAGE_KEEP;
     page_from = page_draw = page_shown;
     page_copy();
     h = strlen(netstats[1]) * 8 + 8;
     spr_h = n * 9 + 8;
-    spr_x = (0x140 - h) / 2;
-    spr_y = (0xc8 - spr_h) / 2;
-    ink = 0x2c;
-    border = 0x26;
+    spr_x = (320 - h) / 2;
+    spr_y = (200 - spr_h) / 2;
+    ink = 44;
+    border = 38;
     spr_w = h;
     box_draw();
     y = spr_y + 4;
@@ -168,7 +167,7 @@ void showlines_def(int n, int wait, int t)
         while (ticks <= t)
             ;
     }
-    page_from = 0xbb80;
+    page_from = PAGE_KEEP;
     page_to = page_draw = page_shown;
     page_copy();
     page_from = page_from_kept;
@@ -183,16 +182,16 @@ void msgbox(char *s, int y)
     int row;
 
     h = strlen(s) * 8 + 8;
-    spr_x = (0x140 - h) / 2;
-    spr_h = 0x10;
+    spr_x = (320 - h) / 2;
+    spr_h = 16;
     spr_w = h;
     if ((short)y == 0) {
-        row = 0x5c;
+        row = 92;
         spr_y = row;
     } else
         spr_y = y;
-    ink = 0x2c;
-    border = 0x26;
+    ink = 44;
+    border = 38;
     box_draw();
     print_at((short)(spr_x + 4), (short)(spr_y + 4), s, 0);
 }
@@ -207,37 +206,37 @@ void minimap(void)
     if (map_mode == 0)
         return;
     spr_x = 0;
-    spr_y = 0x3c;
-    spr_w = 0x4e;
-    spr_h = 0x32;
+    spr_y = 60;
+    spr_w = 78;
+    spr_h = 50;
     sprptr = map_pic;
     spr_draw_opaque();
     me = 0;
-    if (netgame && netgame != 1)
+    if (netgame && netgame != HOST)
         me = 1;
     for (i = 0; i <= nplayers; i++) {
         if (i == me)
-            ink = 0xff;
+            ink = 255;
         else
-            ink = 0x5a;
+            ink = 90;
         if (netgame && nplayers > 1) {
             if (me == 0 && i == 1)
-                ink = 0x54;
+                ink = 84;
             if (me == 1 && i == 0)
-                ink = 0x54;
+                ink = 84;
         }
-        spr_x = players[i].x - 0x400;
-        spr_y = players[i].y - 0x400;
+        spr_x = players[i].x - 1024;
+        spr_y = players[i].y - 1024;
         if (spr_x < 0)
             spr_x = 0;
-        else if (spr_x > 0x7ff)
-            spr_x = 0x7ff;
+        else if (spr_x > 2047)
+            spr_x = 2047;
         if (spr_y < 0)
             spr_y = 0;
-        else if (spr_y > 0x7ff)
-            spr_y = 0x7ff;
+        else if (spr_y > 2047)
+            spr_y = 2047;
         spr_x = (unsigned char)map_dot_x[spr_x];
-        spr_y = (unsigned char)map_dot_y[spr_y] + 0x3c;
+        spr_y = (unsigned char)map_dot_y[spr_y] + 60;
         pixel_plot();
     }
 }
@@ -245,10 +244,10 @@ void minimap(void)
 /* 0x2a618: a time in tenths of a second as "MM:SS:T" */
 void time_str(int t, char *out)
 {
-    char buf[6];                   /* 5 to 8 give the game's frame (0x10) */
+    char buf[6];
     int sec, tenths, min;
 
-    if (t > 0x8ca0) {
+    if (t > 36000) {
         t = 0;
         MATCH_CUT(t);
         racetime = 0;
@@ -286,7 +285,7 @@ void time_draw(short x, short y, char *s)
     spr_y = y;
     for (i = 0; i < 7; i++) {
         spr_x = x;
-        sprptr = font7d618[(unsigned char)s[i]];
+        sprptr = time_digits[(unsigned char)s[i]];
         spr_draw();
         x += 7;
     }
@@ -315,29 +314,29 @@ void lap_banner(void)
             sprptr = puff_pics[n];
         }
         else
-            sprptr = giggle_pics[n] + f * 0x688;
+            sprptr = giggle_pics[n] + f * 1672;
         if (split_screen) {
             n = 1;
             if (i == 0)
-                spr_y = 0x78;
+                spr_y = 120;
             else
-                spr_y = 0x78 - (short)p2offset;
+                spr_y = 120 - (short)p2offset;
         } else {
-            spr_y = 0x78;
+            spr_y = 120;
             if (view_on[i])
                 n = 1;
             else
                 n = 0;
         }
         if (n) {
-            spr_w = 0x26;
+            spr_w = 38;
             k = karts[i].banner_step;
             if (karts[i].banner_there) {
-                spr_h = 0x1c;
+                spr_h = 28;
                 spr_y += 8;
             } else
-                spr_h = 0x2c;
-            spr_x = 0xfa + banner_path[k].x;
+                spr_h = 44;
+            spr_x = 250 + banner_path[k].x;
             spr_y += banner_path[k].y;
             spr_draw();
         }
@@ -368,34 +367,34 @@ void FX_SetPitch(int handle, int pitchoffset);
 void overlay_draw(void)
 {
     int n;
-    char buf[0xc];                    /* esp+0x14 */
-    int t;                            /* a time, then the counter of the last loop (esp+0x28) */
-    char str[0x14];
+    char buf[0xc];
+    int t;
+    char str[20];
     int down;
     int s;
     int i;
-    int one;                          /* esp+0x2c */
-    int lim;                          /* esp+0x20 */
-    int up;                           /* esp+0x30 */
+    int one;
+    int lim;
+    int up;
     int k;
     int f;
     int v;
 
     minimap();
     one = 1;
-    if (shoot_out || (demo_state != 0 && demo_state != 3) || duck_shoot)
+    if (shoot_out || (demo_state != 0 && demo_state != DEMO_IDLE) || duck_shoot)
         one = 0;
     if (one) {
-        if (race_state != 2)
+        if (race_state != RACE_ON)
             racetime = 0;
         t = racetime;
         if (race_over)
             t = total_time;
         time_str(t, str);
-        if (optclock || race_class == 4) {
-            time_draw(0x108, 0x70, str);
+        if (optclock || race_class == TIME_TRIAL) {
+            time_draw(264, 112, str);
             if (split_screen)
-                time_draw(0x108, 0xc, str);
+                time_draw(264, 12, str);
         }
     }
     if (duck_shoot) {
@@ -406,8 +405,8 @@ void overlay_draw(void)
             t = 0;
         }
         time_str(t, str);
-        time_draw(0x108, 0x70, str);
-        spr_w = 0xa;
+        time_draw(264, 112, str);
+        spr_w = 10;
         spr_h = 9;
         itoa(duck_score, buf, 10);
         if (buf[1] == 0) {
@@ -415,19 +414,19 @@ void overlay_draw(void)
                 buf[2] = 0;
                 buf[0] = '0';
         }
-        spr_y = 0x20;
-        spr_x = 0x1a;
-        sprptr = font6e380[(unsigned char)buf[0]];
+        spr_y = 32;
+        spr_x = 26;
+        sprptr = small_digits[(unsigned char)buf[0]];
         spr_draw_opaque();
-        spr_x += 0xa;
-        sprptr = font6e380[(unsigned char)buf[1]];
+        spr_x += 10;
+        sprptr = small_digits[(unsigned char)buf[1]];
         spr_draw_opaque();
-        spr_x -= 0xa;
+        spr_x -= 10;
     }
     if (msg_shown)
-        print_at(msg_x, 0x64, msg_text, 1);
+        print_at(msg_x, 100, msg_text, 1);
     if (shoot_out || two_race) {
-        spr_x = 0x8d;
+        spr_x = 141;
         for (i = 0; i <= 1; i++) {
             n = karts[i].gig;
             if (n == 0)
@@ -444,29 +443,29 @@ void overlay_draw(void)
                 sprptr = puff_pics[ix - twice];
             }
             else
-                sprptr = giggle_pics[n] + f * 0x688;
+                sprptr = giggle_pics[n] + f * 1672;
             if (split_screen) {
                 n = 1;
                 if (0 == i)
-                    spr_y = 0x78 - p2offset;
+                    spr_y = 120 - p2offset;
                 else
-                    spr_y = 0x78;
+                    spr_y = 120;
             } else {
-                spr_y = 0x78;
+                spr_y = 120;
                 if (!view_on[i])
                     n = 1;
                 else
                     n = 0;
             }
             if (n) {
-                spr_w = 0x26;
+                spr_w = 38;
                 k = karts[i].gig_step;
                 if (karts[i].gig_there) {
-                    spr_h = 0x1c;
+                    spr_h = 28;
                     spr_y += 8;
                 } else
-                    spr_h = 0x2c;
-                spr_x = 0x8d + banner_path[k].x;
+                    spr_h = 44;
+                spr_x = 141 + banner_path[k].x;
                 spr_y += banner_path[k].y;
                 spr_draw();
             }
@@ -488,26 +487,26 @@ void overlay_draw(void)
             karts[i].gig_frame = f;
         }
     }
-    spr_y = 0xb5;
+    spr_y = 181;
     if (shoot_out || two_race)
         lim = 1;
     else
         lim = 0;
     for (i = 0; i <= lim; i++) {
-        if (race_state == 2) {
+        if (race_state == RACE_ON) {
             up = 2;
             down = 4;
         } else {
             up = 4;
-            down = 0xa;
+            down = 10;
         }
         if (soundon)
-            FX_SetPitch(karts[i].engine_sound, karts[i].speed * 0x14 - 0x708);
+            FX_SetPitch(karts[i].engine_sound, karts[i].speed * 20 - 1800);
         if (view_on[i] && !duck_shoot && !shoot_out && !demo_state && optspeed) {
             v = karts[i].rev_speed;
-            if (v > 0x63)
-                v = 0x63;
-            if (race_state != 2)
+            if (v > 99)
+                v = 99;
+            if (race_state != RACE_ON)
                 v = 0;
             itoa(v, buf, 10);
             if (i == 1)
@@ -518,18 +517,18 @@ void overlay_draw(void)
                 buf[0] = '0';
             }
             spr_x = 0;
-            spr_w = 0x2a;
-            sprptr = ic7ea84;
-            spr_h = 0x13;
+            spr_w = 42;
+            sprptr = speed_panel;
+            spr_h = 19;
             spr_draw_opaque();
-            spr_w = 0xa;
-            spr_h = 0xf;
+            spr_w = 10;
+            spr_h = 15;
             spr_x += 3;
-            sprptr = font7c118[(unsigned char)buf[0]];
+            sprptr = speed_digits[(unsigned char)buf[0]];
             spr_y += 2;
             spr_draw_opaque();
-            sprptr = font7c118[(unsigned char)buf[1]];
-            spr_x += 0xc;
+            sprptr = speed_digits[(unsigned char)buf[1]];
+            spr_x += 12;
             spr_draw_opaque();
             spr_y -= 2;
         }
@@ -547,16 +546,16 @@ void overlay_draw(void)
     MATCH_KEEP(int, one);
     MATCH_KEEP(int, one);
     if (one) {
-        spr_w = 0x16;
-        spr_h = 0x1d;
-        spr_x = 0x19;
+        spr_w = 22;
+        spr_h = 29;
+        spr_x = 25;
         if (split_screen)
-            spr_y = 0x6f;
+            spr_y = 111;
         else
-            spr_y = 0xc;
+            spr_y = 12;
         for (i = 0; i <= 1; i++) {
             if (view_on[i]) {
-                sprptr = sp6e6ec[karts[i].place];
+                sprptr = place_pics[karts[i].place];
                 if (i == 1)
                     spr_y -= p2offset;
                 if (split_screen) {
@@ -568,13 +567,13 @@ void overlay_draw(void)
         }
     }
     if (split_screen) {
-        spr_x = 0x9a;
-        spr_y = 0x64;
+        spr_x = 154;
+        spr_y = 100;
     } else {
-        spr_x = 0xb5;
-        spr_y = 0xb;
+        spr_x = 181;
+        spr_y = 11;
     }
-    spr_w = 0xa;
+    spr_w = 10;
     spr_h = 9;
     for (i = 0; i <= 1; i++) {
         if (view_on[i]) {
@@ -584,31 +583,31 @@ void overlay_draw(void)
                 buf[2] = 0;
                 buf[0] = '0';
             }
-            if (demo_state == 0 || demo_state == 3) {
+            if (demo_state == 0 || demo_state == DEMO_IDLE) {
                 if (i == 1)
                     spr_y -= p2offset;
-                sprptr = font6e380[(unsigned char)buf[0]];
+                sprptr = small_digits[(unsigned char)buf[0]];
                 spr_draw_opaque();
-                spr_x += 0xa;
-                sprptr = font6e380[(unsigned char)buf[1]];
+                spr_x += 10;
+                sprptr = small_digits[(unsigned char)buf[1]];
                 spr_draw_opaque();
-                spr_x -= 0xa;
+                spr_x -= 10;
             }
         }
     }
     if (shoot_out || duck_shoot)
         return;
-    spr_w = 0x50;
-    spr_h = 0x11;
-    spr_x = 0x78;
-    spr_y = 0xb6;
+    spr_w = 80;
+    spr_h = 17;
+    spr_x = 120;
+    spr_y = 182;
     for (i = 0; i <= 1; i++) {
         if (karts[i].wrong_way) {
             if (karts[i].wrong_blink) {
-                sprptr = lp6e724;
+                sprptr = wrong_way2;
                 karts[i].wrong_blink = 0;
             } else {
-                sprptr = lp6e720;
+                sprptr = wrong_way1;
                 karts[i].wrong_blink = 1;
             }
             if (view_on[i]) {
@@ -619,17 +618,17 @@ void overlay_draw(void)
             }
         }
     }
-    if (demo_state == 2 || demo_state == 3) {
-        spr_y = 0x9b;
+    if (demo_state == DEMO_PLAY || demo_state == DEMO_IDLE) {
+        spr_y = 155;
         spr_x = 4;
-        spr_w = 0x5c;
+        spr_w = 92;
         sprptr = ofont2;
-        spr_h = 0x29;
+        spr_h = 41;
         spr_draw();
         return;
     }
     lap_banner();
-    spr_y = 0xa4;
+    spr_y = 164;
     for (t = 0; t <= 1; t++) {
         if (karts[t].lap_note == 0)
             continue;

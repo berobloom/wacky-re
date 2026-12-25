@@ -140,7 +140,7 @@ void screenshot(void)
                 x += run;
             } else {
                 if ((line[x] & 0xc0) == 0xc0)
-                    fputc(0xc1, f);
+                    fputc(193, f);
                 fputc(line[x++], f);
             }
         } while (x < SCREEN_W);

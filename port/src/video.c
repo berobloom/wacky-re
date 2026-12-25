@@ -24,14 +24,14 @@
 /* the game's variables (port/game.ld puts them at their addresses) */
 extern uint16_t spr_x, spr_y, spr_h, spr_w, page_draw, page_from, page_to, page_shown;
 extern uint8_t *sprptr, ink, border;
-extern int32_t clipy, *p7d838;
+extern int32_t clipy, *scalep;
 extern uint32_t *rowtab;
-extern uint8_t *pcx_src, *v7eb54, *v7d99c, *v7eb58, *palptr, *dac_src;
+extern uint8_t *pcx_src, *page_src, *road_from, *road_to, *palptr, *dac_src;
 extern uint16_t pcx_skip, dac_first, dac_count;
 extern uint32_t swap_n, *swap_tmp, *swap_a, *swap_b;
 extern uint32_t *tilemap, tiles_base;
 extern int32_t facing, probe_x, probe_y, vec_x, vec_y, vec_k, vec_kx, vec_ky;
-extern int32_t vectors, v7d698, *v7d660; /* the ring of view directions, its end, the row distances */
+extern int32_t vectors, v7d698, *ndist; /* the ring of view directions, its end, the row distances */
 extern uint32_t sky_at, v7d870, surf_class;
 extern int32_t demo_state;
 extern uint16_t detail_lvl, view_x, view_y;
@@ -269,7 +269,7 @@ void band_mirror(void)                  /* 0x36ec2: 90 rows upside down, by way 
 
 void horizon_upload(void)               /* 0x36f55: 80 rows from memory to 0x7d00 */
 {
-    memcpy(&PLANAR(0x7d00, 0), v7eb54, 0x6400);
+    memcpy(&PLANAR(0x7d00, 0), page_src, 0x6400);
     bus(0x6400);
 }
 
@@ -314,10 +314,10 @@ void spr_draw_clip(void) { draw_columns(0, clipy); }            /* 0x3707e */
 void spr_draw_key(void) { draw_columns(ink, 0); }               /* 0x37132 */
 void spr_draw_opaque(void) { draw_columns(-1, 0); }             /* 0x373ee */
 
-/* 0x37487: p7d838 has, for each pixel of each column, how far to go on in the sprite */
+/* 0x37487: scalep has, for each pixel of each column, how far to go on in the sprite */
 void spr_draw_scaled(void)
 {
-    const int32_t *step = p7d838;
+    const int32_t *step = scalep;
     column c = first_column();
 
     for (unsigned n = spr_w; n; n--, next_column(&c)) {
@@ -411,7 +411,7 @@ static void put_page(unsigned x, unsigned y, uint8_t colour)
     PLANAR(page_draw + y * (ROW + pcx_skip) + x / 4, x & 3) = colour;
 }
 
-static void put_memory(unsigned x, unsigned y, uint8_t colour) { v7d99c[y * 320 + x] = colour; }
+static void put_memory(unsigned x, unsigned y, uint8_t colour) { road_from[y * 320 + x] = colour; }
 
 void pcx_blit(void)                     /* 0x375cd: pcx_src to the page */
 {
@@ -424,7 +424,7 @@ void pcx_tiles(void)                    /* 0x376d7: pcx_src to 54 tiles of 32 x 
     pcx_decode(pcx_src, put_memory);
     for (unsigned t = 0; t < 54; t++)
         for (unsigned y = 0; y < 32; y++)
-            memcpy(v7eb58 + (t * 32 + y) * 32, v7d99c + (t / 10 * 32 + y) * 320 + t % 10 * 32, 32);
+            memcpy(road_to + (t * 32 + y) * 32, road_from + (t / 10 * 32 + y) * 320 + t % 10 * 32, 32);
 }
 
 /* ---- the track. The map is 128 x 128 pointers to tiles of 32 x 32 pixels. */
@@ -452,8 +452,8 @@ void path_pt_scale(void)                /* 0x37a21 */
 {
     const int32_t *direction = (const int32_t *)(uintptr_t)(vectors + facing * 8);
 
-    probe_x = scale(direction[0], *v7d660);
-    probe_y = scale(direction[1], *v7d660);
+    probe_x = scale(direction[0], *ndist);
+    probe_y = scale(direction[1], *ndist);
 }
 
 void vec_scale(void)                    /* 0x37bb1 */
@@ -479,7 +479,7 @@ static void floor_columns(uint16_t bottom, unsigned wide)
 {
     int32_t position = facing - 160;
     int32_t at = vectors + (position < 0 ? position + 0x780 : position) * 8;
-    const int32_t *distance = v7d660;
+    const int32_t *distance = ndist;
 
     for (unsigned x = 0; x < SCREEN_W; x += wide) {
         const uint32_t *direction = (const uint32_t *)(uintptr_t)at;

@@ -118,14 +118,14 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
 
 Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 
-- `ents_show` draws a 9 x 0x36 sprite (`lp7d804`) at (`spr_x`-0xb,
+- `ents_show` draws a 9 x 0x36 sprite (`locked_pic`) at (`spr_x`-0xb,
   `spr_y`+0x12) over every ent whose slot flag is set and `sel == -1`
   (0x1462d-0x14659) — a lock mark over the icon.
 - `cars_menu` 0x1ac0e-0x1ac3f (net path) and 0x1b461-0x1b491: if
   `car_locked[car under the cursor] != 0` then `btn_go = 0` and the two cursor
   counters (0x160, 0x118) are zeroed, so the choice cannot be confirmed.
 - On confirm with the car locked: `voice_play(0x1a)` and three lines into
-  `str7c854` slots 0..2 then `showlines(3,1,0,0)` (0x1b493-0x1b4dc):
+  `msg1_alias` slots 0..2 then `showlines(3,1,0,0)` (0x1b493-0x1b4dc):
   `" PLEASE READ ORDERING INFO "`, `" TO FIND OUT HOW TO RACE   "`,
   `" WITH THIS ANIMAL.         "` — the order-the-full-game nag.
 - The only writer is `cars_lock` 0x1a2f8 (clears all 8, then sets [0], [1],
@@ -155,14 +155,14 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - Each frame ends with `page_show` (0x37de0, LIKELY the flip/present) and the
   `key_f10_alias` screenshot hook (0x1a724, 0x1a9ae, 0x1ae99, 0x1baf5).
 - The car-name block 0x1a8a7-0x1a932 (CONFIRMED; our C was wrong until iter 75):
-  `p7d838 = tab6e5b0[cd]` 0x1a8d1 and `p7d764 = p7d838 + 1` (stored twice, 0x1a8d6
+  `scalep = scales_text[cd]` 0x1a8d1 and `scale_size = scalep + 1` (stored twice, 0x1a8d6
   and 0x1a8ee - the first is dead), then `add dword [0x7d838],4` 0x1a8f6: the
   stream pointer moves **once per pass**, not once per name row. `driver_text` is
   called once at 0x1a90d and the row loop 0x1a912-0x1a932 (`add esi,0x3c; add
   edi,0xc; cmp esi,ebp; jne`) touches only the row string and y, calling `wtext`
-  twice. Our C had `p7d838 += 2` and `driver_text` inside that loop: difffn
+  twice. Our C had `scalep += 2` and `driver_text` inside that loop: difffn
   (`TICK=8 SEED=0x88cce=1:b`, findings/menus.md) showed 0x7d838 ending 0x08 where
-  the game leaves 0x04. p7d838 is the `.SP` stream cursor the scaled blit
+  the game leaves 0x04. scalep is the `.SP` stream cursor the scaled blit
   `spr_draw_scaled` steps (findings/formats.md), so what the block leaves behind is what
   the next draw reads.
 - `ents_draw(9)` at 0x1a71a; `voice_play(0x12)` at 0x1a632 (LIKELY the
@@ -196,7 +196,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - `btn_fire != 0 || key_select != 0` forces `btn_go = 1` (0x1ab9a, 0x1b3a0,
   0x1b3b3) — LIKELY: `btn_go` is this screen's confirm/fire control.
 - Per-player control bytes: `left_key_down` / `right_key_down` in 12-byte records set
-  `ctl_left` / `ctl_right` (0x1abc2, 0x1abd5), and `cfg7712c == 0` picks
+  `ctl_left` / `ctl_right` (0x1abc2, 0x1abd5), and `no_joy2 == 0` picks
   `btn_brake` vs `[cur_player*12+0x7b6df]` for `btn_go` (0x1b2c4-0x1b39a).
 - `net_key` returns an error count in AX into `net_error`; nonzero -> `screen_keep`
   + `msgbox("EXCESSIVE ERRORS")` (0x60b78) + `ticks = ticks2 = 0` + wait until
@@ -223,7 +223,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   loaded as a *word* here, 0x7ec74).
 - If that whole chain is skipped (`escaped != 0`, 0x1bd8c): with
   `ok = (!shoot_out && !duck_shoot) && (!two_race || cur_player == 1)`
-  (0x1bd9a-0x1bdca) `v7d854 = main_pal` and `cup_menu()` runs (0x1bdcf-0x1bdd9);
+  (0x1bd9a-0x1bdca) `fade_pal = main_pal` and `cup_menu()` runs (0x1bdcf-0x1bdd9);
   else when `shoot_out || duck_shoot`: `race_cup = 3`, `cup_race = zone_choice`
   (0x1bde0-0x1be02).
 - Exit: `myplayer = [esp+0x140]` (0x1be29) — the car the player picked.
@@ -243,8 +243,8 @@ run. This was before the MATCH.
 
 - A loop that re-bumps a global stream pointer where the game bumps it once per
   pass is invisible to the byte comparison (cars_menu 0x1a380: 416-row near miss,
-  `p7d838` left 2 shorts past the game's - iter 75 found it only by running the
-  function). Compare `p7d838` at the end, not the row count.
+  `scalep` left 2 shorts past the game's - iter 75 found it only by running the
+  function). Compare `scalep` at the end, not the row count.
 - 0x1a360/0x1a370 are jump tables for the two switches, not padding: check
   `jmp dword ptr cs:[reg*4+disp]` before calling a gap dead space.
 - `ents[]` is the car-icon table here (8 records, `id == slot`), so reads of

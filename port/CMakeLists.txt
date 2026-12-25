@@ -21,7 +21,7 @@ include(CheckCCompilerFlag)
 # trial the first frame is drawn before the kart has its ground, and the game reads through NULL (compat/watcom.h).
 game_source(${ORIGINAL}/game GAME_TEXT)
 original_source(GAME ww.c
-    "fade_in((unsigned char *)v7d854 = main_pal);" "fade_in((unsigned char *)(v7d854 = main_pal));" 3
+    "fade_in((unsigned char *)fade_pal = main_pal);" "fade_in((unsigned char *)(fade_pal = main_pal));" 3
     "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1
     "void scores_show();" "void scores_show(short, int);" 1
     "cursurf = curkart->ground;" "cursurf = OR_NULL_PAGE(curkart->ground);" 1
@@ -31,11 +31,11 @@ original_source(GAME ww.c
     "void com_putc(char c)\n{\n    short out;\n\n" "void com_putc(char c)\n{\n    short out;\n\n    lan_putc(c); return;\n" 1
     "void com_close(void)\n{\n" "void com_close(void)\n{\n    lan_close(); return;\n" 1
     "while (ticks - t0 < timeout);" "while (ticks - t0 < timeout && !lan_lost());" 1
-    "        c = com_getc();\n        if (last_scan == 1) {" "        c = com_getc();\n        if (last_scan == 1 || lan_lost()) {" 1
+    "        c = com_getc();\n        if (last_scan == KEY_ESC) {" "        c = com_getc();\n        if (last_scan == KEY_ESC || lan_lost()) {" 1
     " MODEM           " " HOST GAME       " 1
     " SERIAL CABLE    " " JOIN GAME       " 1
     "linktype = menu_choice;\n                menu_choice = 1;" "linktype = 2;" 1
-    "menu_kind = 0xe;\n                menu_choice = menu(2, menu_fade, 0, 0);" "" 1
+    "menu_kind = MENU_PLAYER;\n                menu_choice = menu(2, menu_fade, 0, 0);" "" 1
     "sendfail = baud_menu()" "sendfail = lan_connect(netgame == 1)" 1
     "sendfail = 0;\n                link_open();" "comopen = 1;" 1
     "if (musicon && !musicpaused) {" "if (0) {" 1                 # the music plays on

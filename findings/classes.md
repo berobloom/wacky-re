@@ -53,7 +53,7 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `catch_up`
 - CONFIRMED (rebuild: `classes_menu` 0x19eac in `src/ww.c`, 667 code bytes with one store out of
   place; the row literals 0x6096c..0x609bc and the nine help literals 0x609d0..0x60af0 verified
   by the single `segment CONST base 0x060004` line `src/check.sh` prints): the class/mode screen.
-  `menu_kind = 6` (the row style `menu()` draws with), `escaped = 0`, `v7ecf0 = -1`, `v7ecc8 = 1`
+  `menu_kind = 6` (the row style `menu()` draws with), `escaped = 0`, `cup_race_kept = -1`, `v7ecc8 = 1`
   (0x19f4b, 0x19f55), and `menu(nrows, 0, 0, 0)` where `nrows` is a `short` local held in EDX
   (0x19f22 `mov edx,4`, 0x19f43 `mov edx,5`, used at 0x19f75 `movsx eax,dx`): **5 rows, or 4 when
   `netgame != 0`**, where the KID MODE row is not copied in (0x19f2a `cmp word[netgame],0`).
@@ -67,7 +67,7 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `catch_up`
   TIME TRIAL and KID MODE are not reachable there. After the choice, `netgame != 0 && net_error`
   (the remote holds the menu) leaves the function without the tail below.
 - CONFIRMED (0x19fb2 `cmp word[race_class],5`, 0x19fc0-0x1a088): choosing KID MODE copies nine 34-byte
-  help lines (literals 0x609d0+0x24*i) into the line array at `str7c854` + 0x3c*i, i = 0..8, then
+  help lines (literals 0x609d0+0x24*i) into the line array at `msg1_alias` + 0x3c*i, i = 0..8, then
   sets `race_class = 1` (the child drives as AMATEUR) and `kid_mode = 1`, then `showlines(9, 1, 0)`;
   the text says the child only steers and the computer fixes the speed. The `kid_mode = 1` beside
   `race_class = 1` supports the names file's reading of `kid_mode` as the "engines locked" flag

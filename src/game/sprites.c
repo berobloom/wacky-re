@@ -10,158 +10,158 @@ void sprites_load(void)
 
     ani_giggles();
     datfind("WFONT1.SP");
-    readdat(wfont, 0x1FFE);
+    readdat(wfont, 8190);
     datfind("AJ.SP");
-    readdat(ajdata, 0x10A0);
+    readdat(ajdata, 4256);
     datfind("PUF.SP");
-    readdat(pufdata, 0x10A0);
+    readdat(pufdata, 4256);
     datfind("HANDLE.SP");
-    readdat(handledata, 0xE60);
+    readdat(handledata, 3680);
     datfind("LAP.SP");
-    readdat(lapdata, 0x4C56);
+    readdat(lapdata, 19542);
     datfind("HOGMIS.SP");
-    readdat(hogdata, 0x17C4);
+    readdat(hogdata, 6084);
     datfind("SPARK.SP");
-    readdat(sparkdata, 0x168);
+    readdat(sparkdata, 360);
     datfind("OFONT.SP");
-    readdat(ofont, 0xF40);
-    readdat(ofont2, 0xEBC);
-    readdat(ofont3, 0x2240);
+    readdat(ofont, 3904);
+    readdat(ofont2, 3772);
+    readdat(ofont3, 8768);
     datfind("GENEF.SP");
-    readdat(genef, 0x3964);
+    readdat(genef, 14692);
     datfind("CRACK.SP");
-    readdat(crackdata, 0x1458);
+    readdat(crackdata, 5208);
     datfind("ICONS.SP");
-    readdat(icons, 0x15C6);
+    readdat(icons, 5574);
     p = ofont3;
     for (i = 0; i < 137; i++) {
         font3_pics[i] = p;
-        p += 0x40;
+        p += 64;
     }
     p = anidata;
     for (i = 0; i < 7; i++) {
         giggle_pics[i] = p;
-        p += 0x1A20;
+        p += 6688;
     }
     p = icons;
     for (i = 0; i < 6; i++) {
         icon_pics[i] = p;
-        p += 0x222;
+        p += 546;
     }
-    ic7ea84 = p;
-    p += 0x31E;
+    speed_panel = p;
+    p += 798;
     for (i = 0; i < 10; i++) {
         icon2_pics[i] = p;
-        p += 0x96;
+        p += 150;
     }
     p = hogdata;
-    p += 0x2BE;
-    hm7d740 = p;
-    p += 0x2BE;
-    hm7d73c = p;
-    p += 0xEA;
-    hm7d738 = p;
-    p += 0xEA;
-    hm7d734 = p;
-    p += 0xEA;
-    hm7d730 = p;
-    p += 0xEA;
-    hm7d72c = p;
-    p += 0xEA;
-    hm7d724 = p;
-    p += 0x3A8;
-    hm7d720 = p;
-    p += 0x3A8;
-    hm7d71c = p;
-    p += 0x3A8;
-    hm7d728 = p;
+    p += 702;
+    hog_pics = p;
+    p += 702;
+    fire_pic = p;
+    p += 234;
+    side_pic = p;
+    p += 234;
+    drop1_pic = p;
+    p += 234;
+    drop2_pic = p;
+    p += 234;
+    drop3_pic = p;
+    p += 234;
+    marker1_pics = p;
+    p += 936;
+    marker2_pics = p;
+    p += 936;
+    marker3_pics = p;
+    p += 936;
+    ice_pics = p;
     p = lapdata;
-    p += 0x13F0;
+    p += 5104;
     for (i = 0; i < 10; i++) {
         lap_pics[i] = p;
-        p += 0x27E;
+        p += 638;
     }
-    lp6e720 = p;
-    p += 0x550;
-    lp6e724 = p;
-    p += 0x550;
-    img7d83c = p;
-    p += 0x616;
-    img7d814 = p;
-    p += 0x4D3;
-    img7d810 = p;
-    p += 0x487;
+    wrong_way1 = p;
+    p += 1360;
+    wrong_way2 = p;
+    p += 1360;
+    weapon_panel = p;
+    p += 1558;
+    lives_panel = p;
+    p += 1235;
+    ammo_panel = p;
+    p += 1159;
     for (i = 0; i < 10; i++) {
         lives_pics[i] = p;
-        p += 0x5A;
+        p += 90;
     }
-    lp7d804 = p;
+    locked_pic = p;
     datfind("SPRITE.ATR");
     readdat(&nsprattr, 2);
-    readdat(((char *)attrs), nsprattr * 40);
+    readdat((char *)attrs, nsprattr * 40);
     p = wfont;
     for (i = 0; i < 42; i++) {
         wfont_pics[i] = p;
-        p += 0xC3;
+        p += 195;
     }
     p = ajdata;
     for (i = 0; i < 4; i++) {
         aj_pics[i] = p;
-        p += 0x428;
+        p += 1064;
     }
     p = pufdata;
     for (i = 0; i < 4; i++) {
         puff_pics[i] = p;
-        p += 0x428;
+        p += 1064;
     }
     p = handledata;
     for (i = 0; i < 8; i++) {
         pointer_left[i] = p;
-        p += 0x1CC;
+        p += 460;
     }
     p = ofont;
     for (i = 0; i < 61; i++) {
         font_pics[i] = p;
-        p += 0x40;
+        p += 64;
     }
     p = genef;
     for (i = 0; i < 6; i++) {
         cup_pics[i] = p;
-        p += 0x284;
+        p += 644;
     }
-    flags7eb24[0] = p;
-    p += 0xC3;
+    flag_pics[0] = p;
+    p += 195;
     gn7eb28 = p;
-    p += 0xC3;
-    gn7eb2c = p;
-    p += 0xC3;
+    p += 195;
+    caret_pic = p;
+    p += 195;
     lights[0] = p;
-    p += 0x428;
+    p += 1064;
     gn7eb44 = p;
-    p += 0x428;
+    p += 1064;
     gn7eb48 = p;
-    p += 0x428;
+    p += 1064;
     gnspr[0] = p;
-    p += 0x428;
+    p += 1064;
     gn7c7f4 = p;
-    p += 0x428;
+    p += 1064;
     gn7c7f8 = p;
-    p += 0x428;
+    p += 1064;
     gn7c7fc = p;
-    p += 0x428;
-    gn7eae8 = p;
-    p += 0x428;
-    gn7c528 = p;
-    p += 0x134;
-    gn7c52c = p;
-    p += 0x134;
-    gn7eae4 = p;
-    p += 0x9C;
+    p += 1064;
+    taken_pic = p;
+    p += 1064;
+    mark_pic = p;
+    p += 308;
+    swipe_pic = p;
+    p += 308;
+    arrow_pic = p;
+    p += 156;
     for (i = 0; i < 11; i++) {
         genef_pics[i] = p;
-        p += 0x3F;
+        p += 63;
     }
-    img7eb60 = p;
+    duck_panel = p;
 }
 
 /* 0x14128: opens the data file and reads its list of files. -1: failed */
@@ -257,20 +257,20 @@ void ents_init(void)
         ents[i].shown = 0;
     }
     ents[0].frame = 0;
-    ents[0].x = 0x1B;
-    ents[0].y = 0x10;
+    ents[0].x = 27;
+    ents[0].y = 16;
     ents[1].frame = 0;
-    ents[1].x = 0x1B;
-    ents[1].y = 0xB8;
+    ents[1].x = 27;
+    ents[1].y = 184;
     ents[2].frame = 7;
-    ents[2].x = 0x126;
-    ents[2].y = 0x10;
+    ents[2].x = 294;
+    ents[2].y = 16;
     ents[3].frame = 7;
-    ents[3].x = 0x126;
-    ents[3].y = 0xB8;
+    ents[3].x = 294;
+    ents[3].y = 184;
     for (i = 0; i <= 3; i++) {
-        ents[i].x -= 0x13;
-        ents[i].y -= 0xE;
+        ents[i].x -= 19;
+        ents[i].y -= 14;
     }
 }
 
@@ -283,8 +283,8 @@ void ents_draw(int n)
         sprptr = puff_pics[ents[i].frame];
         spr_x = ents[i].x;
         spr_y = ents[i].y;
-        spr_w = 0x26;
-        spr_h = 0x1C;
+        spr_w = 38;
+        spr_h = 28;
         spr_draw();
     }
 }
@@ -307,8 +307,8 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             sprptr = faces[ents[i].id].img[ents[i].frame];
         } else {
             id = ents[i].id;
-            sprptr = ((struct attr *)((char *)attrs))[id].data
-                + ((struct attr *)((char *)attrs))[id].w * ((struct attr *)((char *)attrs))[id].h * ents[i].frame;
+            sprptr = attrs[id].data
+                + attrs[id].w * attrs[id].h * ents[i].frame;
         }
         if (a) {
             if (++ents[i].shown > 1) {
@@ -321,7 +321,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                             ents[i].frame = 7;
                     }
                 } else {
-                    if (++ents[i].frame == ((struct attr *)((char *)attrs))[id].nframes)
+                    if (++ents[i].frame == attrs[id].nframes)
                         ents[i].frame = 0;
                 }
                 ents[i].shown = 0;
@@ -331,20 +331,20 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
         spr_y = ents[i].y;
         if (sel != -1) {
             if (!custom)
-                p7d838 = tab6e470[sel];
+                scalep = scales[sel];
             else
-                p7d838 = tab6e560[sel];
-            p7d764 = p7d838;
+                scalep = scales_ent[sel];
+            scale_size = scalep;
             clipy = 0;
-            p7d838 += 2;
-            spr_w = *p7d764++;
-            spr_h = *p7d764;
+            scalep += 2;
+            spr_w = *scale_size++;
+            spr_h = *scale_size;
             if (!custom) {
-                spr_x += 0x13;
-                spr_y += 0xE;
+                spr_x += 19;
+                spr_y += 14;
             } else {
-                spr_x += ((struct attr *)((char *)attrs))[id].w >> 1;
-                spr_y += ((struct attr *)((char *)attrs))[id].h >> 1;
+                spr_x += attrs[id].w >> 1;
+                spr_y += attrs[id].h >> 1;
             }
             spr_y -= spr_h >> 1;
             spr_x -= spr_w >> 1;
@@ -352,11 +352,11 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             continue;
         } else {
             if (!custom) {
-                spr_w = 0x26;
-                spr_h = 0x1C;
+                spr_w = 38;
+                spr_h = 28;
             } else {
-                spr_w = ((struct attr *)((char *)attrs))[id].w;
-                spr_h = ((struct attr *)((char *)attrs))[id].h;
+                spr_w = attrs[id].w;
+                spr_h = attrs[id].h;
             }
             spr_draw();
         }
@@ -366,19 +366,19 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             two = 0;
         }
         if (sel == -1 && car_locked[i]) {
-            spr_w = 0x36;
+            spr_w = 54;
             spr_h = 9;
-            sprptr = lp7d804;
-            spr_x -= 0xB;
-            spr_y += 0x12;
+            sprptr = locked_pic;
+            spr_x -= 11;
+            spr_y += 18;
             spr_draw();
-            spr_w = 0x26;
-            spr_h = 0x1C;
-            spr_x += 0xB;
-            spr_y -= 0x12;
+            spr_w = 38;
+            spr_h = 28;
+            spr_x += 11;
+            spr_y -= 18;
         }
         if (sel == -1 && two && cur_player == 1 && i == car_taken) {
-            sprptr = gn7eae8;
+            sprptr = taken_pic;
             spr_draw();
         }
     }
@@ -390,7 +390,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
 void wtext(int x, int y, char *s, int scaled)
 {
     int i, ok, c, xv;
-    volatile int sl[4];       /* volatile: keep it a real array, the game's slots 0/4/8/0xc */
+    volatile int sl[4];
     short sx, sy;
 
     sl[0] = x;
@@ -404,8 +404,8 @@ void wtext(int x, int y, char *s, int scaled)
         sl[2] = spr_w >> 1;
         sl[3] = spr_h >> 1;
     } else {
-        spr_w = 0xF;
-        spr_h = 0xD;
+        spr_w = 15;
+        spr_h = 13;
     }
     xv = sl[0];
     spr_y = y;
@@ -421,31 +421,31 @@ void wtext(int x, int y, char *s, int scaled)
             ok = 1;
             switch (s[i]) {
             case '!':
-                c = 0x28;
+                c = 40;
                 break;
             case '?':
             case '~':
-                c = 0x29;
+                c = 41;
                 break;
             case ' ':
-                c = 0x24;
+                c = 36;
                 break;
             case '.':
-                c = 0x25;
+                c = 37;
                 break;
             case '<':
-                c = 0x26;
+                c = 38;
                 break;
             case '>':
             case '#':
-                c = 0x27;
+                c = 39;
                 break;
             default:
                 ok = 0;
             }
         }
         if (!ok)
-            c = 0x24;
+            c = 36;
         sprptr = wfont_pics[c];
         if (sl[1]) {
             sx = spr_x;
@@ -460,7 +460,7 @@ void wtext(int x, int y, char *s, int scaled)
         } else {
             spr_draw();
         }
-        spr_x += 0xB;
+        spr_x += 11;
     }
 }
 
@@ -497,13 +497,13 @@ void print_at(short x, int y, char *s, short mode)
             spr_x = x - 4;
             spr_y = y - 4;
             spr_w = strlen(s) * 8 + 8;
-            spr_h = 0x10;
-            ink = 0x2C;
-            border = 0x26;
+            spr_h = 16;
+            ink = 44;
+            border = 38;
         } else {
             spr_x = x;
-            border = 0x2C;
-            ink = 0x2C;
+            border = 44;
+            ink = 44;
             spr_y = y;
             spr_w = strlen(s) * 8;
             spr_h = 8;
@@ -525,48 +525,48 @@ void print_at(short x, int y, char *s, short mode)
         } else {
             switch (s[i]) {
             case '!':
-                c = 0x24;
+                c = 36;
                 ok = 1;
                 break;
             case '.':
             case ':':
-                c = 0x35;
+                c = 53;
                 ok = 1;
                 break;
             case '#':
-                c = 0x26;
+                c = 38;
                 ok = 1;
                 break;
             case ',':
-                c = 0x36;
+                c = 54;
                 ok = 1;
                 break;
             case '-':
-                c = 0x37;
+                c = 55;
                 ok = 1;
                 break;
             case '\'':
-                c = 0x39;
+                c = 57;
                 ok = 1;
                 break;
             case '@':
-                c = 0x38;
+                c = 56;
                 ok = 1;
                 break;
             case '(':
-                c = 0x2C;
+                c = 44;
                 ok = 1;
                 break;
             case ')':
-                c = 0x2D;
+                c = 45;
                 ok = 1;
                 break;
             case '?':
-                c = 0x34;
+                c = 52;
                 ok = 1;
                 break;
             case '&':
-                c = 0x2A;
+                c = 42;
                 ok = 1;
                 break;
             }

@@ -5,7 +5,7 @@ void pal_6bit(unsigned char *p)
 {
     short i;
 
-    for (i = 1; i <= 0x300; i++) {
+    for (i = 1; i <= 768; i++) {
         *p = (short)((short)*p >> 1) >> 1;
         p++;
     }
@@ -19,8 +19,8 @@ void dat_pal(char *name, unsigned char *buf)
     datfind(name);
     t = ftell(datfile);
     n = datdir[datidx].size;
-    fseek(datfile, t + n - 0x300, SEEK_SET);
-    fread(buf, 0x300, 1, datfile);
+    fseek(datfile, t + n - 768, SEEK_SET);
+    fread(buf, 768, 1, datfile);
     pal_6bit(buf);
 }
 
@@ -42,8 +42,8 @@ void file_pal(char *name, unsigned char *buf)
     FILE *f;
 
     f = fopen(name, "rb");
-    fseek(f, flength(f) - 0x300, SEEK_SET);
-    fread(buf, 0x300, 1, f);
+    fseek(f, flength(f) - 768, SEEK_SET);
+    fread(buf, 768, 1, f);
     fclose(f);
     pal_6bit(buf);
 }
@@ -72,9 +72,9 @@ void pcx_load(char *name, int n)
     datfind(name);
     t = ftell(datfile);
     new_var = datdir[datidx].size;
-    size = new_var - 0x380;
+    size = new_var - 896;
     fseek(datfile, t, SEEK_SET);
-    fread(hdr, 0x80, 1, datfile);
+    fread(hdr, 128, 1, datfile);
     fread(screen0_s[n], size, 1, datfile);
 }
 
@@ -89,9 +89,9 @@ int pcxfile_load(char *name, int n)
     if (f == NULL)
         return 0;
     size = flength(f);
-    size -= 0x380;
-    fread(hdr, 0x80, 1, f);
-    if (size > 0xfa00) {
+    size -= 896;
+    fread(hdr, 128, 1, f);
+    if (size > 64000) {
         fclose(f);
         return 0;
     }
@@ -112,33 +112,33 @@ void gam_load(void)
     file_found = datfind(file_name);
     if (file_found == 0 && edited != 0)
         logerr(file_name);
-    read_line(gam7eabc[0], datfile);
-    read_line(gam7eabc[1], datfile);
-    read_line(gam7eaa0[0], datfile);
-    read_line(gam7eaa0[1], datfile);
+    read_line(road_files[0], datfile);
+    read_line(road_files[1], datfile);
+    read_line(road2_files[0], datfile);
+    read_line(road2_files[1], datfile);
     read_line(back_file, datfile);
     read_line(buf, datfile);
     for (i = 0; i <= 1; i++) {
         strcpy(tmp, "A_");
-        p = gam7eabc[i];
+        p = road_files[i];
         strcat(tmp, p);
         strcpy(p, tmp);
         strcpy(tmp, "A_");
-        p = gam7eaa0[i];
+        p = road2_files[i];
         strcat(tmp, p);
         strcpy(p, tmp);
     }
-    view_x = atoi(buf) + 0x400;
+    view_x = atoi(buf) + 1024;
     read_line(buf, datfile);
-    view_y = atoi(buf) + 0x400;
+    view_y = atoi(buf) + 1024;
     read_line(buf, datfile);
     for (j = 0; j <= 7; j++) {
         read_line(buf, datfile);
         order_a[j] = atoi(buf);
-        order_a[j] += 0x3e0;
+        order_a[j] += 992;
         read_line(buf, datfile);
         order_b[j] = atoi(buf);
-        order_b[j] += 0x3e0;
+        order_b[j] += 992;
     }
     read_line(buf, datfile);
     cycle_wait = atoi(buf);
@@ -151,7 +151,7 @@ void gam_load(void)
         cycle4_every = atoi(buf);
         cycle_wait = 1;
     }
-    strcpy(pic_file, gam7eabc[0]);
+    strcpy(pic_file, road_files[0]);
     if ((shoot_out || two_race) && split_screen)
         strcpy(back_file, "BLANK.PCX");
 }
@@ -161,20 +161,20 @@ void ytab_init(void)
 {
     int h, r, i, y;
 
-    h = 0xf0;
-    y = 0x78 - (short)h / 2;
-    tb6bd00[0] = y + h;
-    for (i = 1; i < 0x1000; i++) {
-        h = 0x4650 / i;
-        r = 0x4650 - h * i;
+    h = 240;
+    y = 120 - (short)h / 2;
+    ground_y[0] = y + h;
+    for (i = 1; i < 4096; i++) {
+        h = 18000 / i;
+        r = 18000 - h * i;
         if (r > i / 2)
             h++;
-        if (h < 0x15)
-            h = 0x15;
-        if (h > 0xf0)
-            h = 0xf0;
-        y = 0x78 - (short)h / 2;
-        tb6bd00[i] = y + h;
+        if (h < 21)
+            h = 21;
+        if (h > 240)
+            h = 240;
+        y = 120 - (short)h / 2;
+        ground_y[i] = y + h;
     }
 }
 
@@ -185,26 +185,26 @@ void ytab_init(void)
 /* 0x2754c: the pictures of the surfaces of this track: dust and splashes */
 void effects_load(void)
 {
-    int ptr1[42], offs1[42], offs2[42], ptr2[42];
+    int dust_at[42], dust_ids[42], spray_ids[42], spray_at[42];
     long base;
-    short n1, n2;
+    short ndust, nspray;
     short i, j, found;
     int size;
 
-    for (i = 0; i <= 0x28; i++) {
-        offs1[i] = -1;
-        offs2[i] = -1;
+    for (i = 0; i <= 40; i++) {
+        dust_ids[i] = -1;
+        spray_ids[i] = -1;
     }
     effect_next = effect_mem;
-    n1 = 0;
-    n2 = 0;
+    ndust = 0;
+    nspray = 0;
     datfind("EFFECTS.SP");
     base = ftell(datfile);
     for (i = 0; i <= nsurfs; i++) {
         if (surfs[i].k1[track - 1] == 1) {
             found = 0;
-            for (j = 0; j <= 0x28; j++)
-                if (offs1[j] == surfs[i].dust_id) {
+            for (j = 0; j <= 40; j++)
+                if (dust_ids[j] == surfs[i].dust_id) {
                     found = j + 1;
                     break;
                 }
@@ -213,16 +213,16 @@ void effects_load(void)
                 seekdat(base + surfs[i].dust_id);
                 readdat(effect_next, size);
                 surfs[i].dust_pics = (int)effect_next;
-                offs1[n1] = surfs[i].dust_id;
-                ptr1[n1++] = (int)effect_next;
+                dust_ids[ndust] = surfs[i].dust_id;
+                dust_at[ndust++] = (int)effect_next;
                 effect_next += size;
             } else
-                surfs[i].dust_pics = ptr1[found - 1];
+                surfs[i].dust_pics = dust_at[found - 1];
         }
         if (surfs[i].k2[track - 1] == 1) {
             found = 0;
-            for (j = 0; j <= 0x28; j++)
-                if (offs2[j] == surfs[i].spray_id) {
+            for (j = 0; j <= 40; j++)
+                if (spray_ids[j] == surfs[i].spray_id) {
                     found = j + 1;
                     break;
                 }
@@ -231,11 +231,11 @@ void effects_load(void)
                 seekdat(base + surfs[i].spray_id);
                 readdat(effect_next, size);
                 surfs[i].spray_pics = (int)effect_next;
-                offs2[n2] = surfs[i].spray_id;
-                ptr2[n2++] = (int)effect_next;
+                spray_ids[nspray] = surfs[i].spray_id;
+                spray_at[nspray++] = (int)effect_next;
                 effect_next += size;
             } else
-                surfs[i].spray_pics = ptr2[found - 1];
+                surfs[i].spray_pics = spray_at[found - 1];
         }
     }
 }
@@ -258,16 +258,16 @@ void track_pics_load(void)
     a = c;
     b = c + d;
     for (i = 0; i <= 1; i++) {
-        strcpy(tmp, gam7eabc[i]);
+        strcpy(tmp, road_files[i]);
         pcx_load(tmp, 2);
-        v7eb58 = a;
+        road_to = a;
         pcx_src = screen2;
-        v7d99c = screen0;
+        road_from = screen0;
         pcx_tiles();
-        strcpy(tmp, gam7eaa0[i]);
+        strcpy(tmp, road2_files[i]);
         pcx_load(tmp, 2);
-        v7d99c = screen0;
-        v7eb58 = b;
+        road_from = screen0;
+        road_to = b;
         pcx_src = screen2;
         pcx_tiles();
         if (i != 1) {
@@ -281,7 +281,7 @@ void track_pics_load(void)
 void wait_release(short flag)
 {
     for (;;) {
-        if (flag && last_scan == 1)
+        if (flag && last_scan == KEY_ESC)
             return;
         player_keys = keys_one;
         buttons_poll();
@@ -304,9 +304,9 @@ int wait_input(short mode)
     for (;;) {
         player_keys = keys_one;
         buttons_poll();
-        if (mode == 2 && ticks >= 0x440)
+        if (mode == 2 && ticks >= 1088)
             return 0;
-        if (mode && last_scan == 1)
+        if (mode && last_scan == KEY_ESC)
             return 1;
         if (key_select)
             return 0;
@@ -360,9 +360,9 @@ void track_load(void)
         if (bonus_race)
             cup_race = 2;
         m = cup_race - 1;
-        m *= 0xf3c;
+        m *= 3900;
         seekdat_in(t + m);
-        readdat_in(medal_pic, 0xf3c);
+        readdat_in(medal_pic, 3900);
         if (bonus_race)
             cup_race = 5;
     }
@@ -376,16 +376,16 @@ void track_load(void)
     strcpy(name, track_name);
     strcat(name, ".RD");
     gam_load();
-    pal = p7d718;
+    pal = next_pal;
     datfind(pic_file);
-    seekdat(telldat() + datsize() - 0x300);
-    readdat(pal, 0x300);
+    seekdat(telldat() + datsize() - 768);
+    readdat(pal, 768);
     pal_6bit_x((unsigned char *)pal);
     path_join(".POS");
     file_found = datfind(file_name);
     if (file_found == 0 && edited != 0)
         logerr(file_name);
-    readdat_in(map, 0x2000);
+    readdat_in(map, 8192);
     readdat_in(&ncells, 2);
     v88ba0 = ncells / 4;
     path_join(".SIN");
@@ -393,14 +393,14 @@ void track_load(void)
     if (file_found == 0 && edited != 0)
         logerr(file_name);
     sp = sin7ad88;
-    end = sp + 0x6c;              /* the game's `lea edi,[esi+0x360]`, 0x27d80 */
+    end = sp + 0x6c;
     do {
         readdat_in(&skip, 4);
         readdat_in(sp, 8);
         sp++;
     } while (sp != end);
     v7d870 = (char *)sin7ad88;
-    if (demo_state == 0 || demo_state == 3)
+    if (demo_state == 0 || demo_state == DEMO_IDLE)
         pcx_load(back_file, 1);
     tiles_base = tiles_mem;
     tilemap_fill();
@@ -408,13 +408,13 @@ void track_load(void)
     file_found = datfind(file_name);
     if (file_found == 0 && edited != 0)
         logerr(file_name);
-    for (row = 0x20; row != 0x60; row++) {
+    for (row = 32; row != 96; row++) {
         int o = scale_w;
 
         o = o * row * 4;
         tilep = (int *)((char *)tilemap + o);
-        tilep += 0x20;
-        for (j = 1; j <= 0x40; j++) {
+        tilep += 32;
+        for (j = 1; j <= 64; j++) {
             readdat_in(&c, 1);
             *tilep++ = (int)(tiles_mem + (c << 10));
         }
@@ -428,16 +428,16 @@ void track_load(void)
     linep = v7ed14;
     nlines--;
     for (i = 0; i <= nlines; i++) {
-        readdat_in(&rd7ee0c, 0xe);
-        lx0 = rd7ee0c.x0 + 0x400;
-        lx1 = rd7ee0c.x1 + 0x400;
-        ly0 = rd7ee0c.y0 + 0x400;
-        ly1 = rd7ee0c.y1 + 0x400;
+        readdat_in(&line_rec, 14);
+        lx0 = line_rec.x0 + 1024;
+        lx1 = line_rec.x1 + 1024;
+        ly0 = line_rec.y0 + 1024;
+        ly1 = line_rec.y1 + 1024;
         if (i == 0) {
             finish_y = ly0;
             finish_x = lx0;
         }
-        trklines[i].f06 = rd7ee0c.f0a;
+        trklines[i].direction = line_rec.direction;
         trklines[i].pts = linep;
         trklines[i].n = line_points();
     }
@@ -449,14 +449,14 @@ void kartsets_load(int one)
     int n, k;
     short i;
 
-    p7d838 = v7d844;
+    scalep = scale_mem;
     if (one) {
         n = 1;
         datfind("ACTION.SP");
         {
-            char *buf = screen2;       /* loaded before datfile */
+            char *buf = screen2;
             FILE *f = datfile;
-            fread(buf, 0x5e2, 1, f);
+            fread(buf, 1506, 1, f);
         }
     } else
         n = 6;
@@ -470,16 +470,16 @@ void kartsets_load(int one)
             short h, w;
             short sz;
 
-            p = kartfr[k][i] = p7d838;
+            p = kartfr[k][i] = scalep;
             fread(&w, 2, 1, datfile);
             *p++ = w;
             fread(&h, 2, 1, datfile);
             *p = h;
-            p7d838 += 2;
+            scalep += 2;
             sz = *p;                      /* h, read back through p */
             sz = (sz + 1) * w * 4;
-            fread(p7d838, sz, 1, datfile);
-            a7d838x += sz;
+            fread(scalep, sz, 1, datfile);
+            scalep_add += sz;
         }
     }
 }
@@ -490,19 +490,19 @@ void kartsets_load(int one)
 void data_load(void)
 {
     datfind("MAP.XY");
-    fread(map_dot_x, 0x800, 1, datfile);
-    fread(map_dot_y, 0x800, 1, datfile);
+    fread(map_dot_x, 2048, 1, datfile);
+    fread(map_dot_y, 2048, 1, datfile);
     file_found = datfind("WACKY.SDX");
     if (file_found == 0 && edited != 0)
         logerr("WACKY.SDX");
     fread(&nsurfs, 2, 1, datfile);
-    fread(surfs, nsurfs * 0x12e, 1, datfile);
-    a75c = (a844 = (a6a4 = (a660 = (a6a0 = a750) + vectors_size) + v7d658) + tilemap_size) + kartsets_size;
+    fread(surfs, nsurfs * 302, 1, datfile);
+    a75c = (a844 = (a6a4 = (a660 = (a6a0 = a750) + vectors_size) + ndist_size) + tilemap_size) + kartsets_size;
     a69c = (a6a0 += 4);
     a6a0 -= 4;
     nsurfs--;
     a698 = a6a0;
-    a698 += 0x3bf8;
+    a698 += 15352;
     file_found = datfind("TRIG.DAT");
     if (file_found == 0 && edited != 0)
         logerr("TRIG.DAT");
@@ -510,13 +510,13 @@ void data_load(void)
     file_found = datfind("NDIST");
     if (file_found == 0 && edited != 0)
         logerr("NDIST");
-    readdat_in(v7d660, v7d658);
+    readdat_in(ndist, ndist_size);
     face_mem = (int)(faces_mem + 0x18f00);
     datfind("CARS.SP");
     readdat_in(faces_mem, 0x18f00);
     datfind("GIG.MOV");
     fread(&banner_steps, 2, 1, datfile);
-    fread(((char *)banner_path), banner_steps * 4 + 4, 1, datfile);
+    fread((char *)banner_path, banner_steps * 4 + 4, 1, datfile);
     kartsets_load(1);
 }
 

@@ -45,7 +45,7 @@ alias fn_32e60_=songs_pick_
 alias fn_279e8_=track_load_
 alias fn_2754c_=effects_load_
 alias fn_27920_=wait_input_
-alias f29e0c_=hud_draw_
+alias hud_draw_alias_=hud_draw_
 file BLOB.OBJ
 file WW.OBJ
 file EXTRA.OBJ

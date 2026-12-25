@@ -206,13 +206,13 @@ it can be copied back into DREA.
   pointer but a **negative index**: a zero global run through a `dec` and an index multiply
   (`lea eax,[edx*4]; sub eax,edx` = *3) lands under the mapped page, so seed the source global to a
   legal value rather than moving the base (`SEED=0x88c96=1:w` for
-  `pal7d848 + 3*(zone_choice-1)`, iter 79, findings/menus.md).
+  `zone_pal + 3*(zone_choice-1)`, iter 79, findings/menus.md).
   Recipe and its evidence: findings/menus.md, findings/serial.md, findings/game-loop.md.
 - **A stubbed library read leaves the callee's stack local undefined, and a later function can turn it
   into a DIFF in a compared global** (iter 89). `kartsets_load` 0x280e2 reads each frameset header as two
   2-byte `fread`s into `[esp+0x10]`/`[esp+0x14]` (0x280f2, 0x28115) and stores the words (0x2810b,
   0x2811e); difffn does not execute the library, and `FREAD=` fills only size-1 reads, so both builds
-  store their own stack garbage - and `players_ahead` 0x34208 reads it back through `tab6e470` (0x3429d,
+  store their own stack garbage - and `players_ahead` 0x34208 reads it back through `scales` (0x3429d,
   0x342de) into `spr_w` 0x88b26 / `spr_y` 0x88b34, which is 3 of `intro`'s 123 DIFF bytes and looks like
   a state difference (findings/game-loop.md). Check a compared-global DIFF's last writer for a stubbed
   read among its sources before spending a variant on it, and do not widen the stub to fix it: the same
@@ -300,8 +300,8 @@ it can be copied back into DREA.
   `race_records_menu` 0x1d13c, `volume_menu` 0x1e760 and `main_menu` 0x1f858 were stuck on (three of
   those five then return: findings/menus.md iter 84).
 - **The `NEW=wworig` control is not SAME in a region that writes through a 0 pointer** (iter 84):
-  `main`'s `malloc` is stubbed, so the palette pointers it stores (`v7d858` 0x7d858, `main_pal`
-  0x7d85c, `pal7d848/4c/50`, ...) are 0 and `pal_6bit` 0x26ec4 / `fade_in` 0x32cf8 scribble on the
+  `main`'s `malloc` is stubbed, so the palette pointers it stores (`work_pal` 0x7d858, `main_pal`
+  0x7d85c, `zone_pal/4c/50`, ...) are 0 and `pal_6bit` 0x26ec4 / `fade_in` 0x32cf8 scribble on the
   harness's 0x0-0x10000 zero page; the original and the relinked image leave different garbage there,
   so an unseeded `intro` run reported `DIFF 63 byte(s)` with `calls 1212/1187` **for the control**.
   Two rules: a DIFF whose addresses are all inside that scratch page is the dead-pointer class, not
@@ -523,7 +523,7 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   lie in a near miss is not decidable at all (54 entries in 6 tables - kart_frame, class_set,
   cars_menu, kart_fire, main_menu, trial_book), because a near miss's blocks are laid out differently
   and its intra-function offsets mean nothing (QUESTIONS 22). `tools/wc/test_fixsites.py` pins both.
-  Its `--arms` pins are frame-slot sensitive: the C fix of iter 75 (`p7d838`'s bump, once per pass) moved
+  Its `--arms` pins are frame-slot sensitive: the C fix of iter 75 (`scalep`'s bump, once per pass) moved
   which locals `cars_menu` keeps in registers, so the game's `[esp+0x16c]` pair is now ours at
   `[esp+0x144]` and our arm stores the 6 as an immediate where iter 74's went through DI - re-read the
   pins from the tool's output after a C change, never hand-copy them.
@@ -707,13 +707,13 @@ not about this game `[generic]`. Watcom = WCC386 9.5b with the project's flags t
   (players_ahead's clipy was always 0, findings/video.md). [generic]
 - **Read a nmrefs count line as a store census first:** count that global's reads and writes on both
   sides (decoded operands with an absolute address; the writes are the `mov`/`add`-style ones in the
-  destination). Equal write counts and a game-side `add [g],imm` (0x264f8 `add [p7d838],4`), a frame
+  destination). Equal write counts and a game-side `add [g],imm` (0x264f8 `add [scalep],4`), a frame
   slot (0x25694 `mov [esp],edx` for `sy`) or a folded base (0x2134f `movsx edx,[ebp+0x7299c]` =
   `attrs[i].w`) mean shape, not behaviour; iter 58's three passes found only that. What is real: a
   store that is missing, and a global left with a different value at the return - xref the global and
   check who reads it without writing (shots_project's curshot: the game stores the past-the-table
   pointer 0x26697, and it is dead because every reader sits under a writer, findings/game-loop.md).
-  Two shapes that end the hunt: C's `g += x` is ONE address-bearing instruction (`add [p7d838],eax`
+  Two shapes that end the hunt: C's `g += x` is ONE address-bearing instruction (`add [scalep],eax`
   0x2692e) where a rebuild that keeps the value in a register has load+store (lights_project 0x266a8,
   ours x5 vs game x4), and the game skips a flag test Watcom can prove from an earlier `je`
   (race_results 0x2bff0: three source ifs, two reads, the scores_screen arm tests only its other operand

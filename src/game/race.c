@@ -6,15 +6,15 @@ void view_at_curpos(void)
     int x;
 
     vecp = (int *)(vectors + facing * 8);
-    vec_k = 0x7c;
+    vec_k = 124;
     vec_x = *vecp++;
     vec_y = *vecp--;
     vec_scale();
-    x = view_x;                     /* read first, as the game does: its spill of view_y needs it */
+    x = view_x;
     probe_x = vec_kx + x;
     probe_y = view_y + vec_ky;
-    w6aaa6 = probe_x;
-    w6aaa8 = probe_y;
+    player1_x = probe_x;
+    player1_y = probe_y;
 }
 
 /* 0x2f4a8: the keys of both players, over a link */
@@ -25,7 +25,7 @@ void net_input(void)
     player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
-    esc_now = last_scan_u == 1;
+    esc_now = last_scan_u == KEY_ESC;
     scan_now = last_scan_u;
     if (scan_now >= 0x3b && scan_now <= 0x40)
         gig_asked = scan_now - 0x3a;
@@ -35,7 +35,7 @@ void net_input(void)
         ctl_left = 1;
     if (right_key_down)
         ctl_right = 1;
-    if (ctl_device && w774e0) {
+    if (ctl_device && joy_updown) {
         if (ctl_down && !btn_brake)
             btn_brake = 1;
         if (ctl_up && !btn_hop)
@@ -47,15 +47,15 @@ void net_input(void)
     net_calls++;
     if (net_calls > 1) {
         net_calls = 2;
-        noise_timeout = 0x2a8;
-        byte_timeout = 0x16;
+        noise_timeout = 680;
+        byte_timeout = 22;
     }
     if (net_error) {
         screen_keep();
         msgbox("EXCESSIVE ERRORS ABORTING!!!", 0);
         ticks = 0;
         ticks2 = 0;
-        while (ticks <= 0x12c)
+        while (ticks <= 300)
             ;
         screen_back();
         return;
@@ -64,7 +64,7 @@ void net_input(void)
     b4 = 0x10 & keys_in;
     b3 = keys_in & 8;
     b2 = keys_in & 4;
-    if (netgame == 1) {
+    if (netgame == HOST) {
         ctl_left2 = keys_in & 1;
         ctl_right2 = keys_in & 2;
         btn_go2 = b2;
@@ -95,13 +95,13 @@ void net_input(void)
 /* 0x2f720: draws what is in view of player one */
 void view_sprites(void)
 {
-    v7ed6c = 1;
+    view_done = 1;
     view_box();
     if (view_on[0])
         floor_draw();
-    v88bf4 = 0;
+    bump_now = 0;
     ncrecs = 0;
-    currec = ((char *)crecs);
+    currec = (char *)crecs;
     players_frames();
     players_project();
     ents_project();
@@ -120,43 +120,43 @@ void race_frame2(void)
 {
     int u;
 
-    v7ed74 = 1;
+    rest_done = 1;
     cycles_step();
     bump_turn();
-    if (v88c8c) {
-        if (v88c8c == -1)
-            v88c8c = 1;
-        switch (v88c8c) {
+    if (swipe_state) {
+        if (swipe_state == -1)
+            swipe_state = 1;
+        switch (swipe_state) {
         case 1:
-            tb80ae8[0] -= 0x1e;
-            if (tb80ae8[0] < 0x72)
-                tb80ae8[0] = 0x72;
-            tb80ae8[1] -= 0x14;
-            if (tb80ae8[1] < 0x80)
-                tb80ae8[1] = 0x80;
-            tb80ae8[2] -= 0xa;
-            if (tb80ae8[2] < 0x8e)
-                tb80ae8[2] = 0x8e;
-            if (tb80ae8[0] == 0x72 && tb80ae8[1] == 0x80 && tb80ae8[2] == 0x8e)
-                v88c8c = 2;
+            swipe_y[0] -= 30;
+            if (swipe_y[0] < 114)
+                swipe_y[0] = 114;
+            swipe_y[1] -= 20;
+            if (swipe_y[1] < 128)
+                swipe_y[1] = 128;
+            swipe_y[2] -= 10;
+            if (swipe_y[2] < 142)
+                swipe_y[2] = 142;
+            if (swipe_y[0] == 114 && swipe_y[1] == 128 && swipe_y[2] == 142)
+                swipe_state = 2;
             break;
         case 2:
-            tb80ae8[2] += 0x1e;
-            if (tb80ae8[2] > 0xb1)
-                tb80ae8[2] = 0xb1;
-            tb80ae8[1] += 0x14;
-            if (tb80ae8[1] > 0xc7)
-                tb80ae8[1] = 0xc7;
-            tb80ae8[0] += 0xa;
-            if (tb80ae8[0] > 0xc7)
-                tb80ae8[0] = 0xc7;
-            if (tb80ae8[2] == 0xb1)
-                v88c9e = 1;
-            if (tb80ae8[2] == 0xb1 && tb80ae8[1] == 0xc7 && tb80ae8[0] == 0xc7)
-                v88c8c = 3;
+            swipe_y[2] += 30;
+            if (swipe_y[2] > 177)
+                swipe_y[2] = 177;
+            swipe_y[1] += 20;
+            if (swipe_y[1] > 199)
+                swipe_y[1] = 199;
+            swipe_y[0] += 10;
+            if (swipe_y[0] > 199)
+                swipe_y[0] = 199;
+            if (swipe_y[2] == 177)
+                swipe_done = 1;
+            if (swipe_y[2] == 177 && swipe_y[1] == 199 && swipe_y[0] == 199)
+                swipe_state = 3;
             break;
         case 3:
-            v88c8c = 0;
+            swipe_state = 0;
             break;
         }
     }
@@ -170,9 +170,9 @@ void race_frame2(void)
             else
                 floor_draw();
         }
-        v88bf4 = 0;
+        bump_now = 0;
         ncrecs = 0;
-        currec = ((char *)crecs);
+        currec = (char *)crecs;
         players_frames();
         players_project();
         ents_project();
@@ -217,15 +217,15 @@ void race_frame2(void)
     if (duck_shoot)
         duck_check();
     if (shoot_out || two_race) {
-        spr_y = 0x2260;
+        spr_y = 8800;
         for (drv = 0; drv <= 1; drv++) {
             if (drv == 1)
-                spr_y -= p2offset * 0x50;
+                spr_y -= p2offset * 80;
             if (karts[drv].reversed) {
                 if (view_on[drv] && split_screen)
                     band_mirror();
-                u = *(int *)((char *)&karts[drv] + 0x8a);
-                if (ticks2 - u >= 0x12c)
+                u = *(int *)((char *)&karts[drv] + 138);
+                if (ticks2 - u >= 300)
                     karts[drv].reversed = 0;
             }
         }
@@ -234,9 +234,9 @@ void race_frame2(void)
     if (anikick)
         ani_draw();
     if (fall_state > 1) {
-        if (!v88c56) {
-            v88c56 = 1;
-            voice_play(0xb);
+        if (!first_frame) {
+            first_frame = 1;
+            voice_play(V_GLASS);
         }
         crack_draw();
     }
@@ -244,7 +244,7 @@ void race_frame2(void)
         page_draw_kept = page_draw;
         page_from_kept = page_from;
         page_to_kept = page_to;
-        page_to = 0xbb80;
+        page_to = PAGE_KEEP;
         page_draw = page_shown;
         page_from = page_shown;
         page_copy();
@@ -259,7 +259,7 @@ void race_frame2(void)
         if (last_scan == 0)
             while (last_scan == 0)
                 ;
-        page_from = 0xbb80;
+        page_from = PAGE_KEEP;
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -275,7 +275,7 @@ void race_frame2(void)
 #pragma pack(1)
 #pragma pack()
 void horizon_upload(void);
-void f29e0c(void);
+void hud_draw_alias(void);
 void track_setup_x(void);
 #pragma aux track_setup_x "track_setup_"
 void track_here_x(void);
@@ -286,8 +286,8 @@ void netkeys_in_x(void);
 /* 0x2fd8c: a race, from the start to the end */
 void race_run(void)
 {
-    char buf[0x28];
-    short placed[10];           /* [esp+0x28]; frame 0x44 with two slots from 0x3c (0x2fe4d) */
+    char buf[40];
+    short placed[10];
     int first;
     int oldclock;
     int go;
@@ -299,17 +299,17 @@ void race_run(void)
     int j;
     int k;
 
-    duck_time = 0x4b0;
+    duck_time = 1200;
     racetime = 0;
     time_up = 0;
     self_hidden = 0;
     duck_score = 0;
     net_calls = 0;
-    byte_timeout = 0x440;
-    noise_timeout = 0x440;
-    if (!duck_shoot && !shoot_out && !two_race && race_class != 4)
+    byte_timeout = 1088;
+    noise_timeout = 1088;
+    if (!duck_shoot && !shoot_out && !two_race && race_class != TIME_TRIAL)
         self_hidden = 1;
-    if (map_mode && (split_screen || demo_state == 2 || shoot_out || duck_shoot))
+    if (map_mode && (split_screen || demo_state == DEMO_PLAY || shoot_out || duck_shoot))
         map_mode = 0;
     first = 1;
     kart_one = karts;
@@ -328,13 +328,13 @@ void race_run(void)
         else
             nplayers = 1;
     }
-    if (!shoot_out && !demo_state && race_class == 4)
+    if (!shoot_out && !demo_state && race_class == TIME_TRIAL)
         nplayers = 0;
     if (duck_shoot)
         nplayers = 7;
     if (shoot_out || duck_shoot)
         music_start(race_song, 1);
-    if (!shoot_out && !duck_shoot && !netgame && race_class != 4) {
+    if (!shoot_out && !duck_shoot && !netgame && race_class != TIME_TRIAL) {
         k = two_race != 0;
         saved_games[k].myplayer = myplayer;
         saved_games[k].other = player_two;
@@ -369,22 +369,22 @@ restart:
     anikick = 0;
     anitimer = 0;
     voices_reset();
-    v88c56 = 0;
+    first_frame = 0;
     msg_shown = 0;
     shots_clear();
     karts[0].surface = 0;
     karts[1].surface = 0;
-    v88c9e = 0;
-    v88c8c = 0;
+    swipe_done = 0;
+    swipe_state = 0;
     cur_player = 0;
     curkart = kart_one;
     if (!shoot_out && !duck_shoot) {
         lights_shown = 1;
         light = 0;
-        race_state = 0;
+        race_state = RACE_WAITS;
     } else {
         lights_shown = 0;
-        race_state = 2;
+        race_state = RACE_ON;
     }
     for (drv = 0; drv <= 7; drv++)
         placed[drv] = 0;
@@ -407,7 +407,7 @@ restart:
         karts[0].place = 1;
         karts[1].place = 1;
     }
-    for (drv = 0; drv <= 0x17; drv++) {
+    for (drv = 0; drv <= 23; drv++) {
         if (shoot_out || two_race || duck_shoot) {
             karts[drv].ammo = 0;
             karts[drv].weapon = 0;
@@ -446,11 +446,11 @@ restart:
         karts[drv].spark_pic = sparkdata;
         karts[drv].jump = 0;
     }
-    iv7ecb0 = 7;
+    nplayers_all = 7;
     duck_level = 0;
     class_set();
     drivers_reset();
-    facing = 0x1e0;
+    facing = HEADINGS / 4;
     v88b62 = 0;
     v88b64 = 0;
     curkart = kart_one;
@@ -460,7 +460,7 @@ restart:
         curkart->looking = 0;
         curkart->anim = 0;
         curkart->anim_end = 2;
-        curkart->pic = tb7b518[curkart->anim_frame] + cur_player;
+        curkart->pic = turn_anim[curkart->anim_frame] + cur_player;
         curkart++;
     }
     cur_player = 0;
@@ -489,36 +489,36 @@ restart:
     }
     curkart = kart_one;
     view_x = players[0].x;
-    lights_x = view_x + 0x28;
+    lights_x = view_x + 40;
     lights_y = players[0].y - 10;
-    view2_y = players[1].y + 0x7c;
+    view2_y = players[1].y + 124;
     turn_left = 0;
     view2_x = players[1].x;
     turn_right = 0;
-    view_y = players[0].y - 0x7c;
-    facing = 0x1e0;
+    view_y = players[0].y - 124;
+    facing = HEADINGS / 4;
     if (two_race)
-        heading2 = 0x1e0;
+        heading2 = HEADINGS / 4;
     else
-        heading2 = 0x5a0;
+        heading2 = 1440;
     players[0].pos = facing;
     players[1].pos = heading2;
     facing = players[0].pos;
     track_here_x();
-    vec_k = 0x7c;
+    vec_k = 124;
     vec_scale();
 { int t_ = view_x; t_ += vec_kx; probe_x = t_; }
     probe_y = view_y + vec_ky;
     players[0].x = probe_x;
     players[0].y = probe_y;
     if (two_race) {
-        view2_x = view_x + 0x14;
+        view2_x = view_x + 20;
         view2_y = view_y;
     }
     if (shoot_out || two_race) {
         facing = players[1].pos;
 vecp = (int *)vectors + facing * 2;
-        vec_k = 0x7c;
+        vec_k = 124;
         vec_x = *vecp++;
         vec_y = *vecp--;
         vec_scale();
@@ -528,11 +528,11 @@ probe_x = view2_x + vec_kx;
         players[1].y = probe_y;
         facing = players[0].pos;
     }
-    if (demo_state && first && demo_state != 3) {
-        palptr = pal7d850;
+    if (demo_state && first && demo_state != DEMO_IDLE) {
+        palptr = screen_pal;
         getpalette();
-        fade_out(pal7d850);
-        page_draw = 0;
+        fade_out(screen_pal);
+        page_draw = PAGE_ONE;
         page_show();
         if (key_f10) {
             screenshot();
@@ -542,33 +542,33 @@ probe_x = view2_x + vec_kx;
         }
     }
     if (self_hidden) {
-        split_x = view_x + 0x84;
+        split_x = view_x + 132;
         split_y = view_y;
-        facing = 0x3c0;
-        view_x = 0x708;
-        view_y = split_y + 0x84;
-        if (demo_state != 2)
+        facing = HEADINGS / 2;
+        view_x = 1800;
+        view_y = split_y + 132;
+        if (demo_state != DEMO_PLAY)
             music_start(race_song, 1);
     }
     for (drv = 0; drv <= 1; drv++)
         if ((*(unsigned char *)&karts[drv].powers & 4) || (*(unsigned char *)&karts[drv].powers & 0x10) || (*(unsigned char *)&karts[drv].powers & 8))
-            karts[drv].ammo = 0x63;
+            karts[drv].ammo = 99;
     frame_draw();
     if (demo_state && first) {
         first = 0;
-        fade_in((unsigned char *)p7d718);
+        fade_in((unsigned char *)next_pal);
     }
     if (self_hidden) {
         go = 1;
         for (;;) {
             do {
                 frame_began = ticks;
-                race_state = 0;
+                race_state = RACE_WAITS;
                 lights_start = 0;
                 view_box();
                 floor_draw();
-                currec = ((char *)crecs);
-                v88bf4 = 0;
+                currec = (char *)crecs;
+                bump_now = 0;
                 ncrecs = 0;
                 players_frames();
                 players_project();
@@ -591,14 +591,14 @@ probe_x = view2_x + vec_kx;
                             ;
                 }
                 if (page_draw)
-                    page_draw = 0;
+                    page_draw = PAGE_ONE;
                 else
-                    page_draw = 0x3e80;
+                    page_draw = PAGE_TWO;
                 if (frame_ticks)
                     while (ticks - frame_began <= frame_ticks)
                         ;
                 if (go == 1) {
-                    view_x -= 0x40;
+                    view_x -= 64;
                     if (view_x <= split_x) {
                         view_x = split_x;
                         go = 0;
@@ -611,8 +611,8 @@ probe_x = view2_x + vec_kx;
             curkart->drift_left++;
             if (curkart->drift_left > 4)
                 curkart->drift_left = 4;
-            facing -= 0x28;
-            if (facing <= 0x1e0)
+            facing -= 40;
+            if (facing <= HEADINGS / 4)
                 break;
             path_pt_scale();
             step_x = from_x - probe_x;
@@ -622,9 +622,9 @@ probe_x = view2_x + vec_kx;
             sky_move(0);
         }
         curkart->drift_left = 0;
-        view_x = split_x - 0x84;
+        view_x = split_x - 132;
         view_y = split_y;
-        facing = 0x1e0;
+        facing = HEADINGS / 4;
         optclock = oldclock;
     }
     btn_go = 0;
@@ -637,7 +637,7 @@ probe_x = view2_x + vec_kx;
         facing = heading2;
         move_heading = facing;
 vecp = (int *)vectors + facing * 2;
-        vec_k = 0x7c;
+        vec_k = 124;
         vec_x = *vecp++;
         vec_y = *vecp--;
         vec_scale();
@@ -660,10 +660,10 @@ if (i) ;
         curkart = kart_one;
     }
     if (shoot_out || two_race || duck_shoot)
-        facing = 0x1e0;
+        facing = HEADINGS / 4;
     move_heading = facing;
 vecp = (int *)vectors + facing * 2;
-    vec_k = 0x7c;
+    vec_k = 124;
     vec_x = *vecp++;
     vec_y = *vecp--;
     vec_scale();
@@ -705,7 +705,7 @@ players[drv].fast_speed -= curkart->drag * players[drv].fast_speed >> 16;
         curkart->anim_frame = 2;
         curkart->anim = 0;
         curkart->anim_end = 2;
-        { int a_ = curkart->anim_frame * 8; curkart->pic = (int *)((char *)tb7b518 + a_) + cur_player; }
+        { int a_ = curkart->anim_frame * 8; curkart->pic = (int *)((char *)turn_anim + a_) + cur_player; }
         curkart++;
     }
     cur_player = 0;
@@ -713,7 +713,7 @@ players[drv].fast_speed -= curkart->drag * players[drv].fast_speed >> 16;
     ticks = 0;
     ticks2 = 0;
     if (lights_shown) {
-        race_state = 1;
+        race_state = RACE_LIGHTS;
         lights_start = 0;
     }
     for (drv = 0; drv <= 1; drv++) {
@@ -722,7 +722,7 @@ players[drv].fast_speed -= curkart->drag * players[drv].fast_speed >> 16;
         curkart->anim_frame = 2;
         curkart->anim = 0;
         curkart->anim_end = 2;
-        { int t_ = cur_player * 4; int a_ = curkart->anim_frame * 8 + (int)tb7b518; curkart->pic = (int *)(t_ + a_); }
+        { int t_ = cur_player * 4; int a_ = curkart->anim_frame * 8 + (int)turn_anim; curkart->pic = (int *)(t_ + a_); }
         curkart++;
     }
     cur_player = 0;
@@ -732,11 +732,11 @@ players[drv].fast_speed -= curkart->drag * players[drv].fast_speed >> 16;
             music_start(race_song, 1);
     } else {
         demo_start();
-        if (demo_state == 2 && cursong != song_demo)
+        if (demo_state == DEMO_PLAY && cursong != song_demo)
             music_start(song_demo, 1);
     }
     if (netgame)
-        frame_ticks = 0xc;
+        frame_ticks = 12;
     for (k = 0; k < 2; k++)
         karts[k].engine_sound = -1;
     engine_start();
@@ -745,27 +745,27 @@ players[drv].fast_speed -= curkart->drag * players[drv].fast_speed >> 16;
     racetime = 0;
     overruns = 0;
 loop:
-    v7ed6c = 0;
-    v7ed74 = 0;
-    if (race_state != 2)
+    view_done = 0;
+    rest_done = 0;
+    if (race_state != RACE_ON)
         racetime = 0;
     frame_began = ticks;
     if (netgame) {
         net_input();
         if (net_error)
             goto out;
-    } else if (last_scan == 1)
+    } else if (last_scan == KEY_ESC)
         esc_now = 1;
     else
         esc_now = 0;
-    if (!v7ed6c) {
-        v7ed6c = 1;
+    if (!view_done) {
+        view_done = 1;
         view_box();
         if (view_on[0])
             floor_draw();
         sprites_build_x();
     }
-    if (!v7ed74)
+    if (!rest_done)
         race_frame2();
     page_show();
     if (key_f10_alias) {
@@ -775,13 +775,13 @@ loop:
                 ;
     }
     if (page_draw)
-        page_draw = 0;
+        page_draw = PAGE_ONE;
     else
-        page_draw = 0x3e80;
+        page_draw = PAGE_TWO;
     if (frame_ticks)
         while (ticks - frame_began < frame_ticks)
             ;
-    if (time_up && page_draw == 0x3e80) {
+    if (time_up && page_draw == PAGE_TWO) {
         voices_reset();
         duck_screen(1);
         goto out;
@@ -798,10 +798,10 @@ loop:
             else
                 gig_asked = 0;
             if (!netgame) {
-                if (!cfg7712c) {
+                if (!no_joy2) {
                     btn_go2 = btn_brake;
                     btn_fire2 = btn_hop;
-                } else if (cfg77128w)
+                } else if (pad_one)
                     goto keys;
                 btn_brake = (unsigned char)brake_key_down;
                 btn_hop = (unsigned char)hop_key_down;
@@ -813,7 +813,7 @@ loop:
         if (right_key_down)
             ctl_right = 1;
     }
-    if ((shoot_out || two_race) && page_draw == 0x3e80) {
+    if ((shoot_out || two_race) && page_draw == PAGE_TWO) {
         crash = 0;
         if (karts[0].crashed || karts[1].crashed) {
             if (karts[0].crashed && karts[1].crashed) {
@@ -821,17 +821,17 @@ loop:
                     strcpy(buf, "WHAT A CRASH!");
                 else
                     strcpy(buf, "THAT WAS A DOUBLE KILL!");
-                if (players[0].fall_frame > 0xc && players[1].fall_frame > 0xc)
+                if (players[0].fall_frame > 12 && players[1].fall_frame > 12)
                     crash = 1;
             } else {
-                if (karts[0].crashed && players[0].fall_frame > 0xc) {
+                if (karts[0].crashed && players[0].fall_frame > 12) {
                     strcpy(buf, driver_names[myplayer]);
 if (j) ;
 
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
                 }
-                if (karts[1].crashed && players[1].fall_frame > 0xc) {
+                if (karts[1].crashed && players[1].fall_frame > 12) {
                     strcpy(buf, driver_names[player_two]);
 if (i) ;
                     strcat(buf, " HAS BEEN WAXED!");
@@ -839,14 +839,14 @@ if (i) ;
                 }
             }
             if (crash) {
-                page_draw = 0;
+                page_draw = PAGE_ONE;
                 msgbox(buf, 0);
                 ticks = 0;
-                while (ticks <= 0x190)
+                while (ticks <= 400)
                     ;
                 ticks = 0;
                 ticks2 = 0;
-                page_draw = 0x3e80;
+                page_draw = PAGE_TWO;
                 if (two_race)
                     goto restart;
                 if (karts[0].crashed)
@@ -868,25 +868,25 @@ if (i) ;
             }
         }
     }
-    if (fall_state == 4 && (j = fall_time, ticks2 - j) >= 0xd && page_draw == 0x3e80) {
-        page_from = 0;
-        page_to = 0x3e80;
+    if (fall_state == FALL_GONE && (j = fall_time, ticks2 - j) >= 13 && page_draw == PAGE_TWO) {
+        page_from = PAGE_ONE;
+        page_to = PAGE_TWO;
         page_copy();
         if (!demo_state)
             curkart->lives--;
-        f29e0c();
+        hud_draw_alias();
         if (!curkart->lives)
             goto out;
         goto restart;
     }
     if (two_race && (karts[0].lap == nlaps + 1 || karts[1].lap == nlaps + 1)) {
         if (cup_race == 5)
-            w88c08 = 0;
+            race_next = 0;
         else
-            w88c08 = 3;
-        for (drv = 0; drv <= 0x2ff; drv++)
-            v7d858[drv] = p7d718[drv];
-        v7d854 = v7d858;
+            race_next = 3;
+        for (drv = 0; drv <= 767; drv++)
+            work_pal[drv] = next_pal[drv];
+        fade_pal = work_pal;
         voices_reset();
         for (drv = 0; drv <= nplayers; drv++)
             players[drv].points +=(karts[drv].place + 9) - (karts[drv].place + karts[drv].place);
@@ -895,7 +895,7 @@ if (i) ;
         return;
     }
     if (curkart->lap == nlaps + 1 && !race_over && !fall_state && !two_race) {
-        if (race_class == 4) {
+        if (race_class == TIME_TRIAL) {
             total_time = 0;
             for (race_over = 0; race_over <= 5; race_over++)
                 total_time += laptimes[race_over];
@@ -912,71 +912,71 @@ if (i) ;
         v7ea64 = ticks;
         if ((short)players[0].place >= 1 && (short)players[0].place <= 3) {
             lose_pic = 0;
-            end_anim = 0xa;
-            curkart->pic = (int *)lit7b378;
-            v88c9c = 0;
-            voice_play(0x11);
+            end_anim = 10;
+            curkart->pic = (int *)lose_anim_mem;
+            cheers = 0;
+            voice_play(V_SKID);
         } else {
             win_pic = 0;
-            end_anim = 0xd;
-            curkart->pic = (int *)lit7b238;
+            end_anim = 13;
+            curkart->pic = (int *)win_anim_mem;
         }
         curkart->anim = end_anim;
-        v88c3a = 0;
+        end_rounds = 0;
         curkart->anim_time = ticks2;
     }
     if (race_over) {
         switch (race_class) {
         case 1:
-            v7ed58 = 9;
-            v7ed54 = 6;
-            v7ed50 = 3;
+            pts_first = 9;
+            pts_second = 6;
+            pts_third = 3;
             break;
         case 2:
-            v7ed58 = 0xc;
-            v7ed54 = 9;
-            v7ed50 = 6;
+            pts_first = 12;
+            pts_second = 9;
+            pts_third = 6;
             break;
         case 3:
-            v7ed58 = 0xf;
-            v7ed54 = 0xc;
-            v7ed50 = 9;
+            pts_first = 15;
+            pts_second = 12;
+            pts_third = 9;
             break;
         }
-        if (finished >= 3 || race_class == 4) {
+        if (finished >= 3 || race_class == TIME_TRIAL) {
             if (race_over != 2) {
                 for (drv = 0; drv <= 7; drv++) {
                     switch (players[drv].place) {
                     case 1:
-                        placed[drv] = v7ed58;
+                        placed[drv] = pts_first;
                         break;
                     case 2:
-                        placed[drv] = v7ed54;
+                        placed[drv] = pts_second;
                         break;
                     case 3:
-                        placed[drv] = v7ed50;
+                        placed[drv] = pts_third;
                         break;
                     }
                 }
                 if ((short)players[0].place >= 1 && (short)players[0].place <= 3)
                     result_msg();
-                v7ea6c = ticks;
+                over_time = ticks;
                 race_over = 2;
-            } else if ((j = v7ea6c, ticks - j) >= 0x320 && page_draw == 0x3e80) {
+            } else if ((j = over_time, ticks - j) >= 800 && page_draw == PAGE_TWO) {
                 if ((short)players[0].place > 3) {
-                    w88c08 = 0;
+                    race_next = 0;
                     curkart->lives--;
-                    f29e0c();
+                    hud_draw_alias();
                     if (curkart->lives || (cup_race != 5 && !bonus_race)) {
                         if (!curkart->lives)
                             goto out;
-                        page_from = 0;
-                        page_to = 0x3e80;
+                        page_from = PAGE_ONE;
+                        page_to = PAGE_TWO;
                         page_copy();
                         ticks = 0;
                         ticks2 = 0;
                         resume_game = 0;
-                        if (!netgame && race_class != 4 && !kid_mode && !bonus_race) {
+                        if (!netgame && race_class != TIME_TRIAL && !kid_mode && !bonus_race) {
                             strcpy(menu_rows[2], " LEAVE RACE     ");
                             strcpy(menu_rows[3], " SAVE AND QUIT  ");
                             resume_game = 1;
@@ -1047,9 +1047,9 @@ sel = r_; if (i) ;
                         sprptr = screen2;
                         spr_w = box_w;
                         spr_h = box_h;
-                        page_draw = 0;
+                        page_draw = PAGE_ONE;
                         spr_x = box_x;
-                        sprptr += 0x6400;
+                        sprptr += 25600;
                         spr_y = box_y;
                         spr_draw_opaque();
                         page_show();
@@ -1059,12 +1059,12 @@ sel = r_; if (i) ;
                                 while (key_f10_alias)
                                     ;
                         }
-                        page_from = 0;
-                        page_to = 0x3e80;
+                        page_from = PAGE_ONE;
+                        page_to = PAGE_TWO;
                         page_copy();
-                        page_draw = 0x3e80;
-                        if (!demo_state || demo_state == 3) {
-                            v7eb54 = screen2;
+                        page_draw = PAGE_TWO;
+                        if (!demo_state || demo_state == DEMO_IDLE) {
+                            page_src = screen2;
                             horizon_upload();
                         }
                          MATCH_KEEP(short, sel); if (sel == 2)
@@ -1074,11 +1074,11 @@ sel = r_; if (i) ;
                 }
                 for (drv = 0; drv <= 7; drv++)
                     players[drv].points += placed[drv];
-                page_from = 0;
+                page_from = PAGE_ONE;
                 my_points = players[0].points;
-                page_to = 0x3e80;
+                page_to = PAGE_TWO;
                 page_copy();
-                page_draw = 0;
+                page_draw = PAGE_ONE;
                 page_show();
                 if (key_f10_alias) {
                     screenshot();
@@ -1086,27 +1086,27 @@ sel = r_; if (i) ;
                         while (key_f10_alias)
                             ;
                 }
-                page_draw = 0x3e80;
+                page_draw = PAGE_TWO;
                 voices_reset();
-                if (race_class != 4) {
+                if (race_class != TIME_TRIAL) {
                     if (bonus_race) {
                         cup_race = 5;
                         bonus_race = 2;
                     }
                     if (cup_race == 5)
-                        w88c08 = 0;
+                        race_next = 0;
                     else
-                        w88c08 = 3;
-                    for (drv = 0; drv <= 0x2ff; drv++)
-                        v7d858[drv] = p7d718[drv];
-                    v7d854 = v7d858;
+                        race_next = 3;
+                    for (drv = 0; drv <= 767; drv++)
+                        work_pal[drv] = next_pal[drv];
+                    fade_pal = work_pal;
                     race_results();
                     if (bonus_race == 2)
                         bonus_race = 0;
                     if (!bonus_race)
                         goto out;
                     cup_race = 4;
-                    w88c08 = 3;
+                    race_next = 3;
                     return;
                 }
                 if (shoot_out || two_race || demo_state || duck_shoot)
@@ -1119,7 +1119,7 @@ sel = r_; if (i) ;
         }
     }
     if (demo_state) {
-        if (demo_state == 1) {
+        if (demo_state == DEMO_RECORD) {
             netkeys_pack();
             demo_keys = keys_out;
             fwrite(&demo_keys, 1, 1, demo_out);
@@ -1129,12 +1129,12 @@ sel = r_; if (i) ;
                 return;
             }
         } else {
-            if (last_scan_u == 1) {
-                v7ec68 = 1;
+            if (last_scan_u == KEY_ESC) {
+                demo_quit = 1;
                 return;
             }
             go = 0;
-            if (demo_state == 2) {
+            if (demo_state == DEMO_PLAY) {
                 if (key_down || ctl_down || key_select || btn_go || ctl_right) {
                     if (demo_no < demo_count) {
                         go = 1;
@@ -1148,12 +1148,12 @@ sel = r_; if (i) ;
                     }
                 }
                 if (go) {
-                    pcx_load((char *)&rec7c208[demo_no], 1);
+                    pcx_load((char *)&demo_pics[demo_no], 1);
                     pcx_skip = 0;
                     if (i) ;
-                    pcx_src = p6a97c;
+                    pcx_src = back_pic;
                     sel = page_draw;
-                    page_draw = 0x7d00;
+                    page_draw = PAGE_BACK;
                     pcx_blit();
                     page_draw = sel;
                 }
@@ -1165,12 +1165,12 @@ sel = r_; if (i) ;
                 demo_left = demo_runs[demo_at].n;
             }
             if (esc_now) {
-                if (demo_state == 3)
+                if (demo_state == DEMO_IDLE)
                     goto out;
-                if (page_draw == 0x3e80)
+                if (page_draw == PAGE_TWO)
                     goto restart;
-                page_from = 0x3e80;
-                page_to = 0;
+                page_from = PAGE_TWO;
+                page_to = PAGE_ONE;
                 page_copy();
                 page_show();
                 if (key_f10_alias) {
@@ -1179,29 +1179,29 @@ sel = r_; if (i) ;
                         while (key_f10_alias)
                             ;
                 }
-                page_draw = 0x3e80;
+                page_draw = PAGE_TWO;
                 goto restart;
             }
         }
     }
     if (!demo_state && !netgame) {
-        if (ctl_device && w774e0) {
+        if (ctl_device && joy_updown) {
             if (ctl_down && !btn_brake)
                 btn_brake = 1;
             if (ctl_up && !btn_hop)
                 btn_hop = 1;
         }
-        if ((shoot_out || (two_race && !netgame)) && w774e2 && !cfg7712c) {
+        if ((shoot_out || (two_race && !netgame)) && joy_updown2 && !no_joy2) {
             if (down2_kept && !btn_brake2)
                 btn_brake2 = 1;
             if (up2_kept && !btn_hop2)
                 btn_hop2 = 1;
         }
     }
-    if (esc_now && !race_over && !curkart->crashed && !fall_state && page_draw == 0x3e80) {
-        w88c08 = 0;
-        page_from = 0;
-        page_to = 0x3e80;
+    if (esc_now && !race_over && !curkart->crashed && !fall_state && page_draw == PAGE_TWO) {
+        race_next = 0;
+        page_from = PAGE_ONE;
+        page_to = PAGE_TWO;
         page_copy();
         saverace = racetime;
         ticks_kept = ticks;
@@ -1211,7 +1211,7 @@ sel = r_; if (i) ;
         resume_game = 0;
         if (!shoot_out && !duck_shoot) {
             strcpy(menu_text, " BACK TO RACE  ");
-            if (!netgame && race_class != 4 && !kid_mode && !bonus_race) {
+            if (!netgame && race_class != TIME_TRIAL && !kid_mode && !bonus_race) {
                 strcpy(menu_rows[2], " LEAVE RACE    ");
                 strcpy(menu_rows[3], " SAVE AND QUIT ");
                 resume_game = 1;
@@ -1242,7 +1242,7 @@ sel = r_; if (i) ;
             msgbox("EXCESSIVE ERRORS!", 0);
             ticks = 0;
             ticks2 = 0;
-            while (ticks <= 0x12c)
+            while (ticks <= 300)
                 ;
             screen_back();
             return;
@@ -1267,9 +1267,9 @@ sel = r_; if (i) ;
         gig_asked2 = 0;
         spr_h = box_h;
         esc_now = 0;
-        page_draw = 0;
+        page_draw = PAGE_ONE;
         spr_x = box_x;
-        sprptr += 0x6400;
+        sprptr += 25600;
         spr_y = box_y;
         spr_draw_opaque();
         page_show();
@@ -1279,12 +1279,12 @@ sel = r_; if (i) ;
                 while (key_f10_alias)
                     ;
         }
-        page_from = 0;
-        page_to = 0x3e80;
+        page_from = PAGE_ONE;
+        page_to = PAGE_TWO;
         page_copy();
-        page_draw = 0x3e80;
-        if (!demo_state || demo_state == 3) {
-            v7eb54 = screen2;
+        page_draw = PAGE_TWO;
+        if (!demo_state || demo_state == DEMO_IDLE) {
+            page_src = screen2;
             horizon_upload();
         }
         if (resume_game) {
@@ -1309,7 +1309,7 @@ sel = r_; if (i) ;
         if (sel == 3 || sel == 4) {
             if (!shoot_out && !two_race && !duck_shoot)
                 curkart->lives--;
-            f29e0c();
+            hud_draw_alias();
             if (!curkart->lives)
                 goto out;
             goto restart;
@@ -1343,11 +1343,11 @@ sel = r_; if (i) ;
         view2_save();
         kart_fire();
         view2_out();
-        if (two_race && race_state == 2) {
+        if (two_race && race_state == RACE_ON) {
             cpu_drive();
             car_laps();
         }
-    } else if (race_state == 2) {
+    } else if (race_state == RACE_ON) {
         cpu_drive();
         if (!duck_shoot)
             car_laps();

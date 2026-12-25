@@ -9,7 +9,7 @@ Three sources, cross-checked:
               near miss of src/nearmiss.txt gives an address only when nothing else does;
   names     - analysis/ww_names.txt;
   hex       - a letter prefix, five hex digits and at most one more letter (v88cd2, fn_32e60, f37bf0,
-              sp7b324b = a byte view of 0x7b324) is its address.
+              up_anim_mem = a byte view of 0x7b324) is its address.
 The names file and the hex in a name are authoritative, observed only confirms them (a single
 near-miss site can be a different instruction); a name no fixup uses (_cstart_, __argc: pulled in
 by the compiler, never addressed) is 'unreferenced'. Prints every disagreement and every name with no address; writes `name addr source` lines.
@@ -105,7 +105,7 @@ def main(argv):
         if p in names:
             cands['names'] = names[p]
         # five hex digits starting 1-9 (every address is 0x1xxxx..0x9xxxx), at most one letter after:
-        # sp7b324b = a 'b'yte view of 0x7b324, not 0xb324b; music88bcc is 0x88bcc, readdat no address
+        # up_anim_mem = a 'b'yte view of 0x7b324, not 0xb324b; music88bcc is 0x88bcc, readdat no address
         m = re.fullmatch(r'[a-z_0-9]*?([1-9][0-9a-f]{4})[a-z]?', p)
         if m:
             cands['hex'] = int(m.group(1), 16)

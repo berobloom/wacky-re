@@ -36,24 +36,24 @@ void track_setup(void)
     case 3:
     case 4:
     case 9:
-        ramp_from = 0x528;
-        ramp_to = 0x618;
-        x = 0x528;
-        y = 0x618;
+        ramp_from = 1320;
+        ramp_to = 1560;
+        x = 1320;
+        y = 1560;
         break;
     case 6:
     case 10:
     case 13:
     case 15:
     case 25:
-        x = 0x348;
-        y = 0x438;
+        x = 840;
+        y = 1080;
         break;
     case 24:
     case 29:
     case 35:
-        x = 0x528;
-        y = 0x618;
+        x = 1320;
+        y = 1560;
         break;
     }
     boost_from = x;
@@ -83,8 +83,8 @@ int in_zone(void)
 /* 0x1260c: the map at (x, y): 0 off the road, else the number of the part, which counts up along the track */
 short map_at(short x, short y)
 {
-    x -= 0x400;
-    y -= 0x400;
+    x -= 1024;
+    y -= 1024;
     if (x < 0 || x > 0x7FF || y < 0 || y > 0x7FF)
         return 0;
     mapp = map + (y >> 5) * 64 + (x >> 5);
@@ -99,10 +99,9 @@ int map_cell(short x, short y)
 
 /* ---- swapping the second player's view in and out */
 
-#pragma pack(1)                 /* the game has int f5e at +0x5E: pack(1) confirmed */
+#pragma pack(1)
 #pragma pack()
 
-/* raw short/int at an absolute address (Watcom folds [reg+disp] like the game) */
 #define WS(a) (*(short *)((size_t)(size_t)(a)))
 #define WU(a) (*(unsigned short *)((size_t)(size_t)(a)))
 #define WI(a) (*(int *)((size_t)(size_t)(a)))
@@ -154,7 +153,7 @@ void show_place(short n)
     char buf[4];
     unsigned short save;
 
-    if (two_race || demo_state || race_class == 4)
+    if (two_race || demo_state || race_class == TIME_TRIAL)
         return;
     switch (players[n].place) {
     case 1:
@@ -168,18 +167,18 @@ void show_place(short n)
         break;
     }
     save = page_draw;
-    spr_y = 4 + (players[n].place - 1) * 0x1C;
-    page_draw = 0;
-    print_at(0xF0, spr_y, buf, 0);
+    spr_y = 4 + (players[n].place - 1) * 28;
+    page_draw = PAGE_ONE;
+    print_at(240, spr_y, buf, 0);
     sprptr = faces[players[n].face].img[0];
-    spr_x = 0x10E;
-    spr_y = 4 + (players[n].place - 1) * 0x1C;
-    spr_w = 0x26;
-    spr_h = 0x1C;
+    spr_x = 270;
+    spr_y = 4 + (players[n].place - 1) * 28;
+    spr_w = 38;
+    spr_h = 28;
     spr_draw();
-    page_draw = 16000;
+    page_draw = PAGE_TWO;
     spr_draw();
-    print_at(0xF0, spr_y, buf, 0);
+    print_at(240, spr_y, buf, 0);
     page_draw = save;
 }
 
@@ -231,7 +230,7 @@ void calc_places(void)
         }
     }
     if (!found) {
-        if (race_class == 4)
+        if (race_class == TIME_TRIAL)
             n = 1;
         if (n < 1)
             n = 1;
@@ -260,7 +259,7 @@ void calc_places(void)
             }
         }
         if (!found) {
-            if (race_class == 4)
+            if (race_class == TIME_TRIAL)
                 n = 1;
             if (n < 1)
                 n = 1;
@@ -278,7 +277,7 @@ void calc_places(void)
                 pl = 1;
             if (pl > 8)
                 pl = 8;
-            if (race_class == 4)
+            if (race_class == TIME_TRIAL)
                 pl = 1;
             karts[i].place = pl;
         }
@@ -309,7 +308,7 @@ void car_laps(void)
                 karts[i].backward = 0;
             } else {
                 karts[i].lap++;
-                if (!shoot_out && !two_race && !demo_state && race_class == 4 && karts[i].lap > 1 && karts[i].lap <= 7) {
+                if (!shoot_out && !two_race && !demo_state && race_class == TIME_TRIAL && karts[i].lap > 1 && karts[i].lap <= 7) {
                     {
                         int k = karts[i].lap - 2;
 
@@ -320,9 +319,9 @@ void car_laps(void)
                 if (karts[i].lap <= nlaps) {
                     karts[i].lap_note = 1;
                     if (karts[i].lap == nlaps) {
-                        voice_check(9);
+                        voice_check(V_BELL);
                         if (!voicebusy)
-                            voice_play(9);
+                            voice_play(V_BELL);
                         karts[i].banner = 7;
                         karts[i].banner_there = 0;
                         karts[i].banner_gig = 6;

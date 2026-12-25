@@ -111,9 +111,9 @@ int save_config(short keep)
     }
     if (keep && cfg7ee2a)
         cfg7ee2a = 0;
-    fwrite(cfg_game, 0x492, 1, f);
-    fwrite(ctl_keys, 0x18, 1, f);
-    fwrite(cfg_setup, 0x630, 1, f);
+    fwrite(cfg_game, 1170, 1, f);
+    fwrite(ctl_keys, 24, 1, f);
+    fwrite(cfg_setup, 1584, 1, f);
     fclose(f);
     return 1;
 }
@@ -183,7 +183,7 @@ void voice_play(int n);
 /* 0x11c04: plays voice n: 0..7 the animals, from 8 the sounds of the race */
 void voice_play(int n)
 {
-    char *data;                                 /* v unused: game callers pass 1 or 2 args (EDX) */
+    char *data;
     int h;
 
     if (sfxon) {
@@ -192,7 +192,7 @@ void voice_play(int n)
                 return;
             data = sfx2data;
         } else {
-            if (n == 0xFF)
+            if (n == 255)
                 n = 3;
             data = voices[n].data;
         }
@@ -324,7 +324,7 @@ void voices_load(void)
         p = voicedata;
         p += offs[first + i - 1];
         voices[i - 1].data = p;
-        voices[i - 1].f04 = *(int *)voices[i - 1].data;
+        voices[i - 1].length = *(int *)voices[i - 1].data;
         voices[i - 1].handle = -1;
         voices[i - 1].pitch = 0;
         voices[i - 1].plays = 0;
@@ -333,10 +333,10 @@ void voices_load(void)
     first = 20;
     for (i = 0; i < 8; i++) {
         voices[i].data = voices[first].data;
-        voices[i].f04 = voices[first].f04;
+        voices[i].length = voices[first].length;
     }
     voices[26].data = voices[18].data;
-    voices[26].f04 = voices[18].f04;
+    voices[26].length = voices[18].length;
     voices[26].handle = voices[18].handle;
     voices[26].priority = voices[18].priority;
     voices[26].pitch = 0;
@@ -380,7 +380,7 @@ void sounds_load(void)
     gigs[6] = gigs[5] = gigs[4];
     q = voicedata;
     datfind("MOTOR.VOC");
-    readdat(enginedata, 0x942);
+    readdat(enginedata, 2370);
     nm = names[0];
     for (i = 0; i < 27; i++) {
         strcpy(fname, nm);
@@ -396,10 +396,10 @@ void sounds_load(void)
         q += len;
         nm += 12;
     }
-    voices[25].priority = 0x20;
+    voices[25].priority = 32;
     voices[26].priority = voices[18].priority;
     datfind("HORN1.VOC");
-    readdat(sfxdata, 0xFE5);
+    readdat(sfxdata, 4069);
     for (i = 0; i < 9; i++) {
         sfxchans[i].active = 0;
         sfxchans[i].plays = 0;

@@ -154,7 +154,7 @@ What the sprites look like and what the player sees are not checked live.
 
 - **Pickup** (`kart_bump`, the entity touched is `ents[CR->f22]`, its set's `kind` from
   `SPRITE.ATR` +0x00, findings/formats.md): kind 0 = an obstacle (one-player, off-line only, and only
-  with `f42 >= 100` and `CR->f20 == 3`: crash, voice 0xd, engine stopped, `f7e = 1`); kind 1 (OB1) = a one-off effect (voice 0x16, `v88c8c = -1`, three `tb80ae8`
+  with `f42 >= 100` and `CR->f20 == 3`: crash, voice 0xd, engine stopped, `f7e = 1`); kind 1 (OB1) = a one-off effect (voice 0x16, `swipe_state = -1`, three `swipe_y`
   rows 0xb apart; not in split screen); kind 2 (the 18 H sets) = **ammo**, `f6a += 4` up to
   0x63; kinds 3..7 (H1, H15, H12, H16, H20) = **a weapon**, `f16 = kind`, taken only when the
   kart holds no weapon (`f16 == 0`) and `f6a < 0x63`. A taken pickup is hidden (`ents[].f2 = -1`).
@@ -165,13 +165,13 @@ What the sprites look like and what the player sees are not checked live.
 
   | weapon (`f16`) | shots | shot kind | placed | sprite | voice |
   |---|---|---|---|---|---|
-  | 0 (ammo) | 1 | 0 | at the kart | `hm7d740` | 0x14 |
-  | 3 (H1) | 3 (`shot_heading` 0, 1, 2) | 0 | at the kart | `hm7d73c` | 0x13 |
-  | 4 (H15) | 2 | 1 | `facing` +-0x1e0 on the track (0x780 a lap) | `hm7d738` | 0x17 |
-  | 5 (H12) | 1 | 2 | `facing` + 0x3c0 (half a lap ahead) | `hm7d734` | 0x17 |
-  | 6 (H16) | 1 | 3 | same | `hm7d730` | 0x17 |
-  | 7 (H20) | 1 | 4 | same | `hm7d72c` | 0x17 |
-  | 8 (held fire) | 1 | 5 | at the kart | `hm7d728` | 0x14 |
+  | 0 (ammo) | 1 | 0 | at the kart | `hog_pics` | 0x14 |
+  | 3 (H1) | 3 (`shot_heading` 0, 1, 2) | 0 | at the kart | `fire_pic` | 0x13 |
+  | 4 (H15) | 2 | 1 | `facing` +-0x1e0 on the track (0x780 a lap) | `side_pic` | 0x17 |
+  | 5 (H12) | 1 | 2 | `facing` + 0x3c0 (half a lap ahead) | `drop1_pic` | 0x17 |
+  | 6 (H16) | 1 | 3 | same | `drop2_pic` | 0x17 |
+  | 7 (H20) | 1 | 4 | same | `drop3_pic` | 0x17 |
+  | 8 (held fire) | 1 | 5 | at the kart | `ice_pics` | 0x14 |
 
 - **Hit** (`shot_hit`): the owner is immune to kinds 0 and 5 and to an armed shot (`f08`).
   A computer driver: kind 5 spins (`f58 = 2`, voice 0x19), any other kind slows it (`f58 = 1`,
@@ -181,7 +181,7 @@ What the sprites look like and what the player sees are not checked live.
   whose SETUP labels are "Steer left"/"Steer right", findings/formats.md) in `kart_frame`
   0x290a0 (**reversed steering**; who
   clears `f14` is not found in the C - its stamp `f8a` has no reader there, OPEN); kind 5 spins;
-  the rest play the hit animation (`f1a = 7`, `tb7b448`). Kind 5 counts as kind 0 in two-player
+  the rest play the hit animation (`f1a = 7`, `spin_anim`). Kind 5 counts as kind 0 in two-player
   and network races.
 
 ## The entity iterator `curent` 0x7d7f4 (CONFIRMED)
@@ -217,21 +217,21 @@ addresses, the meaning still LIKELY):
 
 | f18 | arm | table (base load) | guard, from src |
 |---|---|---|---|
-| 1 | 0x298eb | `tb7b448` via the block 0x2993f, shared with case 2 | `f20` set = return; `--f1a > 6` 0x298ff, else reset |
-| 2 | 0x2996e | `tb7b448` 0x29943 (same shared block) | `f20`; `++f1a < 6` 0x29982, else reset |
-| 3 | 0x299ca | `tb7b4d8` 0x29a2a | `f3c`; `++f1a < 3` 0x299de, else reset |
-| 4 | 0x29a55 | `tb7b4d8` 0x29ab5 | `f3c`; `--f1a > 3` 0x29a69, else reset |
-| 5 | 0x29c59 | `tb7b518` 0x29c85 | `f1a` walked toward `f1c` 0x29c5d/0x29c69, `f18 = 0` when equal |
-| 6 | 0x29ae0 | `tb7b418` 0x29b12 | `f1a == 0`: `ticks2 - f02 >= 3` 0x29b06 -> `f18 = 8` 0x29b08; else `--f1a == 0` -> `f02 = ticks2` |
-| 7 | 0x29b43 | `tb7b418` 0x29b7a | `f1a == 4` -> `f18 = 9` 0x29b70; else `++f1a == 4` -> `f02 = ticks2` 0x29b5b |
-| 8 | 0x29bab | `tb7b418` 0x29bff (index block shared with 9, its tail is the case-14 one at 0x29de5 - `jmp 0x29c04`) or reset -> `tb7b518` 0x29be0 | `++f1a < 2` |
-| 9 | 0x29c09 | `tb7b418` via 0x29bfb (`jg` 0x29c12) or reset -> `tb7b518` 0x29c3e | `--f1a > 2` |
+| 1 | 0x298eb | `spin_anim` via the block 0x2993f, shared with case 2 | `f20` set = return; `--f1a > 6` 0x298ff, else reset |
+| 2 | 0x2996e | `spin_anim` 0x29943 (same shared block) | `f20`; `++f1a < 6` 0x29982, else reset |
+| 3 | 0x299ca | `skid_from` 0x29a2a | `f3c`; `++f1a < 3` 0x299de, else reset |
+| 4 | 0x29a55 | `skid_from` 0x29ab5 | `f3c`; `--f1a > 3` 0x29a69, else reset |
+| 5 | 0x29c59 | `turn_anim` 0x29c85 | `f1a` walked toward `f1c` 0x29c5d/0x29c69, `f18 = 0` when equal |
+| 6 | 0x29ae0 | `look_anim` 0x29b12 | `f1a == 0`: `ticks2 - f02 >= 3` 0x29b06 -> `f18 = 8` 0x29b08; else `--f1a == 0` -> `f02 = ticks2` |
+| 7 | 0x29b43 | `look_anim` 0x29b7a | `f1a == 4` -> `f18 = 9` 0x29b70; else `++f1a == 4` -> `f02 = ticks2` 0x29b5b |
+| 8 | 0x29bab | `look_anim` 0x29bff (index block shared with 9, its tail is the case-14 one at 0x29de5 - `jmp 0x29c04`) or reset -> `turn_anim` 0x29be0 | `++f1a < 2` |
+| 9 | 0x29c09 | `look_anim` via 0x29bfb (`jg` 0x29c12) or reset -> `turn_anim` 0x29c3e | `--f1a > 2` |
 | 10 | 0x29cb6 | `tb7b378`, one int by `lose_pic` | voice pair + `++lose_pic == lose_pics` |
 | 11, 12 | 0x29e01 | none (default, the epilogue) | |
 | 13 | 0x29d3d | `tb7b238`, one int by `win_pic` | `++win_pic == win_pics` |
-| 14 | 0x29d8b | `tb7b448` 0x29de0 | `++f1a < 8` 0x29d94, else reset |
+| 14 | 0x29d8b | `spin_anim` 0x29de0 | `++f1a < 8` 0x29d94, else reset |
 
-"reset" is one statement, `f00 = 0; f18 = 0; f1a = 2; f1c = 2; f4e = &tb7b518[2][cur_player]`
+"reset" is one statement, `f00 = 0; f18 = 0; f1a = 2; f1c = 2; f4e = &turn_anim[2][cur_player]`
 (`ANIM_RESET()` in `src/ww.c`, 6 uses + 3 explicit sites = 9 sites): the game keeps **9 copies** of
 its base load - 0x29265, 0x29912, 0x2998e, 0x299ea, 0x29a75, 0x29be0, 0x29c3e, 0x29c85, 0x29da0 -
 where our build emits 5, so nmrefs' `game more 4x 0x7b518` and `5x cur_player` are Watcom block merging,
@@ -263,8 +263,8 @@ merged).
     (`fwrite`) 0x318e9, then 0x318ee `cmp byte [esc_now],0; je 0x32056`; when `esc_now` != 0: `demo_state = 0`
     0x31900, `call 0x428b9` (`fclose`) 0x3190a, epilogue, `ret` 0x31918.
   - **any other value (2/3)** -> `jne 0x31eae`: 0x31eae `cmp byte [last_scan],1` (ESC). Equal -> 0x31eb7
-    `mov dword [v7ec68 0x7ec68],1` -> `add esp,0x44` + pop ebp/edi/esi/edx/ecx/ebx -> `ret` 0x31eca (this
-    is what `demo_mode` 0x1e61a `cmp ebx,[v7ec68]` reads back). Not equal -> 0x31ecb `xor eax,eax` +
+    `mov dword [demo_quit 0x7ec68],1` -> `add esp,0x44` + pop ebp/edi/esi/edx/ecx/ebx -> `ret` 0x31eca (this
+    is what `demo_mode` 0x1e61a `cmp ebx,[demo_quit]` reads back). Not equal -> 0x31ecb `xor eax,eax` +
     `cmp dword [0x7d998],2` 0x31ecd, i.e. the two non-zero non-one modes diverge there; 2 then tests
     `key_down` 0x88cd2, `ctl_down` 0x88cd3, `key_select` and `btn_go` 0x31eda-0x31ef5.
 - CONFIRMED (capstone scan of every instruction naming 0x7d998 in 0x10000-0x44000, iter 83): stores of 0
@@ -329,25 +329,25 @@ merged).
 - CONFIRMED (disasm 0x280cc-0x28159, 10 rows: `cmp di,9; jle 0x280cc` 0x28155): per row the game reads
   `fread(&[esp+0x10], 2, 1, datfile)` 0x280f2 -> `mov word [esi], ax` 0x2810b, `fread(&[esp+0x14], 2, 1,
   datfile)` 0x28115 -> `mov word [esi], ax` 0x2811e, then the row's pixel run with
-  `imul esi, [esp+0x10]` 0x28124 + `shl esi,2` 0x2813b + `fread(p7d838, esi<<2, ...)` 0x28146, moving the
-  cursor `add [p7d838],4` 0x2812e and `add [p7d838], sx` 0x2814f; `mov [ebp+eax*4+0x6e470], edx` 0x280e2
-  records each row's base in `tab6e470` 0x6e470. So the two header words, the byte count of the pixel run
+  `imul esi, [esp+0x10]` 0x28124 + `shl esi,2` 0x2813b + `fread(scalep, esi<<2, ...)` 0x28146, moving the
+  cursor `add [scalep],4` 0x2812e and `add [scalep], sx` 0x2814f; `mov [ebp+eax*4+0x6e470], edx` 0x280e2
+  records each row's base in `scales` 0x6e470. So the two header words, the byte count of the pixel run
   and the table entry are all file-driven.
 - CONFIRMED (the chain that makes a data-segment DIFF out of a stubbed read, iter 89): `players_ahead`
-  0x34208 takes a row base from `tab6e470[dx]` (0x3429d `mov eax,[eax*4+0x6e470]`, 0x342a4 `mov
-  [p7d838], eax`), reads its two header words back (0x342cb `add eax,2` + 0x342d5 `mov dx,[eax-2]` ->
+  0x34208 takes a row base from `scales[dx]` (0x3429d `mov eax,[eax*4+0x6e470]`, 0x342a4 `mov
+  [scalep], eax`), reads its two header words back (0x342cb `add eax,2` + 0x342d5 `mov dx,[eax-2]` ->
   `spr_w` 0x88b36 0x342e1, and 0x342de `mov ax,[eax]` -> `spr_h` 0x88b26 0x342ef and `sub [spr_y 0x88b34],
   ax` 0x342e8). Under
   `tools/wc/difffn.py` the `fread` stub 0x42c68 is never executed, so those two words are the stack value
   the callee's `[esp+0x10]`/`[esp+0x14]` happened to hold: 60 word stores of each build's own garbage
-  (stride 4 through the null `p7d838`), read back later as globals.
+  (stride 4 through the null `scalep`), read back later as globals.
 - CONFIRMED (experiment, iter 89): that is the whole of `intro` 0x348f4's residual `DIFF 123 byte(s)` at
   the iter-84 seed set - bucketed by 0x1000 blocks: 60 in the zero page (written by 0x2811e), 60 in the
-  `SEED=`-ed `v7d858` buffer at 0x8000 (written by the byte copy 0x3527f, then re-written in place by
+  `SEED=`-ed `work_pal` buffer at 0x8000 (written by the byte copy 0x3527f, then re-written in place by
   `pal_6bit` 0x26edc), and **3 in the compared data segment**: `spr_h` 0x88b26 game 0x3f ours 0 and
   `spr_y` 0x88b34 game 0xffc1 ours 0, written by the instructions above. Same three bytes at
   `TICKREAD=8`, `4` and `1`, so they are not the injected clock; and the game's 0x3f / ours 0 is exactly
-  the frameset word at the row base (the `tab6e470` entry is 0 in both runs, so the row is the null page).
+  the frameset word at the row base (the `scales` entry is 0 in both runs, so the row is the null page).
   The iter-84 note's cause ("writes through the palette pointers `main` mallocs") is therefore wrong for
   those bytes - the palette pointer seed only moves the writes from the zero page into a compared block.
 - CONFIRMED (tried and reverted, iter 89): letting `FREAD=` fill short reads of any size up to 8 instead
@@ -416,7 +416,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
 
 ## Traps
 
-- `tab6e470` 0x6e470's row bases and the two header words in each row come from `kartsets_load`'s 2-byte
+- `scales` 0x6e470's row bases and the two header words in each row come from `kartsets_load`'s 2-byte
   `fread`s (above), so under a stubbed read they hold each build's own stack garbage: a function that
   reads a frameset back (`players_ahead` 0x342de) reports DIFF bytes in compared globals that no C change
   can explain. Before hunting such a DIFF, check that its last writer's source is not a stubbed read's

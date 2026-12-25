@@ -33,7 +33,7 @@ void netkeys_out(void)
     if (btn_go)
         keys_out += 4;
     if (esc_pressed)
-        keys_out += 0x40;
+        keys_out += 64;
 }
 
 /* 0x2da28: all keys in one byte */
@@ -50,11 +50,11 @@ void netkeys_pack(void)
     if (btn_fire)
         keys_out += 8;
     if (btn_brake)
-        keys_out += 0x10;
+        keys_out += 16;
     if (btn_hop)
-        keys_out += 0x20;
+        keys_out += 32;
     if (esc_now)
-        keys_out += 0x40;
+        keys_out += 64;
 }
 
 /* 0x2da90: waits for a byte. -1: too long */
@@ -180,8 +180,8 @@ short net_key(unsigned char key, unsigned char flag, int x)
         net_send('D', key, flag);
         send = 'Z';
         state = send;
-        wait = v7edac;
-        resend = v7edb8;
+        wait = wait_kept;
+        resend = resend_kept;
     } else {
         state = 'D';
         send = state;
@@ -197,14 +197,14 @@ short net_key(unsigned char key, unsigned char flag, int x)
                 net_send('W', 0, 0);
         }
         if (x) {
-            if (!v7ed6c) {
-                v7ed6c = 1;
+            if (!view_done) {
+                view_done = 1;
                 view_box_x();
                 if (view_on[0])
                     floor_draw();
                 sprites_build_x();
             }
-            if (v7ed6c && !v7ed74)
+            if (view_done && !rest_done)
                 race_frame2();
         }
         r = net_recv();
@@ -226,8 +226,8 @@ short net_key(unsigned char key, unsigned char flag, int x)
             case 'Z':
                 if (recv_seq > seq_low) {
                     net_waits = 1;
-                    v7edac = wait;
-                    v7edb8 = resend;
+                    wait_kept = wait;
+                    resend_kept = resend;
                     keys_next = recv_keys;
                     chat_next = recv_chat;
                     net_seq = seq;
@@ -277,18 +277,18 @@ int com_wait_byte(int esc)
         if (!esc) {
             MATCH_KEEP(int, t0);
             d = ticks - t0;
-            if (d >= 0x110) {
+            if (d >= 272) {
                 net_error = 1;
                 c ^= c;
                 break;
             }
-        } else if (last_scan == 1) {
+        } else if (last_scan == KEY_ESC) {
             net_error = 2;
             c = 0;
             break;
         }
     }
-    v7ea68 = t0;
+    com_start = t0;
     return c;
 }
 
@@ -301,7 +301,7 @@ int com_expect(int want, int timeout)
     t0 = ticks;
     for (;;) {
         c = com_getc();
-        if (last_scan == 1) {
+        if (last_scan == KEY_ESC) {
             net_error = 2;
             c = 0;
             break;
@@ -316,7 +316,7 @@ int com_expect(int want, int timeout)
             break;
         }
     }
-    v7ea68 = t0;
+    com_start = t0;
     return c;
 }
 
@@ -343,26 +343,26 @@ short net_sync(void)
     noise = 0;
     net_error = 0;
     net_bad = 0;
-    strcpy(str7d2d8, "NO CARRIER");
+    strcpy(hangup_text, "NO CARRIER");
     com_flush();
-    if (netgame == 1) {
+    if (netgame == HOST) {
         do {
-            r = com_expect(0x7f, 0x28);
+            r = com_expect(127, 40);
             if (net_error)
                 return 1;
             if (!r) {
-                com_putc(0x7f);
-                r = com_expect(0x7f, 0x28);
+                com_putc(127);
+                r = com_expect(127, 40);
             }
             if (net_error)
                 return 1;
         } while (!r);
         com_flush();
     } else {
-        com_expect(0x7f, 0);
+        com_expect(127, 0);
         if (net_error)
             return 1;
-        com_putc(0x7f);
+        com_putc(127);
         com_flush();
     }
     linked = 1;

@@ -29,13 +29,14 @@ struct pcxhdr {
     char filler[58];
 };
 
-struct voice {                  /* 0x7A9C8, 27 of them */
-    char *data;
-    int f04;
-    int pitch;
-    int priority;
-    int handle;
-    int plays;
+/* 0x7A9C8, 27 of them */
+struct voice {
+    char *data;                 /* 0x00 */
+    int length;                 /* 0x04: the first long of the sample */
+    int pitch;                  /* 0x08 */
+    int priority;               /* 0x0c */
+    int handle;                 /* 0x10 */
+    int plays;                  /* 0x14 */
 };
 
 struct datent {                 /* 0x65080: the data file's directory */
@@ -71,7 +72,7 @@ struct surf {
 /* 0x104 bytes; karts[0] and [1] are those of the players on this computer */
 struct kart {
     short looking;              /* 0x00: 1 while the driver looks aside at a kart that comes close */
-    short f02;                  /* 0x02 */
+    short look_time;            /* 0x02: an int: ticks2 at the end of a look aside */
     short f04;                  /* 0x04 */
     short hop;                  /* 0x06: the hop button: 1 to the left, 2 to the right */
     short hop_frames;           /* 0x08: frames of the hop, up to 4 */
@@ -203,14 +204,19 @@ struct player {
     short duck_blink;           /* 0x66: in the duck shoot: was hit but is still there */
 };
 
-struct face {                 /* 0x98-byte DAT record (0x73C08) */
-    char *img[35];
-    short f8c, f8e;           /* img tail words if unused */
-    short f90, f92;           /* frame counts (0x73C98 / 0x73C9A) */
-    int f94;                  /* record byte size (0x73C9C) */
+/* 0x98-byte DAT record (0x73C08) */
+struct face {
+    char *img[35];              /* 0x00 */
+    short f8c;                  /* 0x8c: img tail words if unused */
+    short f8e;                  /* 0x8e: img tail words if unused */
+    short fall_n;               /* 0x90: pictures of the fall */
+    short lose_n;               /* 0x92: pictures after losing */
+    int size;                   /* 0x94: bytes in the data file */
 };
 
-struct rec14 { char f00[0x14]; };
+struct rec14 {
+    char name[0x14];            /* 0x00: a file name */
+};
 
 struct ent {
     short id;                   /* 0x00 */
@@ -221,24 +227,31 @@ struct ent {
     short frame;                /* 0x0a */
 };
 
-struct attr {                   /* SPRITE.ATR, 36 records of 40 bytes: layout and evidence in
-                                 * findings/formats.md "SPRITE.ATR"; the game reads only these offsets */
-    short kind;                 /* 0 the 12 OB sets, 1 OB1, 2 the 18 H sets, 3..7 one set each
-                                 * (3 = id 0, in every .SPW); see ents_flags / ent_sprites_load */
-    short f02;                  /* 10 in all 36 records, never read */
-    short w, h;                 /* payload w * h * nframes == the DAT entry's size (census of 36) */
-    char f08[0x0C - 8];         /* a copy of w,h in all 36 records, never read */
-    short f0c;                  /* size class: tab6e470[f0c * 20 + step] (ents_project 0x25c73);
-                                 * 3 = 32x24, 2 = 14x28, 1 = 28x28 */
-    short nframes;
-    char f10[8];                /* the WACKY.DAT entry to load: H1..H25.SP (no H3/H13) then OB1..OB13.SP */
-    char f18[0x24 - 0x18];      /* zero in the file, never read */
-    char *data;                 /* filled by ent_sprites_load 0x2136f */
+/* SPRITE.ATR, 36 records of 40 bytes: layout and evidence in findings/formats.md "SPRITE.ATR"; the game reads only these offsets */
+struct attr {
+    short kind;                 /* 0x00: 0 the 12 OB sets, 1 OB1, 2 the 18 H sets, 3..7 one set each * (3 = id 0, in every .SPW); see ents_flags / ent_sprites_load */
+    short f02;                  /* 0x02: 10 in all 36 records, never read */
+    short w;                    /* 0x04: payload w * h * nframes == the DAT entry's size (census of 36) */
+    short h;                    /* 0x06: payload w * h * nframes == the DAT entry's size (census of 36) */
+    char f08[0x0C - 8];         /* 0x08: a copy of w,h in all 36 records, never read */
+    short size_class;           /* 0x0c: which set of scales */
+    short nframes;              /* 0x0e */
+    char file[8];               /* 0x10: its entry in the data file */
+    char f18[0x24 - 0x18];      /* 0x18: zero in the file, never read */
+    char *data;                 /* 0x24: filled by ent_sprites_load 0x2136f */
 };
 
-struct trkline { short *pts; short n, f06; };
+struct trkline {
+    short *pts;                 /* 0x00 */
+    short n;                    /* 0x04 */
+    short direction;            /* 0x06: copied to player.direction */
+};
 
-struct animset { int img; short n, f6; };       /* one entry of the set v7d868 points at */
+/* one entry of the set setp points at */
+struct animset {
+    int img;
+    short n, f6;
+};
 
 struct dosdate {
     unsigned char day;                  /* +0 dl: 1..31 */
@@ -256,9 +269,17 @@ struct score {                        /* 0x2e = 46 bytes, 24 per row of 0x450 */
     char name[20];                    /* +0x1a */
 };
 
-struct comport { int port; int irq; int f08; };   /* 12 bytes, 0x77240 (0x1db4b-0x1db61) */
+/* 12 bytes, 0x77240 (0x1db4b-0x1db61) */
+struct comport {
+    int port;
+    int irq;
+    int f08;
+};
 
-struct cbox { short x, y, x2; };     /* 6 bytes */
+/* 6 bytes */
+struct cbox {
+    short x, y, x2;
+};
 
 /* 0x774e4, 0x74 bytes, [0] one-player and [1] split-screen saved game */
 struct saved_game {
@@ -279,7 +300,12 @@ struct saved_game {
     int wins1;                  /* 0x70 */
 };
 
-struct pbook { int f00; char name[0x16]; char number[0x16]; };   /* 0x77284, 0x30 bytes, [1..6] */
+/* 0x77284, 0x30 bytes, [1..6] */
+struct pbook {
+    int f00;
+    char name[0x16];
+    char number[0x16];
+};
 
 struct shot {
     short owner;                /* 0x00 */
@@ -318,27 +344,66 @@ struct crec {
     char f26[0x28 - 0x26];      /* 0x26 */
 };
 
-struct sndrec18 { int n; char f04[0x18 - 4]; };
+struct sndrec18 {
+    int n;
+    char f04[0x18 - 4];
+};
 
-struct sndrec10 { int n; char f04[0x10 - 4]; };
+struct sndrec10 {
+    int n;
+    char f04[0x10 - 4];
+};
 
-struct sprset { char *spr; short f04, f06; };
+struct sprset {
+    char *spr;                  /* 0x00 */
+    short dust_x;               /* 0x04: where the dust goes, from the left of the kart */
+    short f06;                  /* 0x06 */
+};
 
-struct rdrec { short x0, y0, x1, y1, f08, f0a, f0c; };
+struct rdrec {
+    short x0;                   /* 0x00 */
+    short y0;                   /* 0x02 */
+    short x1;                   /* 0x04 */
+    short y1;                   /* 0x06 */
+    short f08;                  /* 0x08 */
+    short direction;            /* 0x0a: copied to trkline.direction */
+    short f0c;                  /* 0x0c */
+};
 
-struct kartset { int f00; char name[0x12]; };
+struct kartset {
+    int size;                   /* 0x00: bytes */
+    char name[0x12];            /* 0x04 */
+};
 
-struct gigpt { short x, y; };
+struct gigpt {
+    short x, y;
+};
 
-struct standing { short score, player; int f04; };
+struct standing {
+    short score, player;
+    int f04;
+};
 
-struct hiscore { char name[0x14]; int score; };
+struct hiscore {
+    char name[0x14];
+    int score;
+};
 
-struct ptgroup { int n; int pl[10]; };
+struct ptgroup {
+    int n;
+    int pl[10];
+};
 
-struct podium { short x, y, n; short pl[10]; short g, gx, gy, gyend, done; };
+struct podium {
+    short x, y, n;
+    short pl[10];
+    short g, gx, gy, gyend, done;
+};
 
-struct demorun { short n; unsigned char k; };
+struct demorun {
+    short n;
+    unsigned char k;
+};
 
 struct trialrec {
     char lapname[4][20];
@@ -347,4 +412,7 @@ struct trialrec {
     int race;
 };
 
-struct ctl_key { char key, down; };       /* a scancode, and whether it is pressed */
+/* a scancode, and whether it is pressed */
+struct ctl_key {
+    char key, down;
+};

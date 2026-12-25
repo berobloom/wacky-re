@@ -9,7 +9,7 @@ Two "order the bonus content" screens share one shape: they print three
 26-byte message lines into 0x7c854/0x7c890/0x7c8cc, load a PCX palette from
 the dat, copy 768 bytes into a local buffer, then flash palette entries with
 pal_flash while the player moves a selection, and finally copy the worked
-palette to p7d718 and set escaped. `cup_menu` (0x1832c) picks a race pack and
+palette to next_pal and set escaped. `cup_menu` (0x1832c) picks a race pack and
 a sound card; `zone_menu` (0x193a8) picks a bonus zone (zone_choice). Port: both in
 `src/ww.c` (near misses, see the `differs:` notes there).
 
@@ -32,7 +32,7 @@ a sound card; `zone_menu` (0x193a8) picks a bonus zone (zone_choice). Port: both
 - CONFIRMED (code 0x19480-0x194db): the zones menu's palette comes from one dat
   record, named "BSBCS.PCX" when cup_offset != 0 and "SBCS.PCX" otherwise; it seeks
   to `telldat() + datsize() - 0x300` and reads 0x300 bytes - the PCX palette
-  tail - into the buffer `pal7d848` (0x7d848) points at. The races menu instead
+  tail - into the buffer `zone_pal` (0x7d848) points at. The races menu instead
   builds "SB<n>.PCX" names with inline strcpy/strcat chains (0x18471-0x18500, then datfind 0x18501 / telldat 0x18506 / datsize 0x1850d / seekdat 0x1851e / readdat 0x18525).
 - CONFIRMED (code 0x18326): pal_flash's 5th argument (the palette base) is pushed
   by the caller and popped by the callee, `ret 4`; the call sites therefore have
@@ -45,13 +45,13 @@ a sound card; `zone_menu` (0x193a8) picks a bonus zone (zone_choice). Port: both
   (iter 16, WW.OBJ 183 MATCH), so the callers pass literals 0/1 in both builds.
 - CONFIRMED (code 0x1956e-0x195a7, 0x19a19-0x19b63): the flash loop resets
   palette entries 5..0xa (pal_flash with a4=0, self-copy), then highlights entry
-  zone_choice-1 with a4=1 (copy from pal7d848). Inside the menu loop the entry under
+  zone_choice-1 with a4=1 (copy from zone_pal). Inside the menu loop the entry under
   the cursor is un-flashed/highlighted again every >12 iterations, alternating
   a4 through the local at esp+0x328; each nav key flashes once, immediately.
 - CONFIRMED (code 0x19aa5, 0x19b23): zone_choice is the zone selection and wraps
   6 -> 0xb and 0xb -> 6, i.e. twelve choices numbered 6..11.
 - CONFIRMED (code 0x19b68-0x19bb6, 0x19c53): pressing enter (btn_go) always
-  plays voice 0x12, and the menu returns *without* setting p7d718/escaped unless
+  plays voice 0x12, and the menu returns *without* setting next_pal/escaped unless
   netgame == 0, upgrade_lock != 0 and zone_choice > 7 - only that path plays voice 0x1a,
   calls showlines(3,1,0) and falls through to the exit. So zones 6 and 7 cannot
   be entered from this menu.
@@ -101,7 +101,7 @@ a sound card; `zone_menu` (0x193a8) picks a bonus zone (zone_choice). Port: both
   at 0x18365 to 0x440/0x2a8.
 
 - CONFIRMED (classes_menu 0x19fc0-0x1a003 writes slots 0..8 of the same array): 0x7c854 is not
-  three buffers but one array of 0x3c-byte message lines - `str7c854`, `str7c890` and `str7c8cc`
+  three buffers but one array of 0x3c-byte message lines - `msg1_alias`, `msg2_alias` and `msg3_alias`
   are slots 0, 1, 2 (0x7c854 + 0x3c*i); the KID MODE help fills slots 0..8 (up to 0x7ca5c) and is
   followed by `showlines(9, 1, 0)`, as the bonus menus fill slots 0..2 and call `showlines(3, 1, 0)`.
   LIKELY showlines(count, 1, ?) draws the first `count` slots of that array; gap: showlines itself
@@ -162,7 +162,7 @@ a sound card; `zone_menu` (0x193a8) picks a bonus zone (zone_choice). Port: both
   more functions in this module and nothing in the image refers to either. Both are rebuilt
   byte-identical (`wait_box` 0x1c88c-0x1c964: save the three page offsets, page to `page_shown` with
   `page_to` = 48000, `msgbox(arg1, 0)`, 300-tick wait, page back, restore; `pal_out` 0x1c968-0x1c993:
-  `palptr = pal7d850`, `page_draw = 0`, `getpalette`, `fade_out(pal7d850)`, `menu_fade = 1`). SPECULATIVE:
+  `palptr = screen_pal`, `page_draw = 0`, `getpalette`, `fade_out(screen_pal)`, `menu_fade = 1`). SPECULATIVE:
   the linker kept them because the module was linked whole.
 
 - CONFIRMED (0x2bace-0x2bad6, `cmp [after],0; je 0x2bbc9` = the epilogue): the Duck Shoot screen
@@ -224,8 +224,8 @@ at the instruction cap; `zone_menu` 0x193a8 still crashes at the same instructio
 - CONFIRMED (iter 79, the crash both builds used to share): it is `pal_flash` 0x182d0's **source**
   pointer. 0x19591 `mov ax, word [0x88c96]; dec eax` and the helper's
   `lea eax,[edx*4]; sub eax,edx; add edx,[esp+0xc]` 0x182dc-0x182f3 make it
-  `pal7d848 + 3*(zone_choice-1)`; with the emulator's zero globals that is 0 - 3 = 0xfffffffd, below the
-  mapped zero page, faulting at 0x182fd `mov cl, byte [edx]` - `pal7d848` 0x7d848 is 0 because the
+  `zone_pal + 3*(zone_choice-1)`; with the emulator's zero globals that is 0 - 3 = 0xfffffffd, below the
+  mapped zero page, faulting at 0x182fd `mov cl, byte [edx]` - `zone_pal` 0x7d848 is 0 because the
   loader that fills it (readdat/fread) is stubbed. `SEED=0x88c96=1:w` (1 is a real zone number) puts
   the index at 0, inside the zero page, and the palette-flash calls 0x19575-0x195a7 and
   0x19a2b-0x19a5e then run identically on both sides.
@@ -490,7 +490,7 @@ what `SEED=` left them, so:
   `ticks`, so 0x18896 `cmp ebp, [ticks]; jle 0x188b8` takes the not-ESC path and `esc_now` stays 0). `last_scan` alone is not enough: the `connected` test 0x18c9f sends the run
   back to 0x18c96, so seed both, exactly like `zone_menu` (iter 79). The exit is 0x18ca8
   `v7ebb0 = 1` -> 0x18cbd, and the return path is 0x19369 `cmp byte [esc_now],0; je 0x18843` with
-  `esc_now` set at 0x188b1, then the 0x300-byte palette copy to `p7d718` 0x19378-0x1938e,
+  `esc_now` set at 0x188b1, then the 0x300-byte palette copy to `next_pal` 0x19378-0x1938e,
   `escaped = 1` 0x19390 and `ret` 0x193a5 - the menu's **only** `ret`.
   Still uncovered: the timeout side (the joystick nav 0x18f8a-0x1912b, `trial_book` 0x1911f) - with
   `TICK=8 SEED=0x88cd0=1:b,0x7ebc0=1:d` both sides walk it but stay in the menu to a 5000-call cap,
@@ -515,7 +515,7 @@ what `SEED=` left them, so:
   race back on the cap (SAME but `CALLCAP 6000/6000`, neither side returns).
   `intro`'s verdict is `DIFF same-shape`, not a bug: all 123 DIFF bytes are inside the harness's
   0x0-0x10000 zero page, written through the palette pointers `main` takes from `malloc` (stubbed, so
-  0): `v7d858` 0x7d858 (APOG1/BEAVIS, pal_6bit 0x26ecc) and `main_pal` 0x7d85c (WINTRO). Pointing one
+  0): `work_pal` 0x7d858 (APOG1/BEAVIS, pal_6bit 0x26ecc) and `main_pal` 0x7d85c (WINTRO). Pointing one
   of them at the scratch page (`SEED=0x7d858=0x8000:d`) makes the control SAME and leaves the rest as
   page-0 scribble; the 11-call gap is that same palette, `fade_in` 0x32cf8 stepping 19 times in the
   game and 6 in our build over garbage, because `fade_in` itself is SAME run on its own
@@ -530,8 +530,8 @@ what `SEED=` left them, so:
   starts**. The 32 left: 0x1e310 (the `switch` default jump), 0x1e400-0x1e40e (the two-digit branch of the
   set-name `itoa`, 10 and 11 in mode 1, which the stubbed `itoa` never takes), 0x1e5ef (the `demo_player`
   wrap past 7), 0x1e6d9 (padding), and the second-race path 0x1e626-0x1e69a. That path needs a race
-  that ends **without** the abort, because the abort sets `v7ec68` = 1 and 0x1e61a leaves the loop.
-  It is not reachable under the harness: `RESEED=0x7ec68=0:d` does nothing, since `v7ec68` is read only once
+  that ends **without** the abort, because the abort sets `demo_quit` = 1 and 0x1e61a leaves the loop.
+  It is not reachable under the harness: `RESEED=0x7ec68=0:d` does nothing, since `demo_quit` is read only once
   per pass (at 0x1e61a), and the arming read sees the real value. `RESEED=0x88b9c=1:w` (`nlaps` = 1 after the
   0x1e4f8 store) without the abort key ran 55 minutes (`CALLS=3000000 COUNT=2e9`) and did not finish
   the race.
@@ -582,7 +582,7 @@ over the Apogee screen also ends BEAVIS - each shifts racetest's key path by one
   reading a call site without checking that makes the stack slot map of the
   caller look wrong (the caller's locals are one frame offset after the push,
   e.g. `mov [esp+0x32c],0` writes the game's local at frame+0x328).
-- The zones menu returns *without* p7d718/escaped on most enter presses; a port
+- The zones menu returns *without* next_pal/escaped on most enter presses; a port
   that always sets escaped lets the player "enter" a zone they cannot order.
 - The two menus look identical in a decompiler listing but use different key
   globals (ctl_down/cd6 vs ctl_left/cdd); Ghidra names neither.

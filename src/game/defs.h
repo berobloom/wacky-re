@@ -3,6 +3,7 @@
 /* last_scan: the keyboard's scancodes */
 #define KEY_ESC 1
 #define KEY_C 0x2e
+#define KEY_F1 0x3b
 
 /* ctl_keys[player][...] */
 #define K_LEFT 0
@@ -67,6 +68,73 @@
 #define SCREEN_W 320
 #define SCREEN_H 200
 #define PALETTE 768             /* bytes: 256 colours of red, green and blue */
+
+/* race_class */
+#define AMATEUR 1
+#define PRO 2
+#define CHAMP 3
+#define TIME_TRIAL 4
+
+/* demo_state */
+#define DEMO_RECORD 1
+#define DEMO_PLAY 2
+#define DEMO_IDLE 3             /* plays one because nobody touched the menu */
+
+/* race_state */
+#define RACE_WAITS 0
+#define RACE_LIGHTS 1           /* the starting lights count down */
+#define RACE_ON 2
+
+/* fall_state: the kart after a crash */
+#define FALL_UP 1
+#define FALL_TOP 2
+#define FALL_DOWN 3
+#define FALL_GONE 4
+
+/* a full turn, for facing and all other headings */
+#define HEADINGS 1920
+
+/* kart.surface, surf_class: kinds of ground. The others are plain ground of the tracks */
+#define SURF_BOOST 2
+#define SURF_WALL 3
+#define SURF_WATER 6
+#define SURF_RAMP 10
+#define SURF_WATER2 15
+
+/* hit_what */
+#define HIT_WALL 1
+#define HIT_ENT 2               /* a thing on the track */
+#define HIT_DRIVER 3
+#define HIT_RAMP 4
+
+/* kart.weapon, when it is not a hedgehog (then it is 0, and kart.ammo counts) */
+#define WEAPON_FIRE 3           /* three fireballs */
+#define WEAPON_SIDES 4          /* one to each side; they bounce */
+#define WEAPON_DROP1 5          /* what stays behind the kart */
+#define WEAPON_DROP2 6
+#define WEAPON_DROP3 7          /* who hits it steers the wrong way for a while */
+#define WEAPON_ICE 8
+
+/* voices: 0..7 the animals, then */
+#define V_PASS 8
+#define V_BELL 9
+#define V_START 10
+#define V_GLASS 11
+#define V_WARP 12
+#define V_BOOM 13
+#define V_HORN 14
+#define V_SPLASH 15
+#define V_PLIP 16
+#define V_SKID 17
+#define V_PUF 18
+#define V_FLAME 19
+#define V_HOG 20
+#define V_CLANG 21
+#define V_SWIPE 22
+#define V_DROP 23
+#define V_BACKFIRE 24
+#define V_STALL 25
+#define V_NO 26
 
 /* linktype */
 #define LINK_MODEM 1

@@ -116,7 +116,7 @@ AND for `clipy`; nothing recomputes it after the width store:
   `sub word [spr_h],ax` 0x34346, `cmp word [spr_h],0 / jle` 0x3434d, then `cwde; lea eax,[eax*4];
   mov [0x7d878],eax` 0x34357-0x3435f - the same EAX, so `clipy = (spr_h + spr_y - 1 - 199) * 4` with
   the pre-clip `spr_h`. The scale factor feeds the asm blit `spr_draw_scaled` 0x37487 (names file: a scaled
-  Mode X sprite blit stepped by the `p7d838` delta table); why *4 there is not pinned.
+  Mode X sprite blit stepped by the `scalep` delta table); why *4 there is not pinned.
 - `drawsprite_clip` 0x11404: same expression at 0x11434-0x1143e, but `mov [0x7d878],ebx` 0x11447
   stores it **unmultiplied** for the asm drawer `spr_draw_clip` 0x3707e, and `spr_h` is restored from
   a local after the call (0x11471).
@@ -134,7 +134,7 @@ caught the wrong value; a clipped sprite is one a player sees.
 floor of 1.2-2.1% (two WWORIG runs; the karts on the start line bob, rows 320-367).
 
 The excess is one block: shot px x 50-95, y 26-82 (game px 25-47, 13-41), inside the HUD box drawn
-by `draw_status` 0x12f80 as `img7d83c` (41x38 at `spr_x` 0x11, `spr_y` 6; stores 0x1313a-0x13168,
+by `draw_status` 0x12f80 as `weapon_panel` (41x38 at `spr_x` 0x11, `spr_y` 6; stores 0x1313a-0x13168,
 `call spr_draw` 0x13168). Colour census of the box region (shot px x14-116, y8-96):
 
 | | pure yellow (255,255,0) | (239,195,0) | black |
@@ -242,14 +242,14 @@ the link still resolves (1174 externals).
 | 0x36e66 | `rows_restore` | f36e66 | LIKELY | latch copy of spr_h rows from VRAM 0xcc60 to row spr_y |
 | 0x36ec2 | `band_mirror` | f36ec2 | CONFIRMED | 90-row band at spr_y mirrored vertically |
 | 0x36f14 | `page_copy` | setpalette | CONFIRMED | page page_from -> page page_to (above) |
-| 0x36f55 | `horizon_upload` | fn_36f55 | STRONGLY SUPPORTED | linear [v7eb54] -> planar 0x7d00 (below) |
+| 0x36f55 | `horizon_upload` | fn_36f55 | STRONGLY SUPPORTED | linear [page_src] -> planar 0x7d00 (below) |
 | 0x36f8c | `rec_swap` | f36f8c | CONFIRMED | swap two records (the sorts) |
 | 0x36fd0 / 0x3707e / 0x37132 / 0x373ee | `spr_draw` / `_clip` / `_key` / `_opaque` | drawsprite, drawsprite2, f37132, f373ee | CONFIRMED | column-major sprite: colour 0 transparent / skip clipy per column / ink transparent / opaque |
 | 0x371e4 | `box_draw` | f371e4 | CONFIRMED | border border, fill ink |
 | 0x372c7 / 0x3735c | `spr_grab` / `grab32` | getline+blit372c7 / f3735c | CONFIRMED | VRAM -> [sprptr], column-major / 32x32 row-major |
 | 0x37487 | `spr_draw_scaled` | f37487 | STRONGLY SUPPORTED | scaled sprite (formats.md .SP) |
 | 0x375cd | `pcx_blit` | f375cd | LIKELY | PCX RLE to the page (above) |
-| 0x376d7 | `pcx_tiles` | f376d7 | CONFIRMED | PCX 320x200 -> 54 tiles of 32x32 at [v7eb58] |
+| 0x376d7 | `pcx_tiles` | f376d7 | CONFIRMED | PCX 320x200 -> 54 tiles of 32x32 at [road_to] |
 | 0x377ae / 0x3784b | `buttons_poll` / `joy_poll` | f377ae / joy_detect | CONFIRMED | buttons; game-port axes -> direction keys (`joyfound` 1 = no stick) |
 | 0x37a06 | `tilemap_fill` | f37a06 | CONFIRMED | [tilemap] = tiles_base, 64 KB |
 | 0x37a21 / 0x37bb1 | `path_pt_scale` / `vec_scale` | f37a21 / f37bb1 | LIKELY / CONFIRMED | 16.16 rounded scaling |
@@ -322,7 +322,7 @@ header). Loop names by routine (the label's own address is its suffix):
 | `grab32` 0x3735c | `.row_373aa`, `.px_373b7` | 32 rows x 32 bytes; the plane index runs 0..3 across a row (`cmp ah,3`), so one screen byte is read from each of the four planes |
 | `spr_draw_scaled` 0x37487 | `.col_374fd`/`.px_37513` and `.col_clip_37561`/`.px_clip_37577` | two arms: the clipped one advances the step table index `edx` by `[clipy]` entries per column (0x375a4 `add edx,[0x7d878]`); the unclipped arm does not (0x3753d) |
 | `pcx_blit` 0x375cd | `.row_375fb`, `.px_375ff`, `.run_px_37674` | `bx` = 0..0x13f bytes of a row, `pcx_row` 0..0xc7; a run's `ecx` survives a row end: at 0x376a2-0x376ce the run loop closes the row and resets `bx` without leaving `.run_px` |
-| `pcx_tiles` 0x376d7 | `.row_376ef`, `.px_376f3`, `.run_px_37738` then `.tile_row_37779`, `.tile_qword_3777b` | decode pass as above (no planes, linear `[v7d99c]`); tiling pass 54 tiles, `.tile_qword` copies 8 dwords = one 32-byte tile row, `add esi,0x120` to the next screen row |
+| `pcx_tiles` 0x376d7 | `.row_376ef`, `.px_376f3`, `.run_px_37738` then `.tile_row_37779`, `.tile_qword_3777b` | decode pass as above (no planes, linear `[road_from]`); tiling pass 54 tiles, `.tile_qword` copies 8 dwords = one 32-byte tile row, `add esi,0x120` to the next screen row |
 | `joy_poll` 0x3784b | `.sample_3789c` | sums port 0x201 until every `joy_bits` axis bit is low; `si` is the timeout and its sign bit is the timeout flag (0x378e4 `or si,si`, 0x378e7 `jge`) |
 | `dac_put5` 0x37c43, `dac_put8` 0x37c84 | `.wr_a1_a4_37c56`, `.wr_ad_ac_37c98`, `.wr_ae_af_37cb5`, `.wr_a8_ab_37cd6` | the DAC index register `bl` per loop: 0xa1..0xa4 (+ one 0x94), 0xad,0xac (`dec bl`), 0xae,0xaf, 0xa8..0xab |
 | `dac_load` 0x37cf1 | `.entry_37d16`, `.dly_set_37d2f`/`.dly_clr_37d34` (x3) | `dac_count` entries from `palptr + 3*dac_first`; the same 0x3DA bit-0 delay, but before each **write** to 0x3c9 |

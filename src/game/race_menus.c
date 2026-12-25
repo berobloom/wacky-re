@@ -26,7 +26,7 @@ void pal_flash(char *dst, short a2, short a3, short a4, int a5)
 }
 
 void pal_6bit(unsigned char *p);
-void pal_6bit_x(unsigned char *p);      /* the same, not inlined */
+void pal_6bit_x(unsigned char *p);
 #pragma aux pal_6bit_x "pal_6bit_"
 void wait_release(short flag);
 void dac_load(void);
@@ -36,49 +36,49 @@ void trial_book(int a, int b, int show);
 void cup_menu(void)
 {
     short j;
-    char pcx[0x14];             /* esp+0x300: "SB1.PCX" dat name */
+    char pcx[0x14];             /* "SB1.PCX" dat name */
     short i;
-    char card[0x14];            /* esp+0x328: "B" or "" */
-    char fname[0x14];           /* esp+0x33c */
-    short s360;
+    char card[0x14];            /* "B" or "" */
+    char fname[0x14];
+    short race_lit;
     short nav;
-    char num[0x14];             /* esp+0x314 */
+    char num[0x14];
     short n;
     short down;
     short k;
-    char pal[0x300];            /* esp+0x000: working palette */
-    short s358;
+    char pal[0x300];            /* working palette */
+    short race_blink;
     short up;
     short card_n;
-    short s350;
-    short s364;
-    short s354;
+    short in_races;
+    short cup_lit;
+    short cup_blink;
 
     net_calls = 0;
-    byte_timeout = 0x440;
-    noise_timeout = 0x2a8;
+    byte_timeout = 1088;
+    noise_timeout = 680;
 retry:
     bonus_race = 0;
-    s350 = 0;
+    in_races = 0;
     karts[0].wins = 0;
     karts[1].wins = 0;
     for (i = 0; i <= 7; i += 1)
         players[i].points = 0;
     for (i = 0; i <= 1; ++i) {
-        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
+        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face */
         karts[i].weapon = 0;
     }
     if (cursong != song_menu2)
         music_start(song_menu2, 1);
     strcpy(netstats[1], " PLEASE SEE MAIN MENU TO ");
     strcpy(netstats[2], " FIND OUT HOW TO ORDER   ");
-    v88c58 = 1;
-    palptr = pal7d850;
+    from_cup_menu = 1;
+    palptr = screen_pal;
     strcpy(netstats[3], " THESE EXTRA RACES.      ");
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     cup_race = 1;
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     if (cup_offset != 0)
         strcpy(card, "B");
     else
@@ -86,11 +86,11 @@ retry:
     strcpy(pcx, card);
     strcat(pcx, "SB1.PCX");
     {
-        char *p_ = pal7d84c;
+        char *p_ = cup_pal;
 
         datfind(pcx);
-        seekdat(telldat() + datsize() - 0x300);
-        readdat(p_, 0x300);
+        seekdat(telldat() + datsize() - 768);
+        readdat(p_, 768);
         pal_6bit_x((unsigned char *)p_);
     }
     for (card_n = 1; card_n <= 3; card_n++) {
@@ -99,7 +99,7 @@ retry:
         strcat(fname, "SB");
         strcat(fname, num);
         strcat(fname, ".PCX");
-        MATCH_KEEP(short, s360);
+        MATCH_KEEP(short, race_lit);
         pcx_load(fname, 2);
         pcx_skip = 0;
         {
@@ -109,33 +109,33 @@ retry:
             pcx_blit();
             page_draw = fs;
         }
-        MATCH_KEEP(short, s350); MATCH_KEEP(short, s350);
+        MATCH_KEEP(short, in_races); MATCH_KEEP(short, in_races);
         page_draw = page_draw + 16000;
     }
     page_draw = (race_cup - 1) * 16000;
     frame_wait();
-    for (k = 0; k <= 0x2ff; k++)
-        pal[k] = pal7d84c[k];
-    pal_flash(pal, 0xe9, 1, 0, (int)pal7d84c);
-    pal_flash(pal, 0xec, 1, 0, (int)pal7d84c);
-    pal_flash(pal, 0xef, 1, 0, (int)pal7d84c);
-    pal_flash(pal, race_cup + 0xe8 + (race_cup - 1) * 2, 1, 1, (int)pal7d84c);
+    for (k = 0; k <= 767; k++)
+        pal[k] = cup_pal[k];
+    pal_flash(pal, 233, 1, 0, (int)cup_pal);
+    pal_flash(pal, 236, 1, 0, (int)cup_pal);
+    pal_flash(pal, 239, 1, 0, (int)cup_pal);
+    pal_flash(pal, race_cup + 232 + (race_cup - 1) * 2, 1, 1, (int)cup_pal);
     for (j = 5; j <= 9; j++)
-        pal_flash(pal, j, 1, 0, (int)pal7d84c);
+        pal_flash(pal, j, 1, 0, (int)cup_pal);
     fade_in((unsigned char *)pal);
     wait_release(0);
-    if (race_class == 4 && v7ecf0 != -1) {
-        cup_race = v7ecf0;
+    if (race_class == TIME_TRIAL && cup_race_kept != -1) {
+        cup_race = cup_race_kept;
         palptr = pal;
         dac_first = cup_race + 4;
-        s350 = 1;
-        pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+        in_races = 1;
+        pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
         dac_count = 1;
         dac_load();
     }
     if (netgame && net_error) {
-        for (k = 0; k <= 0x2ff; k++)
-            p7d718[k] = pal[k];
+        for (k = 0; k <= 767; k++)
+            next_pal[k] = pal[k];
         escaped = 1;
         return;
     }
@@ -143,8 +143,8 @@ retry:
     escaped = 0;
     ticks = 0;
     ticks2 = 0;
-    s354 = 0;
-    s364 = 0;
+    cup_blink = 0;
+    cup_lit = 0;
 mainloop:
     ticks = 0;
     page_draw = (race_cup - 1) * 16000;
@@ -152,7 +152,7 @@ mainloop:
     ticks2 = 0;
     esc_now = 0;
     while (8 > ticks) {
-        if (last_scan == 1) {
+        if (last_scan == KEY_ESC) {
             esc_now = 1;
             break;
         }
@@ -182,7 +182,7 @@ mainloop:
     ctl_setup(0);
     buttons_poll();
     joy_clear_y();
-    if (netgame == 1) {
+    if (netgame == HOST) {
         if (key_select)
             btn_go = 1;
         if (ctl_down || key_down)
@@ -195,7 +195,7 @@ mainloop:
             ctl_down = 1;
         if (down)
             ctl_up = 1;
-        if (netgame && btn_go && link_edition == 1 && race_cup > 1)
+        if (netgame && btn_go && link_edition == SHAREWARE && race_cup > 1)
             btn_go = 0;
         keys_out = 0;
         chat_out = 0;
@@ -207,7 +207,7 @@ mainloop:
         if (btn_go)
             keys_out += 4;
         if (esc_pressed)
-            keys_out += 0x40;
+            keys_out += 64;
     } else {
         ctl_left = 0;
         ctl_right = 0;
@@ -229,8 +229,8 @@ mainloop:
     net_calls++;
     if (net_calls > 1) {
         net_calls = 2;
-        byte_timeout = 0x88;
-        noise_timeout = 0x2a8;
+        byte_timeout = 136;
+        noise_timeout = 680;
     }
     if (net_error) {
         screen_keep();
@@ -240,12 +240,12 @@ mainloop:
         while (ticks <= 300)
             ;
         screen_back();
-        for (k = 0; k <= 0x2ff; k++)
-            p7d718[k] = pal[k];
+        for (k = 0; k <= 767; k++)
+            next_pal[k] = pal[k];
         escaped = 1;
         return;
     }
-    if (netgame == 2) {
+    if (netgame == GUEST) {
         ctl_up = keys_in & 1;
         ctl_down = keys_in & 2;
         btn_go = keys_in & 4;
@@ -264,57 +264,57 @@ mainloop:
 merged:
     if (btn_go || up || down || esc_now)
         wait_or_key(20);
-    s354++;
-    if (s354 > 12) {
-        dac_first = race_cup + 0xe8 + (race_cup - 1) * 2;
-        if (s364) {
-            pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
-            s364 = 0;
+    cup_blink++;
+    if (cup_blink > 12) {
+        dac_first = race_cup + 232 + (race_cup - 1) * 2;
+        if (cup_lit) {
+            pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
+            cup_lit = 0;
         } else {
-            pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
-            s364 = 1;
+            pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
+            cup_lit = 1;
         }
-        s354 = 0;
+        cup_blink = 0;
         dac_count = 1;
         palptr = pal;
         dac_load();
     }
-    if (s350) {
+    if (in_races) {
         btn_go = 1;
         nav = 0;
         up = 0;
         down = 0;
     }
     if (btn_go) {
-        if (s350 == 0)
-            voice_play(0x12);
+        if (in_races == 0)
+            voice_play(V_PUF);
         else
-            s350 = 0;
+            in_races = 0;
         k = 0;
         if (upgrade_lock && race_cup > 1) {
-            voice_play(0x1a);
+            voice_play(V_NO);
             k = 1;
             showlines(3, 1, 0);
         }
         if (k == 0) {
-            if (race_class != 4)
+            if (race_class != TIME_TRIAL)
                 return;
             palptr = pal;
-            { short t = race_cup + 0xe8; t += (race_cup - 1) * 2; dac_first = t; }
-            s360 = k;
-            s358 = k;
-            pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+            { short t = race_cup + 232; t += (race_cup - 1) * 2; dac_first = t; }
+            race_lit = k;
+            race_blink = k;
+            pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
             dac_count = 1;
             dac_load();
             palptr = pal;
             dac_first = cup_race + 4;
-            pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+            pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
             dac_count = 1;
             dac_load();
             wait_release(0);
             ticks = 0;
 joyloop:
-            v7ecf0 = cup_race;
+            cup_race_kept = cup_race;
             ticks = 0;
             player_keys = keys_one;
             ticks2 = 0;
@@ -324,30 +324,30 @@ joyloop:
             if (key_select)
                 btn_go = 1;
             while (8 >= ticks) {
-                if (last_scan == 1) {
-                    while (last_scan == 1)
+                if (last_scan == KEY_ESC) {
+                    while (last_scan == KEY_ESC)
                         ;
                     palptr = pal;
                     dac_first = cup_race + 4;
-                    pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
+                    pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
                     dac_count = 1;
-                    s364 = 0;
-                    s354 = 0;
+                    cup_lit = 0;
+                    cup_blink = 0;
                     dac_load();
                     goto mainloop;
                 }
             }
-            s358++;
-            if (s358 > 12) {
+            race_blink++;
+            if (race_blink > 12) {
                 dac_first = cup_race + 4;
-                if (s360) {
-                    pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
-                    s360 = 0;
+                if (race_lit) {
+                    pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
+                    race_lit = 0;
                 } else {
-                    pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
-                    s360 = 1;
+                    pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
+                    race_lit = 1;
                 }
-                s358 = 0;
+                race_blink = 0;
                 dac_count = 1;
                 palptr = pal;
                 dac_load();
@@ -369,8 +369,8 @@ joyloop:
             if (btn_go || n)
                 wait_or_key(20);
             if (btn_go) {
-                voice_play(0x12);
-                if (race_class != 4)
+                voice_play(V_PUF);
+                if (race_class != TIME_TRIAL)
                     return;
                 esc_now = 0;
                 trial_book(race_cup + cup_offset, cup_race, 0);
@@ -378,7 +378,7 @@ joyloop:
                     return;
                 palptr = pal;
                 dac_first = cup_race + 4;
-                pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
+                pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
                 dac_count = 1;
                 dac_load();
                 goto retry;
@@ -387,7 +387,7 @@ joyloop:
             if (n) {
                 palptr = pal;
                 dac_first = cup_race + 4;
-                pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
+                pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
                 dac_count = 1;
                 dac_load();
             }
@@ -397,7 +397,7 @@ joyloop:
                 if (cup_race < 1)
                     cup_race = 5;
                 dac_first = cup_race + 4;
-                pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+                pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
                 dac_count = 1;
                 dac_load();
             }
@@ -407,7 +407,7 @@ joyloop:
                 if (cup_race > 5)
                     cup_race = 1;
                 dac_first = cup_race + 4;
-                pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+                pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
                 dac_count = 1;
                 dac_load();
             }
@@ -415,11 +415,11 @@ joyloop:
         }
     }
     if (nav) {
-        s364 = 0;
-        s354 = 0;
-        { short t = race_cup + 0xe8; t += (race_cup - 1) * 2; dac_first = t; }
+        cup_lit = 0;
+        cup_blink = 0;
+        { short t = race_cup + 232; t += (race_cup - 1) * 2; dac_first = t; }
         dac_count = 1;
-        pal_flash(pal, dac_first, 1, 0, (int)pal7d84c);
+        pal_flash(pal, dac_first, 1, 0, (int)cup_pal);
         dac_load();
     }
     MATCH_KEEP(short, up);
@@ -434,14 +434,14 @@ joyloop:
             race_cup = 3;
     }
     if (nav) {
-        dac_first = race_cup + 0xe8 + (race_cup - 1) * 2;
-        pal_flash(pal, dac_first, 1, 1, (int)pal7d84c);
+        dac_first = race_cup + 232 + (race_cup - 1) * 2;
+        pal_flash(pal, dac_first, 1, 1, (int)cup_pal);
         dac_load();
     }
     if (esc_now == 0)
         goto mainloop;
-    for (k = 0; k <= 0x2ff; k++)
-        p7d718[k] = pal[k];
+    for (k = 0; k <= 767; k++)
+        next_pal[k] = pal[k];
     escaped = 1;
 }
 
@@ -452,31 +452,31 @@ void dac_load(void);
 /* 0x193a8: chooses the zone of a shoot-out */
 void zone_menu(void)
 {
-    char pal[0x300];            /* esp+0x000: working palette */
-    char name[0x28];
-    short flash;                  /* esp+0x328: pal_flash a4 toggle */
+    char pal[0x300];            /* working palette */
+    char name[40];
+    short flash;                  /* pal_flash a4 toggle */
     short i, idx;
 
     net_calls = 0;
-    byte_timeout = 0x550;
-    noise_timeout = 0x2a8;
+    byte_timeout = 1360;
+    noise_timeout = 680;
     if (cursong != song_menu2)
         music_start(song_menu2, 1);
     strcpy(netstats[1], " PLEASE SEE MAIN MENU TO ");
     strcpy(netstats[2], " FIND OUT HOW TO ORDER   ");
-    v88c58 = 1;
-    palptr = pal7d850;
+    from_cup_menu = 1;
+    palptr = screen_pal;
     strcpy(netstats[3], " THESE EXTRA ZONES.      ");
     getpalette();
-    fade_out(pal7d850);
-    page_draw = 0;
+    fade_out(screen_pal);
+    page_draw = PAGE_ONE;
     if (cup_offset != 0)
         strcpy(name, "BSBCS.PCX");
     else
         strcpy(name, "SBCS.PCX");
-    { char *p_ = pal7d848; datfind(name);
-    seekdat(telldat() + datsize() - 0x300);
-    readdat(p_, 0x300);
+    { char *p_ = zone_pal; datfind(name);
+    seekdat(telldat() + datsize() - 768);
+    readdat(p_, 768);
     pal_6bit_x((void *)p_); }
 
     pcx_load(name, 2);
@@ -495,11 +495,11 @@ void zone_menu(void)
             while (key_f10)
                 ;
     }
-    for (i = 0; i <= 0x2ff; i++)
-        pal[i] = pal7d848[i];
-    for (i = 5; i <= 0xa; i++)
-        pal_flash(pal, i, 1, 0, (int)pal7d848);
-    pal_flash(pal, zone_choice - 1, 1, 1, (int)pal7d848);
+    for (i = 0; i <= 767; i++)
+        pal[i] = zone_pal[i];
+    for (i = 5; i <= 10; i++)
+        pal_flash(pal, i, 1, 0, (int)zone_pal);
+    pal_flash(pal, zone_choice - 1, 1, 1, (int)zone_pal);
     fade_in((unsigned char *)pal);
     flash = 0;
     wait_release(0);
@@ -510,8 +510,8 @@ void zone_menu(void)
     dac_count = 1;
     palptr = pal;
     if (netgame && net_error) {
-        for (; i <= 0x2ff; i++)
-            p7d718[i] = pal[i];
+        for (; i <= 767; i++)
+            next_pal[i] = pal[i];
         escaped = 1;
         return;
     }
@@ -520,7 +520,7 @@ mainloop:
     ticks2 = 0;
     esc_now = 0;
     while (8 > ticks) {
-        if (last_scan == 1) {
+        if (last_scan == KEY_ESC) {
             esc_now = 1;
             break;
         }
@@ -548,7 +548,7 @@ mainloop:
     buttons_poll();
     if (ctl_keys[0][K_GO].down && (ctl_keys[0][K_GO].key == 0x48 || ctl_keys[0][K_GO].key == 0x50))
         btn_go = 0;
-    if (netgame == 1) {
+    if (netgame == HOST) {
         if (key_select)
             btn_go = 1;
         if (ctl_keys[0][K_LEFT].down)
@@ -559,7 +559,7 @@ mainloop:
             ctl_right = 1;
         if (ctl_up || key_up)
             ctl_left = 1;
-        if (netgame && link_edition == 1 && zone_choice > 7)
+        if (netgame && link_edition == SHAREWARE && zone_choice > 7)
             btn_go = 0;
         netkeys_pack();
     } else {
@@ -579,8 +579,8 @@ mainloop:
     net_calls++;
     if (net_calls > 1) {
         net_calls = 2;
-        byte_timeout = 0x88;
-        noise_timeout = 0x220;
+        byte_timeout = 136;
+        noise_timeout = 544;
     }
     if (net_error) {
         screen_keep();
@@ -590,12 +590,12 @@ mainloop:
         while (ticks <= 300)
             ;
         screen_back();
-        for (i = 0; i <= 0x2ff; i++)
-            p7d718[i] = pal[i];
+        for (i = 0; i <= 767; i++)
+            next_pal[i] = pal[i];
         escaped = 1;
         return;
     }
-    if (netgame == 2) {
+    if (netgame == GUEST) {
         ctl_left = keys_in & 1;
         ctl_right = keys_in & 2;
         btn_go = keys_in & 4;
@@ -609,7 +609,7 @@ joined:
         ticks = 0;
         ticks2 = 0;
         do {
-            if (last_scan == 1 && connected) {
+            if (last_scan == KEY_ESC && connected) {
                 sendfail = 1;
                 break;
             }
@@ -620,44 +620,44 @@ joined:
     dac_first = idx;
     if (i > 12) {
         if (flash) {
-            pal_flash(pal, idx, 1, 1, (int)pal7d848);
+            pal_flash(pal, idx, 1, 1, (int)zone_pal);
             flash = 0;
         } else {
-            pal_flash(pal, idx, 1, 0, (int)pal7d848);
+            pal_flash(pal, idx, 1, 0, (int)zone_pal);
             flash = 1;
         }
         dac_load();
         i = 0;
     }
     if (ctl_left) {
-        pal_flash(pal, idx, 1, 0, (int)pal7d848);
+        pal_flash(pal, idx, 1, 0, (int)zone_pal);
         flash = 0;
         dac_load();
         zone_choice--;
         i = 0;
         if (zone_choice < 6)
-            zone_choice = 0xb;
-        pal_flash(pal, zone_choice - 1, 1, 1, (int)pal7d848);
+            zone_choice = 11;
+        pal_flash(pal, zone_choice - 1, 1, 1, (int)zone_pal);
         dac_first = zone_choice - 1;
         dac_load();
     }
     if (ctl_right) {
-        pal_flash(pal, idx, 1, 0, (int)pal7d848);
+        pal_flash(pal, idx, 1, 0, (int)zone_pal);
         flash = 0;
         dac_load();
         zone_choice++;
         i = 0;
-        if (zone_choice > 0xb)
+        if (zone_choice > 11)
             zone_choice = 6;
-        pal_flash(pal, zone_choice - 1, 1, 1, (int)pal7d848);
+        pal_flash(pal, zone_choice - 1, 1, 1, (int)zone_pal);
         dac_first = zone_choice - 1;
         dac_load();
     }
     if (btn_go) {
-        voice_play(0x12);
+        voice_play(V_PUF);
         idx = 0;
         if (netgame == 0 && upgrade_lock && zone_choice > 7) {
-            voice_play(0x1a);
+            voice_play(V_NO);
             idx = 1;
             showlines(3, 1, 0);
         }
@@ -675,8 +675,8 @@ joined:
             ;
         screen_back();
     }
-    for (i = 0; i <= 0x2ff; i++)
-        p7d718[i] = pal[i];
+    for (i = 0; i <= 767; i++)
+        next_pal[i] = pal[i];
     escaped = 1;
 }
 
@@ -688,7 +688,7 @@ void ctl_label(char *label, char *line)
 
     if (netgame) {
         num = 0;
-        if (netgame == 1) {
+        if (netgame == HOST) {
             if (cur_player == 1) {
                 strcpy(label, "");
                 strcpy(line, "REMOTE IS CHOOSING A CAR");
@@ -738,15 +738,15 @@ void class_set(void)
     MATCH_KEEP(short, sel);
     MATCH_CUT(sel);
     switch (sel) {
-    case 4:                      /* TIME TRIAL (0x19eac's menu): no class line */
+    case 4:                      /* TIME TRIAL: no class line */
         catch_up = 20;
-        keep = 0x54;
+        keep = 84;
         strcpy(cls_name, "");
         break;
     case 1:                      /* AMATEUR CLASS */
         catch_up = 8;
         {
-            short line = 0x59 + (engine != 1);
+            short line = 89 + (engine != ENGINE_FAST);
 
             keep = line;
         }
@@ -754,18 +754,18 @@ void class_set(void)
         break;
     case 2:                      /* PRO CLASS */
         catch_up = 4;
-        if (engine == 1)
-            keep = 0x5e;
+        if (engine == ENGINE_FAST)
+            keep = 94;
         else
-            keep = 0x5c;
+            keep = 92;
         strcpy(cls_name, "PRO. ");
         break;
     case 3:                      /* CHAMPION CLASS */
         catch_up = 1;
-        if (engine == 1)
-            keep = 0x63;
+        if (engine == ENGINE_FAST)
+            keep = 99;
         else
-            keep = 0x5e;
+            keep = 94;
         strcpy(cls_name, "CHAMPION. ");
         break;
     }

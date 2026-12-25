@@ -6,15 +6,15 @@ void track_around(void)
     vecp = (int *)vectors + move_heading * 2;
     dir_x = *vecp++;
     dir_y = *vecp;
-    heading_minus = facing - 0x12;
+    heading_minus = facing - 18;
     if (heading_minus < 0)
-        heading_minus += 0x780;
+        heading_minus += HEADINGS;
     vecp = (int *)vectors + heading_minus * 2;
     dirr_x = *vecp++;
     dirr_y = *vecp;
-    heading_plus = facing + 0x12;
-    if (heading_plus >= 0x780)
-        heading_plus -= 0x780;
+    heading_plus = facing + 18;
+    if (heading_plus >= HEADINGS)
+        heading_plus -= HEADINGS;
     vecp = (int *)vectors + heading_plus * 2;
     dirl_x = *vecp++;
     dirl_y = *vecp;
@@ -31,24 +31,24 @@ void track_here(void)
 /* 0x28480: a box round everything that can be in view */
 void view_box(void)
 {
-    short x1, x2, y1, y2;               /* this order (one of five of 24) gives the registers */
+    short x1, x2, y1, y2;
 
-    sight_left = facing - 0xa0;
+    sight_left = facing - 160;
     if (sight_left < 0)
-        sight_left += 0x780;
+        sight_left += HEADINGS;
     vecp = (int *)(vectors + sight_left * 8);
     vec_x = *vecp++;
-    vec_k = 0x462;
+    vec_k = 1122;
     vec_y = *vecp;
     vec_scale();
     x1 = view_x + vec_kx;
     y1 = view_y + vec_ky;
-    sight_right = facing + 0xa0;
-    if (sight_right >= 0x780)
-        sight_right -= 0x780;
+    sight_right = facing + 160;
+    if (sight_right >= HEADINGS)
+        sight_right -= HEADINGS;
     vecp = (int *)(vectors + sight_right * 8);
     vec_x = *vecp++;
-    vec_k = 0x462;
+    vec_k = 1122;
     vec_y = *vecp;
     vec_scale();
     x2 = view_x + vec_kx;
@@ -98,7 +98,7 @@ void cycles_step(void)
     if (cycle_step == 3 && cycle_wait >= cycle_rest) {
         cycle_step = 4;
         cycle_wait = 0;
-        dac_src = cycle_pal + 0x3c;
+        dac_src = cycle_pal + 60;
         dac_put5();
     } else if (cycle_wait >= cycle_every && cycle_step != 3) {
         if (++cycle_step > 8)
@@ -118,10 +118,10 @@ void kart_dirframe(void)
     short a, r;
 
     pos = curdriver->pos;
-    octant = pos / 0xf0;
-    r = pos % 0xf0;
+    octant = pos / 240;
+    r = pos % 240;
     a = octant & 7;
-    if (r >= 0x78) {
+    if (r >= 120) {
         if (pos > octant) {
             if (++a > 7)
                 a = 0;
@@ -136,21 +136,21 @@ void players_frames(void)
 {
     short r, v;
 
-    octant = facing / 0xf0;
-    r = facing % 0xf0;
-    v88c30 = octant & 7;
-    if (r >= 0x78) {
+    octant = facing / 240;
+    r = facing % 240;
+    my_octant = octant & 7;
+    if (r >= 120) {
         if (octant < facing) {
-            if (++v88c30 > 7)
-                v88c30 = 0;
-        } else if (--v88c30 < 0)
-            v88c30 = 7;
+            if (++my_octant > 7)
+                my_octant = 0;
+        } else if (--my_octant < 0)
+            my_octant = 7;
     }
     curdriver = players;
     for (drv = 0; drv <= nplayers; drv++, curdriver++) {
         if (shoot_out || (two_race && drv < 2))
             kart_dirframe();
-        v = curdriver->view[cur_player] = dirtab706a0[v88c30][curdriver->direction];
+        v = curdriver->view[cur_player] = side_seen[my_octant][curdriver->direction];
         if (curdriver->glance[cur_player] == 0) {
             if (duck_shoot && drv > 0) {
                 curdriver->may_glance[cur_player] = 0;
@@ -167,9 +167,9 @@ void players_frames(void)
 /* 0x28998: makes and draws the list of everything in view */
 void sprites_build(void)
 {
-    v88bf4 = 0;
+    bump_now = 0;
     ncrecs = 0;
-    currec = ((char *)crecs);
+    currec = (char *)crecs;
     players_frames();
     players_project();
     ents_project();
@@ -187,18 +187,18 @@ void hit_timer(void)
     int lim, v, m;
 
     if (curdriver->hit == 1)
-        lim = 0x21;
+        lim = 33;
     else
-        lim = 0x32;
+        lim = 50;
     if (duck_shoot)
         lim = 4;
-    if (lim == 0x32) {
+    if (lim == 50) {
         switch (curdriver->hit) {
         case 2:
-            v = 0x19;
+            v = 25;
             break;
         case 3:
-            v = 0x18;
+            v = 24;
             break;
         }
         voice_check(v);
@@ -207,16 +207,16 @@ void hit_timer(void)
                 curdriver->hit = 3;
             else
                 curdriver->hit = 2;
-            v = (curdriver->hit == 2) + 0x18;
+            v = (curdriver->hit == 2) + 24;
             voice_check(v);
             if (voicebusy == 0)
                 voice_play(v);
         }
     }
-    if ((m = curdriver->hit_time, ticks2 - m) >= lim) {   /* the inlined since2() shape */
+    if ((m = curdriver->hit_time, ticks2 - m) >= lim) {
         curdriver->hit = 0;
         if (duck_shoot) {
-            voice_play(0xd);
+            voice_play(V_BOOM);
             curdriver->fall_frame = 0;
             curdriver->hit = 0;
             curdriver->in_water = 0;
@@ -225,8 +225,8 @@ void hit_timer(void)
                 duck_score += 2;
             else
                 duck_score++;
-            if (duck_score > 0x63)
-                duck_score = 0x63;
+            if (duck_score > 99)
+                duck_score = 99;
         }
     }
 }
@@ -244,21 +244,21 @@ void kart_catchup(int n)
                     d = speeds[cpu_top];
                     switch (n) {
                     case 7:
-                        d += 0x28;
+                        d += 40;
                         break;
                     case 6:
-                        d += 0x24;
+                        d += 36;
                         break;
                     case 5:
-                        d += 0x1c;
+                        d += 28;
                         break;
                     case 4:
-                        d += 0x10;
+                        d += 16;
                         break;
                     }
                     curdriver->pace = 3;
                     curdriver->fast_speed = d;
-                    curdriver->fast_frames = 0x7d00;
+                    curdriver->fast_frames = 32000;
                     cpu_steps = curdriver->fast_speed;
                 }
             } else if (curdriver->pace == 3)
@@ -296,7 +296,7 @@ void kart_catchup(int n)
 /* 0x28cac: moves the computer's drivers along the line */
 void cpu_drive(void)
 {
-    short dir, x, step, y, k;           /* this order (of 120) gives the game's registers */
+    short dir, x, step, y, k;
     int lim, gap, j;
 
     curdriver = players;
@@ -347,14 +347,14 @@ void cpu_drive(void)
                     for (k = 7; k >= 1; k--) {
                         if (k == drv)
                             continue;
-                        if (abs(players[k].x - x) + abs(players[k].y - y) < 0x14) {
-                            cpu_steps += 0x3c;
+                        if (abs(players[k].x - x) + abs(players[k].y - y) < 20) {
+                            cpu_steps += 60;
                             break;
                         }
                     }
                 }
                 if (kid_mode && race_over == 0) {
-                    cpu_steps -= 0xc;
+                    cpu_steps -= 12;
                     if (cpu_steps <= 4)
                         cpu_steps = 4;
                 }
@@ -369,7 +369,7 @@ void cpu_drive(void)
                         if (++curdriver->line_part > nlines)
                             curdriver->line_part = 0;
                         curline = &trklines[curdriver->line_part];
-                        curdriver->direction = curline->f06;
+                        curdriver->direction = curline->direction;
                         curdriver->line_at = (int)curline->pts;
                         curdriver->line_left = curline->n;
                     }
@@ -379,7 +379,7 @@ void cpu_drive(void)
                         lim = 0;
                     for (j = 0; j <= lim; j++) {
                         if (karts[j].jump == 0 && karts[j].crashed == 0 && race_over == 0
-                            && abs(curdriver->x - players[j].x) + abs(curdriver->y - players[j].y) < 0xe) {
+                            && abs(curdriver->x - players[j].x) + abs(curdriver->y - players[j].y) < 14) {
                             curdriver->touched = 1;
                             karts[j].touched = 1;
                         }
@@ -399,27 +399,27 @@ void kart_frame(void)
     turn_left = 0;
     turn_right = 0;
     if (fall_state) {
-        if (fall_state == 1) {
+        if (fall_state == FALL_UP) {
             vecp = (int *)(vectors + facing * 8);
-            vec_k = 0x40;
+            vec_k = 64;
             vec_x = *vecp;
             vecp++;
             vec_y = *vecp;
             vecp--;
             vec_scale();
-            i7d610 = -i7d610;
-            i7d620 = -i7d620;
-            view_x += i7d610;
-            view_y += i7d620;
-            if (view_x > 0xbfe)
-                view_x = 0xbfe;
-            if (view_y > 0xbfe)
-                view_y = 0xbfe;
-            if (view_x < 0x400)
-                view_x = 0x400;
-            if (view_y < 0x400)
-                view_y = 0x400;
-            vec_k = 0x7c;
+            vec_kx_alias = -vec_kx_alias;
+            vec_ky_alias = -vec_ky_alias;
+            view_x += vec_kx_alias;
+            view_y += vec_ky_alias;
+            if (view_x > 3070)
+                view_x = 3070;
+            if (view_y > 3070)
+                view_y = 3070;
+            if (view_x < 1024)
+                view_x = 1024;
+            if (view_y < 1024)
+                view_y = 1024;
+            vec_k = 124;
             vec_scale();
             at_x = view_x + vec_kx;
             at_y = view_y + vec_ky;
@@ -427,17 +427,17 @@ void kart_frame(void)
     } else {
         if (curkart->jump) {
             curkart->speed = hop_speed;
-            if (curkart->jump_frames > 4 && curkart->jump_frames <= 6 && curkart->anim != 0xe) {
+            if (curkart->jump_frames > 4 && curkart->jump_frames <= 6 && curkart->anim != 14) {
                 curkart->anim_frame = 0;
-                curkart->anim = 0xe;
-                curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                curkart->anim = 14;
+                curkart->pic = &spin_anim[curkart->anim_frame][cur_player];
                 curkart->anim_time = ticks2;
             }
-            if (curkart->anim == 0xe) {
+            if (curkart->anim == 14) {
                 if (++curkart->anim_frame >= 8)
                     kart_anim2();
                 else
-                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                    curkart->pic = &spin_anim[curkart->anim_frame][cur_player];
             }
             steer_left = 0;
             steer_right = 0;
@@ -515,7 +515,7 @@ void kart_frame(void)
                 btn_go = 0;
             if (!shoot_out && !two_race && !duck_shoot) {
                 if (btn_brake && lights_shown) {
-                    if (anikick == 0 && anitimer >= 0x36) {
+                    if (anikick == 0 && anitimer >= 54) {
                         anikick = 1;
                         ani_dope();
                         anitimer = 0;
@@ -525,9 +525,9 @@ void kart_frame(void)
             }
             if (btn_brake && curkart->throttle > 0) {
                 btn_go = 0;
-                voice_check(0x11);
+                voice_check(V_SKID);
                 if (voicebusy == 0)
-                    voice_play(0x11);
+                    voice_play(V_SKID);
                 curkart->throttle -= 8;
                 if (curkart->throttle < 0)
                     curkart->throttle = 0;
@@ -543,11 +543,11 @@ void kart_frame(void)
                         if (shoot_out || duck_shoot)
                             curkart->throttle += 6;
                         else
-                            curkart->throttle += 0xa;
+                            curkart->throttle += 10;
                     } else
-                        curkart->throttle = 0x36;
-                    if (curkart->throttle > 0x64)
-                        curkart->throttle = 0x64;
+                        curkart->throttle = 54;
+                    if (curkart->throttle > 100)
+                        curkart->throttle = 100;
                     if (players[cur_player].smoke == 0) {
                         players[cur_player].smoke = 1;
                         players[cur_player].smoke_step = 0;
@@ -562,7 +562,7 @@ void kart_frame(void)
             curkart->speed = speeds[curkart->throttle];
             if (curkart->jump == 0 && curkart->skid == 0 && curkart->spin == 0 && curkart->throttle
                 && btn_hop && curkart->hop == 0) {
-                voice_play(0x11);
+                voice_play(V_SKID);
                 { struct kart *c = curkart;
                     curkart->hop_frames = 1;
                     curkart->hop = (steer_right != 0) + 1;
@@ -574,27 +574,27 @@ void kart_frame(void)
                     curkart->skid = 1;
                     curkart->anim = 3;
                     curkart->anim_frame = 0;
-                    curkart->pic = &kd7b4d8[0][cur_player];
+                    curkart->pic = &skid_anim[0][cur_player];
                 } else {
                     curkart->anim_frame = 6;
                     curkart->anim = 4;
                     curkart->skid = 2;
-                    curkart->pic = &kd7b4d8[6][cur_player];
+                    curkart->pic = &skid_anim[6][cur_player];
                 }
             }
-            if (curkart->jump == 0 && surf_class != 0xa)
+            if (curkart->jump == 0 && surf_class != SURF_RAMP)
                 kart_state();
         }
         move_speed = curkart->speed;
         move_heading = facing;
         kart_move();
-        if (surf_class == 2 && curkart->boost == 0) {
+        if (surf_class == SURF_BOOST && curkart->boost == 0) {
             curkart->boost = 1;
             curkart->boost = in_zone();
             if (curkart->boost) {
-                voice_play(0xc);
-                curkart->throttle = 0xa0;
-                curkart->boost_frames = 0x10;
+                voice_play(V_WARP);
+                curkart->throttle = 160;
+                curkart->boost_frames = 16;
                 curkart->speed = speeds[curkart->throttle];
             }
         } else if (curkart->throttle <= 0)
@@ -613,7 +613,7 @@ void kart_frame(void)
                 if (--curkart->anim_frame <= 6)
                     { KEEP_CURKART() kart_anim2(); }
                 else
-                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                    curkart->pic = &spin_anim[curkart->anim_frame][cur_player];
                 break;
             case 2:
                 if (curkart->spin)
@@ -622,7 +622,7 @@ void kart_frame(void)
                 if (++curkart->anim_frame >= 6)
                     kart_anim2();
                 else
-                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                    curkart->pic = &spin_anim[curkart->anim_frame][cur_player];
                 break;
             case 3:
                 if (curkart->skid)
@@ -630,7 +630,7 @@ void kart_frame(void)
                 if (++curkart->anim_frame >= 3)
                     kart_anim2();
                 else
-                    curkart->pic = kd7b4d8[curkart->anim_frame] + cur_player;
+                    curkart->pic = skid_anim[curkart->anim_frame] + cur_player;
                 break;
             case 4:
                 if (curkart->skid)
@@ -638,36 +638,36 @@ void kart_frame(void)
                 if (--curkart->anim_frame <= 3)
                     kart_anim2();
                 else
-                    curkart->pic = &kd7b4d8[curkart->anim_frame][cur_player];
+                    curkart->pic = &skid_anim[curkart->anim_frame][cur_player];
                 break;
             case 6:
                 if (curkart->anim_frame != 0) {
                     if (--curkart->anim_frame == 0)
-                        *(int *)&curkart->f02 = ticks2;
-                } else if (since2(*(int *)&curkart->f02) >= 3)
+                        *(int *)&curkart->look_time = ticks2;
+                } else if (since2(*(int *)&curkart->look_time) >= 3)
                     curkart->anim = 8;
-                curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
+                curkart->pic = &look_anim[curkart->anim_frame][cur_player];
                 break;
             case 7:
                 if (curkart->anim_frame != 4) {
                     if (++curkart->anim_frame == 4)
-                        *(int *)&curkart->f02 = ticks2;
-                } else if (since2(*(int *)&curkart->f02) >= 3)
+                        *(int *)&curkart->look_time = ticks2;
+                } else if (since2(*(int *)&curkart->look_time) >= 3)
                     curkart->anim = 9;
-                curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
+                curkart->pic = &look_anim[curkart->anim_frame][cur_player];
                 break;
             case 8:
                 if (++curkart->anim_frame >= 2) {
                     curkart->looking = 0; curkart->anim = 0; curkart->anim_frame = 2; curkart->anim_end = 2;
-                    { int j = curkart->anim_frame; int i = cur_player; curkart->pic = &tb7b518[j][i]; }
+                    { int j = curkart->anim_frame; int i = cur_player; curkart->pic = &turn_anim[j][i]; }
                 } else
-                    curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
+                    curkart->pic = &look_anim[curkart->anim_frame][cur_player];
                 break;
             case 9:
                 if (--curkart->anim_frame <= 2) {
-                    curkart->looking = 0; curkart->anim = 0; curkart->anim_frame = 2; curkart->anim_end = 2; curkart->pic = &tb7b518[curkart->anim_frame][cur_player];
+                    curkart->looking = 0; curkart->anim = 0; curkart->anim_frame = 2; curkart->anim_end = 2; curkart->pic = &turn_anim[curkart->anim_frame][cur_player];
                 } else
-                    curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
+                    curkart->pic = &look_anim[curkart->anim_frame][cur_player];
                 break;
             case 5:
                 if (curkart->anim_frame < curkart->anim_end)
@@ -676,34 +676,34 @@ void kart_frame(void)
                     curkart->anim_frame--;
                 if (curkart->anim_frame == curkart->anim_end)
                     curkart->anim = 0;
-                curkart->pic = &tb7b518[curkart->anim_frame][cur_player];
+                curkart->pic = &turn_anim[curkart->anim_frame][cur_player];
                 break;
             case 10:
-                if (v88c9c <= 3) {
+                if (cheers <= 3) {
                     voice_check(myplayer);
                     if (voicebusy == 0) {
                         voice_play(myplayer);
-                        v88c9c++;
+                        cheers++;
                     }
                 }
                 if (++lose_pic == lose_pics) {
                     lose_pic = 5;
-                    v88c3a++;
+                    end_rounds++;
                 }
-                curkart->pic = (int *)kd7b378 + lose_pic;
+                curkart->pic = (int *)lose_anim + lose_pic;
                 break;
             case 13:
                 if (++win_pic == win_pics) {
                     win_pic = 0;
-                    v88c3a++;
+                    end_rounds++;
                 }
-                curkart->pic = kd7b238[win_pic];
+                curkart->pic = win_anim[win_pic];
                 break;
             case 14:
                 if (++curkart->anim_frame >= 8)
                     kart_anim2();
                 else
-                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                    curkart->pic = &spin_anim[curkart->anim_frame][cur_player];
                 break;
             }
         }

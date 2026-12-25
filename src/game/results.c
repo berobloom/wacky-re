@@ -3,8 +3,8 @@
 /* 0x2b270: the points of all drivers; returns where the player stands */
 void leaderboard(short *x, short *y, short *who, short *place, short *x2, short *y2, short *who2, short *place2)
 {
-    char buf[0x28];
-    char name[0x28];
+    char buf[40];
+    char name[40];
     int i;
     int row;
     short draw;
@@ -14,10 +14,10 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
     strcpy(buf, " LEADER BOARD AFTER ");
     strcat(buf, racename);
     strcat(buf, " ");
-    { int x_ = (0x140 - (int)strlen(buf) * 0xb) / 2; row = 0x32; wtext((short)x_, 4, buf, 0); }
+    { int x_ = (320 - (int)strlen(buf) * 11) / 2; row = 50; wtext((short)x_, 4, buf, 0); }
     strcpy(buf, "POINTS");
-    wtext(0x37, 0x22, buf, 0);
-    wtext(0xdf, 0x22, buf, 0);
+    wtext(55, 34, buf, 0);
+    wtext(223, 34, buf, 0);
     for (i = 1; (short)i <= nplayers + 1; i++) {
         p = standings[(short)i].player;
         { short v = standings[(short)i].score; itoa(v, buf, 10); }
@@ -26,9 +26,9 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
             buf[2] = 0;
             buf[0] = '0';
         }
-        col = (short)i <= 4 ? 2 : 0xaa;
+        col = (short)i <= 4 ? 2 : 170;
         if ((short)i == 5)
-            row = 0x32;
+            row = 50;
         { unsigned v_ = col; spr_x = v_; }
         spr_y = row;
         strcpy(name, " ");
@@ -55,19 +55,19 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
             draw = 0;
         }
         if (draw) {
-            spr_w = 0x26;
+            spr_w = 38;
             sprptr = faces[p].img[0];
-            spr_h = 0x1c;
+            spr_h = 28;
             spr_draw();
         }
-        row += 0x26;
+        row += 38;
     }
 }
 
 /* 0x2b558: a number of two large digits */
 void bigdigits(int x, int y, int n)
 {
-    char buf[0xc];
+    char buf[12];
 
     itoa(n, buf, 10);
     if (buf[1] == 0) {
@@ -75,37 +75,37 @@ void bigdigits(int x, int y, int n)
         buf[2] = 0;
         buf[0] = '0';
     }
-    spr_w = 0x16;
-    spr_h = 0x1d;
+    spr_w = 22;
+    spr_h = 29;
     spr_x = x;
     spr_y = y;
-    sprptr = font6e350[(unsigned char)buf[0]];
+    sprptr = big_digits[(unsigned char)buf[0]];
     spr_draw();
-    sprptr = font6e350[(unsigned char)buf[1]];
-    spr_x += 0x16;
+    sprptr = big_digits[(unsigned char)buf[1]];
+    spr_x += 22;
     spr_draw();
-    spr_x += 0x16;
+    spr_x += 22;
 }
 
 /* 0x2b5e8: before (0) and after a duck shoot, with its four best */
 void duck_screen(int after)
 {
-    char buf[0x50];
-    char name[0x28];
-    char num[0x50];
+    char buf[80];
+    char name[40];
+    char num[80];
     int i, j, found, y;
     short x;
     int w;
 
     pcx_load("ORDER.PCX", 2);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     pcx_skip = 0;
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     pcx_src = screen2;
     pcx_blit();
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     if (after) {
         found = 0;
         for (i = 0; i <= 3; i++) {
@@ -117,14 +117,14 @@ void duck_screen(int after)
         if (found) {
             MUSIC_ONCE(song_win);
             enter_name(name, "DUCK SHOOT HALL OF FAME", 0xf);
-            palptr = pal7d850;
+            palptr = screen_pal;
             getpalette();
-            fade_out(pal7d850);
+            fade_out(screen_pal);
             pcx_skip = 0;
-            page_draw = 0;
+            page_draw = PAGE_ONE;
             pcx_src = screen2;
             pcx_blit();
-            page_draw = 0;
+            page_draw = PAGE_ONE;
             for (i = 0; i <= 3; i++) {
                 if (duck_score >= duckfame[i].score) {
                     if (i != 3) {
@@ -142,29 +142,29 @@ void duck_screen(int after)
         strcpy(buf, "YOUR DUCK SCORE");
     } else
         strcpy(buf, "THE WACKY DUCK SHOOT");
-    wtext((0x140 - (int)strlen(buf) * 0xb) / 2, 0xa, buf, 0);
+    wtext((320 - (int)strlen(buf) * 11) / 2, 10, buf, 0);
     if (after)
-        bigdigits(0x8a, 0x3c, duck_score);
+        bigdigits(138, 60, duck_score);
     else {
         strcpy(buf, "YOU HAVE TWO MINUTES TO");
-        w = (0x140 - (int)strlen(buf) * 8) / 2;
-        print_at(w, 0x1e, buf, 0);
+        w = (320 - (int)strlen(buf) * 8) / 2;
+        print_at(w, 30, buf, 0);
         strcpy(buf, "BLAST AS MANY DUCKS AS YOU CAN!");
-        w = (0x140 - (int)strlen(buf) * 8) / 2;
-        print_at(w, 0x28, buf, 0);
+        w = (320 - (int)strlen(buf) * 8) / 2;
+        print_at(w, 40, buf, 0);
     }
-    spr_y = 0x3c;
-    spr_w = 0x26;
-    spr_h = 0x1c;
+    spr_y = 60;
+    spr_w = 38;
+    spr_h = 28;
     sprptr = faces[digger_face].img[7];
-    spr_x = 0x4c;
+    spr_x = 76;
     spr_draw();
     sprptr = faces[duck_face].img[1];
-    spr_x = 0xcd;
+    spr_x = 205;
     spr_draw();
     strcpy(buf, "THE WACKY DUCK TOP SHOOTERS");
-    wtext((0x140 - (int)strlen(buf) * 0xb) / 2, 0x6e, buf, 0);
-    y = 0x82;
+    wtext((320 - (int)strlen(buf) * 11) / 2, 110, buf, 0);
+    y = 130;
     for (i = 0; i <= 3; i++) {
         strcpy(buf, duckfame[i].name);
         strcat(buf, " ");
@@ -175,100 +175,100 @@ void duck_screen(int after)
             num[0] = '0';
         }
         strcat(buf, num);
-        x = (0x140 - (int)strlen(buf) * 8) / 2;
+        x = (320 - (int)strlen(buf) * 8) / 2;
         print_at(x, (short)y, buf, 0);
-        y += 0xa;
+        y += 10;
     }
     if (!after)
         return;                         /* the intro call ends here - no PRESS FIRE, no fade */
     if (cursong != song_menu2)
         music_start(song_menu2, 1);
     strcpy(buf, "PRESS FIRE");
-    w = (0x140 - (int)strlen(buf) * 8) / 2;
-    print_at(w, 0xb4, buf, 0);
+    w = (320 - (int)strlen(buf) * 8) / 2;
+    print_at(w, 180, buf, 0);
     page_show();
     if (key_f10) {
         screenshot();
         while (key_f10)
             ;
     }
-    fade_in((unsigned char *)v7d854 = main_pal);
+    fade_in((unsigned char *)fade_pal = main_pal);
     wait_input(0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     escaped = 0;
 }
 
 /* 0x2bbd8: who won, after races of two players */
 void overall_winner(void)
 {
-    char buf[0x50];
+    char buf[80];
     int i, w, t;
 
     if (cursong != song_menu2)
         music_start(song_menu2, 1);
     net_calls = 0;
-    byte_timeout = 0x440;
-    noise_timeout = 0x2a8;
+    byte_timeout = 1088;
+    noise_timeout = 680;
     pcx_load("ORDER.PCX", 0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     pcx_skip = 0;
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     pcx_src = screen0;
     pcx_blit();
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     for (i = 0; i < 2; i++) {
         if (karts[i].wins > hits_target)
             karts[i].wins = hits_target;
     }
     if (karts[0].wins == karts[1].wins)
-        w = 0xff;
+        w = 255;
     else if (karts[0].wins > karts[1].wins)
         w = myplayer;
     else
         w = player_two;
-    if (w == 0xff)
+    if (w == 255)
         strcpy(buf, "YOU HAVE BOTH DRAWN!");
     else {
         strcpy(buf, driver_names[w]);
         strcat(buf, " IS THE OVERALL WINNER!");
     }
-    print_at((short)((0x140 - (int)strlen(buf) * 8) / 2), 0x36, buf, 0);
-    if (w == 0xff) {
-        spr_y = 0x56;
-        spr_w = 0x26;
-        spr_h = 0x1c;
+    print_at((short)((320 - (int)strlen(buf) * 8) / 2), 54, buf, 0);
+    if (w == 255) {
+        spr_y = 86;
+        spr_w = 38;
+        spr_h = 28;
         sprptr = faces[myplayer].img[0];
-        spr_x = 0x78;
+        spr_x = 120;
         spr_draw();
         sprptr = faces[player_two].img[0];
-        spr_x += 0x28;
+        spr_x += 40;
         spr_draw();
     } else {
-        spr_y = 0x56;
-        spr_w = 0x26;
-        spr_h = 0x1c;
+        spr_y = 86;
+        spr_w = 38;
+        spr_h = 28;
         sprptr = faces[w].img[0];
-        spr_x = 0x8d;
+        spr_x = 141;
         spr_draw();
     }
     strcpy(buf, "PRESS FIRE");
-    if (netgame && netgame != 1)
+    if (netgame && netgame != HOST)
         strcpy(buf, "WAITING FOR PLAYER ONE TO PRESS FIRE");
-    print_at((short)((0x140 - (int)strlen(buf) * 8) / 2), 0xb4, buf, 0);
+    print_at((short)((320 - (int)strlen(buf) * 8) / 2), 180, buf, 0);
     page_show();
     if (key_f10) {
         screenshot();
         while (key_f10)
             ;
     }
-    fade_in((unsigned char *)v7d854 = main_pal);
+    fade_in((unsigned char *)fade_pal = main_pal);
     if (netgame) {
-        byte_timeout = 0xaa0;
-        noise_timeout = 0x2a8;
+        byte_timeout = 2720;
+        noise_timeout = 680;
         ctl_left = 0;
         ctl_right = 0;
         ctl_up = 0;
@@ -277,30 +277,30 @@ void overall_winner(void)
         btn_fire = 0;
         btn_brake = 0;
         btn_hop = 0;
-        if (netgame == 1)
+        if (netgame == HOST)
             wait_input(0);
         chat_out = 0;
         keys_out = 0;
-        if (netgame == 1)
+        if (netgame == HOST)
             keys_out = 1;
         net_error = net_key(keys_out, chat_out, 0);
         t = ticks;
-        while (ticks - t < 0x2c)
+        while (ticks - t < 44)
             ;
         if (net_error) {
             screen_keep();
             msgbox("EXCESSIVE ERRORS!", 0);
             ticks = 0;
             ticks2 = 0;
-            while (ticks <= 0x12c)
+            while (ticks <= 300)
                 ;
             screen_back();
         }
     } else
         wait_input(0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
 }
 
 void scores_screen(void);
@@ -337,9 +337,9 @@ void race_results(void)
     struct podium pods[8];
     short npod;
     short tick;
-    short pod2;
+    short mypod2;
     short j1;
-    char buf[0x28];
+    char buf[40];
     short first;
     short j4;
     short j5;
@@ -380,32 +380,32 @@ void race_results(void)
         }
     }
     pcx_load("ORDER.PCX", 0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
-    page_draw = 0;
+    fade_out(screen_pal);
+    page_draw = PAGE_ONE;
     pcx_skip = 0;
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     pcx_src = screen0;
     pcx_blit();
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     leaderboard(&x, &y, &who, &place, &x2, &y2, &who2, &place2);
-    page_from = 0;
-    page_to = 0x7d00;
+    page_from = PAGE_ONE;
+    page_to = PAGE_BACK;
     page_copy();
-    w = 0xc;
+    w = 12;
     frame = 0;
     sprptr = faces[who].img[0];
-    spr_w = 0x26;
+    spr_w = 38;
     spr_x = x;
-    spr_h = 0x1c;
+    spr_h = 28;
     spr_y = y;
     spr_draw();
     if (two_race) {
         sprptr = faces[who2].img[0];
-        spr_w = 0x26;
+        spr_w = 38;
         spr_x = x2;
-        spr_h = 0x1c;
+        spr_h = 28;
         spr_y = y2;
         spr_draw();
     }
@@ -415,28 +415,28 @@ void race_results(void)
         while (key_f10_alias)
             ;
     }
-    page_draw = 0x3e80;
-    fade_in((unsigned char *)v7d854 = main_pal);
-    page_from = 0x7d00;
+    page_draw = PAGE_TWO;
+    fade_in((unsigned char *)fade_pal = main_pal);
+    page_from = PAGE_BACK;
     ticks = 0;
     ticks2 = 0;
-    w = 0xc;
+    w = 12;
     for (;;) {
         ticks = 0;
         page_to = page_draw;
         page_copy();
         spr_x = x;
         spr_y = y;
-        spr_w = 0x26;
+        spr_w = 38;
         sprptr = faces[who].img[frame];
-        spr_h = 0x1c;
+        spr_h = 28;
         spr_draw();
         if (two_race) {
             spr_x = x2;
             spr_y = y2;
-            spr_w = 0x26;
+            spr_w = 38;
             sprptr = faces[who2].img[frame];
-            spr_h = 0x1c;
+            spr_h = 28;
             spr_draw();
         }
         player_keys = keys_one;
@@ -445,9 +445,9 @@ void race_results(void)
         if (key_select)
             btn_go = 1;
         if (netgame) {
-            byte_timeout = 0x220;
-            noise_timeout = 0x2a8;
-            if (netgame != 1) {
+            byte_timeout = 544;
+            noise_timeout = 680;
+            if (netgame != HOST) {
                 ctl_left_v = 0;
                 ctl_right_v = 0;
                 ctl_up_v = 0;
@@ -459,21 +459,21 @@ void race_results(void)
             }
             keys_out = 0;
             chat_out = 0;
-            if (netgame == 1) {
+            if (netgame == HOST) {
                 if (btn_go)
                     keys_out = 1;
                 else
                     keys_out = 0;
             }
             net_error = net_key(keys_out, chat_out, 0);
-            if (netgame != 1 && keys_in == 1)
+            if (netgame != HOST && keys_in == 1)
                 btn_go = 1;
             if (net_error) {
                 screen_keep();
                 msgbox("EXCESSIVE ERRORS!", 0);
                 ticks = 0;
                 ticks2 = 0;
-                while (ticks <= 0x12c)
+                while (ticks <= 300)
                     ;
                 screen_back();
                 goto done;
@@ -485,10 +485,10 @@ void race_results(void)
             while (key_f10_alias)
                 ;
         }
-        if (page_draw == 0)
-            page_draw = 0x3e80;
+        if (page_draw == PAGE_ONE)
+            page_draw = PAGE_TWO;
         else
-            page_draw = 0;
+            page_draw = PAGE_ONE;
         while (w >= ticks)
             ;
         if (btn_go)
@@ -503,14 +503,14 @@ void race_results(void)
         short save;
         pcx_src = screen0;
         save = page_draw;
-        page_draw = 0;
+        page_draw = PAGE_ONE;
         pcx_blit();
-        page_from = 0;
-        page_to = 0x3e80;
+        page_from = PAGE_ONE;
+        page_to = PAGE_TWO;
         page_draw = save;
     }
     page_copy();
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     page_show();
     if (key_f10_alias) {
         screenshot();
@@ -537,7 +537,7 @@ void race_results(void)
             r += n;
         k++;
     } while (k <= npod && r <= j3);
-    pod2 = mypod = 0;
+    mypod2 = mypod = 0;
     for (dy = 1; dy <= 5; dy++)
         pods[dy].n = 0;
     for (k3 = 1; k3 <= npod; k3++) {
@@ -548,7 +548,7 @@ void race_results(void)
             if (pods[k3].pl[j3] == myplayer)
                 mypod = k3;
             if (tick == player_two)
-                pod2 = k3;
+                mypod2 = k3;
         }
         pods[k3].done = 0;
     }
@@ -556,91 +556,91 @@ void race_results(void)
     pods[5].n = 0;
     if (mypod == 0) {
         pods[4].n = 1;
-        pods[4].x = 0xa;
-        pods[4].y = 0x9e;
+        pods[4].x = 10;
+        pods[4].y = 158;
         pods[4].pl[1] = myplayer;
     }
-    if (two_race && pod2 == 0) {
+    if (two_race && mypod2 == 0) {
         pods[5].n = 1;
-        pods[5].x = 0x110;
-        pods[5].y = 0x9e;
+        pods[5].x = 272;
+        pods[5].y = 158;
         pods[5].pl[1] = player_two;
     }
-    if (mypod && bonus_race != 2 && race_class == 3 && bonus_won && !two_race) {
+    if (mypod && bonus_race != 2 && race_class == CHAMP && bonus_won && !two_race) {
         strcpy(netstats[1], " YOU HAVE WON THE RIGHT TO ENTER ");
         strcpy(netstats[2], " THE BONUS TRACK! THIS GIVES YOU ");
         strcpy(netstats[3], " THE CHANCE TO GET MORE POINTS!! ");
-        showlines(3, 0, 0x220);
+        showlines(3, 0, 544);
         bonus_race = 1;
         goto done;
     }
-    pods[1].x = 0x8e;
-    pods[1].y = 0x96;
-    pods[2].x = 0x55;
-    pods[2].y = 0x92;
-    pods[3].x = 0xc5;
-    pods[3].y = 0x8f;
+    pods[1].x = 142;
+    pods[1].y = 150;
+    pods[2].x = 85;
+    pods[2].y = 146;
+    pods[3].x = 197;
+    pods[3].y = 143;
     for (k4 = 1; k4 <= npod; k4++) {
-        n = (pods[k4].n - 1) * 0x1c;
+        n = (pods[k4].n - 1) * 28;
         MATCH_KEEP(short, n);
-        pods[k4].gx = pods[k4].x + 0xb;
+        pods[k4].gx = pods[k4].x + 11;
         pods[k4].gy = 0;
         pods[k4].gyend = pods[k4].y - n;
-        pods[k4].gyend -= 0xb;
+        pods[k4].gyend -= 11;
     }
 strcpy(buf, "THE ROSTRUM");
     pods[1].g = 2;
     pods[2].g = 1;
     pods[3].g = 0;
     win_pic = 0;
-    x = (0x140 - (int)strlen(buf) * 8) / 2;
+    x = (320 - (int)strlen(buf) * 8) / 2;
     dx = 0;
-    dy = 0xaa;
-    print_at(x, 0x3c, buf, 0);
+    dy = 170;
+    print_at(x, 60, buf, 0);
     ticks = 0;
     ticks2 = 0;
     pcx_load("WIN.PCX", 0);
-    pp = v7d858;
+    pp = work_pal;
     datfind("WIN.PCX");
-    seekdat(telldat() + datsize() - 0x300);
-    readdat(pp, 0x300);
+    seekdat(telldat() + datsize() - 768);
+    readdat(pp, 768);
     pal_6bit_x(pp);
-    while (ticks < 0x190)
+    while (ticks < 400)
         ;
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     pcx_skip = 0;
     {
         short save;
         pcx_src = screen0;
         save = page_draw;
-        page_draw = 0;
+        page_draw = PAGE_ONE;
         pcx_blit();
-        page_from = 0;
-        page_to = 0x7d00;
+        page_from = PAGE_ONE;
+        page_to = PAGE_BACK;
         page_draw = save;
     }
     page_copy();
-    fade_in((unsigned char *)v7d858);
+    fade_in((unsigned char *)work_pal);
     music88bcc = 0;
     if (npod) ;
     MUSIC_ONCE(song_win);
-    page_draw = 0x3e80;
+    page_draw = PAGE_TWO;
     phase = 1;
-    page_from = 0x7d00;
+    page_from = PAGE_BACK;
     ticks = 0;
     ticks2 = 0;
     frame = 0;
     tick = 0;
     dstate = 0;
-    v88bec = (race_cup - 1) * 2;
+    cup_first = (race_cup - 1) * 2;
     dt = 0;
     ft = 0;
     songdone = 0;
     if (!musicon)
         songdone = 1;
-    voice_play(0x12);
+    voice_play(V_PUF);
     for (;;) {
     frame_began = ticks;
 page_to = page_draw;
@@ -651,15 +651,15 @@ page_to = page_draw;
         }
         switch (phase) {
         case 1:
-            spr_w = 0x26;
-            spr_h = 0x1c;
+            spr_w = 38;
+            spr_h = 28;
             sprptr = puff_pics[frame];
             for (j5 = 1; j5 <= 5; j5++) {
                 spr_y = pods[j5].y;
                 spr_x = pods[j5].x;
                 for (j4 = 1; j4 <= pods[j5].n; j4++) {
                     spr_draw();
-                    spr_y -= 0x1c;
+                    spr_y -= 28;
                 }
             }
             if (tick > 2) {
@@ -674,30 +674,30 @@ page_to = page_draw;
             }
             break;
         case 2:
-            if (tick >= 0x20 && dstate == 0) {
+            if (tick >= 32 && dstate == 0) {
                 dstate = 1;
                 dfr = 0;
                 tick = 0;
                 dt = 0;
             }
-            spr_w = 0x26;
-            spr_h = 0x1c;
+            spr_w = 38;
+            spr_h = 28;
             for (k6 = 1; k6 <= 5; k6++) {
                 spr_x = pods[k6].x;
                 spr_y = pods[k6].y;
                 for (j5 = 1; j5 <= pods[k6].n; j5++) {
                     if (!two_race && pods[k6].pl[j5] == myplayer)
-                        sprptr = (char *)*(curkart->pic = &kd7b378[frame]);
+                        sprptr = (char *)*(curkart->pic = &lose_anim[frame]);
                     else if (k6 == 4 || k6 == 5) {
                         if (k6 == 4)
-                            curkart->pic = &kd7b238[win_pic][0];
+                            curkart->pic = &win_anim[win_pic][0];
                         else
-                            curkart->pic = &kd7b238[win_pic][1];
+                            curkart->pic = &win_anim[win_pic][1];
                         sprptr = (char *)*curkart->pic;
                     } else
                         sprptr = faces[pods[k6].pl[j5]].img[0];
                     spr_draw();
-                    spr_y -= 0x1c;
+                    spr_y -= 28;
                 }
             }
             if (ft > 2) {
@@ -710,10 +710,10 @@ page_to = page_draw;
             if (win_pic == 8)
                 win_pic = 0;
             if (dstate) {
-                sprptr = cup_pics[dfr + v88bec];
-                spr_w = 0x1c;
+                sprptr = cup_pics[dfr + cup_first];
+                spr_w = 28;
                 spr_x = dx;
-                spr_h = 0x17;
+                spr_h = 23;
                 spr_y = dy;
                 spr_draw();
                 if (dt > 1) {
@@ -723,7 +723,7 @@ page_to = page_draw;
                 if (dfr == 2)
                     dfr = 0;
                 if (dstate == 1) {
-                    dx += 0x10;
+                    dx += 16;
                     if (dx >= pods[1].x + 6) {
                         dstate = 2;
                         tick = 0;
@@ -735,17 +735,17 @@ page_to = page_draw;
         }
         if (phase > 1) {
             for (k7 = 1; k7 <= npod; k7++) {
-                sprptr = flags7eb24[pods[k7].g];
-                spr_w = 0xf;
+                sprptr = flag_pics[pods[k7].g];
+                spr_w = 15;
                 spr_x = pods[k7].gx;
-                spr_h = 0xd;
+                spr_h = 13;
                 spr_y = pods[k7].gy;
                 spr_draw();
-                pods[k7].gy += 0xe;
+                pods[k7].gy += 14;
                 if (pods[k7].gy >= pods[k7].gyend) {
                     pods[k7].gy = pods[k7].gyend;
                     if (!pods[k7].done)
-                        voice_play(0x17);
+                        voice_play(V_DROP);
                     pods[k7].done = 1;
                 }
             }
@@ -756,9 +756,9 @@ page_to = page_draw;
         if (key_select)
             btn_go = 1;
         if (netgame) {
-            byte_timeout = 0x220;
-            noise_timeout = 0x2a8;
-            if (netgame != 1) {
+            byte_timeout = 544;
+            noise_timeout = 680;
+            if (netgame != HOST) {
                 ctl_left_v = 0;
                 ctl_right_v = 0;
                 ctl_up_v = 0;
@@ -770,25 +770,25 @@ page_to = page_draw;
             }
             keys_out = 0;
             chat_out = 0;
-            if (netgame == 1) {
+            if (netgame == HOST) {
                 if (btn_go)
                     keys_out = 1;
                 else
                     keys_out = 0;
             }
             net_error = net_key(keys_out, chat_out, 0);
-            if (netgame != 1 && keys_in == 1)
+            if (netgame != HOST && keys_in == 1)
                 btn_go = 1;
             if (net_error) {
                 screen_keep();
                 msgbox("EXCESSIVE ERRORS!", 0);
                 ticks = 0;
                 ticks2 = 0;
-                while (ticks <= 0x12c)
+                while (ticks <= 300)
                     ;
                 screen_back();
-                for (frame = 0; frame <= 0x2ff; frame++)
-                    p7d718[frame] = v7d858[frame];
+                for (frame = 0; frame <= 767; frame++)
+                    next_pal[frame] = work_pal[frame];
                 goto done;
             }
         }
@@ -803,10 +803,10 @@ page_to = page_draw;
         dt++;
         ft++;
         tick++;
-        if (page_draw == 0)
-            page_draw = 0x3e80;
+        if (page_draw == PAGE_ONE)
+            page_draw = PAGE_TWO;
         else
-            page_draw = 0;
+            page_draw = PAGE_ONE;
         if (!btn_go)
             continue;
         if (btn_go && mypod != 1)
@@ -818,36 +818,36 @@ page_to = page_draw;
             break;
         }
     }
-    for (i4 = 0; i4 <= 0x2ff; i4++)
-        p7d718[i4] = v7d858[i4];
+    for (i4 = 0; i4 <= 767; i4++)
+        next_pal[i4] = work_pal[i4];
 done:
-    page_draw = 0x3e80;
+    page_draw = PAGE_TWO;
 }
 
 /* 0x2d264: the text for the place in the race */
 void result_msg(void)
 {
     msg_shown = 1;
-    if (race_class == 4)
+    if (race_class == TIME_TRIAL)
         strcpy(msg_text, "TIMES HAVE BEEN RECORDED");
     else {
         switch (players[cur_player].place) {
         case 1:
-            if (race_class == 4) {
+            if (race_class == TIME_TRIAL) {
                 if (cup_race != 5)
                     strcpy(msg_text, "YOU ARE TOO GOOD! TRY A REAL RACE!");
             } else
                 strcpy(msg_text, praise1[cup_race - 1]);
             break;
         case 2:
-            if (race_class == 4) {
+            if (race_class == TIME_TRIAL) {
                 if (cup_race != 5)
                     strcpy(msg_text, "YOU ARE GOOD! TRY A REAL RACE!");
             } else
                 strcpy(msg_text, praise2[cup_race - 1]);
             break;
         case 3:
-            if (race_class == 4) {
+            if (race_class == TIME_TRIAL) {
                 if (cup_race != 5)
                     strcpy(msg_text, "YOU ARE GOOD! TRY A REAL RACE!");
             } else
@@ -855,6 +855,6 @@ void result_msg(void)
             break;
         }
     }
-    msg_x = (0x140 - (int)strlen(msg_text) * 8) / 2;
+    msg_x = (320 - (int)strlen(msg_text) * 8) / 2;
 }
 

@@ -6,7 +6,7 @@
 /* 0x2e238: starts to record or play a demo */
 void demo_start(void)
 {
-    if (demo_state == 1) {
+    if (demo_state == DEMO_RECORD) {
         strcpy((char *)file_name, (char *)track_name);
         strcat((char *)file_name, ".MAC");
         demo_out = fopen((char *)file_name, "wb");
@@ -79,7 +79,7 @@ void trial_book(int a, int b, int show)
 {
     int at;
     int j;
-    char title[0x50];
+    char title[80];
     int idx;
     int newlap;
     int bestlap;
@@ -87,8 +87,8 @@ void trial_book(int a, int b, int show)
     int pos;
     int ry;
     int ox;
-    char buf[0x50];
-    char num[0x50];
+    char buf[80];
+    char num[80];
     int my;
     int mx;
     int i;
@@ -104,18 +104,18 @@ void trial_book(int a, int b, int show)
     int rx;
 
     pcx_load("ORDER.PCX", 0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
     entered = 0;
-    fade_out(pal7d850);
+    fade_out(screen_pal);
     pcx_skip = 0;
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     pcx_src = screen0;
     pcx_blit();
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     switch (a) {
     case 1:
-        MATCH_KEEP(int, i);       /* emits nothing, see above; so do the next five */
+        MATCH_KEEP(int, i);
         strcpy(title, "BRONZE WHEELS. TRACK ");
         idx = b;
         break;
@@ -143,7 +143,7 @@ void trial_book(int a, int b, int show)
     idx--;
     itoa(b, num, 10);
     strcat(title, num);
-    if (records_engine == 1)
+    if (records_engine == ENGINE_FAST)
         strcat(title, ". 12HP");
     else
         strcat(title, ". 6HP");
@@ -174,14 +174,14 @@ void trial_book(int a, int b, int show)
         if (pos != -1) {
             MUSIC_ONCE(song_win);
             enter_name(name, "TIME TRIAL - HALL OF FAME!", 15);
-            palptr = pal7d850;
+            palptr = screen_pal;
             getpalette();
-            fade_out(pal7d850);
+            fade_out(screen_pal);
             pcx_skip = 0;
-            page_draw = 0;
+            page_draw = PAGE_ONE;
             pcx_src = screen0;
             pcx_blit();
-            page_draw = 0;
+            page_draw = PAGE_ONE;
             entered = 1;
             if (total_time <= trials[idx].race) {
                 trials[idx].race = total_time;
@@ -205,7 +205,7 @@ void trial_book(int a, int b, int show)
             }
         }
     }
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     y = 8;
     spr_x = center_x(strlen(title) * 11);
     wtext(spr_x, y, title, 0);
@@ -275,11 +275,11 @@ void trial_book(int a, int b, int show)
     ry = y - 10;
     if (!show) {
         strcpy(buf, "SEE IF YOU CAN BEAT THESE!");
-        y = 0x9e;
+        y = 158;
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
         strcpy(buf, "PRESS FIRE");
-        y = 0xb4;
+        y = 180;
         spr_x = center_x(strlen(buf) * 8);
         print_at_s(spr_x, y, buf, 0);
     }
@@ -287,17 +287,17 @@ void trial_book(int a, int b, int show)
     MATCH_KEEP(int, nx);
     MATCH_KEEP(int, nx);
     MATCH_KEEP(int, nx);
-    page_draw = 0;
+    page_draw = PAGE_ONE;
     if (entered)
         trial_write(engine);
     if (cursong != song_menu2)
         music_start(song_menu2, 1);
-    page_from = 0;
-    page_to = 0x7d00;
+    page_from = PAGE_ONE;
+    page_to = PAGE_BACK;
     first = 1;
     page_copy();
     i = 0;
-    page_from = 0x7d00;
+    page_from = PAGE_BACK;
     wait_release(0);
     do {
         ticks = 0;
@@ -312,7 +312,7 @@ void trial_book(int a, int b, int show)
         }
         spr_w = 12;
         spr_h = 13;
-        sprptr = gn7eae4;
+        sprptr = arrow_pic;
         if (newlap != -1) {
             spr_x = nx - ox;
             spr_y = oy + ny;
@@ -337,7 +337,7 @@ void trial_book(int a, int b, int show)
         }
         if (first) {
             first = 0;
-            v7d854 = main_pal;
+            fade_pal = main_pal;
             fade_in((unsigned char *)main_pal);
             if (!newlap) {
                 strcpy(title, "YOU HAVE THE BEST LAP TIME EVER!");
@@ -345,7 +345,7 @@ void trial_book(int a, int b, int show)
                 msgbox(title, 0);
                 ticks = 0;
                 ticks2 = 0;
-                while (ticks <= 0x12c)
+                while (ticks <= 300)
                     ;
                 screen_back();
                 if (newrace != -1) {
@@ -354,7 +354,7 @@ void trial_book(int a, int b, int show)
                     msgbox(title, 0);
                     ticks = 0;
                     ticks2 = 0;
-                    while (ticks <= 0x12c)
+                    while (ticks <= 300)
                         ;
                     screen_back();
                 }
@@ -364,15 +364,15 @@ void trial_book(int a, int b, int show)
                 msgbox(title, 0);
                 ticks = 0;
                 ticks2 = 0;
-                while (ticks <= 0x12c)
+                while (ticks <= 300)
                     ;
                 screen_back();
             }
         }
-        if (page_draw == 0)
-            page_draw = 0x3e80;
+        if (page_draw == PAGE_ONE)
+            page_draw = PAGE_TWO;
         else
-            page_draw = 0;
+            page_draw = PAGE_ONE;
         do {
             esc_now = 0;
             done = 0;
@@ -384,7 +384,7 @@ void trial_book(int a, int b, int show)
             buttons_poll();
             if (key_select)
                 done = 1;
-            if (last_scan == 1) {
+            if (last_scan == KEY_ESC) {
                 done = 1;
                 esc_now = 1;
             }
@@ -396,15 +396,15 @@ void trial_book(int a, int b, int show)
             }
             if (btn_go || btn_fire || btn_brake || btn_hop)
                 done = 1;
-        } while (ticks < 0x22 && !done);
+        } while (ticks < 34 && !done);
     } while (!done);
-    while (last_scan == 1)
+    while (last_scan == KEY_ESC)
         ;
     wait_release(0);
-    palptr = pal7d850;
+    palptr = screen_pal;
     getpalette();
-    fade_out(pal7d850);
-    page_draw = 0;
+    fade_out(screen_pal);
+    page_draw = PAGE_ONE;
     page_show();
     if (key_f10) {
         screenshot();

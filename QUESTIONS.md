@@ -64,7 +64,7 @@ pointer to the finding, and leave it here so the number stays valid.
    byte counter in EDX and indexes [edx+ebx+0x6aab6]; ours strength-reduces to [eax+disp]. (c) Loads of
    order_a[k]/order_b[k] are interleaved between stores in the game, before the f1c store. Struct player
    is now offset-complete (pack(1), size 0x68; an extra 2-byte field showed up as imul $0x6a in the
-   listing - the struct size is checkable via any imul $0x68 in matched callers).   Data points (faces_load 0x173C4, near-miss 1080/1183): Watcom sinks `mp = myplayer; q = (int *)v7d868;`
+   listing - the struct size is checkable via any imul $0x68 in matched callers).   Data points (faces_load 0x173C4, near-miss 1080/1183): Watcom sinks `mp = myplayer; q = (int *)setp;`
    below two later constant stores (game emits them first, both in declaration form and assignment form);
    the game also keeps the local short `mp` homed in DI across calls while our build reloads [myplayer]
    after every call (same for `q` = EBP loaded at entry, written back at exit). fread argument registers
@@ -116,7 +116,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    ours swaps them (n in EAX, dx spilled). Declaration orders, `register`, initializers do not move it.
    Data point (players_project 0x255d4, near miss ~130 instrdiffs): the game promotes the global loop
    pointer curdriver (`for (curdriver = players, drv = 0; ...; curdriver++, drv++)`) into EBX, storing it
-   before the in_sector/isqrt calls and at the exit; kart_draw 0x24bcc gets the same promotion of v7d868
+   before the in_sector/isqrt calls and at the exit; kart_draw 0x24bcc gets the same promotion of setp
    in our build, players_project does not, even cut down to the bounds test and the in_sector call, and
    not with a local short counter (`drv = i;` in the body) like kart_draw's either. Same in
    ents_project 0x25a78 (curent/ECX) and shots_project 0x2632c (curshot/ECX), while shots_move 0x2602c,
@@ -154,7 +154,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    **per-car lock** (car id 0..7). Evidence: `cars_menu` blocks the confirm control when
    `car_locked[car under the cursor] != 0` (0x1ac0e-0x1ac3f, 0x1b461-0x1b491) and plays voice
    `0x1a` plus the three `" PLEASE READ ORDERING INFO "` lines (0x1b493-0x1b4dc);
-   `ents_show` draws the 9x0x36 `lp7d804` sprite over an ent whose flag is set
+   `ents_show` draws the 9x0x36 `locked_pic` sprite over an ent whose flag is set
    (0x1462d-0x14659). The only writer is `cars_lock` (clears 0..7, sets [0],[1],[5],[6]) when
    `netgame && link_edition == 1` or, off-net, when `upgrade_lock` - and `upgrade_lock` is CONFIRMED the
    shareware flag (1 when neither `42.GAM` nor `20.GAM` is in WACKY.DAT, 0x34463-0x344d4),
@@ -271,7 +271,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    `com_getc` 0x105b0 is the same case: called at `link_open` 0x1dc7f and `dial` 0x1dfc2 (the only difference left
    in either) and at the `net_end` family, while `com_waitfor` inlines it.
 
-7. **OPEN** (findings/scores.md): what are the 46-byte records of `tbl77758`
+7. **OPEN** (findings/scores.md): what are the 46-byte records of `scores`
    (0x77758, row 1 at 0x77ba8), who fills them, and are the two strings at +6 and
    +0x1a a name and the stamp `date_text` builds? Evidence so far: `score_row` picks
    `row = race_cup + cup_offset` and groups of 8 records (0, +0x170, +0x2e0); 0x1cfb4-0x1d01d
@@ -281,7 +281,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    `date_text` builds - which also decides whether the month index (seconds - 1, 0x1ca08)
    is a real bug in the shipping game.
 
-8. **OPEN** (findings/menus.md): who writes the control names at `ctl_names77432` (0x77432,
+8. **OPEN** (findings/menus.md): who writes the control names at `ctl_names` (0x77432,
    `cfg_setup` + 0x30a: eight 84-byte records of six 14-byte strings), and where do the strings
    come from? Evidence: all zero in the image; only two reads reference the address directly
    (`tools/le/xref.py ww 0x77432` -> `add edx,0x77432` at 0x1c43d and 0x1c52c, both in
@@ -394,7 +394,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
     SETUP.EXE never reads or writes the record area either (field census empty), so no shipped
     program explains the order; it stays SPECULATIVE authoring data. Original question: why do the 24 default records of `WACKY.ING` start their class
     groups at slot 0 / 4 / 7? CONFIRMED (byte dump of the DAT entry `WACKY.ING`, decoded with the
-    `tbl77758` record shape): the block is a 0x42 header + 24 records of 0x2e = 0x492 exactly; every
+    `scores` record shape): the block is a 0x42 header + 24 records of 0x2e = 0x492 exactly; every
     record is ("MAR 1994", "KNOCK ME OFF!", f04 = 0) and (f00, f02) runs 1/0-7, 2/4-7+0-3, 3/7+0-6.
     Also CONFIRMED (`tools/le/rangexref.py ww 0x7ee1c 0x7f2ae`): nothing in WW.EXE touches the
     record area, so this table is data the game carries but never reads. SPECULATIVE: the rotated
@@ -411,7 +411,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
     21 1e 1f 22 23`; `main` puts the block's address into `keys_one`/`keys_two`(+0xc)/`player_keys`/`keytab`
     (0x35d39-0x35d57) and `cars_menu` 0x1a380 tests its bytes indexed (0x1abc2, 0x1b3db);
     `ctl_setup` 0x14b00 reads `cfg_setup` +0x08..+0x12 (0x14ba6-0x14bf4) and `main` requires
-    `w77430 == 0xfa` (0x36072); control names ("LEFT CURSOR", "ALT", "SPACE", ...) sit inside
+    `cfg_check == 0xfa` (0x36072); control names ("LEFT CURSOR", "ALT", "SPACE", ...) sit inside
     `cfg_setup` at 0x77432. LIKELY: the per-player key map and its names. Test that would settle
     it: run `SETUP.EXE`, change two keys, diff `WACKY.CFG` against this copy (the diff offsets name
     the slots).
@@ -529,7 +529,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
     span before calling a run thin.
 
 25. **RESOLVED** iter 73 (unrelocated literals in `race_load`; see the end of this entry) (iter 71, `tools/link/racetest.sh` race-grid screen, findings/video.md "The race HUD box
-    loses its bright-yellow figure"): inside the race HUD box (`img7d83c`, drawn by `draw_status`
+    loses its bright-yellow figure"): inside the race HUD box (`weapon_panel`, drawn by `draw_status`
     0x12f80 at 0x1313a-0x13168, 41x38 at `spr_x` 0x11 / `spr_y` 6) the game paints a figure of
     ~1380 shot px of full-bright yellow (255,255,0) at shot px x50-95, y26-82 and our build paints
     black there - the box frame itself matches ((239,195,0): 536 px vs 540 px). Not a fade or

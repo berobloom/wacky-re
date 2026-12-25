@@ -4,15 +4,12 @@
 /* ---- serial.c */
 
 extern char lit600a0[];                  /* 0x600a0 */
-extern char lit72350[];                  /* 0x72350 */
-extern char lit72354[];                  /* 0x72354 */
-extern char lit72356[];                  /* 0x72356 */
-extern char lit7b238[];                  /* 0x7b238 */
-extern char lit7b378[];                  /* 0x7b378 */
+extern char win_anim_mem[];                  /* 0x7b238 */
+extern char lose_anim_mem[];                  /* 0x7b378 */
 extern char medal_file[];                  /* 0x80ace */
-extern char lit6e728[];                  /* 0x6e728 */
-extern char lit70660[];                  /* 0x70660 */
-extern char lit7cbe8[];                  /* 0x7cbe8 */
+extern char set_two[];                  /* 0x6e728 */
+extern char set_one[];                  /* 0x70660 */
+extern char row_table[];                  /* 0x7cbe8 */
 extern unsigned short crctbl[256];       /* 0x7d380 */
 extern short comport;                    /* 0x88cba */
 extern short comirq;                     /* 0x88cbe */
@@ -132,7 +129,7 @@ extern struct ctl_key ctl_keys[2][6];              /* 0x7b6d8 */
 extern char go_key;                      /* 0x7b6dc */
 extern char go_key_down;                      /* 0x7b6dd */
 extern char cfg_setup[0x630];             /* 0x77128 */
-#pragma aux cfg_setup "_cfg77128w"
+#pragma aux cfg_setup "_pad_one"
 extern short sfxon;                      /* 0x7ee4e */
 extern struct voice voices[27];          /* 0x7a9c8 */
 extern short voicebusy;                  /* 0x88c62 */
@@ -212,23 +209,23 @@ extern short split_screen;                     /* 0x88bde */
 extern int status_y;                       /* 0x7ec7c */
 extern char *medal_pic;                   /* 0x7eb5c */
 extern char *map_pic;                   /* 0x7eb3c */
-extern char *img7d83c;                   /* 0x7d83c */
-extern char *img7eb60;                   /* 0x7eb60 */
-extern char *img7d814;                   /* 0x7d814 */
-extern char *img7d810;                   /* 0x7d810 */
-extern struct rec14 rec7c208[];          /* 0x7c208 */
+extern char *weapon_panel;                   /* 0x7d83c */
+extern char *duck_panel;                   /* 0x7eb60 */
+extern char *lives_panel;                   /* 0x7d814 */
+extern char *ammo_panel;                   /* 0x7d810 */
+extern struct rec14 demo_pics[];          /* 0x7c208 */
 extern short drv;                     /* 0x88b72 */
 extern short demo_no;                     /* 0x88c8e */
 extern short pcx_skip;                   /* 0x88b4a: added to the page's address after each row by pcx_blit; always 0 */
-extern short v88bf4;                     /* 0x88bf4 */
+extern short bump_now;                     /* 0x88bf4 */
 extern short ncrecs;                     /* 0x88b78 */
 extern short lights_shown;                     /* 0x88c38 */
 extern short view_on_two;                     /* 0x7eb82 */
 extern volatile char key_f10_alias;           /* 0x88ccd */
-extern char *pal7d850;                   /* 0x7d850 */
-extern char *p6a97c;                     /* 0x6a97c */
+extern char *screen_pal;                   /* 0x7d850 */
+extern char *back_pic;                     /* 0x6a97c */
 extern char *pcx_src;                    /* 0x7d714: the packed picture that pcx_blit and pcx_tiles read */
-extern char *p7d718;                     /* 0x7d718 */
+extern char *next_pal;                     /* 0x7d718 */
 extern char *currec;                     /* 0x7d86c */
 extern char *anidata;                    /* 0x7ea90 */
 extern int anidope;                      /* 0x7ead8 */
@@ -236,14 +233,14 @@ extern int anitimer;                     /* 0x7ed24 */
 extern int anikick;                      /* 0x7ed40 */
 extern int aniphase;                     /* 0x7eaf4 */
 extern int aniframe;                     /* 0x7eb18 */
-extern int ani7eb0c;                     /* 0x7eb0c */
-extern int ani7ea98;                     /* 0x7ea98 */
-extern int ani7ea8c;                     /* 0x7ea8c */
-extern int ani7ea94;                     /* 0x7ea94 */
+extern int ani_y;                     /* 0x7eb0c */
+extern int ani_x;                     /* 0x7ea98 */
+extern int burp_on;                     /* 0x7ea8c */
+extern int burp_x;                     /* 0x7ea94 */
 extern int anistart;                     /* 0x7ea80 */
 extern char *anip1;                      /* 0x7eb34 */
 extern char *anip2;                      /* 0x7eb30 */
-extern int ani7ea9c;                     /* 0x7ea9c */
+extern int burp_y;                     /* 0x7ea9c */
 
 /* ---- sprites.c */
 
@@ -273,38 +270,38 @@ extern char *lap_pics[];                  /* 0x6e410 */
 extern char *lives_pics[];                  /* 0x6e440 */
 extern char *cup_pics[];                  /* 0x7c800 */
 extern char *genef_pics[];                  /* 0x7d6d8 */
-extern char *ic7ea84;                    /* 0x7ea84 */
-extern char *hm7d740;                    /* 0x7d740 */
-extern char *hm7d73c;                    /* 0x7d73c */
-extern char *hm7d738;                    /* 0x7d738 */
-extern char *hm7d734;                    /* 0x7d734 */
-extern char *hm7d730;                    /* 0x7d730 */
-extern char *hm7d72c;                    /* 0x7d72c */
-extern char *hm7d724;                    /* 0x7d724 */
-extern char *hm7d720;                    /* 0x7d720 */
-extern char *hm7d71c;                    /* 0x7d71c */
-extern char *hm7d728;                    /* 0x7d728 */
-extern char *lp6e720;                    /* 0x6e720 */
-extern char *lp6e724;                    /* 0x6e724 */
-extern char *lp7d804;                    /* 0x7d804 */
+extern char *speed_panel;                    /* 0x7ea84 */
+extern char *hog_pics;                    /* 0x7d740 */
+extern char *fire_pic;                    /* 0x7d73c */
+extern char *side_pic;                    /* 0x7d738 */
+extern char *drop1_pic;                    /* 0x7d734 */
+extern char *drop2_pic;                    /* 0x7d730 */
+extern char *drop3_pic;                    /* 0x7d72c */
+extern char *marker1_pics;                    /* 0x7d724 */
+extern char *marker2_pics;                    /* 0x7d720 */
+extern char *marker3_pics;                    /* 0x7d71c */
+extern char *ice_pics;                    /* 0x7d728 */
+extern char *wrong_way1;                    /* 0x6e720 */
+extern char *wrong_way2;                    /* 0x6e724 */
+extern char *locked_pic;                    /* 0x7d804 */
 extern char *gn7eb28;                    /* 0x7eb28 */
-extern char *gn7eb2c;                    /* 0x7eb2c */
+extern char *caret_pic;                    /* 0x7eb2c */
 extern char *gn7eb44;                    /* 0x7eb44 */
 extern char *gn7eb48;                    /* 0x7eb48 */
 extern char *gn7c7f4;                    /* 0x7c7f4 */
 extern char *gn7c7f8;                    /* 0x7c7f8 */
 extern char *gn7c7fc;                    /* 0x7c7fc */
-extern char *gn7eae8;                    /* 0x7eae8 */
-extern char *gn7c528;                    /* 0x7c528 */
-extern char *gn7c52c;                    /* 0x7c52c */
-extern char *gn7eae4;                    /* 0x7eae4 */
+extern char *taken_pic;                    /* 0x7eae8 */
+extern char *mark_pic;                    /* 0x7c528 */
+extern char *swipe_pic;                    /* 0x7c52c */
+extern char *arrow_pic;                    /* 0x7eae4 */
 extern short nsprattr;                   /* 0x88b82 */
 extern struct ent ents[9];               /* 0x73938 */
 extern short nents;                      /* 0x88b8e */
-extern short *p7d838;                    /* 0x7d838 */
-extern short *p7d764;                    /* 0x7d764 */
-extern short *tab6e470[];                /* 0x6e470 */
-extern short *tab6e560[];                /* 0x6e560 */
+extern short *scalep;                    /* 0x7d838 */
+extern short *scale_size;                    /* 0x7d764 */
+extern short *scales[];                /* 0x6e470 */
+extern short *scales_ent[];                /* 0x6e560 */
 extern int car_locked[];                     /* 0x7d338 */
 extern short car_taken;                     /* 0x88c68 */
 extern short wfont_w;                     /* 0x88c2e */
@@ -397,14 +394,14 @@ extern short fall_pics;                     /* 0x88c4e */
 extern short win_pics;                     /* 0x88c50 */
 extern short lose_pics;                     /* 0x88c52 */
 extern int face_mem;                       /* 0x7d6c8 */
-extern int v7d868;                       /* 0x7d868 */
-extern int v7d87c;                       /* 0x7d87c */
-extern int v7d884;                       /* 0x7d884 */
-extern int v7d888;                       /* 0x7d888 */
+extern int setp;                       /* 0x7d868 */
+extern int set_now;                       /* 0x7d87c */
+extern int set_onep;                       /* 0x7d884 */
+extern int set_twop;                       /* 0x7d888 */
 extern char face_files[];                  /* 0x7bba0 */
-extern char sp7b2d0b[];                  /* 0x7b2d0 */
-extern char sp7b324b[];                  /* 0x7b324 */
-extern char sp7b374b[];                  /* 0x7b374 */
+extern char fall_anim_mem[];                  /* 0x7b2d0 */
+extern char up_anim_mem[];                  /* 0x7b324 */
+extern char lose_anim_less[];                  /* 0x7b374 */
 extern short link_split;                     /* 0x88bd0 */
 extern short cup_race;                     /* 0x88b88 */
 extern short file_found;                     /* 0x88bd6 */
@@ -412,25 +409,24 @@ extern short zone;                     /* 0x88c90 */
 extern int bonus_won;                       /* 0x7ed98 */
 extern int bonus_race;                       /* 0x7ec80 */
 extern int race_song;                       /* 0x7eb00 */
-extern char *v7eb54;                     /* 0x7eb54 */
+extern char *page_src;                     /* 0x7eb54 */
 extern char placeic_c[];                 /* 0x6e6ec */
 #pragma aux placeic_c "_arr6e6ec"
 
 /* ---- race_menus.c */
 
 extern int song_menu2;                       /* 0x7c658 */
-extern int v7ecf0;                       /* 0x7ecf0 */
+extern int cup_race_kept;                       /* 0x7ecf0 */
 extern int upgrade_lock;                       /* 0x7e574 */
 extern short dac_first;                  /* 0x88b1e */
 extern short dac_count;                  /* 0x88b10 */
-extern short v88c58;                     /* 0x88c58 */
+extern short from_cup_menu;                     /* 0x88c58 */
 extern char esc_now;                      /* 0x88cec */
-extern char *pal7d84c;                   /* 0x7d84c */
-extern char p6aaae[];                    /* 0x6aaae */
-extern char str7c854[];                  /* 0x7c854 */
-extern char str7c890[];                  /* 0x7c890 */
-extern char str7c8cc[];                  /* 0x7c8cc */
-extern char *pal7d848;                   /* 0x7d848 */
+extern char *cup_pal;                   /* 0x7d84c */
+extern char msg1_alias[];                  /* 0x7c854 */
+extern char msg2_alias[];                  /* 0x7c890 */
+extern char msg3_alias[];                  /* 0x7c8cc */
+extern char *zone_pal;                   /* 0x7d848 */
 extern short zone_choice;                     /* 0x88c96 */
 extern int catch_up;                       /* 0x7ece0 */
 extern char cls_name[];                  /* 0x6aa40 */
@@ -438,18 +434,17 @@ extern char cls_name[];                  /* 0x6aa40 */
 /* ---- car_select.c */
 
 extern int v7ecc8;                       /* 0x7ecc8 */
-extern short *tab6e5b0[];                /* 0x6e5b0 */
+extern short *scales_text[];                /* 0x6e5b0 */
 extern int hits_target;                  /* 0x7eda0 */
-extern char v7b6df[];                    /* 0x7b6df */
-extern short cfg7712c;                   /* 0x7712c */
-extern char *v7d854;                     /* 0x7d854 */
+extern short no_joy2;                   /* 0x7712c */
+extern char *fade_pal;                     /* 0x7d854 */
 extern short duck_face_alias;                     /* 0x7ec6c */
 extern short digger_face_alias;                     /* 0x7ec70 */
-extern char tbl77758[];                  /* 0x77758 */
+extern char scores[];                  /* 0x77758 */
 extern char *cur_score;                     /* 0x7d8a8 */
-extern char ctl_names77432[];            /* 0x77432 */
-extern short cfg77128w;                  /* 0x77128 */
-extern short cfg7712a;                   /* 0x7712a */
+extern char ctl_names[];            /* 0x77432 */
+extern short pad_one;                  /* 0x77128 */
+extern short pad_two;                   /* 0x7712a */
 extern short menu_fade;                  /* 0x88bda: 1 when the next menu has to fade in; the `fade` of menu() */
 
 /* ---- scores.c */
@@ -464,13 +459,13 @@ extern char modemdial[];                 /* 0x771bc */
 extern char phone[];                     /* 0x7ebdc */
 extern short resume_game;                     /* 0x88c98 */
 extern short demo_count;                     /* 0x88c9a */
-extern short w88bce;                     /* 0x88bce */
-extern short w88c08;                     /* 0x88c08 */
+extern short song_turn;                     /* 0x88bce */
+extern short race_next;                     /* 0x88c08 */
 extern int demo_cup;                       /* 0x7ec5c */
 extern int demo_race;                       /* 0x7ec58 */
 extern int demo_player;                       /* 0x7ec60 */
 extern int v7ec90;                       /* 0x7ec90 */
-extern int v7ec68;                       /* 0x7ec68 */
+extern int demo_quit;                       /* 0x7ec68 */
 
 /* ---- main_menu.c */
 
@@ -485,18 +480,18 @@ extern short link_detail;                     /* 0x88cb8 */
 extern struct saved_game saved_games[];               /* 0x774e4 */
 #pragma aux saved_games "_ctl774e4"
 extern struct pbook pbook[];             /* 0x77284 */
-extern int cfg77174;                     /* 0x77174 */
-extern int cfg77178;                     /* 0x77178 */
+extern int cable_port;                     /* 0x77174 */
+extern int modem_port;                     /* 0x77178 */
 extern int v7ebb4;                       /* 0x7ebb4 */
 extern int v7ebd0;                       /* 0x7ebd0 */
 extern int v7ebd8;                       /* 0x7ebd8 */
 extern short after_intro;                     /* 0x88bd4 */
-extern short v88c1e;                     /* 0x88c1e */
+extern short detail_kept;                     /* 0x88c1e */
 extern short optmap;                     /* 0x775d0 */
 extern short optclock;                   /* 0x775d2 */
 extern short optspeed;                   /* 0x775d4 */
 extern char *faces_mem;                     /* 0x7d708 */
-extern char str7c944[];                  /* 0x7c944 */
+extern char msg5[];                  /* 0x7c944 */
 
 /* ---- karts.c */
 
@@ -521,33 +516,33 @@ extern struct player *curdriver;            /* 0x7d800 */
 extern struct shot shots[61];            /* 0x7f2b0 */
 #pragma aux shots "_arr7f2b0"
 extern struct shot *curshot;              /* 0x7d874 */
-extern int tb7b448[][2];                 /* 0x7b448 */
+extern int spin_anim[][2];                 /* 0x7b448 */
 extern struct kart *kart_kept;              /* 0x7d5ac */
 extern short cur_player_kept;                     /* 0x88b02 */
-extern int tb7b518[][2];                 /* 0x7b518 */
+extern int turn_anim[][2];                 /* 0x7b518 */
 extern short turn_right;                     /* 0x88b90 */
 extern short turn_left;                     /* 0x88b92 */
 extern short race_state;                     /* 0x88c44 */
 extern short steer_left;                     /* 0x88b8c */
 extern short steer_right;                     /* 0x88b98 */
-extern int tb7b4d8[];                    /* 0x7b4d8 */
-extern int tb7b508[];                    /* 0x7b508 */
+extern int skid_from[];                    /* 0x7b4d8 */
+extern int skid_to[];                    /* 0x7b508 */
 extern struct crec crecs[];              /* 0x79a28 */
 #pragma aux crecs "_arr79a28"
-extern short v88c12;                     /* 0x88c12 */
+extern short self_rec;                     /* 0x88c12 */
 extern short race_over;                     /* 0x88c3c */
-extern short v88bf6;                     /* 0x88bf6 */
-extern short v88c8c;                     /* 0x88c8c */
+extern short bump_speed;                     /* 0x88bf6 */
+extern short swipe_state;                     /* 0x88c8c */
 extern short fall_state;                     /* 0x88c42 */
 extern short fall_pic;                     /* 0x88c32 */
 extern short fall_y;                     /* 0x88c1a */
-extern short v88bfc;                     /* 0x88bfc */
-extern short v88bfe;                     /* 0x88bfe */
-extern short v88c9e;                     /* 0x88c9e */
+extern short bump_row;                     /* 0x88bfc */
+extern short bump_side;                     /* 0x88bfe */
+extern short swipe_done;                     /* 0x88c9e */
 extern struct sndrec18 voice_plays[];         /* 0x7a9dc */
 extern struct sndrec10 sfx_plays[];         /* 0x7b100 */
-extern int tb7b418[][2];                 /* 0x7b418 */
-extern short tb80ae8[];                  /* 0x80ae8 */
+extern int look_anim[][2];                 /* 0x7b418 */
+extern short swipe_y[];                  /* 0x80ae8 */
 extern int wall_right;                       /* 0x7e56c */
 extern int wall_left;                       /* 0x7e570 */
 extern int dir_x;                       /* 0x7d614 */
@@ -593,7 +588,7 @@ extern int sight_left;                       /* 0x7d674 */
 extern int slopes[];                   /* 0x6e858 */
 extern short view_shown;                     /* 0x88be0 */
 extern struct sprset *sets;              /* 0x7d868 */
-#pragma aux sets "_v7d868"
+#pragma aux sets "_setp"
 extern short v88bfa;                     /* 0x88bfa */
 extern int swap_n;                       /* 0x7d864 */
 extern struct crec *swap_tmp;            /* 0x7d894 */
@@ -604,32 +599,32 @@ extern short sight_y1;                     /* 0x88c18 */
 extern short sight_x2;                     /* 0x88c2a */
 extern short sight_y2;                     /* 0x88c2c */
 extern short self_hidden;                     /* 0x88ca8 */
-extern int tb6b7f8[];                    /* 0x6b7f8 */
-extern short tb6bd00[];                  /* 0x6bd00 */
+extern int lens[];                    /* 0x6b7f8 */
+extern short ground_y[];                  /* 0x6bd00 */
 extern char *gnspr[];                    /* 0x7c7f0 */
 #pragma aux gnspr "_gn7c7f0"
 extern struct attr attrs[];              /* 0x72998 */
 #pragma aux attrs "_sprattr"
 extern int shot_from;                       /* 0x7d5d0 */
-extern short *tab6e600[];                /* 0x6e600 */
+extern short *scales_shot[];                /* 0x6e600 */
 extern short light;                     /* 0x88c5e */
 extern short lights_x;                     /* 0x88c4a */
 extern short lights_y;                     /* 0x88c4c */
 extern int lights_start;                       /* 0x7eba8 */
 extern char *lights[];                   /* 0x7eb40 */
 #pragma aux lights "_gn7eb40"
-extern int tb7b328[];                    /* 0x7b328 */
-extern int tb7b2d8[];                    /* 0x7b2d8 */
+extern int up_anim[];                    /* 0x7b328 */
+extern int fall_anim[];                    /* 0x7b2d8 */
 extern int fall_time;                       /* 0x7e72c */
 
 /* ---- files.c */
 
 extern char *screen0_s[];                /* 0x6a978: screen0 under another type */
 #pragma aux screen0_s "_screen0"
-extern char gam7eabc[2][14];             /* 0x7eabc */
-#pragma aux gam7eabc "_arr7eabc"
-extern char gam7eaa0[2][14];             /* 0x7eaa0 */
-#pragma aux gam7eaa0 "_arr7eaa0"
+extern char road_files[2][14];             /* 0x7eabc */
+#pragma aux road_files "_arr7eabc"
+extern char road2_files[2][14];             /* 0x7eaa0 */
+#pragma aux road2_files "_arr7eaa0"
 extern char back_file[];                  /* 0x6a4e0 */
 #pragma aux back_file "_arr6a4e0"
 extern char pic_file[];                  /* 0x7d784 */
@@ -640,12 +635,12 @@ extern short cycle4_every;                     /* 0x88b4c */
 extern char *effect_next;                     /* 0x7d80c */
 extern char *effect_mem;                     /* 0x7d820 */
 extern short nsurfs;                     /* 0x88b7c */
-extern char *v7eb58;                     /* 0x7eb58 */
-extern char *v7d99c;                     /* 0x7d99c */
+extern char *road_to;                     /* 0x7eb58 */
+extern char *road_from;                     /* 0x7d99c */
 extern char *tiles_mem;                     /* 0x7d75c */
 extern int tiles_size;                       /* 0x7d604 */
-extern struct rdrec rd7ee0c;             /* 0x7ee0c */
-#pragma aux rd7ee0c "_arr7ee0c"
+extern struct rdrec line_rec;             /* 0x7ee0c */
+#pragma aux line_rec "_arr7ee0c"
 extern char shrink_file[];                  /* 0x7eb6c */
 #pragma aux shrink_file "_arr7eb6c"
 extern char par_file[];                  /* 0x6a4b8 */
@@ -661,28 +656,28 @@ extern short *v7ed14;                    /* 0x7ed14 */
 extern short v88ba0;                     /* 0x88ba0 */
 extern struct kartset kartsets[];        /* 0x7d8b4 */
 #pragma aux kartsets "_arr7d8b4"
-extern short *v7d844;                    /* 0x7d844 */
+extern short *scale_mem;                    /* 0x7d844 */
 extern short *kartfr[][20];              /* 0x6e470 */
-#pragma aux kartfr "_tab6e470"
-extern int a7d838x;                      /* 0x7d838 */
-#pragma aux a7d838x "_p7d838"
+#pragma aux kartfr "_scales"
+extern int scalep_add;                      /* 0x7d838 */
+#pragma aux scalep_add "_scalep"
 extern char map_dot_x[];                  /* 0x802cc */
 #pragma aux map_dot_x "_map_dot_x"
 extern char map_dot_y[];                  /* 0x7faca */
 #pragma aux map_dot_y "_map_dot_y"
-extern char *v7d660;                     /* 0x7d660 */
+extern char *ndist;                     /* 0x7d660 */
 extern int vectors_size;                       /* 0x7d640 */
-extern int v7d658;                       /* 0x7d658 */
+extern int ndist_size;                       /* 0x7d658 */
 extern int tilemap_size;                       /* 0x7d600 */
 extern int kartsets_size;                       /* 0x7d628 */
 extern int a6a0;                         /* 0x7d6a0 */
 #pragma aux a6a0 "_vectors"
 extern int a660;                         /* 0x7d660 */
-#pragma aux a660 "_v7d660"
+#pragma aux a660 "_ndist"
 extern int a6a4;                         /* 0x7d6a4 */
 #pragma aux a6a4 "_v7d6a4"
 extern int a844;                         /* 0x7d844 */
-#pragma aux a844 "_v7d844"
+#pragma aux a844 "_scale_mem"
 extern int a75c;                         /* 0x7d75c */
 #pragma aux a75c "_tiles_mem"
 extern int a69c;                         /* 0x7d69c */
@@ -706,37 +701,37 @@ extern char *cycle4_pal;                     /* 0x7d6d0 */
 extern short octant;                     /* 0x88c0e */
 extern short octant_view[];               /* 0x7d328 */
 #pragma aux octant_view "_arr7d328"
-extern short v88c30;                     /* 0x88c30 */
-extern short dirtab706a0[][8];           /* 0x706a0 */
-#pragma aux dirtab706a0 "_arr706a0"
+extern short my_octant;                     /* 0x88c30 */
+extern short side_seen[][8];           /* 0x706a0 */
+#pragma aux side_seen "_arr706a0"
 extern int duck_face;                       /* 0x7ec6c */
 #pragma aux duck_face "_duck_face_alias"
 extern int duck_score;                       /* 0x7edb4 */
 extern short cpu_steps;                     /* 0x88c24 */
 extern short hop_speed;                     /* 0x7e85c */
-extern short v88c9c;                     /* 0x88c9c */
+extern short cheers;                     /* 0x88c9c */
 extern short lose_pic;                     /* 0x88c5c */
-extern short v88c3a;                     /* 0x88c3a */
+extern short end_rounds;                     /* 0x88c3a */
 extern short win_pic;                     /* 0x88c5a */
 extern short end_anim;                     /* 0x88c36 */
-extern int kd7b4d8[][2];                 /* 0x7b4d8 */
-#pragma aux kd7b4d8 "_tb7b4d8"
-extern int kd7b378[];                    /* 0x7b378 */
-#pragma aux kd7b378 "_arr7b378"
-extern int kd7b238[][2];                 /* 0x7b238 */
-#pragma aux kd7b238 "_arr7b238"
-extern int i7d610;                       /* 0x7d610 */
-#pragma aux i7d610 "_v7d610"
-extern int i7d620;                       /* 0x7d620 */
-#pragma aux i7d620 "_v7d620"
+extern int skid_anim[][2];                 /* 0x7b4d8 */
+#pragma aux skid_anim "_skid_from"
+extern int lose_anim[];                    /* 0x7b378 */
+#pragma aux lose_anim "_arr7b378"
+extern int win_anim[][2];                 /* 0x7b238 */
+#pragma aux win_anim "_arr7b238"
+extern int vec_kx_alias;                       /* 0x7d610 */
+#pragma aux vec_kx_alias "_v7d610"
+extern int vec_ky_alias;                       /* 0x7d620 */
+#pragma aux vec_ky_alias "_v7d620"
 
 /* ---- hud.c */
 
-extern char *font6e380[];                /* 0x6e380 */
-#pragma aux font6e380 "_arr6e380"
+extern char *small_digits[];                /* 0x6e380 */
+#pragma aux small_digits "_arr6e380"
 extern int song_over;                       /* 0x7c650 */
-extern char *font7d618[];                /* 0x7d618 */
-#pragma aux font7d618 "_arr7d618"
+extern char *time_digits[];                /* 0x7d618 */
+#pragma aux time_digits "_arr7d618"
 extern struct gigpt banner_path[];          /* 0x7b548 */
 #pragma aux banner_path "_arr7b548"
 extern int total_time;                       /* 0x7eccc */
@@ -746,10 +741,10 @@ extern short msg_shown;                     /* 0x88c48 */
 extern short msg_x;                     /* 0x88b66 */
 extern char msg_text[];                  /* 0x6aa18 */
 #pragma aux msg_text "_arr6aa18"
-extern char *font7c118[];                /* 0x7c118 */
-#pragma aux font7c118 "_arr7c118"
-extern char *sp6e6ec[];                  /* 0x6e6ec */
-#pragma aux sp6e6ec "_arr6e6ec"
+extern char *speed_digits[];                /* 0x7c118 */
+#pragma aux speed_digits "_arr7c118"
+extern char *place_pics[];                  /* 0x6e6ec */
+#pragma aux place_pics "_arr6e6ec"
 
 /* ---- results.c */
 
@@ -757,15 +752,15 @@ extern struct standing standings[];      /* 0x799d8 */
 #pragma aux standings "_arr799d8"
 extern char racename[];                  /* 0x6aa68 */
 #pragma aux racename "_arr6aa68"
-extern char *font6e350[];                /* 0x6e350 */
-#pragma aux font6e350 "_arr6e350"
+extern char *big_digits[];                /* 0x6e350 */
+#pragma aux big_digits "_arr6e350"
 extern struct hiscore duckfame[4];       /* 0x6e768 */
 #pragma aux duckfame "_arr6e768"
 extern int song_win;                       /* 0x7c64c */
 extern int digger_face;                       /* 0x7ec70 */
 #pragma aux digger_face "_digger_face_alias"
-extern char *flags7eb24[];               /* 0x7eb24 */
-#pragma aux flags7eb24 "_gn7eb24"
+extern char *flag_pics[];               /* 0x7eb24 */
+#pragma aux flag_pics "_gn7eb24"
 extern volatile char ctl_left_v;         /* 0x88cd5: ctl_left as a volatile */
 #pragma aux ctl_left_v "_ctl_left"
 extern volatile char ctl_right_v;        /* 0x88cdd: ctl_right as a volatile */
@@ -774,8 +769,8 @@ extern volatile char ctl_up_v;           /* 0x88cd6: ctl_up as a volatile */
 #pragma aux ctl_up_v "_ctl_up"
 extern volatile char ctl_down_v;         /* 0x88cd3: ctl_down as a volatile */
 #pragma aux ctl_down_v "_ctl_down"
-extern char *v7d858;                     /* 0x7d858 */
-extern short v88bec;                     /* 0x88bec */
+extern char *work_pal;                     /* 0x7d858 */
+extern short cup_first;                     /* 0x88bec */
 extern char praise1[][0x28];             /* 0x63d44 */
 #pragma aux praise1 "_arr63d44"
 extern char praise2[][0x28];             /* 0x63e0c */
@@ -794,21 +789,21 @@ extern unsigned char recv_keys;             /* 0x88cf6 */
 extern unsigned char recv_chat;             /* 0x88cf5 */
 extern short recv_seq;                     /* 0x88cb0 */
 extern int net_seq;                       /* 0x7ed8c */
-extern int v7ed6c;                       /* 0x7ed6c */
-extern int v7ed74;                       /* 0x7ed74 */
-extern int v7edac;                       /* 0x7edac */
-extern int v7edb8;                       /* 0x7edb8 */
+extern int view_done;                       /* 0x7ed6c */
+extern int rest_done;                       /* 0x7ed74 */
+extern int wait_kept;                       /* 0x7edac */
+extern int resend_kept;                       /* 0x7edb8 */
 extern int net_waits;                       /* 0x7ed94 */
 extern short seq_low;                     /* 0x88cae */
 extern unsigned char keys_next;             /* 0x88cf1 */
 extern unsigned char chat_next;             /* 0x88cf4 */
 extern unsigned char chat_in_b;          /* 0x88cf2: chat_in as a byte */
 #pragma aux chat_in_b "_chat_in"
-extern int v7ea68;                       /* 0x7ea68 */
+extern int com_start;                       /* 0x7ea68 */
 extern short v88cac;                     /* 0x88cac */
 extern short v88cb2;                     /* 0x88cb2 */
-extern char str7d2d8[];                  /* 0x7d2d8 */
-#pragma aux str7d2d8 "_arr7d2d8"
+extern char hangup_text[];                  /* 0x7d2d8 */
+#pragma aux hangup_text "_arr7d2d8"
 
 /* ---- demo.c */
 
@@ -823,14 +818,14 @@ extern struct trialrec trials[];     /* 0x70730 */
 
 /* ---- race.c */
 
-extern short w6aaa6;                     /* 0x6aaa6 */
-#pragma aux w6aaa6 "_v6aaa6"
-extern short w6aaa8;                     /* 0x6aaa8 */
-#pragma aux w6aaa8 "_v6aaa8"
+extern short player1_x;                     /* 0x6aaa6 */
+#pragma aux player1_x "_v6aaa6"
+extern short player1_y;                     /* 0x6aaa8 */
+#pragma aux player1_y "_v6aaa8"
 extern int scan_now;                       /* 0x7ed90 */
 extern unsigned char gig_asked2;             /* 0x88cdf */
-extern short w774e0;                     /* 0x774e0 */
-#pragma aux w774e0 "_v774e0"
+extern short joy_updown;                     /* 0x774e0 */
+#pragma aux joy_updown "_v774e0"
 extern volatile unsigned char last_scan_u; /* 0x88cd0: last_scan as an unsigned */
 #pragma aux last_scan_u "_last_scan"
 extern volatile unsigned char keys_in_v; /* 0x88cef: keys_in as a volatile */
@@ -839,19 +834,19 @@ extern int keys_two;                     /* 0x7d8b0: player two's key table on t
 extern int down2_kept;                       /* 0x7ed70 */
 extern int up2_kept;                       /* 0x7ed88 */
 extern int heading2;                       /* 0x7d5dc */
-extern short v88c56;                     /* 0x88c56 */
-extern int iv7ecb0;                      /* 0x7ecb0 */
-#pragma aux iv7ecb0 "_v7ecb0"
+extern short first_frame;                     /* 0x88c56 */
+extern int nplayers_all;                      /* 0x7ecb0 */
+#pragma aux nplayers_all "_v7ecb0"
 extern short v88b62;                     /* 0x88b62 */
 extern short v88b64;                     /* 0x88b64 */
-extern short w774e2;                     /* 0x774e2 */
-#pragma aux w774e2 "_v774e2"
+extern short joy_updown2;                     /* 0x774e2 */
+#pragma aux joy_updown2 "_v774e2"
 extern int v7ed18;                       /* 0x7ed18 */
-extern int v7ed58;                       /* 0x7ed58 */
-extern int v7ed54;                       /* 0x7ed54 */
-extern int v7ed50;                       /* 0x7ed50 */
+extern int pts_first;                       /* 0x7ed58 */
+extern int pts_second;                       /* 0x7ed54 */
+extern int pts_third;                       /* 0x7ed50 */
 extern int v7ea64;                       /* 0x7ea64 */
-extern int v7ea6c;                       /* 0x7ea6c */
+extern int over_time;                       /* 0x7ea6c */
 extern int ticks_kept;                       /* 0x7ec4c */
 extern int ticks2_kept;                       /* 0x7ebac */
 extern char key88cd1;                    /* 0x88cd1 */
@@ -887,8 +882,8 @@ extern char *menusongs[];                /* 0x7c648 */
 
 /* ---- startup.c */
 
-extern char *A_v7d750;                   /* 0x7d750 */
-#pragma aux A_v7d750 "_v7d750"
+extern char *big_mem;                   /* 0x7d750 */
+#pragma aux big_mem "_v7d750"
 extern char *v7d710;                   /* 0x7d710 */
 extern char *A_v7ed14;                   /* 0x7ed14 */
 #pragma aux A_v7ed14 "_v7ed14"
@@ -914,24 +909,24 @@ extern int v7ec54;                       /* 0x7ec54 */
 extern int rowtab;                       /* 0x7eb84 */
 extern int v7d81c;                       /* 0x7d81c */
 extern int v7d818;                       /* 0x7d818 */
-extern int w775e6;                       /* 0x775e6 */
-#pragma aux w775e6 "_v775e6"
+extern int cfg_comdelay;                       /* 0x775e6 */
+#pragma aux cfg_comdelay "_v775e6"
 extern short v88c78;                     /* 0x88c78 */
 extern short v88c1c;                     /* 0x88c1c */
 extern short kbd_busy;                   /* 0x88b30 */
-extern short w7d328[8];                  /* 0x7d328 */
-#pragma aux w7d328 "_arr7d328"
-extern int kfe0_684f0;                   /* 0x684f0 */
-#pragma aux kfe0_684f0 "_v684f0"
-extern int kfe0_685f4;                   /* 0x685f4 */
-#pragma aux kfe0_685f4 "_v685f4"
-extern short tab706a0[8][8];             /* 0x706a0 */
-#pragma aux tab706a0 "_arr706a0"
+extern short octant_view_set[8];                  /* 0x7d328 */
+#pragma aux octant_view_set "_arr7d328"
+extern int powers1;                   /* 0x684f0 */
+#pragma aux powers1 "_v684f0"
+extern int powers2;                   /* 0x685f4 */
+#pragma aux powers2 "_v685f4"
+extern short side_seen_set[8][8];             /* 0x706a0 */
+#pragma aux side_seen_set "_arr706a0"
 extern short speeds_slow[200];              /* 0x7e8c4 */
 #pragma aux speeds_slow "_arr7e8c4"
 extern short speeds_fast[200];            /* 0x7e584 */
 #pragma aux speeds_fast "_arr7e584"
-extern char slp6e858[];                  /* 0x6e858 */
-#pragma aux slp6e858 "_arr6e858"
-extern short w77430;                     /* 0x77430 */
-#pragma aux w77430 "_v77430"
+extern char slopes_mem[];                  /* 0x6e858 */
+#pragma aux slopes_mem "_arr6e858"
+extern short cfg_check;                     /* 0x77430 */
+#pragma aux cfg_check "_v77430"
