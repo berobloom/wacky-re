@@ -106,11 +106,12 @@ static midifuncs *_MIDI_Funcs = NULL;
 
 static long _MIDI_ReadNumber
    (
-   unsigned char *from,
+   void *from,
    size_t size
    )
 
    {
+   unsigned char *FromPtr;
    long          value;
 
    if ( size > 4 )
@@ -118,11 +119,13 @@ static long _MIDI_ReadNumber
       size = 4;
       }
 
+   FromPtr = ( unsigned char * )from;
+
    value = 0;
    while( size-- )
       {
       value <<= 8;
-      value += *from++;
+      value += *FromPtr++;
       }
 
    return( value );
