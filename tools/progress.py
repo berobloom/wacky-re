@@ -15,8 +15,8 @@ names file's released-LIB matches; the summary line counts the whole code object
 
 It also writes docs/WWPROGRESS.HTML (every function, searchable and filterable, with its instruction
 diff against the game; laid out like reccmp's reports for isledecomp/isle, template tools/progress.html)
-docs/WWSOUND.HTML (the same page for the sound library, by module) and docs/WWPROGRESS.SVG (the progress
-badge the README shows).
+docs/WWSOUND.HTML (the same page for the sound library, by module) and docs/WWPROGRESS.SVG and
+docs/WWSOUND.SVG (the progress badges the README shows).
 """
 import base64
 import difflib
@@ -164,8 +164,8 @@ def write_html(path, allf, sub_of, order, al, head, gated=(), page=GAME_PAGE, no
     open(path, 'w').write(t)
 
 
-def write_svg(path, done, total):
-    """The README badge: the logo, WW.EXE, and a bar filled to the byte-identical share."""
+def write_svg(path, done, total, label='WW.EXE'):
+    """A README badge: the logo, the label, and a bar filled to the byte-identical share."""
     pct = 100.0 * done / total
     w = 290 * pct / 100
     svg = (
@@ -175,7 +175,7 @@ def write_svg(path, done, total):
         '<image x="15" y="8" width="290" height="145" style="image-rendering:pixelated" '
         'xlink:href="data:image/png;base64,%s"/>\n'
         '<text x="160" y="180" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" '
-        'fill="#f8c840">WW.EXE</text>\n'
+        'fill="#f8c840">%s</text>\n'
         '<clipPath id="fill"><rect x="15" y="196" width="%.2f" height="24"/></clipPath>\n'
         '<rect x="15" y="196" width="290" height="24" fill="#000" stroke="#eef0ff" stroke-width="1.5"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
@@ -183,7 +183,7 @@ def write_svg(path, done, total):
         '<g clip-path="url(#fill)"><rect x="15" y="196" width="290" height="24" fill="#f8c840"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
         'fill="#00004a">%.1f%%</text></g>\n'
-        '</svg>\n') % (logo_png(), w, pct, pct)
+        '</svg>\n') % (logo_png(), label, w, pct, pct)
     open(path, 'w').write(svg)
 
 
@@ -372,6 +372,7 @@ def main():
         sf, mod_of, mods, sal = sound
         write_html(os.path.join(ROOT, 'docs', 'WWSOUND.HTML'), sf, mod_of, mods, sal, head, page=SOUND_PAGE,
                    note='%d modules identical as a whole' % port_whole)
+        write_svg(os.path.join(ROOT, 'docs', 'WWSOUND.SVG'), port_ok, port_named, 'Sound library')
     print('%s: %d of %d byte-identical (%s), %d near misses (%d gated by rewrites), %d not written'
           % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, ngated, total - done - near))
 

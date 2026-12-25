@@ -29,11 +29,13 @@ changes or redistributes the original files.
 
 ## Progress
 
-<a href="https://berobloom.github.io/wacky-re/WWPROGRESS.HTML"><img src="docs/WWPROGRESS.SVG" width="50%" alt="WW.EXE: the share of the game's C functions that compile to the original's bytes"></a>
+<a href="https://berobloom.github.io/wacky-re/WWPROGRESS.HTML"><img src="docs/WWPROGRESS.SVG" width="45%" alt="WW.EXE: the share of the game's C functions that compile to the original's bytes"></a>
+<a href="https://berobloom.github.io/wacky-re/WWSOUND.HTML"><img src="docs/WWSOUND.SVG" width="45%" alt="Sound library: the share of its functions that compile to the original's bytes"></a>
 
 **All 285 of the game's C functions compile to the original's exact bytes.**
 The game's assembler module (`src/wwasm.asm`) reassembles
-to the original's bytes exactly; the libraries are outside that count.
+to the original's bytes exactly; the libraries are outside that count. The sound library
+(`src/ass`) is counted on its own: all 285 of its functions match too.
 
 [`docs/WWPROGRESS.HTML`](https://berobloom.github.io/wacky-re/WWPROGRESS.HTML) lists every function: search it,
 filter it by status or subsystem, and click a near miss to see its instruction
