@@ -38,7 +38,7 @@
   }
   .main { max-width: 960px; margin: 0 auto; padding: 16px; }
   header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
-  header img { width: 145px; height: auto; image-rendering: pixelated; }
+  header img { width: 145px; height: auto; image-rendering: /*RENDER*/; }
   header h1 { margin: 0; font-size: 1.5rem; color: var(--gold); letter-spacing: 0.04em; }
   header p { margin: 2px 0 0; color: var(--muted); }
   .bar { height: 14px; background: #000; border: 1px solid var(--text); margin: 6px 0 2px; max-width: 420px; }
@@ -97,7 +97,7 @@
 <body>
 <div class="main">
   <header>
-    <img src="data:image/png;base64,/*ICON*/" alt="The Wacky Wheels logo from the game's menu">
+    <img src="data:image/png;base64,/*ICON*/" alt="/*ALT*/">
     <div>
       <h1>/*TITLE*/</h1>
       <p id="headline"></p>

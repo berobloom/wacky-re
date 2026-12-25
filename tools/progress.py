@@ -108,9 +108,9 @@ def align_all(near, obj=os.path.join(ROOT, '.work', 'src', 'WW.OBJ')):
     return out
 
 
-def logo_png():
-    """The Wacky Wheels logo (docs/media/wacky.png, proper alpha), as base64."""
-    with open(os.path.join(ROOT, 'docs', 'media', 'wacky.png'), 'rb') as f:
+def logo_png(name):
+    """A logo in docs/media, as base64: wacky.png (proper alpha) or soundblaster.png."""
+    with open(os.path.join(ROOT, 'docs', 'media', name), 'rb') as f:
         return base64.b64encode(f.read()).decode()
 
 
@@ -118,10 +118,12 @@ def logo_png():
 GAME_PAGE = {
     'title': 'WW.EXE', 'group': 'Subsystem', 'src': 'src/game',
     'link': ['WWSOUND.HTML', 'The sound library'],
+    'logo': 'wacky.png', 'render': 'pixelated', 'alt': "The Wacky Wheels logo from the game's menu",
 }
 SOUND_PAGE = {
     'title': 'WW.EXE sound library', 'group': 'Module', 'src': 'src/ass',
     'link': ['WWPROGRESS.HTML', "The game's own C"],
+    'logo': 'soundblaster.png', 'render': 'auto', 'alt': 'The Sound Blaster logo',
 }
 
 
@@ -158,11 +160,12 @@ def write_html(path, allf, sub_of, order, al, head, page=GAME_PAGE, note=''):
     subs += ['unsorted'] if any(f['sub'] == 'unsorted' for f in fs) else []
     data = json.dumps({'commit': head, 'page': dict(page, note=note), 'subsystems': subs, 'functions': fs}, separators=(',', ':'))
     t = open(os.path.join(ROOT, 'tools', 'progress.html')).read()
-    t = t.replace('/*TITLE*/', page['title']).replace('/*ICON*/', logo_png()).replace('/*DATA*/', data.replace('</', '<\\/'))
+    t = t.replace('/*TITLE*/', page['title']).replace('/*ICON*/', logo_png(page['logo'])).replace('/*ALT*/', page['alt']).replace('/*RENDER*/', page['render'])
+    t = t.replace('/*DATA*/', data.replace('</', '<\\/'))
     open(path, 'w').write(t)
 
 
-def write_svg(path, done, total, label='WW.EXE'):
+def write_svg(path, done, total, label='WW.EXE', logo='wacky.png'):
     """A README badge: the logo, the label, and a bar filled to the byte-identical share."""
     pct = 100.0 * done / total
     w = 290 * pct / 100
@@ -170,7 +173,7 @@ def write_svg(path, done, total, label='WW.EXE'):
         '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
         'width="320" height="240" viewBox="0 0 320 240">\n'
         '<rect width="320" height="240" rx="8" fill="#00004a"/>\n'
-        '<image x="15" y="8" width="290" height="145" style="image-rendering:pixelated" '
+        '<image x="15" y="8" width="290" height="145"%s '
         'xlink:href="data:image/png;base64,%s"/>\n'
         '<text x="160" y="180" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="22" '
         'fill="#f8c840">%s</text>\n'
@@ -181,7 +184,7 @@ def write_svg(path, done, total, label='WW.EXE'):
         '<g clip-path="url(#fill)"><rect x="15" y="196" width="290" height="24" fill="#f8c840"/>\n'
         '<text x="160" y="213" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="14" '
         'fill="#00004a">%.1f%%</text></g>\n'
-        '</svg>\n') % (logo_png(), label, w, pct, pct)
+        '</svg>\n') % (' style="image-rendering:pixelated"' if logo == 'wacky.png' else '', logo_png(logo), label, w, pct, pct)
     open(path, 'w').write(svg)
 
 
@@ -357,7 +360,7 @@ def main():
         sf, mod_of, mods, sal = sound
         write_html(os.path.join(ROOT, 'docs', 'WWSOUND.HTML'), sf, mod_of, mods, sal, head, page=SOUND_PAGE,
                    note='%d modules identical as a whole' % port_whole)
-        write_svg(os.path.join(ROOT, 'docs', 'WWSOUND.SVG'), port_ok, port_named, 'Sound library')
+        write_svg(os.path.join(ROOT, 'docs', 'WWSOUND.SVG'), port_ok, port_named, 'Sound library', 'soundblaster.png')
     print('%s: %d of %d byte-identical (%s), %d near misses, %d not written'
           % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, total - done - near))
 
