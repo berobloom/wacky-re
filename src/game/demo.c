@@ -2,13 +2,7 @@
  * recording is the .MAC file (one control byte per frame, demo_rec); playback reads the .BMC
  * entry, runs of (count, control byte) at 0x7d9a0. */
 #pragma pack(1)
-struct demorun { short n; unsigned char k; };
 #pragma pack()
-extern struct demorun demo7d9a0[];
-#pragma aux demo7d9a0 "_arr7d9a0"
-extern int v7d994, v7e564;
-extern FILE *v7eb68;
-extern unsigned char v88cca;
 
 /* 0x2e238, 145 bytes (caller 0x30f77): record: opens <level>.MAC for writing; play: first run. */
 void demo_start(void)
@@ -96,14 +90,6 @@ void rows_pad(int a, int n)
  * the shift loop, the lap list and the hall of fame; only `at` is on its own. That this sharing is the original's is likely, not
  * certain. The self-copies give i, pos and nx the weight that puts the variables in the game's stack slots: they emit no code,
  * and what the original had in their place is not known. */
-struct trialrec {
-    char lapname[4][20];
-    int lap[4];
-    char racename[20];
-    int race;
-};
-extern struct trialrec trial70730[];
-#pragma aux trial70730 "_arr70730"
 void trial_write(int n);
 void print_at_s(short x, short y, char *s, short mode);
 #pragma aux print_at_s "print_at_"

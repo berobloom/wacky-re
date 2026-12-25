@@ -7,11 +7,6 @@
  * i is an int read as short (`cmp word ptr`), so its slot 0x5c lies under row's 0x60: slots go to the smaller types
  * first, from the top down, and a short i would get the higher one. `row = 0x32` stands in the title's block, before
  * that call (the scheduler's tie). Three pointer self-copies are weight stand-ins. */
-struct standing { short score, player; int f04; };
-extern struct standing standings[];
-#pragma aux standings "_arr799d8"
-extern char racename[];
-#pragma aux racename "_arr6aa68"
 
 void leaderboard(short *x, short *y, short *who, short *place, short *x2, short *y2, short *who2, short *place2)
 {
@@ -78,8 +73,6 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
 
 /* ---- 0x2b558, 143 bytes: n as two digits (leading 0) in the 0x16 x 0x1d font 0x6e350 at
  * (x, y), 0x16 apart; spr_x ends after the second digit (caller 0x2b86c in 0x2b5e8). */
-extern char *font6e350[];
-#pragma aux font6e350 "_arr6e350"
 
 void bigdigits(int x, int y, int n)
 {
@@ -112,12 +105,6 @@ void bigdigits(int x, int y, int n)
  * returns right after the table (0x2bad6 `je` to the epilogue 0x2bbc9): no PRESS FIRE, no fade,
  * no wait - CONFIRMED by the bytes (the caller does the rest).
  * MATCH (2026-12-23): MUSIC_ONCE, music_start(x, 0) with a block's end after its arguments (0x2b692-0x2b699). */
-struct hiscore { char name[0x14]; int score; };
-extern struct hiscore duckfame[4];
-#pragma aux duckfame "_arr6e768"
-extern int v7c64c;
-extern int i7ec70;
-#pragma aux i7ec70 "_v7ec70"
 
 void duck_screen(int after)
 {
@@ -352,17 +339,6 @@ void overall_winner(void)
  * look at btn_go. `w = 0xc` stands twice (0x2c311): assigned once it is folded into the compare. Which counter shares
  * which variable is one of several solutions, not evidence of the original's; the self-copy of n and the empty test
  * before MUSIC_ONCE are stand-ins. */
-struct ptgroup { int n; int pl[10]; };
-extern char *flags7eb24[];
-extern volatile char ctl_left_v, ctl_right_v, ctl_up_v, ctl_down_v;    /* written by the keyboard handler; */
-#pragma aux ctl_left_v "_ctl_left"                              /* volatile here keeps the game's */
-#pragma aux ctl_right_v "_ctl_right"                              /* re-test of netgame after the */
-#pragma aux ctl_up_v "_ctl_up"                              /* stores (global volatile loses */
-#pragma aux ctl_down_v "_ctl_down"                              /* a match elsewhere) */
-#pragma aux flags7eb24 "_gn7eb24"
-struct podium { short x, y, n; short pl[10]; short g, gx, gy, gyend, done; };
-extern char *v7d858;
-extern short v88bec;
 void scores_screen(void);
 
 void race_results(void)
@@ -888,10 +864,6 @@ done:
  * BEEN RECORDED, else by the place of player v88b7e the line of race v88b88 from the 0x28-byte
  * tables 0x63d44 (1st), 0x63e0c (2nd), 0x63ed4 (3rd). The case bodies keep a dead race_class == 4
  * branch (YOU ARE (TOO) GOOD! TRY A REAL RACE!, except in race 5) that the game also has. */
-extern char praise1[][0x28], praise2[][0x28], praise3[][0x28];
-#pragma aux praise1 "_arr63d44"
-#pragma aux praise2 "_arr63e0c"
-#pragma aux praise3 "_arr63ed4"
 
 void result_msg(void)
 {

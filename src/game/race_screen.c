@@ -1,9 +1,5 @@
 /* ---- status bar */
 
-extern char driver_names[][12];
-extern short v88ca0, v88bde, v7eb80, netgame;
-extern int v7ec7c;
-extern char *img7eb5c, *img7eb3c, *img7d83c, *img7eb60, *img7d814, *img7d810;
 void spr_grab(void);
 
 /* MATCH (2026-12-23): sprptr through a local (9 rows -> 4), and after the one-player name's strcpy a block cut and buf
@@ -116,14 +112,6 @@ void draw_status(void)
 
 /* ---- one frame */
 
-struct rec14 { char f00[0x14]; };
-extern struct rec14 rec7c208[];
-extern short v88b72, v88c8e, pcx_skip, v88bf4, v88b78, v88c38, v7eb82;
-extern volatile char key88ccd;
-extern char *pal7d850, *p6a97c, *pcx_src, *p7d718;
-extern char arr79a28[];
-extern char *p7d86c;
-extern char *palptr;
 void getpalette(void);
 void page_copy(void);
 void pcx_load(char *name, int n);
@@ -230,10 +218,6 @@ void frame_draw(void)
 
 /* ---- the giggles / dope animations */
 
-extern char *anidata;
-extern int anidope, anitimer, anikick;
-extern int aniphase, aniframe, ani7eb0c, ani7ea98, ani7ea8c, ani7ea94, anistart;
-extern char *anip1, *anip2;
 void ani_dope(void);
 
 void ani_giggles(void)
@@ -278,7 +262,6 @@ void ani_dope(void)
     anistart = ticks2;
 }
 
-extern int ani7ea9c;
 void drawsprite_clip(void);
 
 void ani_draw(void)

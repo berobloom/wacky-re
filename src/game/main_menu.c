@@ -1,8 +1,6 @@
 /* ---- 0x1e6dc, 132 bytes: keeps one looping sample going (callers 0x1eab7, 0x1ecb5 in 0x1e760).
  * With no voice (v7eaf8 == -1) it plays p7abc0 at fxvol, priority 1. When that voice ends it sets
  * the pause flag v7eb08 and restarts ticks2, and the next start waits until ticks2 >= 0x13. */
-extern int v7eb08, v7eaf8;
-extern char *p7abc0;
 
 void fn_1e6dc(void)
 {
@@ -35,7 +33,6 @@ void fn_1e6dc(void)
  * cursor (gn7eae4) marks the selected row while fn_1e6dc keeps the test sample looping. Left and
  * right change the volume by 5 within 5..255 and apply it at once; up and down move the row; ESC
  * (last_scan) saves the config. */
-extern int v7e724;                    /* 0x7e724: ticks at the start of a frame (0x1eadf) */
 
 void volume_menu(void)
 {
@@ -268,9 +265,6 @@ void volume_menu(void)
  * apart, and records each line's box (x, y, right edge; 0 for an empty line) in cboxes[1..n]
  * (callers 0x1f02b, 0x1f41c in 0x1efb0). `first` itself is the line counter: the game keeps the
  * incremented parameter in esp+0 though nothing reads it, which a separate `i` does not give. */
-struct cbox { short x, y, x2; };     /* 6 bytes */
-extern char credits[][0x2c];          /* 0x632f0: "PROGRAMMING AND DESIGN", ... */
-extern struct cbox cboxes[];          /* 0x7b198, used from [1] */
 
 void credits_page(int n, int first)
 {
@@ -491,8 +485,6 @@ void credits_screen(void)
  * (v7ed9c 1), RACE WITH ALL CARS (2), SHOOT OUT GAME (net88c22 3) or TERMINATE LINK (net88c22 4);
  * then SPLIT SCREEN or FULL SCREEN (v88bd0). Each side sends its detail level (detail_split split, detail_full
  * full) with net_key, keeps the lower detail of the two (the higher number) in w88cb8 and says which. */
-extern int v7ed9c;
-extern short w88cb8;
 
 void link_menu(void)
 {
@@ -618,21 +610,6 @@ void main_menu_names(void)
  * Stand-ins, all needed: five empty `if (k) ;` that end a block (without the first two the 9 of `m` is folded;
  * the one after the second CHECK.PCX keeps the two copies 0x1ff96 and 0x20096 apart), two self-copies of m,
  * and the address of a phone book entry worked out in an int. */
-struct cfgp {                       /* 0x774e4, 0x74 bytes, [0] one-player and [1] split-screen saved game */
-    int on;
-    int myplayer, f08, laps, f10, f14, f18;
-    int f1c[8];                     /* -> players[i].f1e */
-    int f3c[8];                     /* -> v70720[i] */
-    int f5c, f60, f64, f68, f6c, f70;
-};
-struct pbook { int f00; char name[0x16]; char number[0x16]; };   /* 0x77284, 0x30 bytes, [1..6] */
-extern struct cfgp cfgs[];
-#pragma aux cfgs "_ctl774e4"
-extern struct pbook pbook[];
-extern int cfg77174, cfg77178, v7ebb4, v7ebd0, v7ebd8;
-extern short v88bd4, v88c1e, optmap, optclock, optspeed;
-extern char *v7d708;
-extern char str7c908[], str7c944[];
 /* fade_out_screen 0x1bf80 is defined above; called by its own name -oe inlines it here, where the
  * game calls 0x1bf80 (0x1ffa9, 0x200a9), so main_menu calls it through an alias. */
 void fade_out_screen_call(void);

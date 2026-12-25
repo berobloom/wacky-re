@@ -1,22 +1,5 @@
 /* ---- net-synchronized menu (used by every options screen: pumps chat/keys with the peer while open) */
 
-extern short menu_kind, mower_choice, race_cup, main_choice, menu_choice, v88c28, chat_in;
-extern short box_h, box_x, box_y, box_w;
-extern char v88ccd, key_down, key_up, v88cd3, v88cd5, v88cd6, v88cdd, key_select;
-extern char key_down, key_up, v7b6d9, v7b6db;
-extern int esc_pressed, net_calls, baud_shown, idle_frames, frame_start;
-extern int keys_one, player_keys;
-extern char *main_pal;
-extern char *screen0, *screen2;
-extern char *pointer_right[];
-extern char menu_text[];                    /* menu item names, 0x3c apart, from 0x7bc3c */
-
-extern short v88c7c, v88c7a, v88c54, v7e794, v88b84;
-extern short w7e730[], w7e584[], w7e8c4[];
-extern int v7ed08, v7ea5c;
-extern short race_engine_s;                     /* race_engine seen as short in another game source file */
-extern short v7ecb0, v88c04, v88c06, v88b7a, v88b72, v7ec14;
-extern int v7eca4;extern char *pointer_left_p;              /* pointer_left declared above */
 void buttons_poll(void);
 void screen_keep(void);
 void screen_back(void);
@@ -28,7 +11,6 @@ void screen_back(void);
    state 4; tmp, a short, is strlen's result, the saved page_draw and the chat line's x. `if (n) ;` ends a basic block, and the
    self-copies give the variables the weight that puts them in the game's stack slots: neither emits code, and what the
    original had in their place is not known. */
-extern char menu_rows[][0x3c];
 short menu(short n, short d, short mode, short c)
 {
     int rows;
@@ -441,8 +423,6 @@ short menu(short n, short d, short mode, short c)
 
 /* ---- the option screens that drive menu() */
 
-extern short detail_full, detail_split, escaped, menu_choice, detail_lvl;
-extern int link_baud, link_edition, edition, kid_mode, records_engine;
 void records_load(int n);
 
 void detail_menu(void)

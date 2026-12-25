@@ -86,9 +86,6 @@ int com_getc_wait(int timeout)
  * CRC of the first four (crcupdate) must equal the bytes 4 and 5, else badcrc, 'N'. A 'D'
  * packet carries v88cf6 / v88cf5; v88cb0 = value 3; returns the type. v7ed60 counts errors.
  * `crc ^= crc; crc ^= o` is a stand-in for `crc = o`: the game keeps crc live (in CX) past the load of EAX. */
-extern int v7ed60;
-extern unsigned char v88cf6, v88cf5;
-extern short v88cb0;
 
 int net_recv(void)
 {
@@ -147,7 +144,6 @@ int net_recv(void)
 /* ---- 0x2dc38, 247 bytes: sends one packet (callers in 0x2dd30): type, a, b (zero for 'Z' and
  * 'W'), v7ed8c, then the CRC of those four, low byte first. buf[12] puts the CRC at esp+0xc
  * as in the game; the send loop is unrolled by the compiler, which keeps buf in memory. */
-extern int v7ed8c;
 
 void net_send(int type, unsigned char a, unsigned char b)
 {
@@ -188,13 +184,6 @@ void net_send(int type, unsigned char a, unsigned char b)
  * than v7ed34 errors (v7ed60) pile up, else 0. The inner switch has case 'Z' first (layout).
  * v88cae is the low byte of v7ed8c: `mov ax,[v7ed8c]; xor ah,ah; mov [v88cae],ax` at
  * 0x2dd42-0x2dd4e, so the load goes through a word-typed alias of v7ed8c (w7ed8c). */
-extern int v7ed6c, v7ed74, v7edac, v7edb8, v7ed94;
-extern short v88cae;
-extern short w7ed8c;
-#pragma aux w7ed8c "_v7ed8c"
-extern unsigned char v88cf1, v88cf4;
-extern unsigned char chat_in_b;
-#pragma aux chat_in_b "_chat_in"
 void race_frame2(void);
 void view_box_x(void);
 #pragma aux view_box_x "view_box_"
@@ -301,7 +290,6 @@ short net_key(unsigned char key, unsigned char flag, int x)
  * start time is left in v7ea68.
  * `c ^= c` and the three self-copies are stand-ins: as in com_expect c (EAX) is still live where the game computes
  * `ticks - t0` in ECX. */
-extern int v7ea68;
 
 int com_wait_byte(int esc)
 {
@@ -376,9 +364,6 @@ void com_flush(void)
  * state and counters, sets the hang-up text NO CARRIER, drains the line, then player one
  * (netgame 1) sends 0x7f until a 0x7f comes back (0x28-tick waits), the other side waits for
  * 0x7f and answers it. Returns 1 when aborted (net_error), else 0 with linked set. */
-extern short v88cac, v88cb2;
-extern char str7d2d8[];
-#pragma aux str7d2d8 "_arr7d2d8"
 
 short net_sync(void)
 {

@@ -1,9 +1,3 @@
-extern unsigned short page_draw, page_from, page_to, page_shown;
-extern unsigned short save_a, save_b, save_c;
-extern int connected;
-extern int ticks2;
-extern char modeminit[];
-extern char modemhangup[];
 void page_copy(void);
 void msgbox(char *s, int wait);
 void screen_keep(void);
@@ -91,13 +85,6 @@ int modem(int hangup)
     return 1;
 }
 
-extern short netgame, net88c22, net_error;
-extern short musicon;
-extern int musicpaused;
-extern int linktype;
-extern int linked, net7ed64, net7ed68;
-extern char netstats[5][60];
-extern int badcrc, timeouts, noise;
 void music_pause(void);
 void music_resume(void);
 void showlines();

@@ -9,19 +9,10 @@
  * by their order in the record. Higher scores are better: the table is scanned best-first and the
  * insert slot is the first j with v7ed5c >= sc[j] (0x1cf77); when the run beats none of the four
  * entries 0x1cf51-0x1cf57 lowers sc[3] to score-1, which puts the run in the last slot. */
-extern int v7ed5c;                    /* 0x7ed5c: the score of the run just finished */
 void scores_write(int n);                /* 0x3542c: builds a "WACKY" file name (strcat of 0x7c158,
                                      * itoa(n) and "WACKY"); called with engine at 0x1d0d0 */
 void fn_1d704();                      /* 0x1d704: (short which = eax, int row = edx); no parameter list,
                                      * like the game's callers (see the differs: note at 0x1d704) */
-
-struct score {                        /* 0x2e = 46 bytes, 24 per row of 0x450 */
-    short row;                        /* +0 */
-    short player;                     /* +2 */
-    short score;                      /* +4 */
-    char stamp[20];                   /* +6 */
-    char name[20];                    /* +0x1a */
-};
 
 /* MATCH (2026-12-23), from 36 rows (chained searches). What the source says: k is an int and its loop ends at
  * `k >= j + 1` (the inc at 0x1d023), name before stamp, and each sc[] loop takes the record's row and column offsets
@@ -181,10 +172,6 @@ void race_records_menu(int mode)              /* arg1 = eax (0x1d145: mov ebp,ea
     }
     menu_choice = saved;                                    /* 0x1d32b-0x1d331 */
 }
-
-extern char menu_rows[][0x3c];       /* 0x7bc00: the menu rows indexed from 1, menu_rows[1] == menu_text (0x1d579:
-                                   * mov ebp,0x3c + add ebp,0x7bc00 is i*0x3c + &menu_rows[0]; spelling it
-                                   * &menu_text[(i-1)*0x3c] gives mov ebp,menu_text and 38 diffs) */
 
 /* 0x1d340, 0x3c4 bytes: the TIME TRIAL record books. Called from fn_1f858 at 0x2107e (the
  * drivers-by-class menu's choice 4). The metal menu is race_records_menu's with TRIALS rows; a metal

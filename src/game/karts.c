@@ -4,8 +4,6 @@
  * kind-2 record (+0) is remembered in v7eda4.
  * MATCH (2026-12-23), no stand-ins: the id is a variable and indexes attrs throughout, not i, which is equal to it there.
  * It holds ESI across both calls, which is why `size` goes to the stack (0x21395); 9.5b then uses i for the index. */
-extern char *v7eb20, *v7eb4c;
-extern int v7eda4;
 
 void ent_sprites_load(void)
 {
@@ -34,7 +32,6 @@ void ent_sprites_load(void)
 /* ---- 0x213f0, 159 bytes: per-entity flags after loading a level (caller 0x301b6 in race_run). The
  * iterator is the global v7d7f4. ents[].f2 = -1 marks a kind >= 2 sprite in a one-player, off-line
  * KID MODE (race_class 4) race; with netvoices set, every kind > 2 entity becomes sprite v7eda4. */
-extern struct ent *v7d7f4;
 
 void ents_flags(void)
 {
@@ -62,8 +59,6 @@ void ents_flags(void)
 /* ---- 0x21490, 165 bytes: loads the level's entity list (caller 0x27f1d in 0x279e8): finds the DAT
  * entry named in entname (copied from 0x7d770 by the caller), reads nents and ents[], clears each
  * f2, moves x and y by 0x400, then loads their sprites. A missing entry is logged when v88bea is set. */
-extern char entname[];
-extern short v88bea;
 
 void ents_load(void)
 {
@@ -96,8 +91,6 @@ void swap16(short *a, short *b)
  * Appends the (x, y) short pairs, both ends included, at linep and returns their count; lx0/ly0 end
  * at the far point. A steep line swaps dx/dy and sx/sy and runs the second loop.
  * Everything is short, the return value too (`mov eax,[n]` 0x2167d without movsx); t and u are two swap temporaries. */
-extern short lx0, ly0, lx1, ly1;
-extern short *linep;
 
 short line_points(void)
 {
@@ -162,9 +155,6 @@ short line_points(void)
  * entity (f2 != -1) within Manhattan distance 13 (v88bae 2), else any other player whose f02 is not
  * 2 (v88bae 3): curkart->f7c and the touched f2/f02 become 1. The iterators are the globals v7d7f4
  * and v7d800. */
-extern short v88b68, v88b6a, v88bae, nplayers;
-extern int probe_x, probe_y, surf_class;
-extern struct player *v7d800;
 void surface_at(void);
 
 void kart_hit(void)
@@ -256,22 +246,7 @@ void kart_hit(void)
  * The index is a named int (n = i) before the f02 store: `movsx edx,cx` 0x21be1. One self-copy of n is a weight
  * stand-in. */
 #pragma pack(1)
-struct shot {
-    short owner, kind, f04, f06, f08, x, y;
-    short frame, nframes, fsize;    /* 0x0E-0x12: animation (shots_move) */
-    short range;                /* 0x14: kinds 0/5 stop when dist reaches it */
-    short speed;                /* 0x16: -> vec_k (shot_step) */
-    short dist;                 /* 0x18 */
-    char *spr;                  /* 0x1A */
-    int dir;                    /* 0x1E: track direction 0..0x77f (shot_step) */
-};
 #pragma pack()
-extern struct shot shots[61];   /* 0x7F2B0, 0x22 bytes each */
-#pragma aux shots "_arr7f2b0"
-extern struct shot *v7d874;
-extern int tb7b448[][2];
-extern struct kart *v7d5ac;
-extern short v88b02;
 
 void shot_hit(void)
 {
@@ -641,8 +616,6 @@ void shot_line(void)
 /* ---- 0x22334-0x224eb: four kart animation starters (animation f1a, phase f18, frame pointer f4e into
  * a table of int[2] rows indexed by the player). Each keeps only EDX and builds f4e through two
  * stack temporaries. */
-extern int tb7b518[][2];
-extern short v88b90, v88b92;
 
 /* 0x22334 (callers 0x22609, 0x22659 in 0x224ec): animation 2 of tb7b518, f1c = 2. */
 void kart_anim2(void)
@@ -705,8 +678,6 @@ void kart_anim0(void)
  * f3c is the charge phase (1 or 2, by f22/f24 against f3e, f40 counting down 10 per call); with
  * neither, a charge starts when f42 >= 100 (one-player, off-line, map class not 2). f26 decays by
  * f36 (16.16) on every path. v88b8c / v88b98 select which side's value goes to v88b92 / v88b90. */
-extern short v88c44, v88b8c, v88b98;
-extern int tb7b4d8[], tb7b508[];
 
 void kart_anim2_x(void);              /* kart_anim2 under another name: -oe cannot inline a body it
                                        * does not see, and the game calls it (0x22609) */
@@ -945,25 +916,7 @@ void kart_state(void)
  * with the clock read first in case 2 (0x231ae), the picture's f34 through an int. oy and k each serve more than one purpose; that
  * sharing gives the bytes, which does not prove it is the author's. The six self-copies emit no code; what the original had in
  * their place is not known. */
-struct crec {
-    short f00, f02, f04, f06;
-    short *f08;
-    int f0c;                    /* sprite */
-    int f10;                    /* depth: sprites_draw sorts records 1..v88b78 by it */
-    int f14;
-    short f18, f1a, f1c, f1e, f20, f22, f24;   /* f18 player, f24 > 0 marks a kart */
-    char f26[0x28 - 0x26];
-};
-struct sndrec18 { int n; char f04[0x18 - 4]; };
-struct sndrec10 { int n; char f04[0x10 - 4]; };
 #define CR ((struct crec *)p7d86c)
-extern struct crec crecs[];
-#pragma aux crecs "_arr79a28"
-extern short v88c12, v88c3c, v88bf6, v88c8c, v88c42, v88c32, v88c1a, v88bfc, v88bfe, v88c9e;
-extern struct sndrec18 s7a9dc[];
-extern struct sndrec10 s7b100[];
-extern int tb7b418[][2];
-extern short tb80ae8[];
 
 void kart_bump(void)
 {
@@ -1251,7 +1204,6 @@ void kart_bump(void)
 }
 
 /* ---- 0x237a8, 57 bytes, no callers (dead code): both of v7e56c/v7e570 set, or both clear, clears both. */
-extern int v7e56c, v7e570;
 
 void pair_reset(void)
 {
@@ -1273,13 +1225,6 @@ void pair_reset(void)
  * MATCH (2026-12-23): the "movsx eax,X; mov [esp],eax; mov ebx,[esp]" spills are the compiler's own and share one slot
  * only when no named temporary stands in their places: the probes and both drifts are plain sums. A named t in any one of
  * them took a second slot (frame 8, not 4). Only the last probe works through t (0x24152-0x24177: view_x, then vec_ky). */
-extern int v7d614, v7d5e4, vec_k, vec_x, vec_y, v7d678, v7d61c, v7d5ec, v7d618, v7d5e8;
-extern int v7d768, v7d76c, v7d798, v7d79c;
-extern int *v7d690;
-extern char *v7d6a0;
-extern short vec_kx, vec_ky, v88b94, v88bd8;
-extern struct surf surfs[];
-extern struct surf *v7d89c, *v7d8a0;
 void track_around(void);
 void vec_scale(void);
 void path_pt_scale(void);
@@ -1550,7 +1495,6 @@ void kart_class10(void)
 
 /* ---- 0x242fc, 68 bytes, no callers (dead code): starts a boost once (fb4): f42 = 0xa0, fb6 = 0x10,
  * speed f26 = tbl7e730[f42], voice 12. */
-extern short tbl7e730[];
 
 void kart_boost(void)
 {
@@ -1573,9 +1517,6 @@ void kart_boost(void)
  * MATCH (2026-12-23), from 61 rows. What the source says: case 4 sets v7eb9c = curpos before the i test and adds or
  * subtracts in place (0x24613); that is what puts v7eb9c in ECX everywhere, with its reloads before the exits; the tick
  * test keeps f8e in t (0x2440c). Stand-ins for the allocator: the self-copy of t and the four one-line temps. */
-extern int v7eb9c;
-extern char *v7eb04;
-extern short v88bc0;
 void shot_fire(short kind, short player);
 
 void kart_fire(void)
@@ -1719,7 +1660,6 @@ void kart_fire(void)
  * 1 right, and 0x30a09 in race_run), only when v7d998 is 0 or 3. Left: from the left stop v7d824 jump
  * to v7d82c, subtract f52, clamp at v7d824; right: from v7d830 jump to v7d828, add f54, clamp at
  * v7d830. */
-extern int v7d860, v7d824, v7d828, v7d82c, v7d830;
 
 void f24834(int side)
 {

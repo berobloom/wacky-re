@@ -1,11 +1,5 @@
 /* ---- sprites */
 
-extern char *wfont, *ajdata, *pufdata, *handledata, *lapdata, *hogdata, *sparkdata, *ofont, *ofont2, *ofont3, *genef, *crackdata, *icons;
-extern char *pointer_left[], *sp6a538[], *sp6a548[], *sp6a778[], *sp6a878[], *sp6a888[], *sp7b210[], *sp7c0b0[], *sp7c1d8[], *sp6e410[], *sp6e440[], *sp7c800[], *sp7d6d8[];
-extern char *ic7ea84, *hm7d740, *hm7d73c, *hm7d738, *hm7d734, *hm7d730, *hm7d72c, *hm7d724, *hm7d720, *hm7d71c, *hm7d728, *lp6e720, *lp6e724, *lp7d804, *gn7eb24, *gn7eb28, *gn7eb2c, *gn7eb40, *gn7eb44, *gn7eb48, *gn7c7f0, *gn7c7f4, *gn7c7f8, *gn7c7fc, *gn7eae8, *gn7c528, *gn7c52c, *gn7eae4;
-extern short nsprattr;
-extern char sprattr[];
-
 void sprites_load(void)
 {
     char *p;
@@ -248,17 +242,6 @@ long datsize_x(void);
 
 /* ---- the menu pointers (0x73938) */
 
-struct ent {
-    short id;
-    short f2;
-    short x, y;
-    short f8;
-    short frame;
-};
-
-extern struct ent ents[9];      /* 0x73938; the 9th slot is the car-select box (cars_menu) */
-extern short nents;
-
 void ents_init(void)
 {
     short i;
@@ -301,26 +284,6 @@ void ents_draw(int n)
     }
 }
 
-struct attr {                   /* SPRITE.ATR, 36 records of 40 bytes: layout and evidence in
-                                 * findings/formats.md "SPRITE.ATR"; the game reads only these offsets */
-    short kind;                 /* 0 the 12 OB sets, 1 OB1, 2 the 18 H sets, 3..7 one set each
-                                 * (3 = id 0, in every .SPW); see ents_flags / ent_sprites_load */
-    short f02;                  /* 10 in all 36 records, never read */
-    short w, h;                 /* payload w * h * nframes == the DAT entry's size (census of 36) */
-    char f08[0x0C - 8];         /* a copy of w,h in all 36 records, never read */
-    short f0c;                  /* size class: tab6e470[f0c * 20 + step] (ents_project 0x25c73);
-                                 * 3 = 32x24, 2 = 14x28, 1 = 28x28 */
-    short nframes;
-    char f10[8];                /* the WACKY.DAT entry to load: H1..H25.SP (no H3/H13) then OB1..OB13.SP */
-    char f18[0x24 - 0x18];      /* zero in the file, never read */
-    char *data;                 /* filled by ent_sprites_load 0x2136f */
-};
-
-extern short *p7d838, *p7d764;
-extern int v7d878;
-extern short *tab6e470[], *tab6e560[];
-extern int v7d338[];
-extern short v88c68;
 void spr_draw_scaled(void);
 
 /* MATCH (2026-11-27, 7 rows -> 0). Three things did it:
@@ -432,8 +395,6 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
 
 /* ---- text */
 
-extern short v88c2e, v88c10;
-
 void wtext(int x, int y, char *s, int scaled)
 {
     int i, ok, c, xv;
@@ -511,8 +472,6 @@ void wtext(int x, int y, char *s, int scaled)
     }
 }
 
-extern char *sfont[];
-extern char border, ink;
 void spr_draw_opaque(void);
 void box_draw(void);
 

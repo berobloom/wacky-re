@@ -12,14 +12,14 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "structs.h"
+#include "globals.h"
+
 /* Game globals the source addresses by number (the game has an LE fixup at each use, so they
  * must be symbols: a bare constant is not relocated by DOS/4GW and writes to low memory -
  * found by the hybrid link, fn_17928 hung the race load). tools/link/symmap.py maps litNNNNN. */
-extern char lit600a0[], lit6a4b8[], lit6aa68[], lit72350[], lit72354[], lit72356[], lit7b238[], lit7b378[], lit7d770[], lit7d7b8[], lit7d9a0[], lit7eb6c[], lit80ace[], lit6aab6[], lit6e728[], lit70660[], lit7cbe8[];
 
 /* ---- serial link: CRC (the public-domain table CRC: crchware / mk_crctbl / crcupdate) */
-
-extern unsigned short crctbl[256];
 
 unsigned short crchware(unsigned short data, unsigned short genpoly, unsigned short accum)
 {
@@ -59,22 +59,7 @@ unsigned short crcupdate(unsigned short accum, unsigned short data)
 
 /* ---- serial link: the UART */
 
-extern union REGS comregs;
-extern short comport, comirq, uarttype, comvec;
-extern char hasfifo;
 extern void (__interrupt __far *oldcomvec)();
-extern volatile short txcount, txtail, txhead;
-extern volatile short rxhead, rxtail, rxcount;
-extern unsigned char rxbuf[0x4000];
-extern int comdelay;
-extern int comtask;
-extern volatile int comticks;
-extern unsigned char txbuf[0x4000];
-extern int rxints, txints, overruns, parityerrs, framingerrs, breaks;
-extern short lsr;
-extern int sendfail;
-extern char aborted;
-extern volatile int ticks;
 
 void __interrupt __far com_isr(void);
 void __interrupt __far com_isr_fifo(void);
@@ -386,17 +371,6 @@ int xfree(void *p)
     free(p);
     return 0;
 }
-
-extern short engine;
-extern int engine_kept, race_engine;
-extern int comopen;
-
-struct task {
-    struct task *next;
-    struct task *prev;
-    void (*service)(struct task *);
-    void *data;
-};
 
 void engine_keep(void)
 {

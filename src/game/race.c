@@ -4,9 +4,6 @@
  * 0x6aaa6 / 0x6aaa8.
  * MATCH (2026-12-23): view_x goes through a local read before the sum. The spill of view_y is the
  * compiler's own; a local for view_y, or for vec_kx, takes a second slot (iter 20 and 97). */
-extern short w6aaa6, w6aaa8;
-#pragma aux w6aaa6 "_v6aaa6"
-#pragma aux w6aaa8 "_v6aaa8"
 
 void view_at_curpos(void)
 {
@@ -33,15 +30,6 @@ void view_at_curpos(void)
  * machines drive kart 0 with player one's input. Esc (v88cec) also comes from the peer.
  * The own-controls branch reads keys_in plainly and the other through the volatile alias: with both plain, 9.5b
  * hoists the two masks they share. The game may have used two names or casts there. */
-extern int v7ed90;
-extern unsigned char v88cdf;
-extern short w774e0;
-#pragma aux w774e0 "_v774e0"
-extern volatile unsigned char last_scan_u;
-#pragma aux last_scan_u "_last_scan"
-
-extern volatile unsigned char keys_in_v;
-#pragma aux keys_in_v "_keys_in"
 
 void net_input(void)
 {
@@ -146,11 +134,6 @@ void view_sprites(void)
  * player's controls from the keyboard: F1..F6 = scancodes 2..7 as gigs in v88cdf), the
  * overlays, animations and faces, the crack, and the Pause key (scancode 0xc5) outside net
  * games and demos: palette dimmed, music paused, PAUSED until a key. */
-extern int keys_two, v7ed70, v7ed88, v7d5dc;
-extern char v7b6e5, v7b6e7, v7b6e9, v7b6eb, v7b6ed, v7b6ef;
-extern short v88c56;
-extern short av7eb80[];
-#pragma aux av7eb80 "_v7eb80"
 void band_mirror(void);
 
 void race_frame2(void)
@@ -323,27 +306,7 @@ void race_frame2(void)
  * 0x30b0c, the lap compare 0x3161d and the path walk. What the author had there instead is not known. `placed[10]` is sized from the frame:
  * its base is [esp+0x28] at 0x30192, the two scalar slots are [esp+0x3c] and [esp+0x40]. */
 #pragma pack(1)
-struct rsave {
-    int myplayer, other, laps, cls, metal, track;
-    int f1e[8];
-    int seat[8];
-    int f5a0, face0, hits0, f5a1, face1, hits1;
-    int pad;
-};
 #pragma pack()
-extern struct rsave rsave774e8[2];
-#pragma aux rsave774e8 "_arr774e8"
-extern int iv7ecb0;
-#pragma aux iv7ecb0 "_v7ecb0"
-extern short v88ca8, v88b62, v88b64, w774e2;
-#pragma aux w774e2 "_v774e2"
-extern int v7ed18, v7ed58, v7ed54, v7ed50, v7ea64, v7ea6c, v7ec4c, v7ebac;
-extern int ctl775cc, ctl77558, ctl774e4;
-extern short ctl775d8, ctl775dc, ctl775d6, ctl775da;
-extern char key88cd1, v88ce1;
-extern short v88c92, v88c94;
-extern int v7c654;
-extern unsigned char v7b6e1, v7b6e3;
 void horizon_upload(void);
 void f29e0c(void);
 void track_setup_x(void);

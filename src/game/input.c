@@ -1,7 +1,5 @@
 /* ---- controls, timing */
 
-extern short joy_cx, joy_cy, joy_lim_l, joy_lim_r, joy_lim_u, joy_lim_d;
-
 void ctl_setup(short which)
 {
     joy_skip = 0;
@@ -45,9 +43,6 @@ int center_y(int h)
     return (200 - h) / 2;
 }
 
-extern volatile int ticks3;
-extern int v7edbc;
-
 void wait_ticks3(void)
 {
     ticks3 = 0;
@@ -63,9 +58,6 @@ void delay(int n)
     while (ticks - start < n)
         ;
 }
-
-extern volatile char last_scan;
-extern int v7ebc0, v7ebb0;
 
 void wait_or_key(int n)
 {
@@ -86,8 +78,6 @@ void joy_reset(void)
     joy_poll();
 }
 
-extern char v7b6dc, v7b6dd;
-
 void joy_clear_y(void)
 {
     if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
@@ -96,10 +86,6 @@ void joy_clear_y(void)
 
 /* ---- chat mode */
 
-extern int v7ed34, byte_timeout, noise_timeout;
-extern int oldkbd_off;
-extern short oldkbd_seg;
-extern unsigned char chat_out, keys_out, keys_in;
 void kbd_off(void);
 void kbd_on(void);
 short net_key(unsigned char key, unsigned char flag, int x);

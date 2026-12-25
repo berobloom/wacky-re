@@ -5,9 +5,6 @@
  * v88bde: the two 'SCORE' panels (box_draw) and in the full screen both scores at (0x107, 0x64)
  * and (0x107, 0). Then, in a one-player race with no lives left (curkart->f6c), GAME OVER and
  * the v7c650 tune to its end (or 500 ticks without music), then the menu song. */
-extern char *font6e380[];
-#pragma aux font6e380 "_arr6e380"
-extern int v7c650;
 void spr_draw_key(void);
 void music_start_c(int song, int loop);         /* music_start, called (not inlined) */
 #pragma aux music_start_c "music_start_"
@@ -310,8 +307,6 @@ void time_str(int t, char *out)
 
 /* ---- 0x2a6f8, 70 bytes: draws the 7 characters of s at (x, y) with the 7 x 9 font at 0x7d618
  * (indexed by character; callers 0x2a9c9, 0x2a9e4). */
-extern char *font7d618[];
-#pragma aux font7d618 "_arr7d618"
 
 void time_draw(short x, short y, char *s)
 {
@@ -336,11 +331,6 @@ void time_draw(short x, short y, char *s)
  * is 1 and after v88b80 restarts with fe0 = 1. n is reused for the 3 - f index and the show flag
  * (one register in the game); 3 - f is written f + 3 - (f + f) for the game's lea/lea/sub. After frame 3 a finished banner ends (fd4/fdc 0, its sound stopped);
  * an ended sound (FX_SoundActive) calls car_finished first. */
-struct gigpt { short x, y; };
-extern struct gigpt gig7b548[];
-#pragma aux gig7b548 "_arr7b548"
-extern short viewer7eb80[];
-#pragma aux viewer7eb80 "_v7eb80"
 int FX_SoundActive(int handle);
 
 void lap_banner(void)
@@ -422,13 +412,6 @@ void lap_banner(void)
  * in the place-icon loop (0x2af07), whatever the declaration order; a second counter turns them. That it is t and only the last loop
  * is one of several solutions, and the declaration order was found with tools/wcc95/slotsearch.py: neither is known to be
  * the 1994 text. The three self-copies are weight stand-ins without code. */
-extern int v7eccc, v7ec88, v7ec84;
-extern short v88c48, v88b66;
-extern char str6aa18[];
-#pragma aux str6aa18 "_arr6aa18"
-extern char *font7c118[], *sp6e6ec[];
-#pragma aux font7c118 "_arr7c118"
-#pragma aux sp6e6ec "_arr6e6ec"
 void gig_sound2(int i);
 void FX_SetPitch(int handle, int pitchoffset);
 

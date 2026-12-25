@@ -1,7 +1,5 @@
 /* ---- the class / game-mode menu (called from 0x1bd3c, cars_menu) */
 
-extern int v7ecc8;
-
 /* Five rows into menu_text with menu_kind = 6 (menu()'s cursor style); KID MODE is not a row in a net
  * game and the count passed to menu() drops to 4 with it; a two-player or net-voice game goes
  * straight to TIME TRIAL; splitscreen 2 offers only the first three rows; the KID MODE help goes
@@ -141,8 +139,6 @@ void laps_menu(void)
  * this is its dword path 0x39 bytes in, taking eax = destination, edx = value, ecx = dword count -
  * the game loads those three at 0x1a2fa-0x1a306 and leaves ebx alone. */
 
-extern int link_edition, v7e574;      /* v7d338[] is declared at 2536 */
-
 void fn_430f7();
 #pragma aux fn_430f7 parm [eax] [edx] [ecx] modify []
 
@@ -178,11 +174,6 @@ void fn_1a2f8(void)
  * ent write uses). The walks that run past the eight cars - 0x1a792 `cmp eax,0x6c` and the f2 latch
  * at 0x1b96f - cover that ninth record. */
 
-extern short *tab6e5b0[];         /* 0x6e5b0: p7d838's source, one entry per countdown step (0x1a8c5) */
-extern int hits_target;           /* 0x7eda0: the deathmatch hit target (0x1bcfb, 0x1bd03) */
-extern char v7b6df[];             /* 0x7b6df: byte 3 of the 12-byte cfg control records (0x1b392) */
-extern short cfg7712c;            /* 0x7712c = cfg77128 + 4 */
-extern char *v7d854;              /* 0x7d854 (main_pal is declared at 3095) */
 void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a caller buffer */
 
 /* differs (431 rows, was 499: `cd15c` and `slide_up`/`slide_dn` are shorts - the game compares them
@@ -229,10 +220,6 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
  * eight controls (input_clear1, 0x1ab34). The helpers since, delay, center_x, frame_wait, input_clear1/2 are inlined. */
-extern char menu_rows_v[][0x3c];
-#pragma aux menu_rows_v "_menu_rows"
-extern short snetvoices;
-#pragma aux snetvoices "_netvoices"
 void cars_menu(void)
 {
     char buf1[0x50];
@@ -1068,9 +1055,6 @@ void fn_1be3c(void)
     }
 }
 
-extern short v7ec6c, v7ec70;            /* 0x7ec6c / 0x7ec70: read as words here; elsewhere they
- * are dwords multiplied by 0x98 (0x2b912, 0x2b950, 0x328a3) */
-
 /* ---- per-player setup (0x1bf00-0x1bf7d), called from fn_16f90 at 0x17098. The stores are
  * CONFIRMED (players[i].f64 = 1 and players[i].face = v7ec6c for the first v7eca4 + 1 rows, max
  * 0x15, and v7ec70 for the rest, i = 1..nplayers); what the two values mean is SPECULATIVE. */
@@ -1132,18 +1116,9 @@ void fade_out_screen(void)
     fade_out(pal7d850);
 }
 
-
 /* ---- Watcom's _dos_getdate 0x43164: INT 21h/2Ah (DOS Get Date; 0x43169 `mov ah,0x2a`) into a
  * 5-byte struct dosdate_t (stores at 0x4316d-0x43179: word [p+2] = cx, [p+1] = dh, [p] = dl,
  * [p+4] = al). Its sibling 0x4317f is _dos_gettime (AH=2Ch). */
-
-struct dosdate {
-    unsigned char day;                  /* +0 dl: 1..31 */
-    unsigned char month;                /* +1 dh: 1..12 */
-    unsigned short year;                /* +2 cx: 1980..; the game reads it as a word (movzx,
-                                       * WORD PTR [esp+0x42], 0x1ca75) */
-    unsigned char dayofweek;            /* +4 al: 0 = Sunday */
-};
 
 extern void dos_getdate(struct dosdate *t);     /* 0x43164 */
 
@@ -1185,10 +1160,6 @@ void fn_1c994(char *s)                  /* arg1 = eax */
         p = s;
     }
 }
-
-extern char tbl77758[];                 /* 0x77758: two rows of 0x450 bytes = 24 records of 0x2e
-                                       * (the second row 0x77ba8 is +0x450) */
-extern char *v7d8a8;                    /* 0x7d8a8: record pointer, set here and at 0x1d8a8 */
 
 /* ---- 0x1cad0: points v7d8a8 at record `rec` of table group `which` (1, 2, 3) for the current
  * row race_cup + cup_offset; group 2 starts +0x170 = 8 records in, group 3 at +0x2e0 = 16. */
@@ -1237,8 +1208,6 @@ void fn_1cad0(int which, int rec)       /* arg1 = eax, arg2 = edx */
  * MATCH (2026-12-23), from 8 rows: the print loop's row is `q + 80 + (i - 1) * 80` with q set in the body, which gives
  * `mov edi,esp; add edi,0x50` after the loop's entry test (0x1c715); and the wait loop has a self-copy of t (a
  * stand-in: t gets EAX and the difference EDX, 0x1c826, the same as intro's 0x35162). */
-extern char ctl_names77432[];           /* 0x77432, inside cfg77128 (0x77128 + 0x30a) */
-extern short cfg77128w, cfg7712a;       /* 0x77128, 0x7712a: shorts inside cfg77128 */
 int wait_input(short mode);                     /* 0x27920: called with 0 wherever f278c4 is */
 
 void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
@@ -1432,7 +1401,6 @@ void fn_1c88c(char *s, int flag)        /* arg1 = eax, arg2 = edx */
 
 /* ---- 0x1c968: saves the palette over pal7d850 and calls fade_out, setting 0x88bda. Also
  * unreferenced in the image (same scan as fn_1c88c). Rebuild byte-identical. */
-extern short v88bda;
 
 void fn_1c968(void)
 {

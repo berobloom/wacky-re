@@ -1,8 +1,5 @@
 /* ---- music (Apogee Sound System MUSIC_ calls) */
 
-extern short music88bcc;
-extern int cursong;
-extern int menusong;
 int MUSIC_SongPlaying(void);
 int MUSIC_StopSong(void);
 int MUSIC_PlaySong(int song, int loop);
@@ -65,10 +62,6 @@ void music_jingle(int song)
     music_start(menusong, 1);
 }
 
-extern char ctl_left, ctl_right, ctl_up, ctl_down;
-extern short btn_go, btn_fire, btn_brake, btn_hop;
-extern char key88cc3, key88ccc, key88cc4, key88cc5, key88cc6, key88cc7;
-
 void input_clear1(void)
 {
     ctl_left = 0;
@@ -93,14 +86,6 @@ void input_clear2(void)
 
 /* ---- configuration file */
 
-extern int ctl775cc, ctl77558, ctl774e4;
-extern short ctl775d8, ctl775dc, ctl775d6, ctl775da;
-extern int cup_offset;
-extern char cfgname[];
-extern char cfg7ee1c[0x492];
-extern short cfg7ee2a;
-extern char cfg7b6d8[0x18];
-extern char cfg77128[0x630];
 void waitkey(void);
 void waitkey_x(void);   /* called, not inlined: the game calls 0x341d8 */
 #pragma aux waitkey_x "waitkey_"
@@ -156,18 +141,6 @@ void flushkeys(void)
 
 /* ---- sound voices */
 
-struct voice {                  /* 0x7A9C8, 27 of them */
-    char *data;
-    int f04;
-    int pitch;
-    int priority;
-    int handle;
-    int plays;
-};
-
-extern short sfxon;
-extern struct voice voices[27];
-extern short voicebusy;
 void FX_StopAllSounds(void);
 
 /* MATCH (iter 116, wcperm.py): the -1 constant goes through a local assigned before the `if`
@@ -205,10 +178,6 @@ void voice_check(int n)
     }
 }
 
-extern int netvoices;
-extern short myplayer;
-extern int countplays;
-
 void voice_play(int n);
 
 void voice_play(int n)
@@ -237,12 +206,6 @@ void voice_play(int n)
 
 /* ---- sound and music setup */
 
-extern short joy_skip, sfxready, joyfound, v7ee4a, v7ee44;
-extern int musicready, sfxsoft;
-extern int musiccard, musicaddr, musicvol;
-extern int fxcard, fxvoices, fxbits, fxvol;
-extern char fxdevice[];
-extern short joy_xbit, joy_ybit, joy_bits;
 int MUSIC_Init(int card, int address);
 char *MUSIC_ErrorString(int err);
 void MUSIC_SetVolume(int vol);
@@ -331,16 +294,6 @@ int sound_init(void)
 
 /* ---- voice samples */
 
-struct datent {                 /* 0x65080: the data file's directory */
-    char name[14];
-    long size;
-    long offset;
-};
-
-extern struct datent datdir[];
-extern short datidx;
-extern FILE *datfile;
-extern char *voicedata;
 short datfind(char *name);
 long datsize(void);
 void readdat(void *buf, int n);
@@ -388,9 +341,6 @@ void voices_load(void)
     voices[26].pitch = 0;
     free(offs);
 }
-
-extern char *gigdata;
-extern char *gigs[7];
 
 /* The second loop's name pointer is the explicit `nm`, declared before i/pri and set after the
    MOTOR.VOC read: with `names[i]` the compiler's own pointer took pri's slot (0x168/0x16C swapped). */

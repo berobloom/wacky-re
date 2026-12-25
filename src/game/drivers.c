@@ -4,7 +4,6 @@
  * pair's second word. Same bytes as `(int *)(v7d6a0 + i * 8)`, but the int-pointer form puts the
  * curpos load after the first pair's stores, as the game does (0x283ca), and EBX/ECX the right way
  * round: 31 rows -> MATCH (iter 32). */
-extern int v7d5c8, v7d5cc;
 
 void track_around(void)
 {
@@ -93,8 +92,6 @@ void view_box(void)
  * 0x308e8): every v88b4c frames v88b38 (0..3) picks v7d6d0 + 12 * it for dac_put8; v88b3a (0..8)
  * picks v7d758 + 15 * it for dac_put5 every v88b5a ticks of v88b60, but at 3 it waits v88b4e and
  * jumps to 4. */
-extern short v88b38, v88b3a, v88b50;
-extern char *dac_src, *v7d758, *v7d6d0;
 void dac_put8(void);
 void dac_put5(void);
 
@@ -128,8 +125,6 @@ void cycles_step(void)
 /* ---- 0x2876c, 128 bytes: v7d800's direction frame from its track position (caller 0x288bc in
  * 0x287ec): v88c0e = pos / 0xf0, frame = v88c0e & 7, moved one on (wrapping 0..7) in the second
  * half of a 0xf0 step - up when pos > v88c0e, else down; f1a = dirfr7d328[frame]. */
-extern short v88c0e, dirfr7d328[];
-#pragma aux dirfr7d328 "_arr7d328"
 
 void kart_dirframe(void)
 {
@@ -155,8 +150,6 @@ void kart_dirframe(void)
  * player (v7d800, v88b72; in two-player or the first two of split screen kart_dirframe first)
  * f38[viewer] = dirtab706a0[v88c30][f1a]; with f28[viewer] clear, f30[viewer] is set for frames
  * 0/2/4/6 of the other karts in a net game, else for frame 4 with f5c clear. */
-extern short v88c30, dirtab706a0[][8];
-#pragma aux dirtab706a0 "_arr706a0"
 
 void players_frames(void)
 {
@@ -215,8 +208,6 @@ void sprites_build(void)
  * for 3, the uninitialised value otherwise). When ticks2 - f4c reaches the limit f58 is cleared;
  * in a net game voice 0xd plays, f56/f58/f5c clear, f02 = 2 and v7edb4 rises by 2 for the kart
  * whose face is v7ec6c, else by 1, capped at 0x63. */
-extern int i7ec6c, v7edb4;
-#pragma aux i7ec6c "_v7ec6c"
 
 void hit_timer(void)
 {
@@ -280,7 +271,6 @@ void hit_timer(void)
  * `(volatile short *)&v7d800->f0a` on the read - 9.5b still forwards the word store into
  * `mov ecx,edx` (GOTCHAS). The other 20 fndiff rows are 3 masked-fixup `[ebx-@]/[ebx+@]` fakes
  * and 17 alignment-epilogue rows (ours 396 bytes vs the game 380, LAYOUT-class). */
-extern short v88c24;
 
 void kart_catchup(int n)
 {
@@ -353,8 +343,6 @@ void kart_catchup(int n)
  * (at least 4). Each step reads the next (x, y) of the track line at f5e (x + the push), moving to
  * the next trklines[] entry (f1c, wrapping after v88b7a) when f10 runs out, and checks the human
  * karts: within 0xe sets f02 = 1 and that kart's f7c. */
-extern short v88c3c;
-extern struct trkline *v7d7f8;
 
 void cpu_drive(void)
 {
@@ -470,14 +458,6 @@ void cpu_drive(void)
  * and f1c/f18 after a left turn at a standstill). What the original had there is not known. The self-copy of f18 in front of the
  * switch, the double copy before f3c = 1 and the empty if before f22 = 0 make no code: they only order the register
  * allocator's list. */
-extern short v7e85c, v88b92, v88b90, v88c9c, v88c5c, v88c3a, v88c5a, v88c36;
-extern int kd7b4d8[][2], kd7b378[], kd7b238[][2];
-#pragma aux kd7b4d8 "_tb7b4d8"
-#pragma aux kd7b378 "_arr7b378"
-#pragma aux kd7b238 "_arr7b238"
-extern int i7d610, i7d620;
-#pragma aux i7d610 "_v7d610"
-#pragma aux i7d620 "_v7d620"
 
 #define KEEP_CURKART() { struct kart *c = curkart; curkart = c; }
 

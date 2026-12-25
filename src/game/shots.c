@@ -122,7 +122,6 @@ void car_finished(int i)
  * dropped while the kart is busy (f20, f7e, f06, v88c3c) or players[].f58 runs. Outside v7d998
  * modes, buttons 2 + 1 with ability bit 1 start a boost (fb4, f42 0xa0, speed tbl7e730), and
  * 2 + 0 with bit 2 a jump (f0a; ends a f44 state). */
-extern unsigned char v88ce0;
 
 void kart_buttons(void)
 {

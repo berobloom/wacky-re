@@ -30,16 +30,7 @@ void fn_16ca0(void)
     v7ea5c = v7ed08;
 }
 
-extern short arr16[];               /* 0x6AA90: per-vehicle state shorts (0x68 stride) */
-extern short order_a[], order_b[];  /* 0x7D7CC / 0x7D7E0: start order tables */
-extern short v70720[];              /* 0x70720 (indexed table) */
-
 void fn_1bf00(void);
-
-struct trkline { short *pts; short n, f06; };
-extern struct trkline trklines[];
-#pragma aux trklines "_arr72350"
-extern struct trkline *v7d7f8;
 
 /* differs (4 rows, 324 bytes = the game's length; 22 rows are the masked-fixup artefact
  * [reg - @]/[reg + @]): the a <= 1 arm loads pts first, the game f06 and n first and pts last
@@ -266,17 +257,10 @@ void fn_16f90(void)
    and the 0x7b448 loop has a frame counter of its own (m). The old notes on three wrong data addresses (iter 59) and
    on the win frames that a restarted n left 0 (2026-11-22) still hold: the two 0x7b378 loops share n. */
 
-struct animset { int img; short n, f6; };       /* one entry of the set v7d868 points at */
 #define SET ((struct animset *)v7d868)
 #define PTRS(t) ((char **)(t))
 #define BY_VIEW(t) ((char *(*)[2])(t))          /* image tables with a column per view (v88b7e) */
 
-extern short v88b7e;
-extern short v88c4e, v88c50, v88c52;
-extern int v7d6c8, v7d868, v7d87c, v7d884, v7d888;
-extern char arr7bba0[];               /* per-player 12-byte DAT file names */
-extern char sp7b2d0b[], sp7b324b[], sp7b374b[];
-extern char sp7b418b[], sp7b448b[], sp7b4d8b[], sp7b518b[];
 void fn_173c4(void);
 
 void fn_173c4(void)
@@ -409,17 +393,9 @@ void fn_17888(char *s, short y)
  * MATCH (2026-12-23): numbuf (declared first, esp+0) goes to itoa directly, v7eb00 is read into a local before fread's
  * other arguments (0x182b2), and a block cut stands before `myplayer = mp`; the cut is a stand-in. */
 
-extern short v88bd0, v88b88, v7eb82, v88bd6, pcx_skip, v88c90;
-extern int v7ed98, v7ec80, v7eb00;
-extern char *v7eb54;
-extern char *lapdata;
 /* Data addresses through linker symbols, never bare numbers: the hybrid links DGROUP at 0x60000 but
  * DOS/4GW loads it elsewhere and moves only what carries a fixup, so `WI(0x6e6e0 + edx)` wrote the
  * place-icon table at the raw link address while overlay_draw read the relocated one (QUESTIONS 25). */
-extern char placeic_c[], datdir_c[], songs_c[];
-#pragma aux placeic_c "_arr6e6ec"
-#pragma aux datdir_c "_datdir"
-#pragma aux songs_c "_arr7c530"
 void fn_279e8(void);
 void fn_2754c(void);
 short fn_27920(int n);

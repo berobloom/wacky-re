@@ -1,7 +1,5 @@
 /* ---- drawing helpers */
 
-extern int clipy;
-extern volatile char shotkey;
 void spr_draw_clip(void);
 void page_show(void);
 void screenshot(void);
@@ -59,22 +57,6 @@ void pal_shift(unsigned char *p)
 
 /* ---- screenshot (WACKnnn.PCX) */
 
-struct pcxhdr {
-    char manufacturer;
-    char version;
-    char encoding;
-    char bpp;
-    short xmin, ymin, xmax, ymax;
-    short hres, vres;
-    char pal16[48];
-    char reserved;
-    char nplanes;
-    short bytesperline;
-    short palinfo;
-    char filler[58];
-};
-
-extern unsigned char *palptr;
 void getpalette(void);
 void spr_grab(void);
 

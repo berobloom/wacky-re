@@ -16,9 +16,6 @@ void fn_1dac0(void)
  * a "MUSIC PAUSED" box, shows "INTERBYTE DELAY IS SET TO n" when comdelay is set (then
  * TS_SetTaskRate(comtask, 1000)), opens COM v7ec50 with the port/IRQ of its comports[] record and the
  * baud link_baud, waits 0x88 ticks (wait_or_key, inlined), drains the receiver and sets comopen. */
-struct comport { int port; int irq; int f08; };   /* 12 bytes, 0x77240 (0x1db4b-0x1db61) */
-extern struct comport comports[];
-extern int v7ec50;                    /* the COM port number: index of comports, com_open's ECX arg (0x1dc2e: WCC's 4th parameter) */
 
 void link_open(void)
 {
@@ -136,8 +133,6 @@ int wait_connect(void)
  * aborted. The screen_keep/screen_back pair is written out on the main path and called on the cancel path
  * (as in modem and wait_connect). */
 /* The game calls com_getc at 0x1dfc2 (not inlined): com_getc_x. */
-extern char modemdial[];              /* 0x771bc, between modeminit and modemhangup (0x40 apart) */
-extern char phone[];                  /* 0x7ebdc: the number to dial */
 
 int dial(void)
 {
@@ -268,8 +263,6 @@ void fn_1e2cc(void)
  * Then, with detail_full/engine saved and forced to 2/1, it runs one single-player race (0x2fd8c with
  * countplays = 1) per pass, rotating the driver v7ec60 through 0-7, until a race sets v7ec68 or
  * v7ec58 passes 5. */
-extern short w88c98, w88c9a, w88bce, w88c08;
-extern int v7ec5c, v7ec58, v7ec60, v7ec90, v7ec68;
 void race_run(void);
 
 void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */

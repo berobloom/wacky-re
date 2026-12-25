@@ -23,7 +23,6 @@ game_source(${ORIGINAL}/game GAME_TEXT)
 original_source(GAME ww.c
     "fade_in((unsigned char *)v7d854 = main_pal);" "fade_in((unsigned char *)(v7d854 = main_pal));" 3
     "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1
-    "extern char *palptr;\n" "extern unsigned char *palptr;\n" 1
     "void fn_1d704();  " "void fn_1d704(short, int);" 1
     "v7d89c = curkart->f76;" "v7d89c = OR_NULL_PAGE(curkart->f76);" 1
     "v7d89c = curkart->f72;" "v7d89c = OR_NULL_PAGE(curkart->f72);" 2

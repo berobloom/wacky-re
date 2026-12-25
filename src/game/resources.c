@@ -1,6 +1,5 @@
 /* ---- 0x327b4, 41 bytes (no caller found): resets four scale constants of the asm renderer
  * (0x80, 0x80, 0x1000, 0x1000). */
-extern int v7d648, v7d644, v7d664, v7d634;
 
 void render_scales(void)
 {
@@ -15,9 +14,6 @@ void render_scales(void)
  * 8 frames of 0x428) over their CARS.SP slots in v7d708 (stride 0x31e0) and points faces[].img[0..7]
  * at them. f328d4 (after the loop) reloads CARS.SP. What the mode is: LIKELY a digger race;
  * evidence is only the file name. */
-extern int iv7ec70, iv7ec6c;
-#pragma aux iv7ec70 "_v7ec70"
-#pragma aux iv7ec6c "_v7ec6c"
 
 void digger_load(void)
 {
@@ -125,8 +121,6 @@ void faces_reset(void)
  * calls kbd_off, saves the current int 9 vector (DOS 0x3509: ES:EBX into oldkbd_seg/oldkbd_off) and
  * installs the game's keyboard handler (asm at 0x40907, outside the C modules) with DOS 0x2509.
  * The undo is in chat (0x2509 with oldkbd_off/oldkbd_seg, then kbd_off). */
-extern int ioldkbd_seg;
-#pragma aux ioldkbd_seg "_oldkbd_seg"
 void kbd_isr(void);
 
 void kbd_on(void)
@@ -153,11 +147,6 @@ void kbd_on(void)
 /* ---- 0x32ba4, 169 bytes (callers kbd_on, chat, 0x32c50): clears every key-state byte the int 9
  * handler sets (0x88cc..0x88ce2 group, 0x7b6d9..0x7b6ef odd bytes) so no key stays held across a
  * handler change. */
-extern char v88cd9, v88ce2, v88cd7, v88cda, v88cd4, v88cdc;
-extern char kv7b6df, kv7b6e1, kv7b6e3;
-#pragma aux kv7b6df "_v7b6df"
-#pragma aux kv7b6e1 "_v7b6e1"
-#pragma aux kv7b6e3 "_v7b6e3"
 
 void kbd_off(void)
 {
@@ -233,9 +222,6 @@ void pic_show(char *p, short n, short a)
  * between 0x1c068 and 0x32cc1, so a LAYOUT match. Spellings that mattered: the copy loop is a
  * `while` on k (a `for` gets an alignment nop; `for` on i swaps the i/k registers), the clamp in the
  * else arm, k short. */
-extern short w88c46;
-#pragma aux w88c46 "_v88c46"
-extern short v88caa;
 int MUSIC_FadeVolume(int tovolume, int milliseconds);
 
 void fade_out(char *p)
@@ -288,7 +274,6 @@ void fade_out(char *p)
  * `for` init loop keeps i EBX / k EDX, 13 rows: iter 97 tried 14 whole-file spellings - the comma
  * order `for (k = 0, i = 0; ...)`, `while` and `for` forms with both init orders, declaration order
  * `short i, k`, chained `k = i = 0` - all 12 to 15 rows.) */
-extern char v88c46;
 
 void fade_in(unsigned char *target)
 {
@@ -347,8 +332,6 @@ long song_size(char *name)
  * Two-player / net: fixed BANSHI, KARD, TURBO, BRICWALL, STARBRAI, FLIGHT.
  * `&"NAME"[0]` gives the game's byte-loop strcpy (a plain literal gets movsd) and keeps the names
  * in CONST at 0x61b34 (extern arrays matched the code but shifted every later CONST string). */
-extern char songs7c530[][14];
-#pragma aux songs7c530 "_arr7c530"
 
 void songs_pick(void)
 {
@@ -447,9 +430,6 @@ void songs_pick(void)
  * v7ebb8 sums the bytes. Returns 0 when a malloc fails, else 1.
  * The name offset goes through `n` (the datsize local, homed in EAX) to get the game's EAX/EDX
  * roles; names[i] and six other spellings swap them. */
-extern int v7ebb8;
-extern char *menusongs[];
-#pragma aux menusongs "_menusong"
 
 void makepath_x(char *dst, char *src);
 #pragma aux makepath_x "makepath_"

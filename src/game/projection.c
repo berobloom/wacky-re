@@ -31,7 +31,6 @@ void setvmode_keep(char mode)
 }
 
 /* ---- 0x24954, 91 bytes, no callers (dead code): str7d7b8 = str7d770 followed by s. */
-extern char str7d7b8[], str7d770[];
 
 void path_join(char *s)
 {
@@ -72,8 +71,6 @@ int isqrt(int n)
  * between the slopes tbl6e858[v7d674] and tbl6e858[v7d670]? (callers 0x25664, 0x25b08, 0x263a0)
  * The early `test esi,esi` (0x24a31, above the four table loads) is the rest of `if (dx == 0) q = dy;`: the
  * store is dead, because both arms below set q again, and 9.5b drops it but keeps the test. */
-extern short v88b20, v88b22;
-extern int v7d670, v7d674, tbl6e858[];
 
 short in_sector(void)
 {
@@ -104,7 +101,6 @@ short in_sector(void)
 
 /* ---- 0x24a9c, 93 bytes, no callers (dead code): draws gn7c528 (11x28) above the arr79a28 record
  * p7d86c, lifted by f10 while the kart's f0a is set. */
-extern char *gn7c528;
 
 void rec_marker(void)
 {
@@ -121,7 +117,6 @@ void rec_marker(void)
 /* ---- 0x24afc, 208 bytes: draws a two-cell marker (13x18 frames of 0xea bytes) at (x+5, y+11) and
  * 11 to the right when v88be0 is set (caller 0x25086 in 0x24bcc): mode 0 with n 0..10 hm7d724,
  * mode 1 hm7d720 (voice 0x18 unless curkart->f44), n > 100 hm7d71c. */
-extern short v88be0;
 
 void marker_draw(short n, short y, short x, short frame, short mode)
 {
@@ -168,11 +163,6 @@ void marker_draw(short n, short y, short x, short frame, short mode)
  * MATCH (2026-12-23), no stand-ins: spr_h, f76, the spark pointer and the first product's frame number go through block
  * locals (LIKELY their order of creation decides the later registers, 0x2536c), the second product is f7a * f114 with f7a first,
  * and the track test is *(k2 + track - 1), which loads v7d89c before track (0x2508b). */
-struct sprset { char *spr; short f04, f06; };
-extern struct sprset *sets;
-#pragma aux sets "_v7d868"
-extern short v88bfa;
-extern char *gn7c52c;
 void drawsprite_clip(void);
 
 void kart_draw(void)
@@ -380,8 +370,6 @@ void kart_draw(void)
  * 1..v88b78 by f10 through rec_swap (swaps *swap_a and *swap_b), kart_bump, then each record: record
  * v88c12 is curkart (kart_draw); the others drawn plainly, except that with netvoices a kart record's
  * player f66 toggles and a set f66 hides it. Then the spark animation f46/f48/f4a of curkart. */
-extern int swap_n;
-extern struct crec *swap_tmp, *swap_a, *swap_b;
 void rec_swap(void);
 
 void sprites_draw(void)
@@ -452,29 +440,6 @@ void sprites_draw(void)
  * record is stored f1c, f00, f02, f04, f10, f06 .. f1a (f10 after f04: 0x259f2, 0x259f6; stored any earlier in the source, the
  * f10 store comes out before f1c's load). Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }` give sy, sx, r, dy, side and
  * d the weight they had in 1994; what gave it there is open. */
-struct carv {                   /* the 0x104-byte car records seen from 0x68400 */
-    char f00[0x1a];
-    short f1a;
-    char f1c[0x20 - 0x1c];
-    short f20;
-    char f22[0x54 - 0x22];
-    short f54;
-    char f56[0x6e - 0x56];
-    short f6e;
-    char f70[0x74 - 0x70];
-    char *f74;
-    char f78[0x8c - 0x78];
-    short f8c;                  /* cleared for cars 0 and 1 every tick (anim_tick) */
-    short f8e;
-    char f90[0x104 - 0x90];
-};
-extern struct carv carv[];
-#pragma aux carv "_arr68400"
-extern short v88c16, v88c18, v88c2a, v88c2c, v88ca8;
-extern int tb6b7f8[];
-extern short tb6bd00[];
-extern char *gnspr[];
-#pragma aux gnspr "_gn7c7f0"
 
 void players_project(void)
 {
@@ -607,8 +572,6 @@ void players_project(void)
  * MATCH since 2026-12-24, without stand-ins. The body is shots_project's. What it took: the f1c store plain, the quotient in a
  * name of its own, `t = r = isqrt()`, and then a declaration order that gives both the frame and the registers.
  * The names q, f and skip and the order are what matches, not proof of the author's. findings/compiler.md. */
-extern struct attr attrs[];
-#pragma aux attrs "_sprattr"
 
 void ents_project(void)
 {
@@ -736,7 +699,6 @@ void ents_project(void)
  * MATCH (2026-12-23): `if (v) ;` ends the block between t and its use, so t is loaded before v7d6a0
  * (0x25f46) and gets the game's slot; it replaces a `volatile int t` (findings/compiler.md "The scheduler's
  * rule"). That the original had such a test is SPECULATIVE. */
-extern int v7d5d0;
 
 void shot_step(short move)
 {
@@ -920,7 +882,6 @@ void anim_tick(void)
  * MATCH 2026-12-23: the loop pointer is v7d874 itself and the three late skips step it themselves (0x26529, 0x2655e,
  * 0x265ae); t is the working variable, as in lights_project. Stand-ins, no code: the self-copies `{ T c_ = v; v = c_; }`
  * give t, r, c, d and k the weight they had in 1994. */
-extern short *tab6e600[];
 
 void shots_project(void)
 {
@@ -1046,10 +1007,6 @@ void shots_project(void)
  * MATCH 2026-12-23, no stand-ins. One working variable t from the first product to the distance (d and a are copies
  * of it), `side * side + d * d`, and `case 2: break;` for the game's `jb`/`ja` (any second case above 1 gives that; which
  * one stood there is SPECULATIVE). */
-extern short v88c5e, v88c4a, v88c4c;
-extern int v7eba8;
-extern char *lights[];
-#pragma aux lights "_gn7eb40"
 
 void lights_project(void)
 {
@@ -1179,7 +1136,6 @@ void lights_project(void)
  * second `mov ax,[spr_h]` 0x26e06), reusing the switch local `k` 17, the y-first body 21.
  * Found: `k = v88c42; switch (k)` (else the n/v88c42 registers swap), `(m = v7e72c, ticks2 - m)` for
  * the inlined since2(), `sprptr = gnspr[f56]; f56++;`, and f56 > 3 (not <= 3) for the kind-2 step. */
-extern int tb7b328[], tb7b2d8[], v7e72c;
 
 void self_project(void)
 {

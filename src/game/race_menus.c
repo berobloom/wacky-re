@@ -34,7 +34,6 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
     }
 }
 
-
 /* ---- the bonus-races menu (0x1832c), called from 0x1bdd9 / 0x20063.
    Shows " PLEASE SEE MAIN MENU TO / FIND OUT HOW TO ORDER / THESE EXTRA RACES. "
    over the intro screen, loads SBn.PCX (B-prefixed when cup_offset != 0) and puts
@@ -49,14 +48,6 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
    moves the stores up to 0x18f37. The `{ short c = x; x = c; }` self-copies make no code: they are stand-ins
    for the use weights that order the frame, like the declaration order. */
 
-extern int v7c658, v7ecf0, v7ec80, link_edition, v7e574;
-extern short dac_first, dac_count, v88b88, v88c58;
-extern char v88cec;
-extern char *pal7d84c;
-extern char p6aaae[];
-
-extern int v684e0, v685e4;
-extern char str7c854[], str7c890[], str7c8cc[];
 void pal_6bit(unsigned char *p);
 void pal_6bit_x(unsigned char *p);      /* the same, not inlined */
 #pragma aux pal_6bit_x "pal_6bit_"
@@ -476,10 +467,6 @@ joyloop:
     escaped = 1;
 }
 
-
-
-
-
 /* ---- the bonus-zones menu (0x193a8), called twice from fn_1f858 (0x20286, 0x2049e).
    Same shape as fn_1832c but the selection is a zone number v88c96 (6..0xb, wrapped
    at 0x19aa5/0x19b23) and the PCX is one file, "BSBCS.PCX" when cup_offset != 0 else
@@ -494,9 +481,6 @@ joyloop:
    the game has it: with it once in front, the constant 20 took EBP, where the game keeps v7ebc0.
    pal7d848 is read into a local before datfind; pal_6bit is called through its alias. */
 
-extern char *pal7d848;
-extern short v88c96;
-extern char key_down, key_up;
 void netkeys_pack(void);
 void buttons_poll(void);
 void dac_load(void);
@@ -780,10 +764,6 @@ void ctl_label(char *label, char *line)
 }
 
 /* ---- the class line, score bonus and 0x7e730 index for the race (called from 0x3039e) */
-
-extern int v7ece0;
-extern short v88b84;
-extern char cls_name[];
 
 /* The game's jump table is at 0x19da8 (index race_class-1) and reads [0x19e02, 0x19e37, 0x19e6f, 0x19dde],
  * i.e. the case bodies are emitted for race_class = 4,1,2,3 - which pins the labels (findings/classes.md).

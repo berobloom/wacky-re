@@ -88,8 +88,6 @@ void read_line(char *s, FILE *f)
  * `new_var = datdir[datidx].size; size = new_var - 0x380;` (108 s alone, verified in place). The temp
  * is the extra conflict flipsim's winning positions needed; the hand searches never split the
  * declaration and took the temp in one. */
-extern char *screen0_s[];
-#pragma aux screen0_s "_screen0"
 
 void pcx_load(char *name, int n)
 {
@@ -135,11 +133,6 @@ int pcxfile_load(char *name, int n)
  * gam6a4e0 (BLANK.PCX in a split/two-player game with v88bde), the start point view_x/view_y
  * (+0x400), a skipped line, the eight start-order pairs order_a/order_b (+0x3e0) and, when v88b60,
  * the three values v88b5a, v88b4e, v88b4c. str7d784 = the first name. */
-extern char gam7eabc[2][14], gam7eaa0[2][14], gam6a4e0[], str7d784[];
-#pragma aux gam7eabc "_arr7eabc"
-#pragma aux gam7eaa0 "_arr7eaa0"
-#pragma aux gam6a4e0 "_arr6a4e0"
-extern short v88b60, v88b5a, v88b4e, v88b4c;
 
 void gam_load(void)
 {
@@ -223,8 +216,6 @@ void ytab_init(void)
  * 0x17d6f in 0x17928): for surfaces 0..v88b7c whose k1/k2 byte for the track is 1, the frames
  * (f108 * f112 resp. f114 * f11e bytes at offset f100/f104) go to v7d80c (from v7d820) unless a
  * surface before it uses the same offset, which then shares the frames (f126/f12a). */
-extern char *v7d80c, *v7d820;
-extern short v88b7c;
 
 /* This site inlines the real seekdat/readdat (defined early); undo the call-site aliases here. */
 #undef seekdat
@@ -292,8 +283,6 @@ void effects_load(void)
  * two gam7eabc / gam7eaa0 names, pcx_load into screen 2 and the asm 0x376d7 copies it (screen0 ->
  * v7d99c, screen2 -> pcx_src) to v7eb58, which steps through v7d75c by a quarter of v7d604, the second
  * set starting half of v7d604 further on. */
-extern char *v7eb58, *v7d99c, *v7d75c;
-extern int v7d604;
 void pcx_tiles(void);
 
 void track_pics_load(void)
@@ -394,16 +383,6 @@ int wait_input(short mode)
  * seek written on its own local (`m = v88b88 - 1; m *= 0xf3c; seekdat_in(t + m);`) so that the
  * sign-extend lands in ECX and the decrement is `dec ecx` (0x27a49/0x27a50) instead of 9.5b's
  * `movsx eax` + `lea ecx,[eax - 1]` for the one-expression form. */
-struct rdrec { short x0, y0, x1, y1, f08, f0a, f0c; };
-extern struct rdrec rd7ee0c;
-#pragma aux rd7ee0c "_arr7ee0c"
-extern char str7eb6c[], str6a4b8[], sin7ad88[0x6c][8];
-#pragma aux str7eb6c "_arr7eb6c"
-#pragma aux str6a4b8 "_arr6a4b8"
-#pragma aux sin7ad88 "_arr7ad88"
-extern char *v7d870, *tiles_base, *tilemap;
-extern int v7d648, *v7d688;
-extern short *v7ed14, v88ba0;
 void tilemap_fill(void);
 
 /* The DAT helpers as the game inlines them at some sites (the seekdat/readdat/telldat macros
@@ -533,15 +512,7 @@ void track_load(void)
  * away); p7d838 += sz through an int alias; the block-local declarations with h before w. The frame's last rotation was
  * one compiler temporary too many (the slot sort simulated: any one of ten entries less gives the game's order), and
  * `p = kartfr[k][i] = p7d838` with sz read back through p (0x28121) makes one less. */
-struct kartset { int f00; char name[0x12]; };
-extern struct kartset kartsets[];
-#pragma aux kartsets "_arr7d8b4"
-extern short *v7d844;
-extern short *kartfr[][20];
-#pragma aux kartfr "_tab6e470"
 
-extern int a7d838x;                   /* p7d838 as an int: `add [p7d838],eax` (0x2814f) */
-#pragma aux a7d838x "_p7d838"
 void kartsets_load(int one)
 {
     int n, k;
@@ -588,23 +559,7 @@ void kartsets_load(int one)
  * v7d660 (NDIST, v7d658), tilemap, v7d844, v7d75c (sizes v7d658, v7d600, v7d628), with v7d69c =
  * v7d6a0 + 4 (written as a += 4, read, -= 4) and v7d698 = v7d6a0 + 0x3bf8; CARS.SP (0x18f00 bytes at v7d708, v7d6c8 its end);
  * GIG.MOV (v88b80, then v88b80 * 4 + 4 bytes at 0x7b548); then kartsets_load(1). */
-extern char arr802cc[], arr7faca[], arr7b548[];
-#pragma aux arr802cc "_arr802cc"
-#pragma aux arr7faca "_arr7faca"
-#pragma aux arr7b548 "_arr7b548"
-extern char *v7d660;
-extern int v7d640, v7d658, v7d600, v7d628;
 /* The block carving is done on the pointers as ints: char * arithmetic gets scheduled differently. */
-extern int a6a0, a660, a6a4, a844, a75c, a69c, a698, a750;
-#pragma aux a6a0 "_v7d6a0"
-#pragma aux a660 "_v7d660"
-#pragma aux a6a4 "_v7d6a4"
-#pragma aux a844 "_v7d844"
-#pragma aux a75c "_v7d75c"
-#pragma aux a69c "_v7d69c"
-#pragma aux a698 "_v7d698"
-#pragma aux a750 "_v7d750"
-extern short v88b80;
 
 void data_load(void)
 {

@@ -1,0 +1,41 @@
+# Why the source is written as it is
+
+Notes on getting the same bytes out of Watcom 9.5b, moved here from the source when it got readable names (from 2026-12-25).
+The functions are MATCH: what is described here must stay in the code, however odd it looks. Names as in `src/game`; addresses
+are WW.EXE's.
+
+## Declarations (src/game/globals.h)
+
+- `p2offset` (engine_sound.c): dword stores at 0x1799c/0x179ba
+- `race_class` (places.c): signed: the game's loads are movsx (0x1ce7d, 0x1d120)
+- `ents` (sprites.c): 0x73938; the 9th slot is the car-select box (cars_menu)
+- `menu_text` (menu.c): menu item names, 0x3c apart, from 0x7bc3c
+- `race_engine_s` (menu.c): race_engine seen as short in another game source file
+- `v7eca4` (menu.c): pointer_left declared above
+- `arr16` (race_setup.c): 0x6AA90: per-vehicle state shorts (0x68 stride)
+- `order_a`, `order_b` (race_setup.c): 0x7D7CC / 0x7D7E0: start order tables
+- `v70720` (race_setup.c): 0x70720 (indexed table)
+- `arr7bba0` (race_setup.c): per-player 12-byte DAT file names
+- `link_edition`, `v7e574` (car_select.c): v7d338[] is declared at 2536
+- `tab6e5b0` (car_select.c): 0x6e5b0: p7d838's source, one entry per countdown step (0x1a8c5)
+- `hits_target` (car_select.c): 0x7eda0: the deathmatch hit target (0x1bcfb, 0x1bd03)
+- `v7b6df` (car_select.c): 0x7b6df: byte 3 of the 12-byte cfg control records (0x1b392)
+- `cfg7712c` (car_select.c): 0x7712c = cfg77128 + 4
+- `v7d854` (car_select.c): 0x7d854 (main_pal is declared at 3095)
+- `v7ec6c`, `v7ec70` (car_select.c): 0x7ec6c / 0x7ec70: read as words here; elsewhere they * are dwords multiplied by 0x98 (0x2b912, 0x2b950, 0x328a3)
+- `tbl77758` (car_select.c): 0x77758: two rows of 0x450 bytes = 24 records of 0x2e * (the second row 0x77ba8 is +0x450)
+- `v7d8a8` (car_select.c): 0x7d8a8: record pointer, set here and at 0x1d8a8
+- `ctl_names77432` (car_select.c): 0x77432, inside cfg77128 (0x77128 + 0x30a)
+- `cfg77128w`, `cfg7712a` (car_select.c): 0x77128, 0x7712a: shorts inside cfg77128
+- `v7ed5c` (scores.c): 0x7ed5c: the score of the run just finished
+- `menu_rows` (scores.c): 0x7bc00: the menu rows indexed from 1, menu_rows[1] == menu_text (0x1d579: * mov ebp,0x3c + add ebp,0x7bc00 is i*0x3c + &menu_rows[0]; spelling it * &menu_text[(i-1)*0x3c] gives mov ebp,menu_text and 38 diffs)
+- `v7ec50` (link.c): the COM port number: index of comports, com_open's ECX arg (0x1dc2e: WCC's 4th parameter)
+- `modemdial` (link.c): 0x771bc, between modeminit and modemhangup (0x40 apart)
+- `phone` (link.c): 0x7ebdc: the number to dial
+- `v7e724` (main_menu.c): 0x7e724: ticks at the start of a frame (0x1eadf)
+- `credits` (main_menu.c): 0x632f0: "PROGRAMMING AND DESIGN", ...
+- `cboxes` (main_menu.c): 0x7b198, used from [1]
+- `shots` (karts.c): 0x7F2B0, 0x22 bytes each
+- `a7d838x` (files.c): p7d838 as an int: `add [p7d838],eax` (0x2814f)
+- `ctl_left_v`, `ctl_right_v`, `ctl_up_v`, `ctl_down_v` (results.c): written by the keyboard handler;
+- `savedir` (startup.c): 0x7c158: directory prefix of the save files

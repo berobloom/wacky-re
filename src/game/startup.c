@@ -5,85 +5,6 @@
  * fonts. v7ebb8 sums the sizes; on a failure the request size goes to v7eb88, the message (the
  * game's own names: "Car_pool", "posmap", "sel_pal", ...) to the log when v88bea, and it returns 0.
  * Returns 1 after logging "tot malloc". */
-extern char *A_voicedata;
-#pragma aux A_voicedata "_voicedata"
-extern char *A_enginedata;
-#pragma aux A_enginedata "_enginedata"
-extern char *A_sfx2data;
-#pragma aux A_sfx2data "_sfx2data"
-extern char *A_gigdata;
-#pragma aux A_gigdata "_gigdata"
-extern char *A_sfxdata;
-#pragma aux A_sfxdata "_sfxdata"
-extern char *A_v7d750;
-#pragma aux A_v7d750 "_v7d750"
-extern char *A_v7d708;
-#pragma aux A_v7d708 "_v7d708"
-extern char *A_map;
-#pragma aux A_map "_map"
-extern char *A_pal7d848;
-#pragma aux A_pal7d848 "_pal7d848"
-extern char *A_pal7d84c;
-#pragma aux A_pal7d84c "_pal7d84c"
-extern char *A_pal7d850;
-#pragma aux A_pal7d850 "_pal7d850"
-extern char *A_v7d858;
-#pragma aux A_v7d858 "_v7d858"
-extern char *A_screen0;
-#pragma aux A_screen0 "_screen0"
-extern char *A_p6a97c;
-#pragma aux A_p6a97c "_p6a97c"
-extern char *A_p6a980;
-#pragma aux A_p6a980 "_screen2"
-extern char *A_icons;
-#pragma aux A_icons "_icons"
-extern char *A_hogdata;
-#pragma aux A_hogdata "_hogdata"
-extern char *A_crackdata;
-#pragma aux A_crackdata "_crackdata"
-extern char *A_v7eb20;
-#pragma aux A_v7eb20 "_v7eb20"
-extern char *A_v7d820;
-#pragma aux A_v7d820 "_v7d820"
-extern char *A_v7d710;
-#pragma aux A_v7d710 "_v7d710"
-extern char *A_p7d718;
-#pragma aux A_p7d718 "_p7d718"
-extern char *A_v7d758;
-#pragma aux A_v7d758 "_v7d758"
-extern char *A_v7d85c;
-#pragma aux A_v7d85c "_main_pal"
-extern char *A_wfont;
-#pragma aux A_wfont "_wfont"
-extern char *A_ofont;
-#pragma aux A_ofont "_ofont"
-extern char *A_ofont3;
-#pragma aux A_ofont3 "_ofont3"
-extern char *A_anidata;
-#pragma aux A_anidata "_anidata"
-extern char *A_ofont2;
-#pragma aux A_ofont2 "_ofont2"
-extern char *A_ajdata;
-#pragma aux A_ajdata "_ajdata"
-extern char *A_pufdata;
-#pragma aux A_pufdata "_pufdata"
-extern char *A_handledata;
-#pragma aux A_handledata "_handledata"
-extern char *A_lapdata;
-#pragma aux A_lapdata "_lapdata"
-extern char *A_sparkdata;
-#pragma aux A_sparkdata "_sparkdata"
-extern char *A_genef;
-#pragma aux A_genef "_genef"
-extern char *A_img7eb5c;
-#pragma aux A_img7eb5c "_img7eb5c"
-extern char *A_img7eb3c;
-#pragma aux A_img7eb3c "_img7eb3c"
-extern char *A_v7ed14;
-#pragma aux A_v7ed14 "_v7ed14"
-extern char *A_v7ec98;
-#pragma aux A_v7ec98 "_v7ec98"
-extern int v7eb88, v7d62c, v7eba4, v7eba0;
 
 int mem_alloc(void)
 {
@@ -532,7 +453,6 @@ void pic_at(int d, int lift, short x)
  * order", 43 declaration orders probed for enter_name). Iter 30: y first assigned at the top or
  * before the v7e574 test (8 rows), int n, y (34 rows). Iter 54: `volatile short n, y` - 18 rows, the
  * two slots unchanged (0x190/0x194): volatile forces memory but not the slot order. */
-extern int v7ecbc;
 
 void release_check(void)
 {
@@ -668,7 +588,6 @@ void tiles_setup(void)
  * self-copies are stand-ins for weight the source had by other means. */
 void vram_clear(void);
 void rows_restore(void);
-extern int v7aa98;
 
 void intro(void)
 {
@@ -1006,8 +925,6 @@ int vga_check(void)
 
 /* ---- 0x35324, 261 bytes (caller trial_book 0x2f01b): writes the time-trial book trial70730
  * (0xe10 bytes) to <savedir>WACKY<n>.TIM. */
-extern char savedir[];                  /* 0x7c158: directory prefix of the save files */
-#pragma aux savedir "_arr7c158"
 
 void trial_write(int n)
 {
@@ -1215,31 +1132,6 @@ void MUSIC_Shutdown(void);
 void FX_Shutdown(void);
 void rowtab_init(void);
 void modex_init(void);
-extern struct task *t7ee00, *t7ee04;
-#pragma aux t7ee00 "_v7ee00"
-#pragma aux t7ee04 "_v7ee04"
-extern struct task *comtask_t;
-#pragma aux comtask_t "_comtask"
-extern int v7ecdc, v7ec78, keytab, v7ec54, rowtab, v7d81c, v7d818, w775e6;
-#pragma aux w775e6 "_v775e6"
-extern short v88caa, v88c78, v88c1c, kbd_busy;
-extern short w7d328[8];
-#pragma aux w7d328 "_arr7d328"
-extern int kfe0_684f0, kfe0_685f4;
-#pragma aux kfe0_684f0 "_v684f0"
-#pragma aux kfe0_685f4 "_v685f4"
-extern short tab706a0[8][8];
-#pragma aux tab706a0 "_arr706a0"
-extern short vel7e8c4[200];
-#pragma aux vel7e8c4 "_arr7e8c4"
-extern short vel2_7e584[200];
-#pragma aux vel2_7e584 "_arr7e584"
-extern char slp6e858[];
-#pragma aux slp6e858 "_arr6e858"
-extern short w77430;
-#pragma aux w77430 "_v77430"
-extern char cfg77128[];
-#pragma aux cfg77128 "_cfg77128w"
 
 void setvmode_x(char mode);
 #pragma aux setvmode_x "setvmode_"
@@ -1249,8 +1141,6 @@ short save_config_s(short keep);
 #pragma aux save_config_s "save_config_"
 short mem_alloc_s(void);
 #pragma aux mem_alloc_s "mem_alloc_"
-extern short w88c46;
-#pragma aux w88c46 "_v88c46"
 
 int main(int argc, char **argv)
 {
