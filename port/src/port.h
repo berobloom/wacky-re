@@ -56,6 +56,7 @@ void input_scancode(uint8_t code);
 
 /* lan.c: the link game over the network. The rest of it is called by the game (compat/watcom.h). */
 void lan_options(const char *name, const char *address);
+void lan_key(uint8_t code);                             /* lan_race.c: a key goes down */
 
 /* gpu.c */
 bool gpu_init(SDL_Window *window);

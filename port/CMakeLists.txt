@@ -45,7 +45,56 @@ original_source(GAME ww.c
     "if (ctl_up || key_up) {" "if (ctl_up || key_up && !linked) {" 2
     # (Keep the number of lines: the tests set breakpoints by src/ww.c.) And the engines menu starts at the computer's own last choice: player two takes player one's.
     "net_error = net_key(edition, 0, 0);"
-    "net_error = net_key(edition, engine, 0); if (netgame == 2 && !net_error && *(char *)&chat_in) engine = *(char *)&chat_in;" 1)
+    "net_error = net_key(edition, engine, 0); if (netgame == 2 && !net_error && *(char *)&chat_in) engine = *(char *)&chat_in;" 1
+    # The race for 2 to 8 (src/lan_race.c): it runs in the race for one player. Each change does nothing without lan_racing.
+    "    if (duck_shoot)\n        nplayers = 7;\n    if (shoot_out || duck_shoot)"
+    "    if (duck_shoot)\n        nplayers = 7;\n    if (lan_racing) nplayers = lan_drivers - 1; if (shoot_out || duck_shoot)" 1
+    "if (!shoot_out && !duck_shoot && !netgame && race_class != TIME_TRIAL) {"
+    "if (!shoot_out && !duck_shoot && !netgame && !lan_racing && race_class != TIME_TRIAL) {" 1
+    "    class_set();\n    drivers_reset();"
+    "    class_set();\n    drivers_reset(); lan_grid();" 1
+    "lights_x = view_x + 40;"
+    "lights_x = (lan_racing ? order_a[0] : view_x) + 40;" 1
+    "    ticks = 0;\n    ticks2 = 0;\n    if (lights_shown) {"
+    "    lan_begin(); ticks = 0;\n    ticks2 = 0;\n    if (lights_shown) {" 1
+    "    if (netgame)\n        frame_ticks = 12;"
+    "    if (netgame || lan_racing)\n        frame_ticks = 12;" 1
+    "    frame_began = ticks;\n    if (netgame) {"
+    "    frame_began = ticks; if (lan_frame()) goto out;\n    if (netgame) {" 1
+    "    if (!rest_done)\n        race_frame2();"
+    "    if (!rest_done)\n        race_frame2(); lan_overlay();" 1
+    "nlaps + 1 && !race_over && !fall_state && !two_race) {"
+    "nlaps + 1 && !race_over && !fall_state && !two_race && lan_placed()) {" 1
+    "    if (race_over) {\n        switch"
+    "    if (race_over && !lan_racing) {\n        switch" 1
+    "if (esc_now && !race_over &&"
+    "if (esc_now && !lan_racing && !race_over &&" 1
+    "    kart_buttons();\n    kart_frame();\n    players[0].x"
+    "    lan_keys(); kart_buttons();\n    kart_frame();\n    players[0].x" 1
+    "if (!netgame && !demo_state && last_scan == 0xc5)"
+    "if (!netgame && !lan_racing && !demo_state && last_scan == 0xc5)" 1
+    "r = wait_input(1);\n        escaped = r;\n        if (r)\n            return;"
+    "r = lan_racing ? 0 : wait_input(1);\n        escaped = r;\n        if (r)\n            return;" 1
+    "drv != 1) && drv != 0)"
+    "drv != 1) && drv != 0 && !lan_remote(drv))" 1
+    "(two_race && drv < 2))\n            kart_dirframe();"
+    "(two_race && drv < 2) || lan_human(drv))\n            kart_dirframe();" 1
+    "if (karts[i].lap == nlaps + 1 && players[i].place == 0) {"
+    "if (karts[i].lap == nlaps + 1 && players[i].place == 0 && !lan_finish(i)) {" 1
+    "if (players[i].lap == nlaps + 1 && players[i].place == 0) {"
+    "if (players[i].lap == nlaps + 1 && players[i].place == 0 && !lan_finish(i)) {" 1
+    "        if (two_race && i == 1)\n            continue;"
+    "        if (two_race && i == 1 || lan_remote(i))\n            continue;" 1
+    "if (curdriver->touched == 2 || karts[i].jump != 0) {"
+    "if (curdriver->touched == 2 || karts[i].jump != 0 || lan_not_ours(i)) {" 1
+    "            hit_what = HIT_DRIVER;\n            return;\n        }\n        curdriver++;\n    }\n}\n\n/* 0x21de0"
+    "            hit_what = HIT_DRIVER; lan_hit(i);\n            return;\n        }\n        curdriver++;\n    }\n}\n\n/* 0x21de0" 1
+    "curshot->nframes = shot_frames;"
+    "curshot->nframes = shot_frames; lan_shot();" 1
+    "if (duck_shoot || kid_mode)"
+    "if (duck_shoot || kid_mode || lan_racing)" 1
+    "two_race == 0 && duck_shoot == 0 && kid_mode == 0"
+    "two_race == 0 && duck_shoot == 0 && kid_mode == 0 && !lan_racing" 1)
 set(EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/../tools/link/extra.c)    # two functions that ww.c leaves out
 
 # The sound library, down to its card drivers. The music volume is set before there is a song: NULL again.
@@ -111,7 +160,7 @@ endif()
 add_library(opl3 OBJECT third_party/nukedopl/opl3.c)
 target_compile_options(opl3 PRIVATE -O2 -w)
 
-add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/lan.c src/os.c src/timer.c src/video.c)
+add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/lan.c src/lan_race.c src/os.c src/timer.c src/video.c)
 target_compile_options(pc PRIVATE -std=gnu11 -Wall -Wextra -fno-strict-aliasing)
 target_include_directories(pc PRIVATE compat src third_party/nukedopl ${HEADERS})
 target_compile_definitions(pc PRIVATE LIBVER_ASSREV=19941101L)

@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lan.h"
 #include "port.h"
 
 /* ---- sockets on Windows and Linux: almost the same */
@@ -104,8 +105,9 @@ static int networks(struct network *list, int most)     /* the ones this compute
 }
 
 #define GAMES 6
-#define NAME 16
+#define NAME LAN_NAME
 #define KIND_COMMBAT 1                  /* the 1994 link game, for two */
+#define KIND_RACE 2                     /* a race for 2 to 8 (lan_race.c) */
 
 /* the game's */
 extern volatile uint8_t last_scan;       /* the last scancode: 1 is Esc, pressed */
@@ -129,12 +131,14 @@ struct game {
     uint32_t id;
     struct sockaddr_in address;
     char name[NAME + 1];
+    uint8_t kind;                       /* 0: not known yet, an address of --join */
 };
 
 static struct { char name[NAME + 1]; const char *address; int port; } options = { .port = 19940 };
 static int link_ = -1;                  /* the connection */
 static struct { uint8_t bytes[512]; int count, next; } in, out;
 static bool closed;
+static int host_tcp = -1, host_udp = -1;
 
 /* ---- names and addresses */
 
@@ -203,10 +207,10 @@ static void own_address(char *to, size_t size)          /* the one that others o
     inet_ntop(AF_INET, &a.sin_addr, to, (socklen_t)size);
 }
 
-static struct message message(uint8_t what)
+static struct message message(uint8_t what, int kind)
 {
     static uint32_t id;
-    struct message m = { .magic = "WWLAN1", .what = what, .kind = KIND_COMMBAT };
+    struct message m = { .magic = "WWLAN1", .what = what, .kind = (uint8_t)kind };
 
     if (!id)
         id = SDL_rand_bits() | 1;
@@ -217,7 +221,8 @@ static struct message message(uint8_t what)
 
 static bool is_message(const struct message *m, ssize_t size, uint8_t what)
 {
-    return size == sizeof *m && !memcmp(m->magic, "WWLAN1", 6) && m->what == what && m->kind == KIND_COMMBAT;
+    return size == sizeof *m && !memcmp(m->magic, "WWLAN1", 6) && m->what == what
+        && (m->kind == KIND_COMMBAT || m->kind == KIND_RACE);
 }
 
 /* ---- the connection */
@@ -298,10 +303,11 @@ void lan_close(void)
     link_ = -1;
 }
 
-/* Both sides say who they are; anything else that connects is not the game. */
-static bool greet(int s)
+/* Both sides say who they are; anything else that connects is not the game. kind: the host's; a player who joins
+ * says 0 and gets to know it. The result is the kind, 0 is no. */
+static int greet(int s, int kind, char name[NAME + 1])
 {
-    struct message ours = message('H'), theirs;
+    struct message ours = message('H', kind ? kind : KIND_COMMBAT), theirs;
     size_t got = 0;
     uint64_t stop = SDL_GetTicks() + 2000;
 
@@ -326,17 +332,102 @@ static bool greet(int s)
             got += (size_t)n;
     }
     if (!is_message(&theirs, (ssize_t)got, 'H'))
-        return false;
+        return 0;
+    memset(name, 0, NAME + 1);
+    memcpy(name, theirs.name, NAME);
+    clean_name(name, name, NAME);
+    fprintf(stderr, "Link with %s\n", name);
+    return kind ? kind : theirs.kind;
+}
+
+static void link_start(int s)           /* the bytes of the 1994 link go over this one */
+{
     link_ = s;
     closed = false;
-    fprintf(stderr, "Link with %.*s\n", NAME, theirs.name);
     in.count = in.next = out.count = out.next = 0;
-    return true;
+}
+
+/* ---- connections with messages, for lan_race.c */
+
+const char *lan_name(void) { return options.name; }
+
+static void peer_start(struct peer *p, int s, const char *name)
+{
+    p->s = s;
+    p->closed = false;
+    p->in_count = p->out_count = 0;
+    SDL_strlcpy(p->name, name, sizeof p->name);
+}
+
+void peer_flush(struct peer *p)
+{
+    while (p->s >= 0 && !p->closed && p->out_count) {
+        ssize_t n = send(p->s, (char *)p->out, (size_t)p->out_count, MSG_NOSIGNAL);
+
+        if (n > 0) {
+            p->out_count -= (int)n;
+            memmove(p->out, p->out + n, (size_t)p->out_count);
+        } else if (n < 0 && must_wait())
+            break;                      /* the rest goes with the next */
+        else
+            p->closed = true;
+    }
+}
+
+void peer_send(struct peer *p, const void *message, int size)
+{
+    if (p->s < 0 || p->closed)
+        return;
+    if (p->out_count + size + 1 > (int)sizeof p->out) {         /* it takes nothing any more */
+        p->closed = true;
+        return;
+    }
+    p->out[p->out_count++] = (uint8_t)size;
+    memcpy(p->out + p->out_count, message, (size_t)size);
+    p->out_count += size;
+}
+
+int peer_receive(struct peer *p, uint8_t message[255])
+{
+    int size;
+
+    if (p->s < 0)
+        return 0;
+    if (!p->closed && p->in_count < (int)sizeof p->in) {
+        ssize_t n = recv(p->s, (char *)p->in + p->in_count, sizeof p->in - (size_t)p->in_count, 0);
+
+        if (n > 0)
+            p->in_count += (int)n;
+        else if (n == 0 || !must_wait())
+            p->closed = true;
+    }
+    if (!p->in_count || p->in_count < p->in[0] + 1)
+        return 0;
+    size = p->in[0];
+    if (!size) {                        /* there is no empty message */
+        p->closed = true;
+        p->in_count = 0;
+        return 0;
+    }
+    memcpy(message, p->in + 1, (size_t)size);
+    p->in_count -= size + 1;
+    memmove(p->in, p->in + size + 1, (size_t)p->in_count);
+    return size;
+}
+
+void peer_close(struct peer *p)
+{
+    if (p->s >= 0) {
+        peer_flush(p);
+        close(p->s);
+        fprintf(stderr, "Link with %s closed\n", p->name);
+    }
+    p->s = -1;
 }
 
 /* ---- what the player sees */
 
-static void notice(char *text)
+void lan_notice(char *text)
 {
     screen_keep();
     msgbox(text, 0);
@@ -345,62 +436,99 @@ static void notice(char *text)
     screen_back();
 }
 
-static bool host(void)
+bool lan_open_host(void)
 {
-    int tcp = new_socket(SOCK_STREAM), udp = new_socket(SOCK_DGRAM);
     struct sockaddr_in a = at(htonl(INADDR_ANY));
-    char address[INET_ADDRSTRLEN], text[40];
-    bool connected = false;
 
+    host_tcp = new_socket(SOCK_STREAM);
+    host_udp = new_socket(SOCK_DGRAM);
 #ifdef _WIN32                           /* SO_REUSEADDR would let two hosts have the port there */
-    set(tcp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
-    set(udp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+    set(host_tcp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+    set(host_udp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
 #else
-    set(tcp, SOL_SOCKET, SO_REUSEADDR, 1);
+    set(host_tcp, SOL_SOCKET, SO_REUSEADDR, 1);
 #endif
-    if (tcp < 0 || udp < 0 || bind(tcp, (struct sockaddr *)&a, sizeof a) || listen(tcp, 4)
-        || bind(udp, (struct sockaddr *)&a, sizeof a)) {
+    if (host_tcp < 0 || host_udp < 0 || bind(host_tcp, (struct sockaddr *)&a, sizeof a) || listen(host_tcp, 8)
+        || bind(host_udp, (struct sockaddr *)&a, sizeof a)) {
         bool taken = port_taken();
 
         fprintf(stderr, "Can't host a game on port %d\n", options.port);
-        notice(taken ? "ALREADY HOSTING HERE" : "NO NETWORK");
-    } else {
-        own_address(address, sizeof address);
-        SDL_snprintf(text, sizeof text, "%s  %s", options.name, address);
-        screen_keep();
-        msgbox("WAITING FOR PLAYER TWO", 0);
-        msgbox(text, 0x6c);
-        msgbox("PRESS ESC TO STOP", 0x7c);
-        while (!connected && !escape()) {
-            struct pollfd p[2] = { { tcp, POLLIN, 0 }, { udp, POLLIN, 0 } };
-            struct message m;
-            socklen_t n = sizeof a;
-            int s;
-
-            if (poll(p, 2, 20) <= 0)
-                continue;
-            if (p[1].revents && is_message(&m, recvfrom(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, &n), '?')
-                && is_local(a.sin_addr)) {
-                m = message('!');
-                sendto(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, n);
-            }
-            n = sizeof a;
-            if (p[0].revents && (s = (int)accept(tcp, (struct sockaddr *)&a, &n)) >= 0
-                && !(connected = is_local(a.sin_addr) && greet(s)))
-                close(s);
-        }
-        screen_back();
+        lan_close_host();
+        lan_notice(taken ? "ALREADY HOSTING HERE" : "NO NETWORK");
+        return false;
     }
-    if (tcp >= 0)
-        close(tcp);
-    if (udp >= 0)
-        close(udp);
-    return connected;
+    return true;
+}
+
+void lan_close_host(void)
+{
+    if (host_tcp >= 0)
+        close(host_tcp);
+    if (host_udp >= 0)
+        close(host_udp);
+    host_tcp = host_udp = -1;
+}
+
+/* Answers who searches, and takes a player who connects. Waits for either, but not longer than ms. */
+static int host_step(int kind, int ms, char name[NAME + 1])
+{
+    struct pollfd p[2] = { { host_tcp, POLLIN, 0 }, { host_udp, POLLIN, 0 } };
+    struct sockaddr_in a;
+    struct message m;
+    socklen_t n = sizeof a;
+    int s;
+
+    if (poll(p, 2, ms) <= 0)
+        return -1;
+    if (p[1].revents && is_message(&m, recvfrom(host_udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, &n), '?')
+        && is_local(a.sin_addr)) {
+        m = message('!', kind);
+        sendto(host_udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, n);
+    }
+    n = sizeof a;
+    if (!p[0].revents || (s = (int)accept(host_tcp, (struct sockaddr *)&a, &n)) < 0)
+        return -1;
+    if (is_local(a.sin_addr) && greet(s, kind, name))
+        return s;
+    close(s);
+    return -1;
+}
+
+bool lan_accept(struct peer *p)
+{
+    char name[NAME + 1];
+    int s = host_step(KIND_RACE, 0, name);
+
+    if (s >= 0)
+        peer_start(p, s, name);
+    return s >= 0;
+}
+
+static bool host(void)
+{
+    char address[INET_ADDRSTRLEN], text[40], name[NAME + 1];
+    int s = -1;
+
+    if (!lan_open_host())
+        return false;
+    own_address(address, sizeof address);
+    SDL_snprintf(text, sizeof text, "%s  %s", options.name, address);
+    screen_keep();
+    msgbox("WAITING FOR PLAYER TWO", 0);
+    msgbox(text, 0x6c);
+    msgbox("PRESS ESC TO STOP", 0x7c);
+    while (s < 0 && !escape())
+        s = host_step(KIND_COMMBAT, 20, name);
+    screen_back();
+    lan_close_host();
+    if (s >= 0)
+        link_start(s);
+    return s >= 0;
 }
 
 static void ask(int udp)                /* every network this computer is on, and this computer */
 {
-    struct message m = message('?');
+    struct message m = message('?', KIND_COMMBAT);
     struct sockaddr_in a = at(htonl(INADDR_LOOPBACK));
     struct network list[32];
     int n = networks(list, SDL_arraysize(list));
@@ -443,6 +571,7 @@ static int search(struct game *games, int count)
             memcpy(name, m.name, NAME);
             games[count].id = m.id;
             games[count].address = a;
+            games[count].kind = m.kind;
             clean_name(games[count++].name, name, NAME);
         }
     }
@@ -452,11 +581,13 @@ static int search(struct game *games, int count)
     return stopped ? -1 : count;
 }
 
-static bool join_game(const struct game *g)
+static int join_game(const struct game *g)       /* the kind of game, 0: no connection */
 {
+    static struct peer peer;
+    char name[NAME + 1];
     int s = new_socket(SOCK_STREAM), error = 0;
     socklen_t n = sizeof error;
-    bool connected = false;
+    int kind = 0;
 
     screen_keep();
     msgbox("CONNECTING", 0);
@@ -465,29 +596,35 @@ static bool join_game(const struct game *g)
 
         while (SDL_GetTicks() < stop && !escape())
             if (ready(s, POLLOUT, 20)) {
-                connected = !getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&error, &n) && !error && greet(s);
+                if (!getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&error, &n) && !error)
+                    kind = greet(s, 0, name);
                 break;
             }
     }
     screen_back();
-    if (!connected) {
+    if (!kind) {
         if (s >= 0)
             close(s);
-        notice("COULD NOT CONNECT");
+        lan_notice("COULD NOT CONNECT");
+    } else if (kind == KIND_COMMBAT)
+        link_start(s);
+    else {
+        peer_start(&peer, s, name);
+        lan_race(&peer);
     }
-    return connected;
+    return kind;
 }
 
 static bool join(void)
 {
     for (;;) {
         struct game games[GAMES] = { 0 };
-        int count = 0, chosen;
+        int count = 0, chosen, kind;
 
         if (options.address) {          /* --join: always on the list, found or not */
             games[0].address = at(0);
             if (inet_pton(AF_INET, options.address, &games[0].address.sin_addr) != 1) {
-                notice("BAD ADDRESS AFTER ##JOIN");
+                lan_notice("BAD ADDRESS AFTER ##JOIN");
                 return false;
             }
             SDL_strlcpy(games[count++].name, options.address, sizeof games[0].name);
@@ -495,22 +632,42 @@ static bool join(void)
         if ((count = search(games, count)) < 0)
             return false;
         for (int i = 0; i < count; i++)
-            SDL_snprintf(menu_rows[i + 1], 0x3c, " %-18s ", games[i].name);
-        SDL_snprintf(menu_rows[count + 1], 0x3c, " %-18s ", "SEARCH AGAIN");
-        SDL_snprintf(menu_rows[count + 2], 0x3c, " %-18s ", "LEAVE THIS MENU");
+            SDL_snprintf(menu_rows[i + 1], 0x3c, " %-16s %-8s ", games[i].name,
+                         games[i].kind == KIND_RACE ? "RACE" : games[i].kind ? "COMM#BAT" : "");
+        SDL_snprintf(menu_rows[count + 1], 0x3c, " %-25s ", "SEARCH AGAIN");
+        SDL_snprintf(menu_rows[count + 2], 0x3c, " %-25s ", "LEAVE THIS MENU");
         menu_kind = 0xd;
         menu_choice = 1;
         chosen = menu((short)(count + 2), 0, 0, 0);
         if (esc_pressed || chosen == count + 2)
             return false;
-        if (chosen <= count && join_game(&games[chosen - 1]))
-            return true;
+        if (chosen <= count && (kind = join_game(&games[chosen - 1])))
+            return kind == KIND_COMMBAT;
     }
 }
 
-/* In place of the baud rate and the modem (CMakeLists.txt): 1 when there is a player at the other end. */
+/* In place of the baud rate and the modem (CMakeLists.txt): 1 when there is a player at the other end of the 1994 link.
+ * The race for 2 to 8 is played here, before the 0. */
 int lan_connect(int hosting)
 {
+    short chosen;
+
     lan_close();
-    return hosting ? host() : join();
+    if (!hosting)
+        return join();
+    strcpy(menu_rows[1], " COMM#BAT~ FOR TWO  ");
+    strcpy(menu_rows[2], " RACE FOR 2 TO 8    ");
+    strcpy(menu_rows[3], " LEAVE THIS MENU    ");
+    menu_kind = 0xd;
+    menu_choice = 1;
+    chosen = menu(3, 0, 0, 0);
+    if (esc_pressed || chosen == 3)
+        return false;
+    if (chosen == 1)
+        return host();
+    if (lan_open_host()) {
+        lan_race(NULL);
+        lan_close_host();
+    }
+    return false;
 }

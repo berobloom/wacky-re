@@ -129,6 +129,13 @@ void kbd_isr(void)                      /* 0x40907 */
             if (keytab[i][0] == code)
                 keytab[i][1] = down;
     }
+    if (port60 != 0xe0 && code < 0x80) {
+        static bool held[0x80];
+
+        if (down && !held[code])
+            lan_key(code);
+        held[code] = down;
+    }
     last_scan = sent;
     kbd_busy = 0;
 }

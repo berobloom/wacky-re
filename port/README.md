@@ -66,12 +66,19 @@ arrow to steer, Alt to accelerate, Ctrl to fire, down arrow to brake, Space to h
 
 Not there: joysticks and gamepads, and sound cards other than the Sound Blaster with its OPL2.
 
-### Two computers
+### On the network
 
-COMM-BAT PLAY is the game's own link for two players, over the local network and no longer by modem or cable. One
-player chooses HOST GAME, the other JOIN GAME and then the host's name. The host is player one, and controls the
-menus: head to head, all cars or shoot-out, on a split screen or a whole one each. Both need the port;
-one can be Linux and the other Windows.
+COMM-BAT PLAY in the menu is for the local network now, no longer for a modem or a cable. One player chooses HOST GAME,
+the others JOIN GAME and then the host's name. All need the port; Linux and Windows can play together.
+
+**COMM-BAT FOR TWO** is the game's own link. The host is player one, and controls the menus: head to head, all cars or
+shoot-out, on a split screen or a whole one each.
+
+**RACE FOR 2 TO 8** is new. Everybody picks an animal in the lobby with the left and right arrow keys; the host also picks
+one of the 15 tracks, the laps, the engines and who fills the empty places: nobody, or the computer's amateur, pro or
+champion drivers. The race ends 30 seconds after the first is over the line, or soon after the last player. Esc opens a
+menu while the race goes on: there a player can leave, and the host can end the race. After the results all are in the
+lobby again. There are no crashes that end your race, no lives and no music during it.
 
 It uses port 19940, TCP and UDP. A firewall on the host has to let that in (`sudo ufw allow 19940`; Windows asks the first time: allow
 private networks). One on the other
@@ -92,7 +99,8 @@ addresses of the local network are accepted. The host's name is visible to every
 | `src/gpu.c`, `src/shaders/` | the picture as a texture of palette indices and one of colours, in 4:3 |
 | `src/timer.c` | the library's task manager, on a thread |
 | `src/audio.c`, `src/cards.c` | the Sound Blaster: digital sound, and the OPL2 by Nuked OPL3 (`third_party/`, LGPL) |
-| `src/lan.c` | the link game's connection, and the search for a host |
+| `src/lan.c` | the connections, and the search for a host |
+| `src/lan_race.c` | the race for 2 to 8: lobby, positions, shots, places, results |
 | `src/files.c`, `src/dos.c` | files in the two folders, and what the game calls of DOS and Watcom's library |
 
 **Interrupts.** The game runs on its own thread. The timer and the sound call into it from theirs, as interrupts did,
@@ -127,11 +135,13 @@ the game in `original/`, the captures of `captures/MANIFEST.md` and `.work/venv`
 | `drive` | 800 frames with the player driving, and the records of the karts |
 
 `port/tests/lan.py` plays the link game with two copies on this computer, which must have the same race in every frame:
-each mode, a slow line, the next race, a player who disappears. It takes five minutes.
+each mode, a slow line, the next race, a player who disappears. It also plays the race for 2 to 8 with two, three or four
+copies: all must agree on the hits, the places and the times. It takes about eight minutes; `race8` runs only when you name it.
 
 `WINDOWS=1 port/tests/check.sh` and `WINDOWS=join port/tests/lan.py` (or `host`, `both`) do the same with the Windows
 program, under Wine.
 
 For tests the game listens to these variables: `PORT_HEADLESS=1` (no window, no sound), `PORT_KEYS=ms:scancode,...`,
 `PORT_SHOTS=ms:file.png,...`, `PORT_WAV=file`, `PORT_EXIT=ms`, `PORT_LAN=port`,
+`PORT_LAN_PILOT=1` (the race for 2 to 8 drives itself), `PORT_LAN_TRACE=file` (what happens in it),
 `PORT_GPU_DEBUG=1`.

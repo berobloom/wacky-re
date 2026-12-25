@@ -15,6 +15,14 @@ players' and the karts' records of every frame (at race_run's `ticks2++`), as po
     menus  as cars, over the slow line; both play with the arrow keys in every menu, and player two last chose the other
            engines
     drop   player two is killed in the race: the host goes back to its menu by itself
+    race2  the race for 2 to 8 (port/src/lan_race.c) with two, and the computer's drivers: a whole race of 3 laps, steered by
+           PORT_LAN_PILOT. All computers must agree on the places, the times and the hits, and see each other's karts where
+           their own computers have them
+    race4  the same with four and no other drivers; one is killed during the race
+    again  three players: the host ends the race from its menu, results, lobby, and a second race that player three
+           leaves from the menu
+    race8  the same with eight, all at once: at most a check for a computer with time
+    end    the host is killed during a race of three: the others are back in the menu
     quit   something else connects first; then the host ends the link from the menu, and both are in their own again"""
 import os
 import random
@@ -29,16 +37,16 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, '.work', 'port-check', 'lan')
 GAME = os.environ.get('PORT_GAME') or os.path.join(ROOT, 'build', 'port', 'wackywheels')
 WINDOWS = os.environ.get('WINDOWS', '')
+OUT = os.path.join(ROOT, '.work', 'port-check', 'lan' + (WINDOWS and '-windows-' + WINDOWS))
 WINE = dict(WINEPREFIX=os.path.join(ROOT, '.work', 'wine'), WINEDEBUG='-all', WINEDLLOVERRIDES='mscoree=;mshtml=')
 RANGES = [(0x7ec64, 4), (0x6aa90, 0x340), (0x70720, 0x10), (0x68410, 0x208),
           (0x7ee5a, 2), (0x88b9c, 2)]       # ticks2, players, grid, karts 0 and 1; engines, laps
 SIZE = sum(n for _, n in RANGES)
 KART = 4 + 0x340 + 0x10
 ENTER, ESC, UP, DOWN, LEFT, RIGHT, ALT, CTRL, SPACE = 0x1c, 1, 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d, 0x39
-MODES = ['head', 'cars', 'shoot', 'full', 'slow', 'next', 'menus', 'drop', 'quit']
+MODES = ['head', 'cars', 'shoot', 'full', 'slow', 'next', 'menus', 'drop', 'quit', 'race2', 'race4', 'end', 'again']
 SLOW = 'slow', 'menus'
 RACE, END, NEXT = 66000, 88000, 120000
 
@@ -63,7 +71,8 @@ def script(mode, host):
         k.press(21500 + 500 * i, DOWN)
     k.press(24000, ENTER)
     if host:
-        k.press(26500, ENTER)                   # HOST GAME
+        k.press(26000, ENTER)                   # HOST GAME
+        k.press(28000, ENTER)                   # COMM-BAT FOR TWO
         t = 37500
         for _ in range({'cars': 1, 'menus': 1, 'full': 1, 'drop': 1, 'shoot': 2, 'quit': 3}.get(mode, 0)):
             k.press(t, DOWN)
@@ -193,13 +202,162 @@ def masked(f, mode=''):
     return bytes(b)
 
 
+RACES = {'race2': 2, 'race4': 4, 'race8': 8, 'end': 3, 'again': 3}
+RACE_EXIT = 170000
+
+
+def race_script(mode, seat):
+    k = Keys()
+    k.press(8000, ENTER)
+    for t in 14000, 16500, 19000:
+        k.press(t, ESC)
+    for i in range(4):                          # COMM-BAT PLAY
+        k.press(21500 + 500 * i, DOWN)
+    k.press(24000, ENTER)
+    if seat:
+        t = 29000 + 1500 * seat                 # one after the other: the seats are known
+        k.press(t, DOWN)                        # JOIN GAME
+        k.press(t + 1000, ENTER)
+        k.press(t + 4000, ENTER)
+        k.press(t + 7000, RIGHT)                # another animal
+        if mode == 'again':
+            k.press(72000, ENTER)               # seen the results
+            if seat == 2:
+                for i, code in enumerate((ESC, DOWN, ENTER)):
+                    k.press(92000 + 700 * i, code)      # LEAVE GAME
+        return k
+    k.press(26000, ENTER)                       # HOST GAME
+    k.press(28000, DOWN)                        # RACE FOR 2 TO 8
+    k.press(28700, ENTER)
+    keys = [DOWN, DOWN, LEFT, DOWN, DOWN] + [LEFT] * (mode != 'race2') + [DOWN]      # 3 laps; NONE
+    for i, code in enumerate(keys):
+        k.press(31000 + 500 * i, code)
+    t = 39000 + 1500 * RACES[mode]              # START THE RACE, when everybody is there
+    k.press(t, ENTER)
+    if mode == 'again':
+        for at in 65000, 97000:
+            for i, code in enumerate((ESC, DOWN, ENTER)):
+                k.press(at + 700 * i, code)     # END THE RACE
+        k.press(72000, ENTER)
+        k.press(76000, ENTER)                   # the second race
+    return k
+
+
+def race(mode):
+    n, port = RACES[mode], 19980 + 8 * bool(WINDOWS) + list(RACES).index(mode)
+    victim = {'race4': 3, 'end': 0}.get(mode)
+    games, paths = [], []
+    for seat in range(n):
+        path = os.path.join(OUT, '%s-%d' % (mode, seat))
+        shutil.rmtree(path, ignore_errors=True)
+        os.makedirs(path)
+        windows = WINDOWS == 'both' or WINDOWS == ('join' if seat else 'host')
+        env = dict(os.environ, PORT_HEADLESS='1', PORT_LAN=str(port), PORT_KEYS=str(race_script(mode, seat)), PORT_LAN_PILOT='1',
+                   PORT_LAN_TRACE=os.path.join(path, 'trace') if not windows else 'Z:' + os.path.join(path, 'trace'),
+                   PORT_EXIT=str({'end': 100000, 'again': 104000}.get(mode, RACE_EXIT)),
+                   PORT_SHOTS=','.join('%d:%s/%d.png' % (t * 1000, path, t) for t in (38, 50, 60, 66, 70, 74, 80, 90, 94, 102, 110, 120, 135, 150)))
+        if windows:
+            env.update(WINE)
+            env.pop('DISPLAY', None)
+            env.pop('WAYLAND_DISPLAY', None)
+        args = (['wine', 'build/windows/wackywheels.exe'] if windows else [GAME]) + [
+            '--game', os.path.join(ROOT, 'original'), '--save', os.path.join(path, 'save'), '--name', 'PLAYER %d' % (seat + 1)]
+        log = open(path + '/log', 'w')
+        games.append(subprocess.Popen(args, env=env, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log))
+        paths.append(path)
+
+    def text(i):
+        try:
+            return open(paths[i] + '/trace').read()
+        except FileNotFoundError:
+            return ''
+
+    begun = time.time()
+    stop, killed, over_at = time.time() + RACE_EXIT / 1000 + 20, victim is None, 0
+    while time.time() < stop and any(g.poll() is None for g in games):
+        time.sleep(.5)
+        if time.time() > begun + 90 and not all('\nframe' in text(i) for i in range(n)):
+            break
+        if not killed and text(victim).count('\nframe') > 150:
+            games[victim].kill()
+            killed = True
+        if mode not in ('end', 'again') and not over_at and all('\nover' in text(i) for i in range(n) if i != victim):
+            over_at = time.time()
+        if over_at and time.time() > over_at + 5:       # a picture of the results
+            break
+    for g in games:
+        if g.poll() is None:
+            g.kill()
+        g.wait()
+    left = [i for i in range(n) if i != victim]
+    codes = [games[i].returncode for i in left]
+    traces = [text(i) for i in range(n)]
+    if mode == 'end':
+        good = killed and all('\nover' in traces[i] and codes[k] == 0 for k, i in enumerate(left))
+        return 'end: ' + ('the others left the race' if good else 'FAIL, codes %s' % codes), good
+    if mode == 'again':
+        want = [2, 2, 2], [2, 2, 2], [0, 0, 0], True
+        got = [t.count('race ') for t in traces], [t.count('\nover') for t in traces], codes, all('gone 2\n' in t for t in traces[:2])
+        overs = [[x for x in t.split('\n') if x.startswith('over')] for t in traces]
+        good = got == want and overs[0] == overs[1] and overs[0][0] == overs[2][0]
+        return 'again: ' + ('two races, the same results, one player left' if good else 'FAIL, %s %s' % (got, overs)), good
+    faults = []
+    if not over_at:
+        return '%s: FAIL, the race did not end for all; frames %s' % (mode, [t.count('\nframe') for t in traces]), False
+    lines = lambda i, word: [x for x in traces[i].split('\n') if x.startswith(word + ' ')]
+    results = {lines(i, 'over')[0] for i in left}
+    if len(results) != 1:
+        faults.append('results differ: %s' % results)
+    rows = [tuple(map(int, x.split(':'))) for x in results.pop().split()[1:]]
+    drivers = 8 if mode == 'race2' else n
+    if sorted(s for s, _ in rows) != list(range(drivers)):
+        faults.append('results: %s' % rows)
+    ran = [s for s, t in rows if t and s < n]
+    if len(ran) < 2:
+        faults.append('only %d players over the line' % len(ran))
+    if victim is not None and any('gone %d\n' % victim not in traces[i] for i in left):
+        faults.append('the one who left was not missed')
+    for word in 'hit', 'place':
+        sets = {tuple(sorted(lines(i, word))) for i in left}
+        if len(sets) != 1:
+            faults.append('%s differ: %s' % (word, sorted(map(len, sets))))
+    # one computer decides on a hit: if all did, each would report it, and the lists would be the same too
+    if any(len(set(lines(i, 'hit'))) != len(lines(i, 'hit')) for i in left):
+        faults.append('a hit was reported more than once')
+    # each kart is seen where its own computer had it, at most some frames ago
+    at = [[x.split()[2:] for x in lines(i, 'frame')] for i in range(n)]
+    seen = worst = 0
+    for i in left:
+        for j in left:
+            if i == j:
+                continue
+            own = {}
+            for f, p in enumerate(at[j]):
+                own.setdefault(p[j], []).append(f)
+            for f, p in enumerate(at[i]):
+                if f < 5:
+                    continue
+                seen += 1
+                late = min((abs(f - g) for g in own.get(p[j], [])), default=999)
+                worst = max(worst, late)
+    if worst > 12:
+        faults.append('a kart was seen %s frames from where it was' % worst)
+    shots, hits = sum(len(lines(i, 'shot')) for i in left), len(lines(left[0], 'hit'))
+    if not hits:
+        faults.append('nobody was hit')
+    return ('%s: %s, %d players and %d drivers, %d over the line, %d shots, %d hits, %d positions seen, at most %d frames apart'
+            % (mode, '; '.join(['FAIL'] + faults) if faults else 'SAME', n, drivers, len(ran), shots, hits, seen, worst), not faults)
+
+
 def run(mode):
+    if mode in RACES:
+        return race(mode)
     port = 19950 + MODES.index(mode)
     if mode in SLOW:
         threading.Thread(target=slow_line, args=(port + 20, port), daemon=True).start()
     (hp, h), (jp, j) = play(mode, True, port), play(mode, False, port + 20 * (mode in SLOW))
     if mode == 'quit':
-        time.sleep(28)
+        time.sleep(30)
         with socket.create_connection(('127.0.0.1', port)) as s:
             s.sendall(b'GET / HTTP/1.0\r\n\r\n' + bytes(40))
     if mode == 'drop':

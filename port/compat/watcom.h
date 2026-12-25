@@ -30,4 +30,19 @@ int lan_getc(void);
 void lan_putc(char c);
 int lan_lost(void);
 void lan_close(void);
+
+/* The race for 2 to 8 (port/src/lan_race.c). Without one, lan_racing is 0 and these do nothing. */
+extern int lan_racing, lan_drivers;
+void lan_grid(void);
+void lan_begin(void);
+int lan_frame(void);
+void lan_keys(void);
+void lan_overlay(void);
+int lan_remote(int i);
+int lan_human(int i);
+int lan_not_ours(int i);
+int lan_finish(int i);
+int lan_placed(void);
+void lan_shot(void);
+void lan_hit(int i);
 #endif

@@ -53,6 +53,8 @@ Short: where the project stands, and what is next. History is in git; no diary.
   under Wine; .github/workflows/port.yml builds both and starts the .exe on Windows. Not played yet on a real PC with it.
   **Comm-Bat over the network** (port/src/lan.c, 2026-12-25): the 1994 link protocol over TCP; `port/tests/lan.py` ->
   `LANTEST OK`. Not tried yet between two real computers.
+  **Race for 2 to 8** (port/src/lan_race.c, 2026-12-25): lobby, race, shots, results, next race; Linux and Windows together;
+  up to eight copies on one computer (`lan.py race8`). Not tried by people yet, nor on several computers.
 
 ## Next
 
@@ -92,18 +94,8 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    `race_run` 784 -> **1160 of 2028** (iter 110): `nlaps = -1`
    (`0x88b9c=0xffff:w`) fires the finish block without a lap and the time-trial config returns
    through `trial_book`; the 15-config recipe and command are in findings/game-loop.md.
-5. LAN RACE for 2 to 8 (agreed with the human 2026-12-25; Comm-Bat over the network, step 1, is done). HOST GAME asks
-   COMM-BAT (2) or LAN RACE; JOIN follows the host. Lobby: each a different animal (first come); the host picks track,
-   laps, engines, and computer drivers or none in the empty places. Each computer drives its own kart with the full
-   physics (`karts[0]`) and sends its position; the others stand in `players[]` where the computer drivers are
-   (`cpu_drive`). The one shot at decides on a hit. Race ends 30 s after the winner, the rest placed by distance.
-   Esc: own menu, the race goes on. A player who drops out disappears; without the host the race ends. Results, then
-   the lobby. No music in races. Not in it: cups, shoot-out for more than 2, the internet.
-   Where it goes in (read in the source 2026-12-25, nothing written yet): the frame loop is `race_run` (`loop:`), `netgame`
-   stays 0. `cpu_drive` skips the remote drivers, and what the network brought goes into `players[n]` (x, y, pos, direction,
-   lap, cell, place); `car_laps` counts laps for them as for computer drivers. A shot leaves in `kart_fire`/`shot_fire`: send it,
-   the others start it with that owner. `shot_hit` decides hits: only for the own kart (i == 0), and for computer drivers on the host.
-   `shot_from` and `shots_move` use `players[owner].pos`, so the heading must be sent too. The race menu (Esc) stops `ticks2`: not here.
+5. LAN RACE for 2 to 8: written 2026-12-25 (port/src/lan_race.c says how it works; port/README.md how to play). Left out: cups,
+   the bonus pack's tracks, shoot-out for more than 2, the internet. To do: play it on real computers, and hear what the players say.
    Port: not tried yet on a desktop with an NVIDIA card (only Mesa: Intel without a screen, lavapipe under Xvfb).
 6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine.
    `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
@@ -160,4 +152,4 @@ shows neither is an allocation-order tie.
   author's own names only as a note there. Vague existing names are improved too.
 - Comments: what a function does and its address stay; notes on matching move to `findings/`, with one line where odd code
   must not be tidied. Stand-ins that emit nothing go behind a named macro. Declarations go to shared headers. Both only where the bytes stay.
-- Next: the LAN race for 2-8 players.
+- Next was the LAN race for 2-8 players: done, see above.
