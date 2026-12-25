@@ -107,7 +107,7 @@ void rec_marker(void)
     spr_draw();
 }
 
-/* 0x24afc: the digits above a kart: what it gives, or what it costs */
+/* 0x24afc:: a small animation, twice side by side, above a kart; which of the three is the mode */
 void marker_draw(short n, short y, short x, short frame, short mode)
 {
     short ok;

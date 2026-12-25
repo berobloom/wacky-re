@@ -137,13 +137,15 @@ shows neither is an allocation-order tie.
 - ents_project: MATCH, by searching the set of temporaries with shuffled declaration orders (findings/compiler.md "ents_project's last 2 rows"). A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
   (findings/compiler.md "Order of two equal-size locals"), as volume_menu was closed.
 
-## Names and files (agreed with the user 2026-12-25, in progress)
+## Names and files (agreed with the user 2026-12-25, done)
 
 - Done: `src/ww.c` is split into `src/game` (28 files, program order).
 - Done: `src/game/globals.h` (every variable once, with address and meaning), `structs.h`, `defs.h` (numbers and the two
   `MATCH_` macros); `menu.c` completely. The user approved `menu.c` as the example (2026-12-25).
 - Done: one structure for the kart records, and names for the fields of karts, players, shots, surfaces and screen objects.
-- Done files: `menu.c`, `serial.c`, `engine_sound.c`, `modem.c`, `screen.c`. Next: `sound.c`, then `files.txt`'s order.
+- Done: all 28 files. Functions, variables, fields, numbers and locals have names, every function has a line that says what it does,
+  and `globals.h` gives the meaning of each variable. What still has an address name is written but never read, or has no evidence.
+- Left as they are: hex numbers that are bit masks, scan codes or sizes; second names that the bytes need (`*_alias`, `*_mem`, `left_key_down`).
 - Second names of one address: `tools/onename.py LIST` gives them one name where the bytes stay the same (81 declarations gone); the rest need theirs.
 - How: `tools/rename.py LIST` changes names everywhere at once, `tools/fields.py -r LIST` those of fields; notes on matching go to `findings/matching-notes.md`.
 - Rule: **the source must stay byte-identical**; every step ends with `src/check.sh`: 285 of 285 and `REFERENCE SAME`. The port's
@@ -153,4 +155,4 @@ shows neither is an allocation-order tie.
   author's own names only as a note there. Vague existing names are improved too.
 - Comments: what a function does and its address stay; notes on matching move to `findings/`, with one line where odd code
   must not be tidied. Stand-ins that emit nothing go behind a named macro. Declarations go to shared headers. Both only where the bytes stay.
-- Order: `menu.c` completely, **then the user reviews it**, then the other files one by one, then the LAN race for 2-8 players.
+- Next: the LAN race for 2-8 players.
