@@ -150,10 +150,10 @@ def play(mode, host, port):
     if mode in SLOW and not host:
         args += ['--join', '127.0.0.1']
     if mode not in ('drop', 'quit'):
-        source = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
+        source = open(os.path.join(ROOT, 'src', 'game', 'race.c'), encoding='latin-1').read()
         at = re.compile(r'^    ticks2\+\+;$', re.M).search(source, source.index('\nvoid race_run(void)\n')).start()
         lines = ['set pagination off', 'set confirm off', 'set breakpoint pending on', 'set $ended = 0',
-                 'break ww.c:%d' % (source.count('\n', 0, at) + 1), 'commands', 'silent']
+                 'break race.c:%d' % (source.count('\n', 0, at) + 1), 'commands', 'silent']
         lines += ['append binary memory %s/trace %#x %#x' % (path, a, a + n) for a, n in RANGES]
         if mode == 'next':
             lines += ['if ticks2 == 0', 'set var *(short *)0x88b9c = 6', 'end',

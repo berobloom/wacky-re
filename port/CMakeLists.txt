@@ -19,6 +19,7 @@ include(CheckCCompilerFlag)
 
 # The assignments to a cast, and the double declarations, are Watcom's C and not gcc's. OR_NULL_PAGE: in time
 # trial the first frame is drawn before the kart has its ground, and the game reads through NULL (compat/watcom.h).
+game_source(${ORIGINAL}/game GAME_TEXT)
 original_source(GAME ww.c
     "fade_in((unsigned char *)v7d854 = v7d85c);" "fade_in((unsigned char *)(v7d854 = v7d85c));" 3
     "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1

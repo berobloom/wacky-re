@@ -18,6 +18,8 @@ import capstone
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 os.chdir(ROOT)
 sys.path.insert(0, 'tools/wc')
+sys.path.insert(0, 'tools')
+import ww  # noqa: E402
 import vfast                    # noqa: E402
 
 names = sys.argv[1:]
@@ -30,7 +32,7 @@ if not names:
     names = [q[1] for q in re.findall(r'(?m)^([1-9]\d*)\s+0x[0-9a-f]+ (\w+)', open('src/nearmiss.txt').read())]
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 game = open('.work/le/ww.obj1.bin', 'rb').read()
-obj = vfast.compiled(open('src/ww.c', encoding='latin-1').read())
+obj = vfast.compiled(ww.text())
 if isinstance(obj, str):
     sys.exit(obj[-600:])
 

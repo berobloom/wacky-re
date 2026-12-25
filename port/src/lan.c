@@ -1,4 +1,4 @@
-/* lan.c: the network in place of the modem and the serial cable. The game's link (net_key in src/ww.c) sends
+/* lan.c: the network in place of the modem and the serial cable. The game's link (net_key in src/game) sends
  * packets of six bytes and waits for the answer; here a TCP connection carries the bytes.
  *
  * The host listens on TCP and UDP port 19940. A player who joins asks for games with a UDP broadcast, and the

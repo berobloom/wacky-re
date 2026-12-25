@@ -1,4 +1,4 @@
-/* extra.c: C functions of the game module that src/ww.c leaves out on purpose, compiled apart for
+/* extra.c: C functions of the game module that src/game leaves out on purpose, compiled apart for
  * the hybrid link (tools/link/build.sh). Defined in ww.c, -oe would inline them at every call site,
  * where the game calls them (analysis/ww_names.txt fn_1c068 / fn_1c0ac); in their own file nothing
  * can inline them. Bodies from the game's code 0x1c068-0x1c0f0. */

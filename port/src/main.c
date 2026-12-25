@@ -8,7 +8,7 @@
 
 #include "port.h"
 
-int game_main(int argc, char **argv);   /* src/ww.c's main, 0x35ca4 */
+int game_main(int argc, char **argv);   /* src/game's main, 0x35ca4 */
 
 static const char usage[] =
     "usage: wackywheels [--game FOLDER] [--save FOLDER] [--fullscreen] [--no-sound]\n"

@@ -1,5 +1,8 @@
 # findings/ INDEX: read this first, then open ONE file
 
+Notes from before 2026-12-25 say `src/ww.c`: that file is now `src/game` (`python3 tools/ww.py` gives the whole).
+
+
 How to work: `../METHOD.md`. Status: **CLOSED** = confirmed and pinned by a
 check, do not re-derive; **OPEN** = work remains (say what).
 

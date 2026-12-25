@@ -44,6 +44,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'wc'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import ww  # noqa: E402
 import permlib
 
 DP = os.path.join(ROOT, '.work', 'decomp-permuter')
@@ -120,7 +122,7 @@ for f in os.listdir(wh):
     dst = os.path.join(hdir, f.lower())
     if f.upper().endswith('.H') and not os.path.exists(dst):
         os.symlink(os.path.join(wh, f), dst)
-pre = subprocess.run(['cpp', '-nostdinc', '-I', hdir, '-P'] + CPP_DEFS + [os.path.join(ROOT, 'src', 'ww.c')],
+pre = subprocess.run(['cpp', '-nostdinc', '-I', hdir, '-P'] + CPP_DEFS + [ww.joined()],
                      capture_output=True, text=True)
 if pre.returncode:
     sys.exit('cpp failed:\n' + pre.stderr[-2000:])

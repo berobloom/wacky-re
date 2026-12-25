@@ -53,6 +53,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'wc'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'le'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import ww  # noqa: E402
 import capstone                                    # noqa: E402
 from capstone import x86 as X                      # noqa: E402
 import libmatch as L                               # noqa: E402
@@ -376,7 +378,7 @@ def callinfo():
     for h in ('CONIO.H', 'DOS.H', 'I86.H', 'STRING.H', 'STDLIB.H', 'STDIO.H'):
         if os.path.exists(os.path.join(hdir, h)):
             srcs.append(os.path.join(hdir, h))
-    srcs.append(os.path.join(ROOT, 'src', 'ww.c'))
+    srcs.append(ww.joined())
     alias, protos, prag = {}, {}, {}
     for f in srcs:
         t = open(f, encoding='latin-1').read()

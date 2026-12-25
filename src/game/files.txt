@@ -1,0 +1,29 @@
+# The files of the game's C, in the order in which the game was compiled (tools/ww.py).
+serial.c         # the serial port: check sums, the interrupt handler, sending and receiving bytes
+engine_sound.c   # the timer task, the engines' sound, single effects
+modem.c          # the modem, and the end of a link
+screen.c         # sprites with clipping, the wait for the beam, palette shifts, screenshots
+sound.c          # music, voices and effects; saving the settings
+places.c         # the track's map, places and laps in the race
+race_screen.c    # the status bar, a frame of the race, the duck's animations
+sprites.c        # WACKY.DAT, the sprites, animated figures, text
+input.c          # controls, waiting, the joystick; the chat of a link
+menu.c           # the menu, and the menus of the options, engines and zones
+race_setup.c     # the start of a race: grid, track, players
+race_menus.c     # the choice of a race and of a zone; the controls' names
+car_select.c     # the class, the laps and the car; the help screens
+scores.c         # the high scores and the times
+link.c           # making a link: dialling and answering
+main_menu.c      # the main menu and what hangs on it: volume, credits, the link's menu
+karts.c          # how karts move, bump, shoot and are hit
+projection.c     # where karts, shots and lights are on the screen
+files.c          # loading pictures, tracks and kart sets
+drivers.c        # what is around a kart; the computer's drivers; a kart's turn
+hud.c            # what lies over the race: map, times, lap banner, messages
+results.c        # after the race: points, winners, the rostrum
+shots.c          # firing, bumping, the end of a kart's race
+net.c            # the exchange of keys with the other computer
+demo.c           # recorded races; the record book
+race.c           # the race itself
+resources.c      # scale tables, the keyboard handler, pictures and fades, songs
+startup.c        # memory, the intro, saved scores, main

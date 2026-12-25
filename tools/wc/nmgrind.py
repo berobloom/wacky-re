@@ -37,7 +37,7 @@ def main():
         if addr != '-':
             syms[n] = int(addr, 16)
     for name in a.names or near_misses():
-        r = subprocess.run([GRIND, 'setup', 'src/ww.c:' + name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        r = subprocess.run([GRIND, 'setup', '.work/ww.c:' + name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         d = re.search(r'\S*\.work/perm/\S+', r.stdout)
         if r.returncode or not d:
             print('%s: setup failed: %s' % (name, r.stdout[-300:]), flush=True)

@@ -136,3 +136,15 @@ shows neither is an allocation-order tie.
   new image: every function rewritten today SAME (com_expect, com_wait_byte, volume_menu, race_run only up to its caps).
 - ents_project: MATCH, by searching the set of temporaries with shuffled declaration orders (findings/compiler.md "ents_project's last 2 rows"). A frame with only slot numbers wrong: `tools/wcc95/slotsearch.py`
   (findings/compiler.md "Order of two equal-size locals"), as volume_menu was closed.
+
+## Names and files (agreed with the user 2026-12-25, in progress)
+
+- Done: `src/ww.c` is split into `src/game` (28 files, program order).
+- Rule: **the source must stay byte-identical**; every step ends with `src/check.sh`: 285 of 285 and `REFERENCE SAME`. The port's
+  tests after each file.
+- To name: functions, globals, structure fields, fixed numbers (capitals), locals. Style lower_case_with_underscores as now.
+  Best name with its level in `analysis/ww_names.txt` ("was: old name"); no evidence at all: the address name stays. The
+  author's own names only as a note there. Vague existing names are improved too.
+- Comments: what a function does and its address stay; notes on matching move to `findings/`, with one line where odd code
+  must not be tidied. Stand-ins that emit nothing go behind a named macro. Declarations go to shared headers. Both only where the bytes stay.
+- Order: `menu.c` completely, **then the user reviews it**, then the other files one by one, then the LAN race for 2-8 players.

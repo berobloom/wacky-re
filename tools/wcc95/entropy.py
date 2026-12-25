@@ -20,7 +20,10 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, '.work', 'entropy')
 WC = os.path.join(ROOT, '.work', 'toolchains', 'inst', 'WC95B')
-SRC = os.path.join(ROOT, 'src', 'ww.c')
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import ww  # noqa: E402
+
+SRC = ww.joined()
 TOP_AFTER = '#include <stdio.h>\n'        # carriers go right after the includes
 MID_BEFORE = 'void shot_hit(void)\n'      # or at top level in the middle of the file (line ~9575)
 

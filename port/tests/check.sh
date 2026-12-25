@@ -78,7 +78,7 @@ check_music() {
 }
 
 trace() {                               # trace NAME FRAMES CAPTURE [INPUTS]
-    line=$(awk '/^void race_run\(void\)$/ { f = 1 } f && /^    ticks2\+\+;$/ { print NR; exit }' src/ww.c)
+    line=$(awk '/^void race_run\(void\)$/ { f = 1 } f && /^    ticks2\+\+;$/ { print NR; exit }' src/game/race.c)
     bin=$out/$1.bin
     rm -rf "$bin" "$out/save-$1"
     {
@@ -86,7 +86,7 @@ trace() {                               # trace NAME FRAMES CAPTURE [INPUTS]
         echo "set confirm off"
         echo "set breakpoint pending on"
         printf 'break fn_1be3c\ncommands\nsilent\nset var racetime = 459\ncont\nend\n'
-        printf 'break ww.c:%s\ncommands\nsilent\n' "$line"
+        printf 'break race.c:%s\ncommands\nsilent\n' "$line"
         for range in 0x7ec64:0x7ec68 0x6aa90:0x6add0 0x70720:0x70730; do
             echo "append binary memory $bin ${range%:*} ${range#*:}"
         done

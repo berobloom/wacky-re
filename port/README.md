@@ -1,6 +1,6 @@
 # Wacky Wheels for Linux and Windows
 
-The decompiled game (`src/ww.c`) and its sound library (`src/ass`), compiled for Linux and Windows, with SDL3 for the window,
+The decompiled game (`src/game`) and its sound library (`src/ass`), compiled for Linux and Windows, with SDL3 for the window,
 keyboard and sound and SDL_GPU (Vulkan) for the picture. You need your own copy of the registered game, version 1.1.
 
 ## Build for Linux
@@ -82,7 +82,7 @@ addresses of the local network are accepted. The host's name is visible to every
 
 | File | What it does |
 |---|---|
-| `CMakeLists.txt`, `cmake/original.cmake` | compiles copies of `src/ww.c` and `src/ass`. A few lines that gcc refuses, or that read through NULL, are replaced in the copy; the build stops if one of them is no longer in the source |
+| `CMakeLists.txt`, `cmake/original.cmake` | compiles copies of `src/game` and `src/ass`. A few lines that gcc refuses, or that read through NULL, are replaced in the copy; the build stops if one of them is no longer in the source |
 | `compat/` | Watcom's headers and keywords |
 | `game.ld` | the address of each global variable of the game |
 | `cmake/windows*.cmake` | the compiler for Windows, and the memory map of the program there |
@@ -103,7 +103,7 @@ computer one press of Enter would go through several menus. So `video.c` takes t
 took: 1020 ns for a read, 765 for a write, and a line of the monitor every 31.8 us.
 
 **The link.** In a link game both computers run the whole race and only send each other the keys, once a frame, with a
-checksum and a number (`net_key` in `src/ww.c`). That is unchanged; `CMakeLists.txt` replaces the bodies of the
+checksum and a number (`net_key` in `src/game`). That is unchanged; `CMakeLists.txt` replaces the bodies of the
 functions that read and write a byte. So the race waits for the slower side, and is the same on both.
 
 **The game's memory on Windows.** The data has to lie at 0x60000, and by the time a Windows program runs, the system has

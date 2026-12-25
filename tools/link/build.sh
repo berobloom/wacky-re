@@ -14,9 +14,10 @@ wc=.work/toolchains/inst/WC95B
 w=.work/link
 mkdir -p $w
 if [ -n "${ORIG:-}" ]; then        # ORIG=fn,fn: those functions from the game's bytes, not ours
-    python3 tools/link/stripfn.py src/ww.c $w/WW.C "$ORIG"
+    python3 tools/ww.py $w/WWALL.C
+    python3 tools/link/stripfn.py $w/WWALL.C $w/WW.C "$ORIG"
 else
-    cp src/ww.c $w/WW.C
+    python3 tools/ww.py $w/WW.C
 fi
 cp tools/link/extra.c $w/EXTRA.C
 rm -f $w/WW.OBJ $w/EXTRA.OBJ $w/WWNEW.EXE

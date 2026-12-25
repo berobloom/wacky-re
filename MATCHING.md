@@ -25,8 +25,8 @@ Layout of the code object (`findings/executables.md`, "Code layout"):
 
 | Range | What | Rebuilt from |
 |---|---|---|
-| 0x10000-0x1025F | `BEGTEXT`, then the initialisers of local arrays | the compiler, from `src/ww.c` |
-| 0x10260-0x36A4D | **the game's C: one module**, about 222 functions | `src/ww.c` (this file's subject) |
+| 0x10000-0x1025F | `BEGTEXT`, then the initialisers of local arrays | the compiler, from `src/game` |
+| 0x10260-0x36A4D | **the game's C: one module**, about 222 functions | `src/game` (this file's subject) |
 | 0x36A4E-0x409EE | hand-written assembler, about 40 KB | `src/wwasm.asm` (nasm) reassembles to it byte for byte (`tools/asm/asmcheck.py`, run by `src/check.sh`) and is linked instead of the game's bytes; raw disassembly, names still to come |
 | 0x409EF- | libraries: Watcom clib and other modules, in WLINK's order | the libraries themselves |
 
@@ -74,7 +74,7 @@ open (`findings/executables.md`, open questions).
 ## 4. The check: `src/check.sh`
 
 ```sh
-src/check.sh            # compile src/ww.c as .work/src/WW.C, compare every function
+src/check.sh            # join src/game (tools/ww.py) as .work/src/WW.C, compile, compare every function and reference
 src/check.sh -v         # also the differing lines
 src/check.sh 2>&1 | grep -cE ' MATCH at'    # the number that counts
 ```
@@ -85,7 +85,12 @@ public's bytes, fixup bytes masked, against the game at its address from the
 names file. Then it checks that the fixup targets agree with the names
 ("fixups: N named targets agree").
 
-There is no link yet: `src/ww.c` is compared as one object file, function by
+**One module, many files.** The compiler has to see the C as one text in the order of the program: `#include`d parts already
+give other code in `chat`. `src/game/files.txt` has that order, and `tools/ww.py` joins the files and our own headers.
+After a change of names, files or declarations `src/check.sh` must also say `REFERENCE SAME` (`tools/wc/refcheck.py`):
+every code byte, and the address behind each reference, as in `src/match.ref`.
+
+`src/game` is compared as one object file, function by
 function. A playable build needs the asm module and a WLINK step that
 reproduces the library order.
 
@@ -101,7 +106,7 @@ demo_rec, pic_show, fade_out; `test_objmatch.py` shifts one branch by 4 to prove
 On 2026-12-11 the human approved a **second, separate count**: near misses whose compiled code
 becomes the game's under recorded, condition-checked rewrites (`src/rewrites.txt`,
 `tools/wc/rewrite.py`, isle's ReproBit "retail_exact" class). A rewrite is not a MATCH, the
-MATCH count and `src/matched.baseline` never include it, and `src/ww.c` is not changed for it.
+MATCH count and `src/matched.baseline` never include it, and `src/game` is not changed for it.
 `src/check.sh` prints the second number last (`rewrites: N functions gated, M stale`). Since 2026-12-25 the progress
 pages leave it out (the human's decision): every function matches from C, so it is 0. A line goes
 STALE when the C changes under it: search it again (`rewrite.py search NAME 0xADDR --write`) or
@@ -110,7 +115,7 @@ Two such changes are pending (QUESTIONS, "Undecided by the human"): asm stand-in
 
 ## 5. Matching one function
 
-1. **Write the C** in `src/ww.c` at its address order (one file, address
+1. **Write the C** in `src/game` at its address order (joined to one file, address
    order, tables first: the module's layout is the compiler's, so the order in
    the file is the order in the binary).
 2. **Run `src/check.sh`.** MATCH: raise the baseline, set the `nearmiss.txt`
@@ -128,11 +133,11 @@ Two such changes are pending (QUESTIONS, "Undecided by the human"): asm stand-in
    at once"). A dead end gets `SKIP:` with the cause, not another evening.
 5. **Probe spellings in bulk, decide in place.** `tools/wc/variants.py` scores
    many copies of the function in one compile. Copies appended to a probe file
-   can score differently from the same code in `src/ww.c` (shared epilogues,
+   can score differently from the same code in `src/game` (shared epilogues,
    different scheduling), so score the unchanged control copy first, and
    compile the winner in place before believing it (GOTCHAS, "Probes").
 6. **Write down what you learned.** A near miss keeps a `/* differs: ... */`
-   note above it in `src/ww.c` with the causes and the spellings tried; the
+   note above it in `src/game` with the causes and the spellings tried; the
    `nearmiss.txt` line gets the count and the status. Commit after each
    function, MATCH or SKIP.
 
@@ -165,7 +170,7 @@ PERMUTE_FLAGS=--weighted tools/wc/permute_all.sh LIST   # options for every run
 grep -H 'final best\|^control' .work/perm_all/*.log
 ```
 
-Each round compiles `src/ww.c` plus COPIES mutated copies of the function in
+Each round compiles `src/game` plus COPIES mutated copies of the function in
 `.work/perm/NAME/`. Copies that do not compile are dropped by their `WCC.OUT`
 error line, and a source text already scored is not compiled again.
 
@@ -197,7 +202,7 @@ A function defined under an alias (showlines is `showlines_def` with
 
 **A winner is a candidate, not a result.** Before keeping one:
 
-1. **Put it in place** (replace the function in a copy of `src/ww.c`), compile,
+1. **Put it in place** (replace the function in a copy of `src/game`), compile,
    and compare its fndiff count with the current in-place count. The
    permuter's score is an appended copy's score: ent_sprites_load scored 34 as a
    copy and 75 in place.
@@ -246,7 +251,7 @@ PERMUTER=astperm tools/wc/permute_all.sh LIST [JOBS [ROUNDS [COPIES]]]
 Runs decomp-permuter's own randomization passes (`.work/decomp-permuter`, MIT, clone of
 simonlindholm/decomp-permuter at 860b6d9; its pycparser fork) on NAME's syntax tree: `cpp` with the
 WC95B headers (lower-case symlinks in `.work/astperm/h`, the Watcom keywords defined away), the whole
-of `src/ww.c` parsed (it parses as it is: pragmas and all), NAME's body mutated, printed, and spliced
+of `src/game` parsed (it parses as it is: pragmas and all), NAME's body mutated, printed, and spliced
 under NAME's signature as written. Scoring and the random walk are `tools/wc/permlib.py`, shared with
 `permute.py` (same seed, same output as before the split: checked on showlines).
 
@@ -279,7 +284,7 @@ in the file's own style (macros, comments) before it goes in.
 
 Names go in `analysis/ww_names.txt` with an evidence level (CONFIRMED,
 STRONGLY SUPPORTED, LIKELY, SPECULATIVE; `METHOD.md` section 2) and the reason.
-A function's name in `src/ww.c` is the one in the names file; `fn_XXXXX` and
+A function's name in `src/game` is the one in the names file; `fn_XXXXX` and
 `vXXXXX` stay until there is evidence for a better one. A match proves the
 code, not the name.
 

@@ -51,10 +51,10 @@ What they have in common:
 
 | Search | For | Needs |
 |---|---|---|
-| `tools/wc/vfast.py NAME VARIANTS.py --search S` | places you name yourself, with their alternatives | src/ww.c, 9.5b |
+| `tools/wc/vfast.py NAME VARIANTS.py --search S` | places you name yourself, with their alternatives | src/game, 9.5b |
 | `tools/wc/vevo.py`, `frevo.py` | how uses are grouped into variables; frame and registers together | a small model file |
 | `tools/ass/stmtsearch.py MODULE FUNC` | moves, renames, splits and folds whole statements; drops what behaves differently | src/ass, 10.0 under Wine |
-| `grind run\|submit src/ww.c:FUNC` | 48 kinds of edit that closed near misses, then decomp-permuter | 9.5b or 10.5; not the sound library's 10.0 |
+| `grind run\|submit src/game:FUNC` | 48 kinds of edit that closed near misses, then decomp-permuter | 9.5b or 10.5; not the sound library's 10.0 |
 
 `grind submit` queues it on the grind machine, `grind status` and `grind pull` bring it back. `--alone` is faster but can start from
 another number of rows (cars_menu: 388 alone, 25 in place), so compare the first line with `fndiff.py` before trusting it.

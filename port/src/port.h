@@ -1,4 +1,4 @@
-/* port.h: what the port's own files share. The game (src/ww.c) and its sound library (src/ass) are
+/* port.h: what the port's own files share. The game (src/game) and its sound library (src/ass) are
  * compiled as they are; these files are the PC below them.
  *
  * Threads:

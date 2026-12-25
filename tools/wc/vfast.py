@@ -29,6 +29,7 @@ import math
 import os
 import random
 import re
+import sys
 import shutil
 import struct
 import subprocess
@@ -38,6 +39,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 from grind import asm, csrc, omf                         # noqa: E402  (.work/venv has it)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import ww                               # noqa: E402
 
 INST = os.path.join(ROOT, '.work/toolchains/inst/WC95B')
 NATIVE = os.path.join(ROOT, '.work/wcc95native')          # tools/wc/wcc.sh builds it (WCC_EMU=1)
@@ -314,7 +317,7 @@ def main():
             pairs = [((0, 0, w), None) for w in wrong_refs(obj, a.name, game, addr, syms)]
             n = len(pairs)
         return n, pairs, len(ours)
-    src = open(os.path.join(ROOT, 'src/ww.c'), encoding='latin-1', newline='').read()
+    src = open(ww.joined(), encoding='latin-1', newline='').read()
     names = csrc.definitions(src)
     cname = a.name if a.name in names else a.name + '_def'     # showlines is defined as showlines_def
     s, e = csrc.func_span(src, cname)

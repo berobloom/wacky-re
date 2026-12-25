@@ -3,10 +3,10 @@
 
 usage: tools/progress.py [--out FILE]
 
-Builds src/ww.c with src/check.sh and compares it the same way: a function counts as done only when
+Builds src/game with src/check.sh and compares it the same way: a function counts as done only when
 our compiled bytes equal the game's (fixup bytes masked, fixup targets checked). Near misses get
 their remaining instruction rows from tools/wc/fndiff.py. Functions of the game's C module that
-src/ww.c does not have yet come from tools/le/funcs.py's list (.work/le/ww_funcs.tsv), named from
+src/game does not have yet come from tools/le/funcs.py's list (.work/le/ww_funcs.tsv), named from
 analysis/ww_names.txt. Subsystems come from analysis/ww_subsystems.txt. The library rows come from
 tools/wc/libmatch.py against Watcom 9.5b's CLIB3R.LIB.
 
@@ -116,7 +116,7 @@ def logo_png():
 
 # what differs between the two pages made from tools/progress.html
 GAME_PAGE = {
-    'title': 'WW.EXE', 'group': 'Subsystem', 'src': 'src/ww.c',
+    'title': 'WW.EXE', 'group': 'Subsystem', 'src': 'src/game',
     'link': ['WWSOUND.HTML', 'The sound library'],
 }
 SOUND_PAGE = {
@@ -198,7 +198,7 @@ def main():
     if not funcs:
         sys.exit('src/check.sh printed no comparisons:\n' + chk[-2000:])
 
-    # the game's C functions src/ww.c does not have: funcs.py's 4-aligned starts in the C range
+    # the game's C functions src/game does not have: funcs.py's 4-aligned starts in the C range
     # that fall inside none of ours
     named = names_file()
     found = [int(line.split('\t')[0], 16) for line in open(os.path.join(ROOT, '.work', 'le', 'ww_funcs.tsv'))
@@ -242,7 +242,7 @@ def main():
     w('')
     w('@@SUMMARY@@')
     w('')
-    w('A function counts only when our build of `src/ww.c` (Watcom C 9.5b, `-s -3r -oneatx`) gives')
+    w('A function counts only when our build of `src/game` (Watcom C 9.5b, `-s -3r -oneatx`) gives')
     w('the same bytes as the game at the same address, with every address it refers to checked as')
     w('well; a call or jump between two of our own functions counts when it lands on the same function')
     w('and offset as the game\'s (only its distance depends on where our build puts the target).')
@@ -260,7 +260,7 @@ def main():
     def num(x):
         return '{:,}'.format(x)
 
-    w('| The game\'s C, `src/ww.c` | 0x%05X-0x%05X, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
+    w('| The game\'s C, `src/game` | 0x%05X-0x%05X, %s bytes | %d of %d functions byte-identical (%s), %d near misses, %d not written yet |'
       % (C_START, ASM_START - 1, num(ASM_START - C_START), done, total, pct(done, total), near, total - done - near))
     asmok = run([PY, 'tools/asm/asmcheck.py']).startswith('OK')
     if asmok:
@@ -320,7 +320,7 @@ def main():
                        'reassembled assembler, the Watcom libraries and the sound library.'
                        % (num(whole), num(overall), pct(overall, whole)))
     w('')
-    w('## src/ww.c by subsystem')
+    w('## src/game by subsystem')
     w('')
     w('The game\'s C was one source file (findings/executables.md), so the subsystems are groups of')
     w('functions, not files. The grouping is ours: `analysis/ww_subsystems.txt`.')
@@ -344,7 +344,7 @@ def main():
     w('| Address | Function | Subsystem | Status |')
     w('|---|---|---|---|')
     for a, n, s in allf:
-        st = {'match': 'byte-identical', 'none': 'not in src/ww.c yet'}.get(s)
+        st = {'match': 'byte-identical', 'none': 'not in src/game yet'}.get(s)
         if s == 'near':
             st = 'near miss, %s instructions differ' % rows[a] if rows.get(a) is not None else 'near miss'
         w('| 0x%05X | `%s` | %s | %s |' % (a, n, sub_of.get(n, 'unsorted'), st))

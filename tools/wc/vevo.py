@@ -27,13 +27,15 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vfast                            # noqa: E402
 from grind import asm, csrc             # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import ww                               # noqa: E402
 
 ROOT = vfast.ROOT
 
 
 def cut_down(name):
     """the smallest module, with the functions NAME calls (they may be inlined), that gives NAME its bytes"""
-    src = open(os.path.join(ROOT, 'src/ww.c'), encoding='latin-1', newline='').read()
+    src = open(ww.joined(), encoding='latin-1', newline='').read()
     defs = set(csrc.definitions(src)); full = vfast.body(vfast.compiled(src), name)
     a, b = csrc.func_span(src, name)
     size = {c: csrc.func_span(src, c)[1] - csrc.func_span(src, c)[0]

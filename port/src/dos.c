@@ -56,7 +56,7 @@ void dos_getdate(struct dosdate_t *date)                /* 0x43164: _dos_getdate
 void sound(unsigned hertz) { (void)hertz; }             /* the PC's own speaker: silent */
 void nosound(void) {}
 
-/* `#pragma aux showlines value [ecx]` (src/ww.c): showlines_ 0x2a268 returns nothing, and its callers take
+/* `#pragma aux showlines value [ecx]` (src/game): showlines_ 0x2a268 returns nothing, and its callers take
  * their own fourth argument back out of ECX. */
 void showlines_def(int n, int wait, int t);
 int showlines(int n, int wait, int t, int ecx)

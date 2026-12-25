@@ -6,7 +6,11 @@ through a new local; the declarations in other orders and widths. All keep the m
 narrower is the exception: read a winner that has one; a temp is short only where its target is). Your own text to start from: .work/vfast/NAME.start.c."""
 import itertools
 import random
+import os
 import re
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import ww                               # noqa: E402
 p_ = os.path.join(ROOT, '.work/vfast', NAME + '.start.c')
 if os.path.exists(p_):
     F = open(p_, encoding='latin-1').read()
@@ -38,7 +42,7 @@ for t, star, n in re.findall(r'((?:unsigned |struct )*\w+) (\*?)(\w+)[,)]', ' '.
 INTS = {'int', 'short', 'unsigned', 'char', 'unsigned short', 'unsigned char', 'unsigned int', 'long'}
 
 
-SRC_ = open(os.path.join(ROOT, 'src/ww.c'), encoding='latin-1').read()
+SRC_ = open(ww.joined(), encoding='latin-1').read()
 
 
 def width(lv):

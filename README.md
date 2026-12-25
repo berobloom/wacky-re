@@ -11,7 +11,8 @@ The research half is notes on how the original works, worked out from
 running under DOSBox-X. Each finding records the code addresses it rests on
 and how sure it is.
 
-The decompilation is `src/ww.c`, one source file, as the game's own C was.
+The decompilation is `src/game`. The game's own C was one source file; ours is split by subject, and joined again
+(`tools/ww.py`) before Watcom compiles it.
 Built with the compiler and options the game was built with, each function is
 compared byte for byte with the original at the same address. A function
 counts as done only when the bytes are the same.
@@ -54,14 +55,14 @@ patches) show how to install it under DOSBox into
 
 ```sh
 ./setup.sh                      # checks the tools, makes .work/venv
-src/check.sh                    # compile src/ww.c, compare every function with WW.EXE
+src/check.sh                    # compile src/game, compare every function with WW.EXE
 .work/venv/bin/python tools/wc/fndiff.py ww .work/src/WW.OBJ NAME 0xADDR   # the instructions where one function differs
 .work/venv/bin/python tools/wc/nmrefs.py ww .work/src/WW.OBJ  # the globals, calls and strings each near miss uses
 .work/venv/bin/python tools/progress.py   # rewrite PROGRESS.md
 ```
 
 `WW.EXE` goes in `original/`, untouched; `original/SHA256SUMS` lists the
-files the notes were made with. `src/ww.c` is checked as an object file, function by
+files the notes were made with. `src/game` is checked as an object file, function by
 function; the port (`port/`) is the same source as a playable game for Linux and Windows, on SDL3 and SDL_GPU:
 [port/README.md](port/README.md) has the build.
 
@@ -69,7 +70,7 @@ function; the port (`port/`) is the same source as a playable game for Linux and
 
 | Path | Contents |
 |---|---|
-| `src/ww.c` | The decompiled game, one file; each near miss carries a `differs:` note |
+| `src/game` | The decompiled game; `files.txt` has the files in the order of the program |
 | `src/nearmiss.txt` | The near misses, ranked, with what is known about each |
 | `findings/` | What has been established about the game, by subsystem, with evidence |
 | `analysis/` | Function names with their evidence, the subsystem grouping |

@@ -3,7 +3,7 @@
 ## Project goal
 
 Reverse engineer the 1994 DOS game Wacky Wheels (Beavis Soft, published by Apogee; version 1.1,
-registered), rebuild WW.EXE's C byte for byte (`src/ww.c`, MATCHING.md), and run that source on
+registered), rebuild WW.EXE's C byte for byte (`src/game`, MATCHING.md), and run that source on
 Linux and Windows (SDL3, SDL_GPU) through the port's runtime (`port/`).
 
 ## Session start (in this order)

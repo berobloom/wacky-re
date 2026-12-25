@@ -17,6 +17,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'le'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'wc'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import ww  # noqa: E402
 import capstone
 import libmatch as L
 import objmatch as M
@@ -68,7 +70,7 @@ class Target:
         # full name: name[:8] collided (netkeys_in/_out/_pack, iter 56)
         self.work = os.path.join(ROOT, '.work', workdir, name.upper())
         os.makedirs(self.work, exist_ok=True)
-        self.src = src = open(os.path.join(ROOT, 'src', 'ww.c')).read()
+        self.src = src = open(ww.joined()).read()
         # The C name of the definition: NAME, or an alias `#pragma aux X "NAME_"` that is defined
         # (showlines is showlines_def, iter 56); most aliases are call sites only (track_setup_x).
         m = None

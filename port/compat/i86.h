@@ -1,4 +1,4 @@
-/* Watcom's <i86.h>, as far as src/ww.c and src/ass use it: the register unions in Watcom's layout. */
+/* Watcom's <i86.h>, as far as src/game and src/ass use it: the register unions in Watcom's layout. */
 #ifndef COMPAT_I86_H
 #define COMPAT_I86_H
 struct DWORDREGS { unsigned int eax, ebx, ecx, edx, esi, edi, cflag; };

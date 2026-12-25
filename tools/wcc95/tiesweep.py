@@ -27,6 +27,8 @@ PY = os.path.join(ROOT, '.work', 'venv', 'bin', 'python')
 OUT = os.path.join(ROOT, '.work', 'tiesweep')
 ROUNDS = 3          # coordinate descent: each round keeps the best combination and sweeps the rest
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'wc'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import ww  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "tools", "wcc95"))
 
 
@@ -92,7 +94,7 @@ def module_probe(name, probe):
     """src/ww.c with every function body replaced by its prototype except NAME's and those of the
     functions NAME calls (two levels: -oe inlines a callee defined earlier in the module)"""
     from grind.csrc import cname_of
-    src = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
+    src = open(ww.joined(), encoding='latin-1').read()
     defs = func_defs(src)
     by = {d[0]: d for d in defs}
     if name not in by:
