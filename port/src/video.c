@@ -22,12 +22,12 @@
 #define PLANAR(at, plane) vram[((at) & 0xffff) * 4 + (plane)]
 
 /* the game's variables (port/game.ld puts them at their addresses) */
-extern uint16_t spr_x, spr_y, spr_w, spr_h, page_draw, page_from, page_to, page_shown;
+extern uint16_t spr_x, spr_y, spr_h, spr_w, page_draw, page_from, page_to, page_shown;
 extern uint8_t *sprptr, ink, border;
 extern int32_t clipy, *p7d838;
 extern uint32_t *rowtab;
-extern uint8_t *p7d714, *v7eb54, *v7d99c, *v7eb58, *palptr, *dac_src;
-extern uint16_t v88b4a, dac_first, dac_count;
+extern uint8_t *pcx_src, *v7eb54, *v7d99c, *v7eb58, *palptr, *dac_src;
+extern uint16_t pcx_skip, dac_first, dac_count;
 extern uint32_t swap_n, *swap_tmp, *swap_a, *swap_b;
 extern uint32_t *tilemap, tiles_base;
 extern int32_t curpos, probe_x, probe_y, vec_x, vec_y, vec_k, vec_kx, vec_ky;
@@ -253,9 +253,9 @@ void page_copy(void)                    /* 0x36f14 */
     latch_copy(page_to, page_from, 200 * ROW);
 }
 
-void rows_restore(void)                 /* 0x36e66: spr_w rows at spr_y from the copy at 0xcc60 */
+void rows_restore(void)                 /* 0x36e66: spr_h rows at spr_y from the copy at 0xcc60 */
 {
-    latch_copy((uint16_t)(page_draw + rowtab[spr_y]), 0xcc60, (uint16_t)(spr_w * ROW));
+    latch_copy((uint16_t)(page_draw + rowtab[spr_y]), 0xcc60, (uint16_t)(spr_h * ROW));
 }
 
 void band_mirror(void)                  /* 0x36ec2: 90 rows upside down, by way of 0xbb80 */
@@ -273,7 +273,7 @@ void horizon_upload(void)               /* 0x36f55: 80 rows from memory to 0x7d0
     bus(0x6400);
 }
 
-/* ---- sprites: columns of spr_w pixels, spr_h of them (the original's names are the wrong way round) */
+/* ---- sprites: spr_w columns of spr_h pixels */
 
 typedef struct { uint16_t at; uint8_t plane; } column;
 
@@ -302,11 +302,11 @@ static void draw_columns(int transparent, int32_t skip)
     const uint8_t *from = sprptr;
     column c = first_column();
 
-    for (unsigned n = spr_h; n; n--, next_column(&c), from += skip)
-        for (unsigned y = 0; y < column_size(spr_w); y++, from++)
+    for (unsigned n = spr_w; n; n--, next_column(&c), from += skip)
+        for (unsigned y = 0; y < column_size(spr_h); y++, from++)
             if (*from != transparent)
                 PLANAR(c.at + y * ROW, c.plane) = *from;
-    bus(spr_h);
+    bus(spr_w);
 }
 
 void spr_draw(void) { draw_columns(0, 0); }                     /* 0x36fd0 */
@@ -320,17 +320,17 @@ void spr_draw_scaled(void)
     const int32_t *step = p7d838;
     column c = first_column();
 
-    for (unsigned n = spr_h; n; n--, next_column(&c)) {
+    for (unsigned n = spr_w; n; n--, next_column(&c)) {
         const uint8_t *from = sprptr + *step++;
 
-        for (unsigned y = 0; y < column_size(spr_w); y++) {
+        for (unsigned y = 0; y < column_size(spr_h); y++) {
             if (*from)
                 PLANAR(c.at + y * ROW, c.plane) = *from;
             from += *step++;
         }
         step = (const int32_t *)((const char *)step + clipy);
     }
-    bus(spr_h);
+    bus(spr_w);
 }
 
 void spr_grab(void)                     /* 0x372c7: the reverse of spr_draw */
@@ -338,10 +338,10 @@ void spr_grab(void)                     /* 0x372c7: the reverse of spr_draw */
     uint8_t *to = sprptr;
     column c = first_column();
 
-    for (unsigned n = spr_h; n; n--, next_column(&c))
-        for (unsigned y = 0; y < column_size(spr_w); y++)
+    for (unsigned n = spr_w; n; n--, next_column(&c))
+        for (unsigned y = 0; y < column_size(spr_h); y++)
             *to++ = PLANAR(c.at + y * ROW, c.plane);
-    bus(spr_h);
+    bus(spr_w);
 }
 
 void grab32(void)                       /* 0x3735c: 32 x 32 pixels, row by row */
@@ -362,15 +362,15 @@ void grab32(void)                       /* 0x3735c: 32 x 32 pixels, row by row *
 void box_draw(void)                     /* 0x371e4 */
 {
     column c = first_column();
-    unsigned size = column_size(spr_w);
+    unsigned size = column_size(spr_h);
 
-    for (unsigned n = spr_h; n; n--, next_column(&c)) {
-        bool side = n == spr_h || n == 1;
+    for (unsigned n = spr_w; n; n--, next_column(&c)) {
+        bool side = n == spr_w || n == 1;
 
         for (unsigned y = 0; y < size; y++)
             PLANAR(c.at + y * ROW, c.plane) = side || y == 0 || y == size - 1 ? border : ink;
     }
-    bus(spr_h);
+    bus(spr_w);
 }
 
 void pixel_plot(void)                   /* 0x37bf0 */
@@ -408,20 +408,20 @@ static void pcx_decode(const uint8_t *from, put_pixel *put)
 
 static void put_page(unsigned x, unsigned y, uint8_t colour)
 {
-    PLANAR(page_draw + y * (ROW + v88b4a) + x / 4, x & 3) = colour;
+    PLANAR(page_draw + y * (ROW + pcx_skip) + x / 4, x & 3) = colour;
 }
 
 static void put_memory(unsigned x, unsigned y, uint8_t colour) { v7d99c[y * 320 + x] = colour; }
 
-void pcx_blit(void)                     /* 0x375cd: p7d714 to the page */
+void pcx_blit(void)                     /* 0x375cd: pcx_src to the page */
 {
-    pcx_decode(p7d714, put_page);
+    pcx_decode(pcx_src, put_page);
     bus(320 * 200);
 }
 
-void pcx_tiles(void)                    /* 0x376d7: p7d714 to 54 tiles of 32 x 32, ten in a row */
+void pcx_tiles(void)                    /* 0x376d7: pcx_src to 54 tiles of 32 x 32, ten in a row */
 {
-    pcx_decode(p7d714, put_memory);
+    pcx_decode(pcx_src, put_memory);
     for (unsigned t = 0; t < 54; t++)
         for (unsigned y = 0; y < 32; y++)
             memcpy(v7eb58 + (t * 32 + y) * 32, v7d99c + (t / 10 * 32 + y) * 320 + t % 10 * 32, 32);
@@ -543,7 +543,7 @@ void rec_swap(void)                     /* 0x36f8c */
 
 void textscreen_show(void)              /* 0x36a4e */
 {
-    memcpy(text, p7d714, sizeof text);
+    memcpy(text, pcx_src, sizeof text);
     text_shown = true;
 }
 

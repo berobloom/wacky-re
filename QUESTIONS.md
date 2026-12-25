@@ -55,7 +55,7 @@ pointer to the finding, and leave it here so the number stays valid.
    cases gives cmp3/je + cmp1/jb/jbe; a 3-case switch probes 2 first (game probes 3 first, so 3 is NOT a case).
    Also: functions the callers never read eax from are `void` (no xor eax at returns; zones/engines).
    Data point (fn_16ca0 0x16CA0): every statement matches; the game's scheduler defers `sar eax,1` and
-   the v88c7a store across the independent movw $0x78, and homes the v7ea58s copy in DX (reused later as
+   the v88c7a store across the independent movw $0x78, and homes the race_engine_s copy in DX (reused later as
    the loop counter) while ours uses AX. Same flavor as engines_menu's EDX. Loop bodies byte-identical.
    SOLVED for fn_16f90 (MATCH 2026-12-23: plain fields, v88b72 as every index; findings/compiler.md). The old notes:
    Data points (fn_16f90 0x16F90, near-miss 1020/1075): (a) the game CSEs the immediate 0 into %cx and
@@ -95,14 +95,14 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    the switch value (`mov ax,[0x88bb2]` 0x19dc2, `dec eax`, `cmp ax,3`, `movzx eax,ax`, table jump),
    while our 9.5b homes that local in EAX and puts the switch value in EDX (`movzwl [0x88bb2],edx`,
    `cmp dx,3`); the entry loads are also in the opposite order. Probed without change (probe files
-   under .work/probe19db8/, ~30 shapes): init before/after the switch, `switch (v88bb2)` on an
-   `unsigned short` global vs `switch ((unsigned short)(v88bb2 - 1))` (only the cast and the unsigned
+   under .work/probe19db8/, ~30 shapes): init before/after the switch, `switch (race_class)` on an
+   `unsigned short` global vs `switch ((unsigned short)(race_class - 1))` (only the cast and the unsigned
    global give the game's 16-bit `cmp ax,3`; a `short` global gives `movswl` + `cmp edx,3`), short /
    unsigned short / int / long / char local, `register`, a comma expression inside the switch, an extra
    unused local, an explicit empty default, per-case stores to the global instead of the local (then no
    entry load at all and `movw $imm,disp`), both statement orders in the cases (only `v7ece0; value;
    strcpy` gives the game's instruction order), ternary vs if/else (the game uses the arithmetic form
-   for 0x59 + (v7ee5a != 1) and the branch form for the other two), and every -o<letter> on top of
+   for 0x59 + (engine != 1) and the branch form for the other two), and every -o<letter> on top of
    -oneatx. Same rule as question 1 and ctl_label: which pseudo gets the accumulator.
    New data point (classes_menu 0x19eac, this session): the home follows the *position of the first
    definition*. `short nrows` assigned before the fourth row's strcpy gets EDX like the game
@@ -134,18 +134,18 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
 3. classes_menu 0x19EAC, the last remaining byte difference (one instruction of 149): the game emits
    `mov dword [0x7edb0],1` at 0x1a05d - between the eighth KID MODE help line's `mov esi` (0x1a04f)
    and its `rep movsd` (0x1a067) - while 9.5b puts it at 0x1a080, right before the `call showlines`;
-   the other store of the pair, `v88bb2 = 1`, does land at 0x1a054 like the game's. What was
+   the other store of the pair, `race_class = 1`, does land at 0x1a054 like the game's. What was
    probed without change (72 placements, four probe compiles, `.work/probe5`, `probe6`, `probe8`,
    `probe9`; score the variants with `tools/wc/variants.py`): the pair before each of the last six help strcpy's
-   and after all nine, both statement orders; the second store wrapped in `if (v88bb2)`, `if (1)`, a
+   and after all nine, both statement orders; the second store wrapped in `if (race_class)`, `if (1)`, a
    folded `if/else` and plain braces (a branch the optimizer deletes, in case a block boundary pins
-   it); and `v7edb0 = v88bb2` to make the store depend on the first store. In every case exactly one
+   it); and `kid_mode = race_class` to make the store depend on the first store. In every case exactly one
    of the two stores slides into the copy's unit and the other stays where the C puts it, and which
    one follows the source order. What would settle it: what the scheduler stops a sink at (a use?
    a block boundary? a second string-op unit in the same window?) - or accept the 1-instruction near
    miss (the game's `mov dword` at 0x1a05d needs no register, so no register-pressure story explains
    it).
-   Data point (laps_menu 0x1A148, matched this session): the pair `v88bb0 = 0xd; v88c80 = 1;` lands
+   Data point (laps_menu 0x1A148, matched this session): the pair `menu_kind = 0xd; menu_choice = 1;` lands
    inside the third strcpy's string-op unit (0x1a1bb, 0x1a1c4, between its `mov esi` and its
    `rep movsd`) from ALL THREE source placements - before the first copy, between the second and the
    third, and after the third (`.work/probe11`, 30 shapes) - so the pair slides as far up as it can go
@@ -156,10 +156,10 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    `0x1a` plus the three `" PLEASE READ ORDERING INFO "` lines (0x1b493-0x1b4dc);
    `ents_show` draws the 9x0x36 `lp7d804` sprite over an ent whose flag is set
    (0x1462d-0x14659). The only writer is `fn_1a2f8` (clears 0..7, sets [0],[1],[5],[6]) when
-   `netgame && v7ec9c == 1` or, off-net, when `v7e574` - and `v7e574` is CONFIRMED the
+   `netgame && link_edition == 1` or, off-net, when `v7e574` - and `v7e574` is CONFIRMED the
    shareware flag (1 when neither `42.GAM` nor `20.GAM` is in WACKY.DAT, 0x34463-0x344d4),
    so the shareware release locks four cars and the registered one locks none off-net.
-   Open: why `v7ec9c == 1` locks cars 0/1/5/6 in net play (what `v7ec9c` counts), and why
+   Open: why `link_edition == 1` locks cars 0/1/5/6 in net play (what `link_edition` counts), and why
    `sprptr += 0x10a0` for the icons whose per-car state is not 1 (0x1a6ad-0x1a6b8).
    More (iter 14): shots_clear 0x2d4fc (v7d874/EBX, one store at the end) and shot_fire 0x2d548
    (v7d874/EDX, stored before shot_step, reloaded after, stored at both exits) walk shots[] with the
@@ -239,10 +239,10 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    calls them at all (a second module stays the likeliest original). Original question:
    what makes the game's build *call* its small
    user functions - `readdat` (0x1424c, called at 24+ sites, 11 bytes of body) and
-   `fn_1c068`/`fn_1c0ac` (68/69 bytes, 11 sites each) - when Watcom 9.5b `-oe` inlines every
+   `screen_keep`/`screen_back` (68/69 bytes, 11 sites each) - when Watcom 9.5b `-oe` inlines every
    user function of that size in our build? Data this session: adding `-oe=<N>` to the pinned
    option set gives 73 / 76 / 84 / 84 / 84 / 78 byte-identical functions at N = 4 / 8 / 16 / 24 /
-   32 / 48 (bare `-oe`: 84), and **no level keeps `fn_1c068` a call** - so the threshold is not
+   32 / 48 (bare `-oe`: 84), and **no level keeps `screen_keep` a call** - so the threshold is not
    the lever. A bare `#pragma aux name modify [...]` on the definition and a `volatile` function
    pointer to it also do not stop it. Not yet tried: the module boundary (the game's program
    clearly holds several OMF modules - objmatch's `_TEXT` base groups - and the helpers may live
@@ -265,16 +265,16 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    New evidence (iter 14), LIKELY: the pair is not inlined by the compiler at all. `wait_connect`
    0x1dca0 (byte-identical) has the pair's body five times and calls it twice, the calls only in
    the escape branch (0x1de6b/0x1dea6), and `modem` has the same mix. Both rebuild byte-identical
-   with the bodies written out and `fn_1c068`/`fn_1c0ac` kept `extern`. That reads as a source-level
+   with the bodies written out and `screen_keep`/`screen_back` kept `extern`. That reads as a source-level
    copy (a macro or pasted code) next to real calls, not an inline budget. If so, the question is
-   only why our `-oe` inlines a *defined* `fn_1c068`, and the two-module test settles it.
+   only why our `-oe` inlines a *defined* `screen_keep`, and the two-module test settles it.
    `com_getc` 0x105b0 is the same case: called at `link_open` 0x1dc7f and `dial` 0x1dfc2 (the only difference left
    in either) and at the `net_end` family, while `com_waitfor` inlines it.
 
 7. **OPEN** (findings/scores.md): what are the 46-byte records of `tbl77758`
    (0x77758, row 1 at 0x77ba8), who fills them, and are the two strings at +6 and
    +0x1a a name and the stamp `fn_1c994` builds? Evidence so far: `fn_1cad0` picks
-   `row = v88bb6 + v7ecb4` and groups of 8 records (0, +0x170, +0x2e0); 0x1cfb4-0x1d01d
+   `row = race_cup + cup_offset` and groups of 8 records (0, +0x170, +0x2e0); 0x1cfb4-0x1d01d
    copies words at +0/+2/+4 and strings from +6/+0x1a; nothing in the image takes the
    address of 0x77758 except four reads. Test: boot the original, dump 0x77758..0x77ff8
    before and after a race (STATUS Next 7), and compare the +0x1a field with the string
@@ -337,8 +337,8 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
 
 11. **OPEN** (src/ww.c `race_records_menu`, findings/scores.md): what makes Watcom keep the pooled
     "" byte (0x600ac) of the 0x1d16f if/else in EDX in the game and in EAX in ours? That single
-    register decides everything left in this function: with AL the four `mov [mnames slot],al` stores
-    are 5 bytes and -oe tail-merges the arm's fourth `strcpy(&mnames[0xb4], "")` into the else arm's
+    register decides everything left in this function: with AL the four `mov [menu_text slot],al` stores
+    are 5 bytes and -oe tail-merges the arm's fourth `strcpy(&menu_text[0xb4], "")` into the else arm's
     identical store (ours 504 bytes vs the game's 516, one block at 0x1d178-0x1d196); with DL the
     stores are 6 bytes and both arms keep a copy. Evidence: the two sibling functions differ here -
     the game's 0x1d340 shows the merged form (its if arm stores three, 0x1d386-0x1d390, the fourth at
@@ -408,7 +408,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
     player at +0x30a, the baud rates, the modem strings and the joystick flags. The live
     test below is no longer needed for the slot order. Original question: what are `cfg7b6d8` 0x18 (12 words) and
     `cfg77128` 0x630 for? CONFIRMED: the CFG's 12 words are BIOS scancodes `4b 4d 38 1d 50 39 20
-    21 1e 1f 22 23`; `main` puts the block's address into `v7d8ac`/`v7d8b0`(+0xc)/`v7d8a4`/`keytab`
+    21 1e 1f 22 23`; `main` puts the block's address into `keys_one`/`keys_two`(+0xc)/`player_keys`/`keytab`
     (0x35d39-0x35d57) and `cars_menu` 0x1a380 tests its bytes indexed (0x1abc2, 0x1b3db);
     `ctl_setup` 0x14b00 reads `cfg77128` +0x08..+0x12 (0x14ba6-0x14bf4) and `main` requires
     `w77430 == 0xfa` (0x36072); control names ("LEFT CURSOR", "ALT", "SPACE", ...) sit inside
@@ -427,7 +427,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
 19. **CLOSED** (iter 56c; findings/formats.md "The twelve zone-less slots"): what are the 12
    track slots 16-21 and 37-42? Six duplicate art pairs with an all-zero `.POS` map, and **never
    loaded**: `fn_17928`'s arms give tracks 1..15 (regular) and 22..36 (bonus pack, `v88b88` +
-   0x15/0x1a/0x1f), exactly the 30 slots with zones. CONFIRMED live: `v7ecb4` = 3 (zones_menu's
+   0x15/0x1a/0x1f), exactly the 30 slots with zones. CONFIRMED live: `cup_offset` = 3 (zones_menu's
    BONUS PACK value) and pick 1 load track 22 with BONUSB.SP. Iter 53's "only 1..30, 16..21 from
    the bonus arms" added 0x15 as 15. Only `release_check` touches 42/20 by name.
    SPECULATIVE: which release each copy was shipped for.

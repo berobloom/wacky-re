@@ -33,7 +33,7 @@ void ent_sprites_load(void)
 
 /* ---- 0x213f0, 159 bytes: per-entity flags after loading a level (caller 0x301b6 in race_run). The
  * iterator is the global v7d7f4. ents[].f2 = -1 marks a kind >= 2 sprite in a one-player, off-line
- * KID MODE (v88bb2 4) race; with netvoices set, every kind > 2 entity becomes sprite v7eda4. */
+ * KID MODE (race_class 4) race; with netvoices set, every kind > 2 entity becomes sprite v7eda4. */
 extern struct ent *v7d7f4;
 
 void ents_flags(void)
@@ -45,7 +45,7 @@ void ents_flags(void)
     v7d7f4 = ents;
     for (i = 0; i < nents; v7d7f4++, i++) {
         f = 0;
-        if (twoplayer == 0 && v7d998 == 0 && netvoices == 0 && v88bb2 == 4) {
+        if (twoplayer == 0 && v7d998 == 0 && netvoices == 0 && race_class == 4) {
             k = ((struct attr *)sprattr)[v7d7f4->id].kind;
             if (k >= 2)
                 f = -1;
@@ -569,8 +569,8 @@ void crack_draw(void)
     l[6][0] = 0x78;  l[6][2] = 0x86;  l[6][1] = 0x2c;  l[6][3] = 0xa9;
     spr_x = 0x76;
     spr_y = 0x5a;
-    spr_h = 0x54;
-    spr_w = 0x3e;
+    spr_w = 0x54;
+    spr_h = 0x3e;
     sprptr = crackdata;
     spr_draw();
     for (i = 0; i < 7; i++) {
@@ -1156,7 +1156,7 @@ void kart_bump(void)
                     v88c9e = 0;
                 }
             } else if (curkart->f7e == 0 && curkart->f0a == 0 && curkart->f44 == 0 && twoplayer == 0
-                       && splitscreen == 0 && netvoices == 0 && v7edb0 == 0 && curkart->f42 >= 100
+                       && splitscreen == 0 && netvoices == 0 && kid_mode == 0 && curkart->f42 >= 100
                        && CR->f20 == 3) {
                 voice_play(0xd);
                 engine_stop(v88b7e);
@@ -1180,7 +1180,7 @@ void kart_bump(void)
                 a = 1;
                 if ((twoplayer || splitscreen) && CR->f18 > 1)
                     a = 0;
-                if (netvoices || v7edb0)
+                if (netvoices || kid_mode)
                     a = 0;
                 if (a) {
                     if (((short *)v7d800)[28 + v88b7e] == 0 || v7d800->f38[v88b7e] == 1 || v7d800->f38[v88b7e] == 7)
@@ -1563,7 +1563,7 @@ void kart_boost(void)
     }
 }
 
-/* ---- 0x24364, 1232 bytes: fires curkart's weapon (callers 0x325de, 0x32718 in 0x30aae). joy88b42 is
+/* ---- 0x24364, 1232 bytes: fires curkart's weapon (callers 0x325de, 0x32718 in 0x30aae). btn_fire is
  * the fire key: held for 20 ticks2 without a weapon it makes the driver's call and sets weapon 8.
  * The weapon is f16 (0: from the fe0 bits) or the ammo count f6a; nothing: voice 0x1a. Each kind
  * sets the shot sprite v7eb04, its mode v88bc0 and the shot's track position v7eb9c (read by
@@ -1583,28 +1583,28 @@ void kart_fire(void)
     short k, i, v, a;
     int t;
 
-    if (joy88b42 != 0 && curkart->f7e != 0)
+    if (btn_fire != 0 && curkart->f7e != 0)
         return;
-    if (joy88b42 == 0)
+    if (btn_fire == 0)
         curkart->f8e = ticks2;
-    if (joy88b42 == 0 && curkart->f80 != 0)
+    if (btn_fire == 0 && curkart->f80 != 0)
         curkart->f80 = 0;
-    if (joy88b42 != 0) {
+    if (btn_fire != 0) {
         if (curkart->f80 == 0) {
             curkart->f80 = 1;
             { int now = ticks2; curkart->f8e = now; }
         } else
-            joy88b42 = 0;
+            btn_fire = 0;
         if (ticks2 - (t = curkart->f8e) >= 0x14) {
             curkart->f8e = ticks2;
             if (curkart->f16 != 8 && v7e574 == 0) {
                 voice_play(myplayer);
                 curkart->f16 = 8;
             }
-            joy88b42 = 0;
+            btn_fire = 0;
         }
     }
-    if (joy88b42 == 0 || curkart->f0a != 0 || players[v88b7e].f12 != 0)
+    if (btn_fire == 0 || curkart->f0a != 0 || players[v88b7e].f12 != 0)
         return;
     a = 0;
     { int c = t; t = c; }

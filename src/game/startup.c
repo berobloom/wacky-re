@@ -29,12 +29,12 @@ extern char *A_pal7d850;
 #pragma aux A_pal7d850 "_pal7d850"
 extern char *A_v7d858;
 #pragma aux A_v7d858 "_v7d858"
-extern char *A_p6a978;
-#pragma aux A_p6a978 "_p6a978"
+extern char *A_screen0;
+#pragma aux A_screen0 "_screen0"
 extern char *A_p6a97c;
 #pragma aux A_p6a97c "_p6a97c"
 extern char *A_p6a980;
-#pragma aux A_p6a980 "_p6a980"
+#pragma aux A_p6a980 "_screen2"
 extern char *A_icons;
 #pragma aux A_icons "_icons"
 extern char *A_hogdata;
@@ -52,7 +52,7 @@ extern char *A_p7d718;
 extern char *A_v7d758;
 #pragma aux A_v7d758 "_v7d758"
 extern char *A_v7d85c;
-#pragma aux A_v7d85c "_v7d85c"
+#pragma aux A_v7d85c "_main_pal"
 extern char *A_wfont;
 #pragma aux A_wfont "_wfont"
 extern char *A_ofont;
@@ -210,15 +210,15 @@ int mem_alloc(void)
         return 0;
     }
     v7ebb8 += 0xfa00;
-    A_p6a978 = malloc(0xfa00);
-    if (A_p6a978 == NULL) {
+    A_screen0 = malloc(0xfa00);
+    if (A_screen0 == NULL) {
         if (v88bea)
             logerr("Picbufs[0] Failed");
         v7eb88 = 0xfa00;
         return 0;
     }
-    A_v7ed14 = A_p6a978;
-    A_v7ec98 = A_p6a978;
+    A_v7ed14 = A_screen0;
+    A_v7ec98 = A_screen0;
     v7ebb8 += 0xabe0;
     A_p6a97c = malloc(0xabe0);
     if (A_p6a97c == NULL) {
@@ -431,7 +431,7 @@ void waitkey(void)
  * of the camera (no turn, no side offset: spr_x centred on 0xa0) with the 4th face frame
  * (img[4]) at the scale of its distance |view_y - y|; a player more than 1000 away gets f00 = 2.
  * A cut-down players_project; LIKELY the start-line view of the karts in front.
- * v7d878 = the rows cut off the bottom * 4, from the n computed before spr_w is shortened (0x34332-0x3435f).
+ * v7d878 = the rows cut off the bottom * 4, from the n computed before spr_h is shortened (0x34332-0x3435f).
  * MATCH (2026-12-23), no stand-ins: every skip steps the global itself (`v7d800++; continue;`) and so does the end of the
  * body; 9.5b merges the tails (0x3437c), only the far skip keeps its own (0x3425b). With one shared step the pointer has
  * too few uses for a register and stays in memory: that was the "promotion" this function was thought to miss. */
@@ -462,19 +462,19 @@ void players_ahead(void)
         sprptr = faces[v88b72].img[4];
         p7d764 = p7d838;
         p7d838 += 2;
-        spr_h = *p7d764++;
-        spr_w = *p7d764;
-        spr_y -= spr_w;
+        spr_w = *p7d764++;
+        spr_h = *p7d764;
+        spr_y -= spr_h;
         if (spr_y > 0xc7) {
             v7d800++;
             continue;
         }
-        c -= spr_h >> 1;
+        c -= spr_w >> 1;
         v7d878 = 0;
-        if (spr_w - 1 + spr_y > 0xc7) {
-            n = spr_w - 1 + spr_y - 0xc7;
-            spr_w -= n;
-            if (spr_w <= 0) {
+        if (spr_h - 1 + spr_y > 0xc7) {
+            n = spr_h - 1 + spr_y - 0xc7;
+            spr_h -= n;
+            if (spr_h <= 0) {
                 v7d800++;
                 continue;
             }
@@ -486,7 +486,7 @@ void players_ahead(void)
     }
 }
 
-/* ---- 0x343a0, 184 bytes (caller 0x348f4 at 0x34c08): draws the p6a980 picture at the scale of
+/* ---- 0x343a0, 184 bytes (caller 0x348f4 at 0x34c08): draws the screen2 picture at the scale of
  * distance d (row tb6bd00[d], frame size tab6e470[(d - 0x7c) / 0x46, 0..9]), lifted by `lift` and
  * centred on x.
  * spr_y itself is the register value (BX): stored before the call, loaded again after it, 0x3444b. c is a copy of d used
@@ -508,20 +508,20 @@ void pic_at(int d, int lift, short x)
     spr_y = v_; }
     if (k) ;
     p7d838 = tab6e470[k];
-    sprptr = p6a980;
+    sprptr = screen2;
     v7d878 = 0;
     p7d764 = p7d838;
     p7d838 += 2;
-    spr_h = *p7d764++;
-    spr_w = *p7d764;
-    spr_y -= spr_w;
+    spr_w = *p7d764++;
+    spr_h = *p7d764;
+    spr_y -= spr_h;
     spr_y -= lift;
-    spr_x = x - (spr_h >> 1);
+    spr_x = x - (spr_w >> 1);
     spr_draw_scaled();
 }
 
 /* ---- 0x34458, 860 bytes (caller 0x35ca4 at 0x3677f, start-up): the release check. 42.GAM in the
- * DAT means registered and upgraded (v7eca0 3), 20.GAM registered (2), neither shareware (1, and
+ * DAT means registered and upgraded (edition 3), 20.GAM registered (2), neither shareware (1, and
  * v7e574 1). Shows CHECK.PCX (palette from its last 0x300 bytes into v7d858) with the release
  * lines, the copyright and PRESS FIRE; unless v7ecbc, fades in and waits up to 2000 ticks for fire
  * (or the key_select key) or Esc.
@@ -547,14 +547,14 @@ void release_check(void)
         v88bd6 = datfind("20.GAM");
         if (!v88bd6) {
             v7e574 = 1;
-            v7eca0 = 1;
+            edition = 1;
         } else {
             v7e574 = 0;
-            v7eca0 = 2;
+            edition = 2;
         }
     } else {
         v7e574 = 0;
-        v7eca0 = 3;
+        edition = 3;
     }
     if (v7e574) {
         n = 2;
@@ -562,7 +562,7 @@ void release_check(void)
     } else {
         n = 4;
         strcpy(lines[2], "THIS IS REGISTERED");
-        if (v7eca0 == 3)
+        if (edition == 3)
             strcat(lines[2], " AND UPGRADED");
         strcat(lines[2], ".");
         strcpy(lines[3], "IF YOU DID NOT PURCHASE THIS COPY");
@@ -575,9 +575,9 @@ void release_check(void)
     y = 0x54;
     readdat(pal, 0x300);
     pal_6bit_x((unsigned char *)pal);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0x3e80;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0x3e80;
     for (i = 1; i <= n; i = 1 + i) {    /* this spelling gives the game's slot order (permute.py, iter 56) */
@@ -599,12 +599,12 @@ void release_check(void)
         wait_release(0);
         ticks = 0;
         do {
-            v7d8a4 = v7d8ac;
+            player_keys = keys_one;
             ctl_setup(0);
             buttons_poll();
             if (key_select)
-                joy88b40 = 1;
-        } while (!joy88b40 && key88cd0 != 1 && ticks < 2000);
+                btn_go = 1;
+        } while (!btn_go && last_scan != 1 && ticks < 2000);
         wait_release(0);
     }
 }
@@ -620,8 +620,8 @@ void tiles_setup(void)
     int i, j, k, row;
     char *p, *base;
 
-    spr_h = 0x20;
     spr_w = 0x20;
+    spr_h = 0x20;
     spr_y = 0;
     p = v7d75c;
     for (j = 0; j <= 5; j++) {
@@ -656,14 +656,14 @@ void tiles_setup(void)
 /* ---- 0x348f4, 2534 bytes (caller 0x35ca4 at 0x36784, start-up): the intro. Unless v7ecbc (skip):
  * the APOGEE song (+ pathext) into v7eb00; TABLES.DAT as a picture (up to 3000 ticks, fire / Esc
  * after 100); then APOG1.PCX as the camera flies along the demo track (curpos from 0x5a0, the view
- * growing from a 1-line strip, spr_y 0x81 / spr_w 1, by 6 a frame) while the p6a978 logo drops in
+ * growing from a 1-line strip, spr_y 0x81 / spr_h 1, by 6 a frame) while the screen0 logo drops in
  * with pic_at once the view is full (voice 0xc); the APOGEE song plays once (to its end with music,
  * else 0x16 logo steps). Then the menu song, BEAVIS.PCX (0x110 ticks), and WINTRO.PCX with the
  * eight karts driving past one by one (players_ahead, voice 8 as each starts) until the last is
  * gone, 0x3c ticks and a key. Ends with the WINTRO palette copied to v7d858 and CHECK.PCX loaded
- * (palette into v7d85c). v7d998 is 1 during the fly-over and restored after.
+ * (palette into main_pal). v7d998 is 1 during the fly-over and restored after.
  * MATCH (2026-12-23), from 12 rows: the fread buffer in a local (0x3499a); MUSIC_ONCE for music_start(v7eb00, 0)
- * (0x34c5c); v7ea70 in a local with one self-copy in the wait loop (EAX, the difference EDX, 0x3515d); `j == k + 1`
+ * (0x34c5c); frame_start in a local with one self-copy in the wait loop (EAX, the difference EDX, 0x3515d); `j == k + 1`
  * once that was right; y and w declared before lift and dist; two self-copies of oldmode for the frame order. The
  * self-copies are stand-ins for weight the source had by other means. */
 void vram_clear(void);
@@ -702,9 +702,9 @@ void intro(void)
         palptr = pal7d850;
         getpalette();
         fade_out(pal7d850);
-        v88b4a = 0;
+        pcx_skip = 0;
         page_draw = 0x3e80;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         pcx_blit();
         page_draw = 0x3e80;
         page_show();
@@ -718,12 +718,12 @@ void intro(void)
         ticks = 0;
         do {
             if (ticks >= 100) {
-                v7d8a4 = v7d8ac;
+                player_keys = keys_one;
                 ctl_setup(0);
                 buttons_poll();
                 if (key_select)
-                    joy88b40 = 1;
-                if (joy88b40 || key88cd0 == 1)
+                    btn_go = 1;
+                if (btn_go || last_scan == 1)
                     break;
             }
         } while (ticks < 3000);
@@ -740,9 +740,9 @@ void intro(void)
     readdat(pal, 0x300);
     pal_6bit_x((unsigned char *)pal);
     v7d998 = 1;
-    v88b4a = 0;
+    pcx_skip = 0;
     i = page_draw;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = i;
     page_show();
@@ -770,7 +770,7 @@ void intro(void)
     for (;;) {
         ticks = 0;
         spr_y = y;
-        spr_w = w;
+        spr_h = w;
         floor_draw();
         rows_restore();
         if (fly)
@@ -801,12 +801,12 @@ void intro(void)
                 break;
         } else if (n >= 0x16)
             break;
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
-        if (joy88b40 || key88cd0 == 1)
+            btn_go = 1;
+        if (btn_go || last_scan == 1)
             break;
         if (fly) {
             lift -= 4;
@@ -863,9 +863,9 @@ void intro(void)
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);
     pal_6bit_x((unsigned char *)pal);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0x3e80;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0x3e80;
     page_show();
@@ -878,24 +878,24 @@ void intro(void)
     fade_in((unsigned char *)v7d858);
     ticks = 0;
     do {
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
-    } while (!joy88b40 && key88cd0 != 1 && ticks < 0x110);
+            btn_go = 1;
+    } while (!btn_go && last_scan != 1 && ticks < 0x110);
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
     pcx_load("WINTRO.PCX", 0);
-    pal = v7d85c;
+    pal = main_pal;
     datfind("WINTRO.PCX");
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);
     pal_6bit_x((unsigned char *)pal);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0x3e80;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0x3e80;
     page_from = 0x3e80;
@@ -908,7 +908,7 @@ void intro(void)
             while (key88ccd)
                 ;
     }
-    fade_in((unsigned char *)v7d85c);
+    fade_in((unsigned char *)main_pal);
     ticks = 0;
     while (ticks < 0x3c)
         ;
@@ -928,7 +928,7 @@ void intro(void)
     voice_play(8);
     snd = 8;
     for (;;) {
-        v7ea70 = ticks;
+        frame_start = ticks;
         page_to = page_draw;
         page_copy();
         players_ahead();
@@ -944,7 +944,7 @@ void intro(void)
         else
             page_draw = 0;
         {
-            int t0 = v7ea70;
+            int t0 = frame_start;
 
             while (ticks - t0 <= 8) {
                 int c = t0;           /* a self-copy: t0 gets EAX, the difference EDX (0x35162) */
@@ -970,19 +970,19 @@ void intro(void)
             break;
         if (ticks < 0x3c)
             continue;
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
-        if (joy88b40 || key88cd0 == 1)
+            btn_go = 1;
+        if (btn_go || last_scan == 1)
             break;
     }
 out:
     for (i = 0; i <= 0x2ff; i++)
-        v7d858[i] = v7d85c[i];
+        v7d858[i] = main_pal[i];
     pcx_load("CHECK.PCX", 0);
-    pal = v7d85c;
+    pal = main_pal;
     datfind("CHECK.PCX");
     seekdat(telldat() + datsize() - 0x300);
     readdat(pal, 0x300);
@@ -1093,7 +1093,7 @@ void duckfame_write(void)
     fclose(f);
 }
 
-/* ---- 0x357ac, 970 bytes (callers detail_menu 0x... and start-up, n = the save slot v7ee5a):
+/* ---- 0x357ac, 970 bytes (callers detail_menu 0x... and start-up, n = the save slot engine):
  * reads <savedir>WACKY<n>.TIM into trial70730 (0xe10) and WACKY<n>.HI into tbl77758 + 0x450
  * (0x19e0); a missing file is first created from the DAT's defaults WAC<n>.OTT / WAC<n>.HTT. */
 void records_load(int n)
@@ -1165,7 +1165,7 @@ void cursor_at(int x, int y, int show)
 }
 
 /* ---- 0x35bb0, 241 bytes (caller 0x35ca4 at 0x36a2f, on exit): shows the DOS end screen `name`
- * from the DAT (0xfa0 bytes = 80 x 25 text cells, read into p6a978 and put on screen by textscreen_show),
+ * from the DAT (0xfa0 bytes = 80 x 25 text cells, read into screen0 and put on screen by textscreen_show),
  * cursor to the last row, waits for a key. When the entry is missing: beep, "Cannot find DOS end
  * screen %s", key. */
 void textscreen_show(void);
@@ -1186,8 +1186,8 @@ void end_screen(char *name)
         getch();
         return;
     }
-    p7d714 = p6a978;
-    fread(p6a978, 0xfa0, 1, datfile);
+    pcx_src = screen0;
+    fread(screen0, 0xfa0, 1, datfile);
     while (kbhit())
         getch();
     textscreen_show();
@@ -1267,8 +1267,8 @@ int main(int argc, char **argv)
     short q;
     char *pal;
 
-    v7ebd4 = 0x2580;
-    v7ecac = 0;
+    link_baud = 0x2580;
+    baud_shown = 0;
     signal(7, (void (*)(int))1);
     signal(4, (void (*)(int))1);
     v7ed34 = 0x50;
@@ -1279,16 +1279,16 @@ int main(int argc, char **argv)
     v88ca0 = 0;
     musicpaused = 0;
     v7ec78 = 0;
-    v7d8ac = (int)cfg7b6d8;
-    v7d8b0 = (int)cfg7b6d8 + 0xc;
+    keys_one = (int)cfg7b6d8;
+    keys_two = (int)cfg7b6d8 + 0xc;
     keytab = (int)cfg7b6d8;
-    v7d8a4 = (int)cfg7b6d8;
+    player_keys = (int)cfg7b6d8;
     netvoices = 0;
     v7d998 = 0;
     v7ea68 = 0;
     netgame = 0;
-    net7ed78 = 0;
-    net88c14 = 0;
+    linked = 0;
+    net_error = 0;
     v7ec54 = 0;
     v88caa = 0;
     music88bcc = 0;
@@ -1517,18 +1517,18 @@ nomem:
     v7d840 = 0xa7d50;
     page_draw = 0x3e80;
     kbd_busy = 0;
-    key88cd5 = 0;
-    key88cd6 = 0;
-    key88cd3 = 0;
-    key88cdd = 0;
-    key88cd0 = 0;
-    v88bb2 = 4;
-    v88b86 = 1;
-    v88bb8 = 1;
-    detail_lvl = v7ee58;
-    v88bb6 = 1;
-    v7ea58 = v7ee5a;
-    pnames_init();
+    ctl_left = 0;
+    ctl_up = 0;
+    ctl_down = 0;
+    ctl_right = 0;
+    last_scan = 0;
+    race_class = 4;
+    mower_choice = 1;
+    main_choice = 1;
+    detail_lvl = detail_full;
+    race_cup = 1;
+    race_engine = engine;
+    driver_names_init();
     comopen = 0;
     duckfame_load();
     main_menu();
@@ -1542,9 +1542,9 @@ nomem:
         seekdat(telldat() + datsize() - 0x300);
         readdat(pal, 0x300);
         pal_6bit_x((unsigned char *)pal);
-        v88b4a = 0;
+        pcx_skip = 0;
         j = page_draw;
-        p7d714 = p6a980;
+        pcx_src = screen2;
         pcx_blit();
         page_draw = j;
         page_show();

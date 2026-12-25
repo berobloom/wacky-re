@@ -27,94 +27,94 @@ void view_at_curpos(void)
 /* ---- 0x2f4a8, 632 bytes (caller 0x3105d in the race loop): one frame's controls in a net
  * game. Reads the local controls, F1..F6 (scancodes 0x3b..0x40) give a gig 1..6 in v88ce0,
  * packs them (netkeys_pack) and swaps them with the other machine (net_key with drawing). After
- * the first two frames v7ed1c / v7ed20 get 0x2a8 / 0x16. Too many errors: the EXCESSIVE ERRORS
+ * the first two frames noise_timeout / byte_timeout get 0x2a8 / 0x16. Too many errors: the EXCESSIVE ERRORS
  * box. Player one (netgame 1) keeps its own controls and takes the peer's into key88cc3..cc7 /
  * v88cdf; player two moves its own there and takes the peer's as its kart controls, so both
  * machines drive kart 0 with player one's input. Esc (v88cec) also comes from the peer.
- * The own-controls branch reads v88cef plainly and the other through the volatile alias: with both plain, 9.5b
+ * The own-controls branch reads keys_in plainly and the other through the volatile alias: with both plain, 9.5b
  * hoists the two masks they share. The game may have used two names or casts there. */
 extern int v7ed90;
 extern unsigned char v88cdf;
 extern short w774e0;
 #pragma aux w774e0 "_v774e0"
-extern volatile unsigned char ukey88cd0;
-#pragma aux ukey88cd0 "_key88cd0"
+extern volatile unsigned char last_scan_u;
+#pragma aux last_scan_u "_last_scan"
 
-extern volatile unsigned char vv88cef;
-#pragma aux vv88cef "_v88cef"
+extern volatile unsigned char keys_in_v;
+#pragma aux keys_in_v "_keys_in"
 
 void net_input(void)
 {
     unsigned char b5, b3, b2, b4;
 
-    v7d8a4 = v7d8ac;
+    player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
-    v88cec = ukey88cd0 == 1;
-    v7ed90 = ukey88cd0;
+    v88cec = last_scan_u == 1;
+    v7ed90 = last_scan_u;
     if (v7ed90 >= 0x3b && v7ed90 <= 0x40)
         v88ce0 = v7ed90 - 0x3a;
     else
         v88ce0 = 0;
     if (v7b6d9)
-        key88cd5 = 1;
+        ctl_left = 1;
     if (v7b6db)
-        key88cdd = 1;
+        ctl_right = 1;
     if (v7ee4a && w774e0) {
-        if (key88cd3 && !joy88b44)
-            joy88b44 = 1;
-        if (key88cd6 && !joy88b46)
-            joy88b46 = 1;
+        if (ctl_down && !btn_brake)
+            btn_brake = 1;
+        if (ctl_up && !btn_hop)
+            btn_hop = 1;
     }
     netkeys_pack();
-    v88cf3 = v88ce0;
-    net88c14 = net_key(v88cf0, v88cf3, 1);
-    v7ecc4++;
-    if (v7ecc4 > 1) {
-        v7ecc4 = 2;
-        v7ed1c = 0x2a8;
-        v7ed20 = 0x16;
+    chat_out = v88ce0;
+    net_error = net_key(keys_out, chat_out, 1);
+    net_calls++;
+    if (net_calls > 1) {
+        net_calls = 2;
+        noise_timeout = 0x2a8;
+        byte_timeout = 0x16;
     }
-    if (net88c14) {
-        fn_1c068();
+    if (net_error) {
+        screen_keep();
         msgbox("EXCESSIVE ERRORS ABORTING!!!", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 0x12c)
             ;
-        fn_1c0ac();
+        screen_back();
         return;
     }
-    b5 = 0x20 & v88cef;
-    b4 = 0x10 & v88cef;
-    b3 = v88cef & 8;
-    b2 = v88cef & 4;
+    b5 = 0x20 & keys_in;
+    b4 = 0x10 & keys_in;
+    b3 = keys_in & 8;
+    b2 = keys_in & 4;
     if (netgame == 1) {
-        key88cc3 = v88cef & 1;
-        key88ccc = v88cef & 2;
+        key88cc3 = keys_in & 1;
+        key88ccc = keys_in & 2;
         key88cc4 = b2;
         key88cc5 = b3;
         key88cc6 = b4;
         key88cc7 = b5;
-        v88cdf = v88cf2;
+        v88cdf = chat_in;
     } else {
-        key88cc3 = key88cd5;
-        key88ccc = key88cdd;
-        key88cc4 = joy88b40;
-        key88cc5 = joy88b42;
-        key88cc6 = joy88b44;
-        key88cc7 = joy88b46;
+        key88cc3 = ctl_left;
+        key88ccc = ctl_right;
+        key88cc4 = btn_go;
+        key88cc5 = btn_fire;
+        key88cc6 = btn_brake;
+        key88cc7 = btn_hop;
         v88cdf = v88ce0;
-        key88cd5 = vv88cef & 1;
-        key88cdd = vv88cef & 2;
-        joy88b40 = b2;
-        joy88b42 = b3;
-        joy88b44 = b4;
-        joy88b46 = b5;
-        v88ce0 = v88cf2;
+        ctl_left = keys_in_v & 1;
+        ctl_right = keys_in_v & 2;
+        btn_go = b2;
+        btn_fire = b3;
+        btn_brake = b4;
+        btn_hop = b5;
+        v88ce0 = chat_in;
     }
     if (!v88cec)
-        v88cec = v88cef & 0x40;
+        v88cec = keys_in & 0x40;
 }
 
 /* ---- 0x2f720, 114 bytes (no caller found): view_box, the star field when v7eb80, then the
@@ -146,7 +146,7 @@ void view_sprites(void)
  * player's controls from the keyboard: F1..F6 = scancodes 2..7 as gigs in v88cdf), the
  * overlays, animations and faces, the crack, and the Pause key (scancode 0xc5) outside net
  * games and demos: palette dimmed, music paused, PAUSED until a key. */
-extern int v7d8b0, v7ed70, v7ed88, v7d5dc;
+extern int keys_two, v7ed70, v7ed88, v7d5dc;
 extern char v7b6e5, v7b6e7, v7b6e9, v7b6eb, v7b6ed, v7b6ef;
 extern short v88c56;
 extern short av7eb80[];
@@ -226,17 +226,17 @@ void race_frame2(void)
         v7d5dc = curpos;
         view2_out();
         if (!netgame) {
-            v7d8a4 = v7d8b0;
+            player_keys = keys_two;
             ctl_setup(1);
-            v7ed70 = (unsigned char)key88cd3;
-            v7ed88 = (unsigned char)key88cd6;
-            key88cc3 = key88cd5;
-            key88ccc = key88cdd;
+            v7ed70 = (unsigned char)ctl_down;
+            v7ed88 = (unsigned char)ctl_up;
+            key88cc3 = ctl_left;
+            key88ccc = ctl_right;
             if (v7b6e5)
                 key88cc3 = 1;
             if (v7b6e7)
                 key88ccc = 1;
-            v7ed90 = ukey88cd0;
+            v7ed90 = last_scan_u;
             if (v7ed90 >= 2 && v7ed90 <= 7)
                 v88cdf = v7ed90 - 1;
             else
@@ -277,7 +277,7 @@ void race_frame2(void)
         }
         crack_draw();
     }
-    if (!netgame && !v7d998 && ukey88cd0 == 0xc5) {
+    if (!netgame && !v7d998 && last_scan_u == 0xc5) {
         save_a = page_draw;
         save_b = page_from;
         save_c = page_to;
@@ -289,12 +289,12 @@ void race_frame2(void)
             music_pause();
         voices_reset();
         msgbox("PAUSED", 0);
-        if (ukey88cd0 == 0xc5)
-            while (ukey88cd0 == 0xc5)
+        if (last_scan_u == 0xc5)
+            while (last_scan_u == 0xc5)
                 ;
-        ukey88cd0 = 0;
-        if (ukey88cd0 == 0)
-            while (ukey88cd0 == 0)
+        last_scan_u = 0;
+        if (last_scan_u == 0)
+            while (last_scan_u == 0)
                 ;
         page_from = 0xbb80;
         page_draw = page_shown;
@@ -314,7 +314,7 @@ void race_frame2(void)
  * (crash in split screen, lost life, menu "restart"), runs the frame loop at `loop` until the
  * race is decided, and leaves through `out`. Single-player races outside time trials (v88ca8)
  * start with the camera fly-in along the track; time trials end in trial_book; championship races add the placings to the scores
- * (placed[], 9/6/3 .. 15/12/9 points by class v88bb2) and go to race_results; a kart that fails
+ * (placed[], 9/6/3 .. 15/12/9 points by class race_class) and go to race_results; a kart that fails
  * to qualify (place > 3) loses a life (f6c) and gets the TRY AGAIN menu. Demo record (v7d998 1)
  * and playback (2, 3; v88c8e picks the shown record) are inlined (demo_rec, demo_play). Esc
  * gives the in-race menu (BACK TO RACE / LEAVE RACE / SAVE AND QUIT / RESTART RACE).
@@ -373,10 +373,10 @@ void race_run(void)
     v7ec84 = 0;
     v88ca8 = 0;
     v7edb4 = 0;
-    v7ecc4 = 0;
-    v7ed20 = 0x440;
-    v7ed1c = 0x440;
-    if (!netvoices && !twoplayer && !splitscreen && v88bb2 != 4)
+    net_calls = 0;
+    byte_timeout = 0x440;
+    noise_timeout = 0x440;
+    if (!netvoices && !twoplayer && !splitscreen && race_class != 4)
         v88ca8 = 1;
     if (v88ca0 && (v88bde || v7d998 == 2 || twoplayer || netvoices))
         v88ca0 = 0;
@@ -397,19 +397,19 @@ void race_run(void)
         else
             nplayers = 1;
     }
-    if (!twoplayer && !v7d998 && v88bb2 == 4)
+    if (!twoplayer && !v7d998 && race_class == 4)
         nplayers = 0;
     if (netvoices)
         nplayers = 7;
     if (twoplayer || netvoices)
         music_start(v7eb00, 1);
-    if (!twoplayer && !netvoices && !netgame && v88bb2 != 4) {
+    if (!twoplayer && !netvoices && !netgame && race_class != 4) {
         k = splitscreen != 0;
         rsave774e8[k].myplayer = myplayer;
         rsave774e8[k].other = v88c6a;
         rsave774e8[k].laps = nlaps;
-        rsave774e8[k].cls = v88bb2;
-        rsave774e8[k].metal = v88bb6;
+        rsave774e8[k].cls = race_class;
+        rsave774e8[k].metal = race_cup;
         rsave774e8[k].track = v88b88;
         for (j = 0; j < 8; j++) {
             rsave774e8[k].f1e[j] = players[j].f1e;
@@ -696,7 +696,7 @@ probe_x = v88ca2 + vec_kx;
         curpos = 0x1e0;
         optclock = oldclock;
     }
-    joy88b40 = 0;
+    btn_go = 0;
     key88cd1 = 0;
     v88ce1 = 0;
     v88ce0 = 0;
@@ -821,9 +821,9 @@ loop:
     v7e724 = ticks;
     if (netgame) {
         net_input();
-        if (net88c14)
+        if (net_error)
             goto out;
-    } else if (key88cd0 == 1)
+    } else if (last_scan == 1)
         v88cec = 1;
     else
         v88cec = 0;
@@ -857,30 +857,30 @@ loop:
     }
     ticks2++;
     if (!netgame) {
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (twoplayer || splitscreen) {
-            v7ed90 = ukey88cd0;
+            v7ed90 = last_scan_u;
             if (v7ed90 >= 0x3b && v7ed90 <= 0x40)
                 v88ce0 = v7ed90 - 0x3a;
             else
                 v88ce0 = 0;
             if (!netgame) {
                 if (!cfg7712c) {
-                    key88cc4 = joy88b44;
-                    key88cc5 = joy88b46;
+                    key88cc4 = btn_brake;
+                    key88cc5 = btn_hop;
                 } else if (cfg77128w)
                     goto keys;
-                joy88b44 = (unsigned char)v7b6e1;
-                joy88b46 = (unsigned char)v7b6e3;
+                btn_brake = (unsigned char)v7b6e1;
+                btn_hop = (unsigned char)v7b6e3;
             }
         }
     keys:
         if (v7b6d9)
-            key88cd5 = 1;
+            ctl_left = 1;
         if (v7b6db)
-            key88cdd = 1;
+            ctl_right = 1;
     }
     if ((twoplayer || splitscreen) && page_draw == 0x3e80) {
         crash = 0;
@@ -894,14 +894,14 @@ loop:
                     crash = 1;
             } else {
                 if (karts[0].f7e && players[0].f56 > 0xc) {
-                    strcpy(buf, pnames[myplayer]);
+                    strcpy(buf, driver_names[myplayer]);
 if (j) ;
                     
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
                 }
                 if (karts[1].f7e && players[1].f56 > 0xc) {
-                    strcpy(buf, pnames[v88c6a]);
+                    strcpy(buf, driver_names[v88c6a]);
 if (i) ;
                     strcat(buf, " HAS BEEN WAXED!");
                     crash = 1;
@@ -964,7 +964,7 @@ if (i) ;
         return;
     }
     if (curkart->fb2 == nlaps + 1 && !v88c3c && !v88c42 && !splitscreen) {
-        if (v88bb2 == 4) {
+        if (race_class == 4) {
             v7eccc = 0;
             for (v88c3c = 0; v88c3c <= 5; v88c3c++)
                 v7eccc += laptimes[v88c3c];
@@ -995,7 +995,7 @@ if (i) ;
         curkart->f32 = ticks2;
     }
     if (v88c3c) {
-        switch (v88bb2) {
+        switch (race_class) {
         case 1:
             v7ed58 = 9;
             v7ed54 = 6;
@@ -1012,7 +1012,7 @@ if (i) ;
             v7ed50 = 9;
             break;
         }
-        if (finished >= 3 || v88bb2 == 4) {
+        if (finished >= 3 || race_class == 4) {
             if (v88c3c != 2) {
                 for (v88b72 = 0; v88b72 <= 7; v88b72++) {
                     switch (players[v88b72].place) {
@@ -1045,19 +1045,19 @@ if (i) ;
                         ticks = 0;
                         ticks2 = 0;
                         w88c98 = 0;
-                        if (!netgame && v88bb2 != 4 && !v7edb0 && !v7ec80) {
-                            strcpy(mrows[2], " LEAVE RACE     ");
-                            strcpy(mrows[3], " SAVE AND QUIT  ");
+                        if (!netgame && race_class != 4 && !kid_mode && !v7ec80) {
+                            strcpy(menu_rows[2], " LEAVE RACE     ");
+                            strcpy(menu_rows[3], " SAVE AND QUIT  ");
                             w88c98 = 1;
                         } else
-                            strcpy(mrows[2], " LEAVE RACE     ");
+                            strcpy(menu_rows[2], " LEAVE RACE     ");
                         if (v88b88 != 5)
-                            strcpy(mnames, " TRY TO QUALIFY ");
+                            strcpy(menu_text, " TRY TO QUALIFY ");
                         else
-                            strcpy(mnames, " TRY AGAIN      ");
+                            strcpy(menu_text, " TRY AGAIN      ");
                         if (w88c98) {
                             short r_ = menu(3, 0, 1, 0);
-                            v7ecc4 = 2;
+                            net_calls = 2;
                             key88cc3 = 0;
                             key88ccc = 0;
                             key88cc4 = 0;
@@ -1067,25 +1067,25 @@ if (i) ;
                             v88cdf = 0;
                             v88ce0 = 0;
 sel = r_; if (i) ;
-                            key88cd5 = 0;
-                            key88cdd = 0;
-                            key88cd6 = 0;
-                            key88cd3 = 0;
-                            joy88b40 = 0;
-                            joy88b42 = 0;
-                            joy88b44 = 0;
-                            joy88b46 = 0;
+                            ctl_left = 0;
+                            ctl_right = 0;
+                            ctl_up = 0;
+                            ctl_down = 0;
+                            btn_go = 0;
+                            btn_fire = 0;
+                            btn_brake = 0;
+                            btn_hop = 0;
                             v88cec = 0;
                             if (r_ == 3) {
                                 if (splitscreen) {
                                     ctl775cc = splitscreen;
-                                    ctl775d8 = v7ee5a;
+                                    ctl775d8 = engine;
                                     ctl77558 = 1;
-                                    ctl775dc = v7ecb4;
+                                    ctl775dc = cup_offset;
                                 } else {
-                                    ctl775d6 = v7ee5a;
+                                    ctl775d6 = engine;
                                     ctl774e4 = 1;
-                                    ctl775da = v7ecb4;
+                                    ctl775da = cup_offset;
                                 }
                                 save_config(0);
                                 return;
@@ -1093,7 +1093,7 @@ sel = r_; if (i) ;
                             w88c98 = 0;
                         } else {
                             sel = menu(2, 0, 1, 0);
-                            v7ecc4 = 2;
+                            net_calls = 2;
                             key88cc3 = 0;
                             key88ccc = 0;
                             key88cc4 = 0;
@@ -1101,25 +1101,25 @@ sel = r_; if (i) ;
                             key88cc6 = 0;
                             key88cc7 = 0;
                             if (sel) ;
-                            key88cd5 = 0;
-                            key88cdd = 0;
-                            key88cd6 = 0;
-                            key88cd3 = 0;
-                            joy88b40 = 0;
-                            joy88b42 = 0;
-                            joy88b44 = 0;
-                            joy88b46 = 0;
+                            ctl_left = 0;
+                            ctl_right = 0;
+                            ctl_up = 0;
+                            ctl_down = 0;
+                            btn_go = 0;
+                            btn_fire = 0;
+                            btn_brake = 0;
+                            btn_hop = 0;
                             v88ce0 = 0;
                             v88cdf = 0;
                             v88cec = 0;
                         }
-                        sprptr = p6a980;
-                        spr_h = v88c00;
-                        spr_w = v88bee;
+                        sprptr = screen2;
+                        spr_w = box_w;
+                        spr_h = box_h;
                         page_draw = 0;
-                        spr_x = v88bf0;
+                        spr_x = box_x;
                         sprptr += 0x6400;
-                        spr_y = v88bf2;
+                        spr_y = box_y;
                         spr_draw_opaque();
                         page_show();
                         if (key88ccd) {
@@ -1133,7 +1133,7 @@ sel = r_; if (i) ;
                         page_copy();
                         page_draw = 0x3e80;
                         if (!v7d998 || v7d998 == 3) {
-                            v7eb54 = p6a980;
+                            v7eb54 = screen2;
                             horizon_upload();
                         }
                          { short c_ = sel; sel = c_; } if (sel == 2)
@@ -1157,7 +1157,7 @@ sel = r_; if (i) ;
                 }
                 page_draw = 0x3e80;
                 voices_reset();
-                if (v88bb2 != 4) {
+                if (race_class != 4) {
                     if (v7ec80) {
                         v88b88 = 5;
                         v7ec80 = 2;
@@ -1181,7 +1181,7 @@ sel = r_; if (i) ;
                 if (twoplayer || splitscreen || v7d998 || netvoices)
                     goto out;
                 v88cec = 0;
-                trial_book(v88bb6 + v7ecb4, v88b88, 1);
+                trial_book(race_cup + cup_offset, v88b88, 1);
                 v88cec = 0;
                 return;
             }
@@ -1190,7 +1190,7 @@ sel = r_; if (i) ;
     if (v7d998) {
         if (v7d998 == 1) {
             netkeys_pack();
-            v88cca = v88cf0;
+            v88cca = keys_out;
             fwrite(&v88cca, 1, 1, v7eb68);
             if (v88cec) {
                 v7d998 = 0;
@@ -1198,19 +1198,19 @@ sel = r_; if (i) ;
                 return;
             }
         } else {
-            if (ukey88cd0 == 1) {
+            if (last_scan_u == 1) {
                 v7ec68 = 1;
                 return;
             }
             go = 0;
             if (v7d998 == 2) {
-                if (key_down || key88cd3 || key_select || joy88b40 || key88cdd) {
+                if (key_down || ctl_down || key_select || btn_go || ctl_right) {
                     if (v88c8e < w88c9a) {
                         go = 1;
                         v88c8e++;
                     }
                 }
-                if (key_up || key88cd6 || key88cd5) {
+                if (key_up || ctl_up || ctl_left) {
                     if (v88c8e > 1) {
                         go = 1;
                         v88c8e--;
@@ -1218,16 +1218,16 @@ sel = r_; if (i) ;
                 }
                 if (go) {
                     pcx_load((char *)&rec7c208[v88c8e], 1);
-                    v88b4a = 0;
+                    pcx_skip = 0;
                     if (i) ;
-                    p7d714 = p6a97c;
+                    pcx_src = p6a97c;
                     sel = page_draw;
                     page_draw = 0x7d00;
                     pcx_blit();
                     page_draw = sel;
                 }
             }
-            v88cca = v88cef = demo7d9a0[v7d994].k;
+            v88cca = keys_in = demo7d9a0[v7d994].k;
             netkeys_in_x();
             if (--v7e564 <= 0) {
                 v7d994++;
@@ -1255,10 +1255,10 @@ sel = r_; if (i) ;
     }
     if (!v7d998 && !netgame) {
         if (v7ee4a && w774e0) {
-            if (key88cd3 && !joy88b44)
-                joy88b44 = 1;
-            if (key88cd6 && !joy88b46)
-                joy88b46 = 1;
+            if (ctl_down && !btn_brake)
+                btn_brake = 1;
+            if (ctl_up && !btn_hop)
+                btn_hop = 1;
         }
         if ((twoplayer || (splitscreen && !netgame)) && w774e2 && !cfg7712c) {
             if (v7ed70 && !key88cc6)
@@ -1279,21 +1279,21 @@ sel = r_; if (i) ;
         ticks2 = 0;
         w88c98 = 0;
         if (!twoplayer && !netvoices) {
-            strcpy(mnames, " BACK TO RACE  ");
-            if (!netgame && v88bb2 != 4 && !v7edb0 && !v7ec80) {
-                strcpy(mrows[2], " LEAVE RACE    ");
-                strcpy(mrows[3], " SAVE AND QUIT ");
+            strcpy(menu_text, " BACK TO RACE  ");
+            if (!netgame && race_class != 4 && !kid_mode && !v7ec80) {
+                strcpy(menu_rows[2], " LEAVE RACE    ");
+                strcpy(menu_rows[3], " SAVE AND QUIT ");
                 w88c98 = 1;
             } else
-                strcpy(mrows[2], " LEAVE RACE    ");
+                strcpy(menu_rows[2], " LEAVE RACE    ");
         } else {
-            strcpy(mnames, " BACK TO ZONE   ");
-            strcpy(mrows[2], " LEAVE ZONE     ");
+            strcpy(menu_text, " BACK TO ZONE   ");
+            strcpy(menu_rows[2], " LEAVE ZONE     ");
         }
         if (w88c98)
-            strcpy(mrows[4], " RESTART RACE  ");
+            strcpy(menu_rows[4], " RESTART RACE  ");
         else
-            strcpy(mrows[3], " RESTART RACE  ");
+            strcpy(menu_rows[3], " RESTART RACE  ");
         if (!twoplayer && !netvoices) {
             v88b72 = (curkart->f6c != 1) + 2;
             if (w88c98) {
@@ -1305,41 +1305,41 @@ sel = r_; if (i) ;
         } else
             v88b72 = 2;
         sel = menu(v88b72, 0, 1, 0);
-        v7ecc4 = 2;
-        if (netgame && net88c14) {
-            fn_1c068();
+        net_calls = 2;
+        if (netgame && net_error) {
+            screen_keep();
             msgbox("EXCESSIVE ERRORS!", 0);
             ticks = 0;
             ticks2 = 0;
             while (ticks <= 0x12c)
                 ;
-            fn_1c0ac();
+            screen_back();
             return;
         }
-        key88cd5 = 0;
-        key88cdd = 0;
-        key88cd6 = 0;
-        key88cd3 = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        ctl_left = 0;
+        ctl_right = 0;
+        ctl_up = 0;
+        ctl_down = 0;
+        btn_go = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
         key88cc3 = 0;
         key88ccc = 0;
         key88cc4 = 0;
         key88cc5 = 0;
         key88cc6 = 0;
         key88cc7 = 0;
-        sprptr = p6a980;
+        sprptr = screen2;
         v88ce0 = 0;
-        spr_h = v88c00;
+        spr_w = box_w;
         v88cdf = 0;
-        spr_w = v88bee;
+        spr_h = box_h;
         v88cec = 0;
         page_draw = 0;
-        spr_x = v88bf0;
+        spr_x = box_x;
         sprptr += 0x6400;
-        spr_y = v88bf2;
+        spr_y = box_y;
         spr_draw_opaque();
         page_show();
         if (key88ccd) {
@@ -1353,20 +1353,20 @@ sel = r_; if (i) ;
         page_copy();
         page_draw = 0x3e80;
         if (!v7d998 || v7d998 == 3) {
-            v7eb54 = p6a980;
+            v7eb54 = screen2;
             horizon_upload();
         }
         if (w88c98) {
             if (sel == 3) {
                 if (splitscreen) {
                     ctl775cc = splitscreen;
-                    ctl775d8 = v7ee5a;
+                    ctl775d8 = engine;
                     ctl77558 = 1;
-                    ctl775dc = v7ecb4;
+                    ctl775dc = cup_offset;
                 } else {
-                    ctl775d6 = v7ee5a;
+                    ctl775d6 = engine;
                     ctl774e4 = 1;
-                    ctl775da = v7ecb4;
+                    ctl775da = cup_offset;
                 }
                 save_config(0);
                 return;
@@ -1399,12 +1399,12 @@ sel = r_; if (i) ;
         view2_in();
         v88ce0 = v88cdf;
         if (i) ;
-        key88cd5 = key88cc3;
-        key88cdd = key88ccc;
-        joy88b40 = (unsigned char)key88cc4;
-        joy88b42 = (unsigned char)key88cc5;
-        joy88b44 = (unsigned char)key88cc6;
-        joy88b46 = (unsigned char)key88cc7;
+        ctl_left = key88cc3;
+        ctl_right = key88ccc;
+        btn_go = (unsigned char)key88cc4;
+        btn_fire = (unsigned char)key88cc5;
+        btn_brake = (unsigned char)key88cc6;
+        btn_hop = (unsigned char)key88cc7;
         kart_buttons();
         kart_frame();
         players[1].x = v88b68;

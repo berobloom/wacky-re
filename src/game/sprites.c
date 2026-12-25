@@ -1,7 +1,7 @@
 /* ---- sprites */
 
 extern char *wfont, *ajdata, *pufdata, *handledata, *lapdata, *hogdata, *sparkdata, *ofont, *ofont2, *ofont3, *genef, *crackdata, *icons;
-extern char *sp6a518[], *sp6a538[], *sp6a548[], *sp6a778[], *sp6a878[], *sp6a888[], *sp7b210[], *sp7c0b0[], *sp7c1d8[], *sp6e410[], *sp6e440[], *sp7c800[], *sp7d6d8[];
+extern char *pointer_left[], *sp6a538[], *sp6a548[], *sp6a778[], *sp6a878[], *sp6a888[], *sp7b210[], *sp7c0b0[], *sp7c1d8[], *sp6e410[], *sp6e440[], *sp7c800[], *sp7d6d8[];
 extern char *ic7ea84, *hm7d740, *hm7d73c, *hm7d738, *hm7d734, *hm7d730, *hm7d72c, *hm7d724, *hm7d720, *hm7d71c, *hm7d728, *lp6e720, *lp6e724, *lp7d804, *gn7eb24, *gn7eb28, *gn7eb2c, *gn7eb40, *gn7eb44, *gn7eb48, *gn7c7f0, *gn7c7f4, *gn7c7f8, *gn7c7fc, *gn7eae8, *gn7c528, *gn7c52c, *gn7eae4;
 extern short nsprattr;
 extern char sprattr[];
@@ -119,7 +119,7 @@ void sprites_load(void)
     }
     p = handledata;
     for (i = 0; i < 8; i++) {
-        sp6a518[i] = p;
+        pointer_left[i] = p;
         p += 0x1CC;
     }
     p = ofont;
@@ -295,8 +295,8 @@ void ents_draw(int n)
         sprptr = sp6a538[ents[i].frame];
         spr_x = ents[i].x;
         spr_y = ents[i].y;
-        spr_h = 0x26;
-        spr_w = 0x1C;
+        spr_w = 0x26;
+        spr_h = 0x1C;
         spr_draw();
     }
 }
@@ -383,8 +383,8 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             p7d764 = p7d838;
             v7d878 = 0;
             p7d838 += 2;
-            spr_h = *p7d764++;
-            spr_w = *p7d764;
+            spr_w = *p7d764++;
+            spr_h = *p7d764;
             if (!custom) {
                 spr_x += 0x13;
                 spr_y += 0xE;
@@ -392,17 +392,17 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                 spr_x += ((struct attr *)sprattr)[id].w >> 1;
                 spr_y += ((struct attr *)sprattr)[id].h >> 1;
             }
-            spr_y -= spr_w >> 1;
-            spr_x -= spr_h >> 1;
+            spr_y -= spr_h >> 1;
+            spr_x -= spr_w >> 1;
             spr_draw_scaled();
             continue;
         } else {
             if (!custom) {
-                spr_h = 0x26;
-                spr_w = 0x1C;
+                spr_w = 0x26;
+                spr_h = 0x1C;
             } else {
-                spr_h = ((struct attr *)sprattr)[id].w;
-                spr_w = ((struct attr *)sprattr)[id].h;
+                spr_w = ((struct attr *)sprattr)[id].w;
+                spr_h = ((struct attr *)sprattr)[id].h;
             }
             spr_draw();
         }
@@ -412,14 +412,14 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             two = 0;
         }
         if (sel == -1 && v7d338[i]) {
-            spr_h = 0x36;
-            spr_w = 9;
+            spr_w = 0x36;
+            spr_h = 9;
             sprptr = lp7d804;
             spr_x -= 0xB;
             spr_y += 0x12;
             spr_draw();
-            spr_h = 0x26;
-            spr_w = 0x1C;
+            spr_w = 0x26;
+            spr_h = 0x1C;
             spr_x += 0xB;
             spr_y -= 0x12;
         }
@@ -446,13 +446,13 @@ void wtext(int x, int y, char *s, int scaled)
     if (strlen(s) == 0)
         return;
     if (sl[1]) {
-        spr_h = v88c2e;
-        spr_w = v88c10;
-        sl[2] = spr_h >> 1;
-        sl[3] = spr_w >> 1;
+        spr_w = v88c2e;
+        spr_h = v88c10;
+        sl[2] = spr_w >> 1;
+        sl[3] = spr_h >> 1;
     } else {
-        spr_h = 0xF;
-        spr_w = 0xD;
+        spr_w = 0xF;
+        spr_h = 0xD;
     }
     xv = sl[0];
     spr_y = y;
@@ -520,8 +520,8 @@ void stext(int x, int y, char *s)
 {
     int i, n;
 
-    spr_h = 8;
     spr_w = 8;
+    spr_h = 8;
     spr_x = x;
     spr_y = y;
     n = strlen(s);
@@ -543,8 +543,8 @@ void print_at(short x, int y, char *s, short mode)
         if (mode != 2) {
             spr_x = x - 4;
             spr_y = y - 4;
-            spr_h = strlen(s) * 8 + 8;
-            spr_w = 0x10;
+            spr_w = strlen(s) * 8 + 8;
+            spr_h = 0x10;
             ink = 0x2C;
             border = 0x26;
         } else {
@@ -552,14 +552,14 @@ void print_at(short x, int y, char *s, short mode)
             border = 0x2C;
             ink = 0x2C;
             spr_y = y;
-            spr_h = strlen(s) * 8;
-            spr_w = 8;
+            spr_w = strlen(s) * 8;
+            spr_h = 8;
         }
         box_draw();
     }
     spr_x = x;
-    spr_h = 8;
     spr_w = 8;
+    spr_h = 8;
     spr_y = y;
     for (; s[i] != 0; i++) {
         ok = 0;

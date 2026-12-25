@@ -171,8 +171,8 @@ def case(img, sym, name, rng, k):
     put('spr_x', rng.choice([0, 1, 2, 3, 319, rng.randrange(320)]), 2)
     # on the last page nothing goes past 64 KB: the original's EDI leaves the video memory there for good
     put('spr_y', rng.randrange(100) if page == 0xbb80 else rng.choice([0, 199, rng.randrange(200)]), 2)
-    put('spr_w', 256 if k == 4 and name not in ('box_draw', 'rows_restore') else rng.randrange(3, 100), 2)
-    put('spr_h', rng.randrange(1, 90), 2)
+    put('spr_h', 256 if k == 4 and name not in ('box_draw', 'rows_restore') else rng.randrange(3, 100), 2)
+    put('spr_w', rng.randrange(1, 90), 2)
     put('sprptr', HEAP + SPRITE)
     for i in range(0, 0x10000, 3):
         heap[SPRITE + rng.randrange(0x18000)] = 0
@@ -181,7 +181,7 @@ def case(img, sym, name, rng, k):
     put('border', rng.randrange(256), 1)
     put('p7d838', HEAP + STEPS)
     fill(STEPS, [rng.randrange(4) for _ in range(0xa000)])
-    put('p7d714', HEAP + SPRITE)
+    put('pcx_src', HEAP + SPRITE)
     if name.startswith('pcx'):
         pcx, n = bytearray(), 0
         while n < 64000:                        # runs that cross rows, and one past the end
@@ -193,7 +193,7 @@ def case(img, sym, name, rng, k):
     put('v7d99c', HEAP + 0x20000)
     put('v7eb58', HEAP + 0x40000)
     put('v7eb54', HEAP + 0x30000)
-    put('v88b4a', 0, 2)
+    put('pcx_skip', 0, 2)
     put('palptr', HEAP + 0x50000)
     put('dac_src', HEAP + 0x51000)
     put('dac_first', rng.randrange(200), 2)
@@ -205,7 +205,7 @@ def case(img, sym, name, rng, k):
         put(v, rng.choice([-5, 0, 0xfff, 0x1000, 0x7fffffff, rng.randrange(0x1000)]))
     for v in 'vec_x', 'vec_y', 'vec_k':
         put(v, rng.randrange(-0x200000, 0x200000))
-    put('v7d8a4', HEAP + 0x53000)
+    put('player_keys', HEAP + 0x53000)
     put('joyfound', 1 if name == 'buttons_poll' else 0, 2)      # the port has no joystick
     put('joy_skip', k % 2, 2)
     put('joy_bits', 3, 1)

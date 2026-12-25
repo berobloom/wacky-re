@@ -29,9 +29,9 @@ and `fn_17888` sets it to 0 and 0x3e80 (names line 546) — LIKELY the offset th
 
 Two helpers wrap the copy and are called at 11 sites each (menus, `cars_menu`, `modem`):
 
-- `fn_1c068` (0x1c068): saves `page_draw/b/c` into `save_a/b/c`, sets `page_to = 48000` and
+- `screen_keep` (0x1c068): saves `page_draw/b/c` into `save_a/b/c`, sets `page_to = 48000` and
   `page_draw = page_from = page_shown`, then a tail `jmp page_copy` (0x1c0a7). CONFIRMED (bytes).
-- `fn_1c0ac` (0x1c0ac): the reverse — `page_from = 48000`, `page_draw = page_to = page_shown`, `call
+- `screen_back` (0x1c0ac): the reverse — `page_from = 48000`, `page_draw = page_to = page_shown`, `call
   page_copy` (0x1c0c7), then `page_from/c/a = save_b/c/a`. CONFIRMED (bytes).
 
 Both were rebuilt byte-identical, then taken out of `src/ww.c` again: defining them there lets
@@ -75,14 +75,14 @@ Rebuild byte-identical: `src/check.sh` MATCH, 32 bytes, 0x114a8-0x114c5.
 
 ## `pcx_blit` 0x375cd takes no arguments and preserves every register — CONFIRMED
 
-- Bytes: `pushal` at 0x375cd, `popal; ret` at 0x376d5. It reads its source from `p7d714` (0x375f5
+- Bytes: `pushal` at 0x375cd, `popal; ret` at 0x376d5. It reads its source from `pcx_src` (0x375f5
   `mov esi,[0x7d714]`) and the page offset from `page_draw` (0x375ee `add di,[0x88b24]`), writes planar
   VGA at 0xa0000 through sequencer port 0x3c4 (0x375d9-0x375e1), 200 rows (`cmp word [0x88b58],0xc8`
-  0x37659) with `v88b4a` added per row (0x3764b). Data bytes with the top two bits set are runs
+  0x37659) with `pcx_skip` added per row (0x3764b). Data bytes with the top two bits set are runs
   (0x3760a, count in the low six bits, 0x3766b): a PCX-style RLE decode straight to the screen.
-  LIKELY: it is the PCX picture blit; `p6a978`/`p6a980` hold the encoded pictures.
+  LIKELY: it is the PCX picture blit; `screen0`/`screen2` hold the encoded pictures.
 - So the C prototype is `void pcx_blit(void)`. The callers' `mov eax,[p6a9xx]` before the call is the
-  `p7d714 = p6a9xx` store, and `mov dx,[page_draw]` ... `mov [page_draw],dx` is a `short` save of page_draw that
+  `pcx_src = p6a9xx` store, and `mov dx,[page_draw]` ... `mov [page_draw],dx` is a `short` save of page_draw that
   DX keeps across the call (0x1ce57/0x1ce6c, 0x1d73e/0x1d758, 0x1e816/0x1e829). CONFIRMED by
   rebuild: switching `src/ww.c` to this prototype removed those rows in credits_screen, demo_mode,
   main_menu and 6 other functions (iter 36).
@@ -103,26 +103,26 @@ Rebuild byte-identical: `src/check.sh` MATCH, 32 bytes, 0x114a8-0x114c5.
   panorama stored off-screen there; every race frame the asm copier 0x395dd latch-copies a
   20-row, 80-address (320-pixel) window of it from `v7d860` to screen rows 110..129 (`page_draw +
   0x2260`) - CONFIRMED live (findings/formats.md ".PAR").
-- Callers pass `p6a980` and guard on `v7d998` being 0 or 3 (`src/ww.c:4416-4417` where `p6a980`
+- Callers pass `screen2` and guard on `v7d998` being 0 or 3 (`src/ww.c:4416-4417` where `screen2`
   holds the `<n>.PAR` blob, `src/ww.c:17259-17260`, `src/ww.c:17479-17480`): the image is
   blitted once at race start, not per frame.
 
-## `clipy` 0x7d878 is set from a value kept across the `spr_w` store — CONFIRMED (disasm)
+## `clipy` 0x7d878 is set from a value kept across the `spr_h` store — CONFIRMED (disasm)
 
 Every bottom-clip helper computes the overflow once and uses that one value for the shortened width
 AND for `clipy`; nothing recomputes it after the width store:
 
-- `players_ahead` 0x34208: `mov ax,[spr_w]; dec eax; add ax,[spr_y]; sub eax,0xc7` 0x34332-0x34340,
-  `sub word [spr_w],ax` 0x34346, `cmp word [spr_w],0 / jle` 0x3434d, then `cwde; lea eax,[eax*4];
-  mov [0x7d878],eax` 0x34357-0x3435f - the same EAX, so `clipy = (spr_w + spr_y - 1 - 199) * 4` with
-  the pre-clip `spr_w`. The scale factor feeds the asm blit `spr_draw_scaled` 0x37487 (names file: a scaled
+- `players_ahead` 0x34208: `mov ax,[spr_h]; dec eax; add ax,[spr_y]; sub eax,0xc7` 0x34332-0x34340,
+  `sub word [spr_h],ax` 0x34346, `cmp word [spr_h],0 / jle` 0x3434d, then `cwde; lea eax,[eax*4];
+  mov [0x7d878],eax` 0x34357-0x3435f - the same EAX, so `clipy = (spr_h + spr_y - 1 - 199) * 4` with
+  the pre-clip `spr_h`. The scale factor feeds the asm blit `spr_draw_scaled` 0x37487 (names file: a scaled
   Mode X sprite blit stepped by the `p7d838` delta table); why *4 there is not pinned.
 - `drawsprite_clip` 0x11404: same expression at 0x11434-0x1143e, but `mov [0x7d878],ebx` 0x11447
-  stores it **unmultiplied** for the asm drawer `spr_draw_clip` 0x3707e, and `spr_w` is restored from
+  stores it **unmultiplied** for the asm drawer `spr_draw_clip` 0x3707e, and `spr_h` is restored from
   a local after the call (0x11471).
 
 Port bug fixed iter 57: our `players_ahead` wrote the expression twice, so its second read of
-`spr_w` saw the shortened width and `clipy` was always 0 - no row of an over-tall sprite was ever
+`spr_h` saw the shortened width and `clipy` was always 0 - no row of an over-tall sprite was ever
 skipped. Row count moved 30 -> 27 by itself, but only the racetest-style behaviour check would have
 caught the wrong value; a clipped sprite is one a player sees.
 
@@ -163,7 +163,7 @@ QUESTIONS 25. Owners to try first: `race_run` 0x2fd8c, `overlay_draw` 0x2a92c, `
 ## The HUD box's figure is the `place` icon; the C reads the right slot, the state is wrong — iter 72
 
 Draw site (CONFIRMED, `overlay_draw`): 0x2aec8-0x2af50 — when the `one` local (`[esp+0x2c]`, test
-0x2aec2) is set, `spr_h = 0x16`, `spr_w = 0x1d`, `spr_x = 0x19`, `spr_y = 0x6f` if `v88bde` else
+0x2aec2) is set, `spr_w = 0x16`, `spr_h = 0x1d`, `spr_x = 0x19`, `spr_y = 0x6f` if `v88bde` else
 `0xc` (0x2aeed `mov [spr_y],0x6f`, 0x2af8 `mov [spr_y],0xc`); per viewer
 word `viewer7eb80[i]` (0x2af07 `cmp word [ecx+0x7eb80],0`, ecx steps 2, `ebx` steps 0x104) it reads
 the index 0x2af11 `movsx eax, word [ebx+0x684bc]` = `cars[i].place` (= `karts[i].fac`, 0x684bc /
@@ -172,13 +172,13 @@ the index 0x2af11 `movsx eax, word [ebx+0x684bc]` = `cars[i].place` (= `karts[i]
 (0x2af40). So the box figure is 22x29 at game px (25,12), i.e. exactly the bad block of
 QUESTIONS 25 (shot px x50-93, y24-87).
 
-Geometry (CONFIRMED, the drawer is column-major): both drawers load `spr_w` into `bh` as the inner
-loop (0x37012/0x37435 `mov bx,[spr_w]`, `add di,0x4f` per byte -> one video byte per *screen row*)
-and `spr_h` into `cx` as the outer loop (0x37021 and 0x3743e `mov cx,[spr_h]`), rotating the
+Geometry (CONFIRMED, the drawer is column-major): both drawers load `spr_h` into `bh` as the inner
+loop (0x37012/0x37435 `mov bx,[spr_h]`, `add di,0x4f` per byte -> one video byte per *screen row*)
+and `spr_w` into `cx` as the outer loop (0x37021 and 0x3743e `mov cx,[spr_w]`), rotating the
 GC map-mask plane once per outer iteration and `inc edi` when it wraps. The drawn rectangle is
-therefore `spr_h` columns wide by `spr_w` rows tall, and the cell is column-major:
-`byte = col * spr_w + row`. Check: the box (`spr_h` 0x26, `spr_w` 0x29 at 17,6) and the icon
-(`spr_h` 0x16, `spr_w` 0x1d at 25,12) both land where the screenshots show them.
+therefore `spr_w` columns wide by `spr_h` rows tall, and the cell is column-major:
+`byte = col * spr_h + row`. Check: the box (`spr_w` 0x26, `spr_h` 0x29 at 17,6) and the icon
+(`spr_w` 0x16, `spr_h` 0x1d at 25,12) both land where the screenshots show them.
 
 The table (CONFIRMED): `0x6e6ec[1..8] = lapdata + 0x27e*k` (or `lapdata + 0x166e + 0x27e*k` when
 `v88bde`), written only by `fn_17928`'s tail, 0x17a35-0x17a69 (`xor edx,edx` then `add edx,0x10`,
@@ -235,11 +235,11 @@ the link still resolves (1174 externals).
 
 | Address | Name | Was | Level | What |
 |---|---|---|---|---|
-| 0x36a4e | `textscreen_show` | f36a4e | CONFIRMED | 4000-byte text screen from [p7d714] to B800 (exit screen) |
+| 0x36a4e | `textscreen_show` | f36a4e | CONFIRMED | 4000-byte text screen from [pcx_src] to B800 (exit screen) |
 | 0x36cca | `getpalette` | | CONFIRMED | 256 DAC entries to [palptr] |
 | 0x36d42 | `rowtab_init` | f36d42 | CONFIRMED | [rowtab][y] = y*80, 320 rows |
 | 0x36e36 / 0x36e53 | `vga_latch_on` / `vga_latch_off` | L_ | CONFIRMED | write mode 1 + all planes / write mode 0 |
-| 0x36e66 | `rows_restore` | f36e66 | LIKELY | latch copy of spr_w rows from VRAM 0xcc60 to row spr_y |
+| 0x36e66 | `rows_restore` | f36e66 | LIKELY | latch copy of spr_h rows from VRAM 0xcc60 to row spr_y |
 | 0x36ec2 | `band_mirror` | f36ec2 | CONFIRMED | 90-row band at spr_y mirrored vertically |
 | 0x36f14 | `page_copy` | setpalette | CONFIRMED | page page_from -> page page_to (above) |
 | 0x36f55 | `horizon_upload` | fn_36f55 | STRONGLY SUPPORTED | linear [v7eb54] -> planar 0x7d00 (below) |
@@ -316,8 +316,8 @@ header). Loop names by routine (the label's own address is its suffix):
 | `rowtab_init` 0x36d42 | `.row_36d54` | `ecx = 320`, `[esi] = ebx * 0x50` |
 | `band_mirror` 0x36ec2 | `.row_36eef` | `ecx = 0x50` bytes per row, `rep movsb`, 90 rows (`dec ax; jne`) |
 | `horizon_upload` 0x36f55 | `.byte_36f72` | `ecx = 0x6400` bytes, plane mask `shl ah,1` wraps past 8 by `inc di` |
-| `spr_draw` 0x36fd0, `spr_draw_clip` 0x3707e, `spr_draw_key` 0x37132, `spr_draw_opaque` 0x373ee | `.col_*`, `.px_*` | outer `loop` = `spr_h` columns, inner `dec bh` = `spr_w` bytes (`add di,0x50` per byte, the column-major trap below); the transparent test is `cmp al,0` (also `_ink` in `_key`) |
-| `box_draw` 0x371e4 | `.col_37240`, `.fill_px_37285`, `.edge_px_37299` | the first and last column (`cmp cx,[_spr_h]`, `cmp cx,1`) run the whole column in `_border`; a middle column is border pixel, `sub bh,2` fill pixels in `.fill_px`, border pixel |
+| `spr_draw` 0x36fd0, `spr_draw_clip` 0x3707e, `spr_draw_key` 0x37132, `spr_draw_opaque` 0x373ee | `.col_*`, `.px_*` | outer `loop` = `spr_w` columns, inner `dec bh` = `spr_h` bytes (`add di,0x50` per byte, the column-major trap below); the transparent test is `cmp al,0` (also `_ink` in `_key`) |
+| `box_draw` 0x371e4 | `.col_37240`, `.fill_px_37285`, `.edge_px_37299` | the first and last column (`cmp cx,[_spr_w]`, `cmp cx,1`) run the whole column in `_border`; a middle column is border pixel, `sub bh,2` fill pixels in `.fill_px`, border pixel |
 | `spr_grab` 0x372c7 | `.col_37325`, `.px_3732d` | VRAM -> `[sprptr]`, `add si,0x4f` per byte |
 | `grab32` 0x3735c | `.row_373aa`, `.px_373b7` | 32 rows x 32 bytes; the plane index runs 0..3 across a row (`cmp ah,3`), so one screen byte is read from each of the four planes |
 | `spr_draw_scaled` 0x37487 | `.col_374fd`/`.px_37513` and `.col_clip_37561`/`.px_clip_37577` | two arms: the clipped one advances the step table index `edx` by `[clipy]` entries per column (0x375a4 `add edx,[0x7d878]`); the unclipped arm does not (0x3753d) |
@@ -366,20 +366,20 @@ fixup sites) follow the same `.kind_<address>` scheme. CONFIRMED by reading each
 
 ## Traps
 
-- The drawer is column-major: `spr_draw`/`spr_draw_opaque` put `spr_w` bytes in a *column* and iterate
-  `spr_h` columns (`add di,0x4f` per byte), so a sprite declared `spr_w = 0x1d, spr_h = 0x16` is 22
-  px wide and 29 px tall, and its cell is `byte = col*spr_w + row`. Reading `spr_w` as the width
+- The drawer is column-major: `spr_draw`/`spr_draw_opaque` put `spr_h` bytes in a *column* and iterate
+  `spr_w` columns (`add di,0x4f` per byte), so a sprite declared `spr_h = 0x1d, spr_w = 0x16` is 22
+  px wide and 29 px tall, and its cell is `byte = col*spr_h + row`. Reading `spr_h` as the width
   makes the LAP place icons look impossible (iter 72: three readings of the box geometry were wrong
   before the drawer was read).
 - A `MATCH` reader plus a `MATCH` filler still draws the wrong thing when the table between them is
   written by a *third* function: check the drawn bytes against the data file, not the code.
 - A QMP screenshot is 2x the game's screen: the shots are 640x400 and the game runs 320x200, so a
-  `spr_draw` at `spr_x` 0x11, `spr_y` 6 with `spr_w` 0x29, `spr_h` 0x26 lands at shot px
+  `spr_draw` at `spr_x` 0x11, `spr_y` 6 with `spr_h` 0x29, `spr_w` 0x26 lands at shot px
   34-116 x 12-88. Compare a sprite and a screenshot block with that factor or the box you crop
   holds a different widget (iter 71: three crops read before the 2x factor was applied).
 - A clip line written twice in C is not the game's: the game keeps the value in a register across
-  `sub [spr_w],ax` (0x34346) and reuses it for `clipy` (0x3435f). Re-reading `spr_w` after it was
-  shortened gives 0. Use the local (`n = spr_w - 1 + spr_y - 0xc7; spr_w -= n; ... clipy = n * 4;`,
+  `sub [spr_h],ax` (0x34346) and reuses it for `clipy` (0x3435f). Re-reading `spr_h` after it was
+  shortened gives 0. Use the local (`n = spr_h - 1 + spr_y - 0xc7; spr_h -= n; ... clipy = n * 4;`,
   the house spelling at `src/ww.c:11353`).
 - A ternary is not the game's flip: `page_draw = page_draw ? 0 : 0x3e80;` selects the value in EAX and
   stores once, which no site in the game does. Write the two-branch `if`/`else` (see above);

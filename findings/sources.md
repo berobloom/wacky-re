@@ -28,15 +28,15 @@ yellowantphil.com, page dated 20 Apr 2013).
 | `lib_read` | `readdat` | `tickframes` | `ticks2` |
 | `gigdat` | `anidata` | `bsp` | `sprptr` |
 | `my_voc` | `sfx2data` | `scx` / `scy` | `spr_x` / `spr_y` |
-| `playeng` | `soundon` | `dep` (72, 15) | `spr_w` |
-| `dope_loaded` | `anidope` | `wid` (80, 25) | `spr_h` |
+| `playeng` | `soundon` | `dep` (72, 15) | `spr_h` |
+| `dope_loaded` | `anidope` | `wid` (80, 25) | `spr_w` |
 | `dope_ptr` / `bubble_ptr` | `anip1` / `anip2` | `plotclip` | `drawsprite_clip` |
 | `dope_stage` / `dope_frame` | `aniphase` / `aniframe` | `rtdif` | `since2` |
 | `dope_x` / `dope_y` | `ani7ea98` / `ani7eb0c` | `play_my_voc` | `sfx_play2` |
 | `bubble_on` / `bubble_x` / `bubble_y` | `ani7ea8c` / `ani7ea94` / `ani7ea9c` | `dopefish` | `anikick` |
 
   `gigdat` also appears in the game's own message "gigdat failed", logged when the `anidata`
-  malloc (0xB6E0 bytes) fails. Our `spr_w` holds his `dep` and `spr_h` his `wid`, so his naming
+  malloc (0xB6E0 bytes) fails. Our `spr_h` holds his `dep` and `spr_w` his `wid`, so his naming
   of the sprite's sides is the other way round from ours.
 
 ## The map renderer prototype (not the shipped code)

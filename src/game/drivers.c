@@ -268,7 +268,7 @@ void hit_timer(void)
 }
 
 /* ---- 0x28b20, 380 bytes: catch-up for the computer kart in place n (caller 0x28da9 in 0x28cac),
- * single-player races only (not split screen, net voices or v7edb0). From place 4 on, while
+ * single-player races only (not split screen, net voices or kid_mode). From place 4 on, while
  * v7d800->f04 is not 0 or 1: a kart more than 7 - n + v7ece0 behind karts[0] (f2e) goes to state
  * 3 with f0e 0x7d00 and speed f0a = tbl7e730[v88b84] + 0x10/0x1c/0x24/0x28 for places 4..7; a
  * close one leaves state 3 for 2. From place 5 on, curkart->fac 1..3 adds to v88c24.
@@ -286,7 +286,7 @@ void kart_catchup(int n)
 {
     int gap, d;
 
-    if (!splitscreen && !netvoices && !v7edb0) {
+    if (!splitscreen && !netvoices && !kid_mode) {
         gap = karts[0].f2e - karts[n].f2e;
         if (n >= 4 && v7d800->f04 != 1 && 0 != v7d800->f04) {
             if (7 - n + v7ece0 <= gap) {
@@ -349,7 +349,7 @@ void kart_catchup(int n)
  * count v88c24 - 0: f0c steps for f06 frames, then 1; 1: f0a steps for f0e frames, then 2; 2: f08
  * steps and kart_catchup; 3: f0a steps until f0e runs out or the gap to karts[0] closes, then 2.
  * A spin (f00, 3 = the other way) pushes x by f14, which falls by 4 a frame. In state 2 a kart
- * within 0x14 (x + y distance) of another adds 0x3c steps; v7edb0 without v88c3c takes 0xc off
+ * within 0x14 (x + y distance) of another adds 0x3c steps; kid_mode without v88c3c takes 0xc off
  * (at least 4). Each step reads the next (x, y) of the track line at f5e (x + the push), moving to
  * the next trklines[] entry (f1c, wrapping after v88b7a) when f10 runs out, and checks the human
  * karts: within 0xe sets f02 = 1 and that kart's f7c. */
@@ -415,7 +415,7 @@ void cpu_drive(void)
                         }
                     }
                 }
-                if (v7edb0 && v88c3c == 0) {
+                if (kid_mode && v88c3c == 0) {
                     v88c24 -= 0xc;
                     if (v88c24 <= 4)
                         v88c24 = 4;
@@ -456,10 +456,10 @@ void cpu_drive(void)
 /* ---- 0x290a0, 3436 bytes: the human kart's frame (curkart; callers 0x325b7, 0x326cf in 0x30aae).
  * v88c42 1: the kart is pushed 0x40 back along the track pair at curpos, kept in 0x400..0xbfe,
  * and (v88b68, v88b6a) is 0x7c further. v88c42 0: while knocked out (f0a) the hit animation
- * (f18 0xe, f1a 0..7, tb7b448/tb7b518) and f0c count down; otherwise the steer keys (key88cdd
- * right -> v88b98, key88cd5 left -> v88b8c, swapped while f14) pick the lean animation f1c, joy88b40
- * accelerates (f42 up to 0x64, +6 in two-player/net, 0x36 under v7edb0), joy88b44 brakes (f42 - 8,
- * voice 0x11) and its hold drives the dope animation, joy88b46 hops (f06, voice 0x11), f42 maps to
+ * (f18 0xe, f1a 0..7, tb7b448/tb7b518) and f0c count down; otherwise the steer keys (ctl_right
+ * right -> v88b98, ctl_left left -> v88b8c, swapped while f14) pick the lean animation f1c, btn_go
+ * accelerates (f42 up to 0x64, +6 in two-player/net, 0x36 under kid_mode), btn_brake brakes (f42 - 8,
+ * voice 0x11) and its hold drives the dope animation, btn_hop hops (f06, voice 0x11), f42 maps to
  * the speed f26 through tbl7e730; then kart_state, kart_move and the boost zone (surf_class 2:
  * in_zone, voice 0xc, f42 0xa0). Every frame f18 > 0 (one tick since f32) steps animation f18:
  * 1/2/14 the hit frames, 3/4 the hop, 5 lean f1a toward f1c, 6/7 tb7b418 frames with a 3-tick hold
@@ -531,13 +531,13 @@ void kart_frame(void)
             if (--curkart->f0c <= 4)
                 curkart->f0a = 2;
         } else {
-            if (key88cdd == 0 && key88cd5 == 0 && (curkart->f18 == 0 || curkart->f18 == 5)
+            if (ctl_right == 0 && ctl_left == 0 && (curkart->f18 == 0 || curkart->f18 == 5)
                 && curkart->f1a != 2) {
                 curkart->f18 = 5;
                 curkart->f1c = 2;
             }
-            v88b98 = key88cdd != 0;
-            if (key88cd5) v88b8c = 1; else v88b8c = 0;
+            v88b98 = ctl_right != 0;
+            if (ctl_left) v88b8c = 1; else v88b8c = 0;
             if (curkart->f14) {
                 if (v88b8c) {
                     v88b8c = 0;
@@ -596,12 +596,12 @@ void kart_frame(void)
                 }
             } else
                 curkart->f24 = 0;
-            if (joy88b40)
+            if (btn_go)
                 anitimer = 0;
-            if (joy88b40 && curkart->fb4)
-                joy88b40 = 0;
+            if (btn_go && curkart->fb4)
+                btn_go = 0;
             if (!twoplayer && !splitscreen && !netvoices) {
-                if (joy88b44 && v88c38) {
+                if (btn_brake && v88c38) {
                     if (anikick == 0 && anitimer >= 0x36) {
                         anikick = 1;
                         ani_dope();
@@ -610,8 +610,8 @@ void kart_frame(void)
                 } else
                     anitimer = 0;
             }
-            if (joy88b44 && curkart->f42 > 0) {
-                joy88b40 = 0;
+            if (btn_brake && curkart->f42 > 0) {
+                btn_go = 0;
                 voice_check(0x11);
                 if (voicebusy == 0)
                     voice_play(0x11);
@@ -620,13 +620,13 @@ void kart_frame(void)
                     curkart->f42 = 0;
                 curkart->f26 = tbl7e730[curkart->f42];
             }
-            if (joy88b40 == 0 && players[v88b7e].f62 > 2)
+            if (btn_go == 0 && players[v88b7e].f62 > 2)
                 players[v88b7e].f62 = 0;
-            if (v7edb0 && v88c3c == 0)
-                joy88b40 = 1;
-            if (joy88b40 || curkart->fb4) {
+            if (kid_mode && v88c3c == 0)
+                btn_go = 1;
+            if (btn_go || curkart->fb4) {
                 if (curkart->fb4 == 0) {
-                    if (v7edb0 == 0) {
+                    if (kid_mode == 0) {
                         if (twoplayer || netvoices)
                             curkart->f42 += 6;
                         else
@@ -648,7 +648,7 @@ void kart_frame(void)
             }
             curkart->f26 = tbl7e730[curkart->f42];
             if (curkart->f0a == 0 && curkart->f3c == 0 && curkart->f20 == 0 && curkart->f42
-                && joy88b46 && curkart->f06 == 0) {
+                && btn_hop && curkart->f06 == 0) {
                 voice_play(0x11);
                 { struct kart *c = curkart;
                     curkart->f08 = 1;

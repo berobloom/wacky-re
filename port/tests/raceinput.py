@@ -7,9 +7,9 @@ original and to the port: written into the game's own key-state bytes at race_ru
     raceinput.py gdb SCRIPT > FILE                                 gdb commands for the port
 
 SCRIPT: `FRAME CONTROL down|up` per line ('#' comments); FRAME is ticks2 before the increment.
-The controls are player one's 12-byte record at 0x7b6d8 (v7d8ac): scancode/state pairs, the state
-bytes read by race_run (0x7b6d9 left -> key88cd5, 0x7b6db right -> key88cdd) and buttons_poll
-(+5 accelerate joy88b40, +7 fire joy88b42, +9 brake joy88b44, +11 hop joy88b46; findings/input.md).
+The controls are player one's 12-byte record at 0x7b6d8 (keys_one): scancode/state pairs, the state
+bytes read by race_run (0x7b6d9 left -> ctl_left, 0x7b6db right -> ctl_right) and buttons_poll
+(+5 accelerate btn_go, +7 fire btn_fire, +9 brake btn_brake, +11 hop btn_hop; findings/input.md).
 The pokes file also sets the grid seed (racetime 0x7e71c = SEED at fn_1be3c's entry), as check.sh
 does in the port."""
 import sys

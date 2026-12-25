@@ -18,7 +18,7 @@ fn_1e6dc volume_menu gig_sound2 song_size songs_pick songs_load
 ## Video and palette
 drawsprite_clip frame_wait pal_shift screenshot fn_182d0 setvmode setvmode_keep pal_6bit dat_pal
 file_pal ytab_init bigdigits render_scales pic_show fade_in pic_at vga_check fade_out_screen fade_out
-fn_1c068 fn_1c0ac
+screen_keep screen_back
 
 ## Input
 input_clear1 input_clear2 save_ctl flushkeys since2 since ctl_setup wait_ticks3 delay
@@ -32,8 +32,8 @@ pcxfile_load gam_load effects_load track_pics_load track_load kartsets_load data
 digger_load mem_alloc tiles_setup duckfame_load records_load
 
 ## Menus and text
-get_7ee5a set_7ee5a wtext stext print_at center_x center_y menu detail_menu detail2_menu
-zones_menu engines_menu screen_menu find12 pnames_init pname_desc fn_16ca0 fn_1832c fn_193a8
+engine_keep engine_back wtext stext print_at center_x center_y menu detail_menu detail2_menu
+zones_menu engines_menu screen_menu car_at driver_names_init driver_text fn_16ca0 fn_1832c fn_193a8
 fn_19db8 fn_1c0f4 fn_1c88c fn_1c968 credits_page credits_screen main_menu_names main_menu
 showlines msgbox rows_pad cursor_at
 

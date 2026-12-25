@@ -65,7 +65,7 @@ void read_line(char *s, FILE *f)
 }
 
 /* ---- 0x27060, 124 bytes: the picture data of the WACKY.DAT entry name (after the 128-byte PCX
- * header, without the 0x300-byte palette) into the screen buffer p6a978[n] (callers frame_draw
+ * header, without the 0x300-byte palette) into the screen buffer screen0[n] (callers frame_draw
  * 0x133fe, 0x17dee, 0x18625, the menus).
  * differs (near-miss, 33 vs 33 insns, n and size swap ESI/EDI): tried declaration orders, five
  * parameter-name pairs, short n, the seek as one expression, a pointer temp. size - 0x380 up front
@@ -77,7 +77,7 @@ void read_line(char *s, FILE *f)
  * rows, so the ESI/EDI pairing is a 9.5b tie-break (GOTCHAS "coin flip"), not a missing stmt.
  * iter 98 vbatch (.work/vbatch/pcx_load.py, 8 variants, rows in brackets): no-t `fseek(datfile,
  * ftell(datfile), SEEK_SET)` [11], no-size `- 0x380` in the fread arg [14], both deleted [14],
- * size before ftell [11], t reused as size [12], `char *dst = p6a978s[n]` at the top [9],
+ * size before ftell [11], t reused as size [12], `char *dst = screen0_s[n]` at the top [9],
  * `int t` [5], `unsigned long size` [5]. Neither local is a compiler temp; the pairing stands.
  * iter 105: 25 more, each traced (findings/compiler.md "iter 105"): every spelling, K&R parameters,
  * inner blocks, do/while(0) give the same allocator input; flipsim.py: n must gain savings, size lose
@@ -88,8 +88,8 @@ void read_line(char *s, FILE *f)
  * `new_var = datdir[datidx].size; size = new_var - 0x380;` (108 s alone, verified in place). The temp
  * is the extra conflict flipsim's winning positions needed; the hand searches never split the
  * declaration and took the temp in one. */
-extern char *p6a978s[];
-#pragma aux p6a978s "_p6a978"
+extern char *screen0_s[];
+#pragma aux screen0_s "_screen0"
 
 void pcx_load(char *name, int n)
 {
@@ -104,7 +104,7 @@ void pcx_load(char *name, int n)
     size = new_var - 0x380;
     fseek(datfile, t, SEEK_SET);
     fread(hdr, 0x80, 1, datfile);
-    fread(p6a978s[n], size, 1, datfile);
+    fread(screen0_s[n], size, 1, datfile);
 }
 
 /* ---- 0x270dc, 160 bytes: the same from the PCX file name; 0 when it does not open or its data
@@ -125,7 +125,7 @@ int pcxfile_load(char *name, int n)
         fclose(f);
         return 0;
     }
-    fread(p6a978s[n], size, 1, f);
+    fread(screen0_s[n], size, 1, f);
     fclose(f);
     return 1;
 }
@@ -289,8 +289,8 @@ void effects_load(void)
 #define readdat readdat_x
 
 /* ---- 0x277b8, 266 bytes: loads the track's pictures (caller 0x27f18 in 0x279e8): for each of the
- * two gam7eabc / gam7eaa0 names, pcx_load into screen 2 and the asm 0x376d7 copies it (p6a978 ->
- * v7d99c, p6a980 -> p7d714) to v7eb58, which steps through v7d75c by a quarter of v7d604, the second
+ * two gam7eabc / gam7eaa0 names, pcx_load into screen 2 and the asm 0x376d7 copies it (screen0 ->
+ * v7d99c, screen2 -> pcx_src) to v7eb58, which steps through v7d75c by a quarter of v7d604, the second
  * set starting half of v7d604 further on. */
 extern char *v7eb58, *v7d99c, *v7d75c;
 extern int v7d604;
@@ -312,14 +312,14 @@ void track_pics_load(void)
         strcpy(tmp, gam7eabc[i]);
         pcx_load(tmp, 2);
         v7eb58 = a;
-        p7d714 = p6a980;
-        v7d99c = p6a978;
+        pcx_src = screen2;
+        v7d99c = screen0;
         pcx_tiles();
         strcpy(tmp, gam7eaa0[i]);
         pcx_load(tmp, 2);
-        v7d99c = p6a978;
+        v7d99c = screen0;
         v7eb58 = b;
-        p7d714 = p6a980;
+        pcx_src = screen2;
         pcx_tiles();
         if (i != 1) {
             a += q;
@@ -328,19 +328,19 @@ void track_pics_load(void)
     }
 }
 
-/* ---- 0x278c4, 91 bytes: waits until no input is held - keyboard (key_select sets joy88b40) and the four
- * joy88b4x flags, polled through buttons_poll; with flag, the abort key (key88cd0 == 1) ends it early
+/* ---- 0x278c4, 91 bytes: waits until no input is held - keyboard (key_select sets btn_go) and the four
+ * joy88b4x flags, polled through buttons_poll; with flag, the abort key (last_scan == 1) ends it early
  * (callers 0x18767, 0x18e99, 0x195c0, 0x1c7d9, 0x1cc2a). */
 void wait_release(short flag)
 {
     for (;;) {
-        if (flag && key88cd0 == 1)
+        if (flag && last_scan == 1)
             return;
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
-        if (joy88b40 == 0 && joy88b42 == 0 && joy88b44 == 0 && joy88b46 == 0)
+            btn_go = 1;
+        if (btn_go == 0 && btn_fire == 0 && btn_brake == 0 && btn_hop == 0)
             return;
     }
 }
@@ -350,18 +350,18 @@ void wait_release(short flag)
  * (callers 0x17f24, 0x17fa0, 0x1c7ea, 0x1c801, 0x1da77). */
 int wait_input(short mode)
 {
-    joy88b40 = 0;
-    joy88b42 = 0;
-    joy88b44 = 0;
-    joy88b46 = 0;
+    btn_go = 0;
+    btn_fire = 0;
+    btn_brake = 0;
+    btn_hop = 0;
     if (mode == 2)
         ticks = 0;
     for (;;) {
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         buttons_poll();
         if (mode == 2 && ticks >= 0x440)
             return 0;
-        if (mode && key88cd0 == 1)
+        if (mode && last_scan == 1)
             return 1;
         if (key_select)
             return 0;
@@ -370,7 +370,7 @@ int wait_input(short mode)
             while (key88ccd)
                 ;
         }
-        if (joy88b40 || joy88b42 || joy88b44 || joy88b46)
+        if (btn_go || btn_fire || btn_brake || btn_hop)
             return 0;
     }
 }
@@ -526,7 +526,7 @@ void track_load(void)
 }
 
 /* ---- 0x28038, 328 bytes: loads the kart sprite sets into the stream at v7d844 (callers 0x28399,
- * 0x3491a, 0x34e95): with `one`, ACTION.SP (0x5e2 bytes into p6a980) and the single set 251X6.INF;
+ * 0x3491a, 0x34e95): with `one`, ACTION.SP (0x5e2 bytes into screen2) and the single set 251X6.INF;
  * else the six sets named in kartset[]. Each set is 10 frames: w, h (shorts) then (h + 1) * w * 4
  * bytes; tab6e470[set * 20 + frame] points at each.
  * MATCH (2026-12-23), no stand-ins. The levers: datfind in an if/else, not a ternary argument (9.5b then strength-reduces k
@@ -552,7 +552,7 @@ void kartsets_load(int one)
         n = 1;
         datfind("ACTION.SP");
         {
-            char *buf = p6a980;       /* 0x2806a: loaded before datfile */
+            char *buf = screen2;       /* 0x2806a: loaded before datfile */
             FILE *f = datfile;
             fread(buf, 0x5e2, 1, f);
         }

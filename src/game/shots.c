@@ -127,9 +127,9 @@ extern unsigned char v88ce0;
 void kart_buttons(void)
 {
     if (v88c44 != 2) {
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
     }
     if (twoplayer || splitscreen) {
         if (v88ce0 && curkart->fbc >= 6) {
@@ -152,17 +152,17 @@ void kart_buttons(void)
         }
     }
     if (curkart->f20 || v88c3c || curkart->f7e || curkart->f06 || players[v88b7e].f58) {
-        key88cd3 = 0;
-        key88cd5 = 0;
-        key88cdd = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        ctl_down = 0;
+        ctl_left = 0;
+        ctl_right = 0;
+        btn_go = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
     }
     if (v7d998)
         return;
-    if (joy88b44 && joy88b42 && (curkart->fe0 & 1)) {
+    if (btn_brake && btn_fire && (curkart->fe0 & 1)) {
         if (curkart->fb4 == 0) {
             curkart->fb4 = 1;
             curkart->f42 = 0xa0;
@@ -170,11 +170,11 @@ void kart_buttons(void)
             curkart->f26 = tbl7e730[curkart->f42];
             voice_play(0xc);
         }
-        joy88b44 = 0;
-        joy88b46 = 0;
+        btn_brake = 0;
+        btn_hop = 0;
         return;
     }
-    if (joy88b44 && joy88b40 && (curkart->fe0 & 2)) {
+    if (btn_brake && btn_go && (curkart->fe0 & 2)) {
         if (curkart->f0a == 0) {
             if (curkart->f44) {
                 curkart->f44 = 0;
@@ -188,8 +188,8 @@ void kart_buttons(void)
             v88bae = 4;
             curkart->f0e = 0x28;
         }
-        joy88b44 = 0;
-        joy88b40 = 0;
+        btn_brake = 0;
+        btn_go = 0;
     }
 }
 

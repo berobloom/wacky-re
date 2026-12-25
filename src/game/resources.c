@@ -202,7 +202,7 @@ void kbd_restore(void)
     kbd_off();
 }
 
-/* ---- 0x32c98, 41 bytes (no direct caller found): pcx_blit with p7d714 = p, v88b4a = n and page_draw = a
+/* ---- 0x32c98, 41 bytes (no direct caller found): pcx_blit with pcx_src = p, pcx_skip = n and page_draw = a
  * for the call, page_draw restored after; the same steps race_run does inline for the demo records.
  * Followed by fade_out's loop tail (0x32cc1-0x32cf7), which the compiler emits here because fade_out
  * is defined next (see there); check.sh differs only in the tail's two rel32 jumps back to 0x1c03a /
@@ -212,8 +212,8 @@ void pic_show(char *p, short n, short a)
     short save;
 
     save = page_draw;
-    p7d714 = p;
-    v88b4a = n;
+    pcx_src = p;
+    pcx_skip = n;
     page_draw = a;
     pcx_blit();
     page_draw = save;
@@ -342,7 +342,7 @@ long song_size(char *name)
 
 /* ---- 0x32e60, 1963 bytes (callers main_menu before each race / zone): fills the song table
  * songs7c530[] (14-byte names + pathext; load_level reads entry v88b88 - 1, two-player and net
- * entry v88c90). One-player: three songs a/b/c chosen by class + metal (v88bb6 + v7ecb4, 1..6)
+ * entry v88c90). One-player: three songs a/b/c chosen by class + metal (race_cup + cup_offset, 1..6)
  * rotate through slots 0..3 (w88bce 1 -> a, 2 -> b, 3 -> c; it starts at 1), slot 4 is OVERDRIV.
  * Two-player / net: fixed BANSHI, KARD, TURBO, BRICWALL, STARBRAI, FLIGHT.
  * `&"NAME"[0]` gives the game's byte-loop strcpy (a plain literal gets movsd) and keeps the names
@@ -357,7 +357,7 @@ void songs_pick(void)
 
     w88bce = 1;
     if (!twoplayer && !netvoices) {
-        switch (v88bb6 + v7ecb4) {
+        switch (race_cup + cup_offset) {
         case 1:
             strcpy(a, &"TURBO"[0]);
             strcat(a, pathext);

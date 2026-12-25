@@ -9,17 +9,17 @@ Two "order the bonus content" screens share one shape: they print three
 26-byte message lines into 0x7c854/0x7c890/0x7c8cc, load a PCX palette from
 the dat, copy 768 bytes into a local buffer, then flash palette entries with
 fn_182d0 while the player moves a selection, and finally copy the worked
-palette to p7d718 and set v88b9e. `fn_1832c` (0x1832c) picks a race pack and
+palette to p7d718 and set escaped. `fn_1832c` (0x1832c) picks a race pack and
 a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
 `src/ww.c` (near misses, see the `differs:` notes there).
 
 ## Findings
 
 - CONFIRMED (code 0x18f16-0x18f2e, 0x18f8a, 0x190ea-0x1912b): fn_1832c's input wait has two
-  exits. ESC (`key88cd0 == 1`) waits for release, refreshes the palette and returns to the main
+  exits. ESC (`last_scan == 1`) waits for release, refreshes the palette and returns to the main
   loop (0x18843); the timeout (`ticks > eight`, `jl 0x18f8a`) runs the joystick navigation: the
-  blink counter s358, the cursor keys and cfg bytes v7b6d9/v7b6db, and with joy88b40 the
-  0x12 voice, then for v88bb2 == 4 `trial_book(v88bb6 + v7ecb4, v88b88, 0)` (0x1911f), back to the
+  blink counter s358, the cursor keys and cfg bytes v7b6d9/v7b6db, and with btn_go the
+  0x12 voice, then for race_class == 4 `trial_book(race_cup + cup_offset, v88b88, 0)` (0x1911f), back to the
   menu when v88cec is set. Until iter 38 the C sent the timeout to the main loop too, so all of that
   was unreachable and the compiler dropped it (found by tools/wc/nmrefs.py: the game calls
   trial_book, our object did not).
@@ -30,7 +30,7 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   (zones) at 0x7c8cc. `strcpy` with a literal is compiled to
   `mov ecx,6; rep movsd; movsw`.
 - CONFIRMED (code 0x19480-0x194db): the zones menu's palette comes from one dat
-  record, named "BSBCS.PCX" when v7ecb4 != 0 and "SBCS.PCX" otherwise; it seeks
+  record, named "BSBCS.PCX" when cup_offset != 0 and "SBCS.PCX" otherwise; it seeks
   to `telldat() + datsize() - 0x300` and reads 0x300 bytes - the PCX palette
   tail - into the buffer `pal7d848` (0x7d848) points at. The races menu instead
   builds "SB<n>.PCX" names with inline strcpy/strcat chains (0x18471-0x18500, then datfind 0x18501 / telldat 0x18506 / datsize 0x1850d / seekdat 0x1851e / readdat 0x18525).
@@ -50,8 +50,8 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   a4 through the local at esp+0x328; each nav key flashes once, immediately.
 - CONFIRMED (code 0x19aa5, 0x19b23): v88c96 is the zone selection and wraps
   6 -> 0xb and 0xb -> 6, i.e. twelve choices numbered 6..11.
-- CONFIRMED (code 0x19b68-0x19bb6, 0x19c53): pressing enter (joy88b40) always
-  plays voice 0x12, and the menu returns *without* setting p7d718/v88b9e unless
+- CONFIRMED (code 0x19b68-0x19bb6, 0x19c53): pressing enter (btn_go) always
+  plays voice 0x12, and the menu returns *without* setting p7d718/escaped unless
   netgame == 0, v7e574 != 0 and v88c96 > 7 - only that path plays voice 0x1a,
   calls showlines(3,1,0) and falls through to the exit. So zones 6 and 7 cannot
   be entered from this menu.
@@ -60,17 +60,17 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   bonus zones. Gap: nothing in this function maps v88c96 to a race; the
   consumer is fn_1f858 (call sites 0x20286, 0x2049e), not yet read.
 - CONFIRMED (code 0x196c6-0x1972e, 0x19781-0x197e5, 0x1992a-0x199a2): the two
-  menus navigate differently. The races menu uses key88cd3/key88cd6; the zones
-  menu uses key88cd5/key88cdd, also set from cfg7b6d8[1]/cfg7b6d8[3]
+  menus navigate differently. The races menu uses ctl_down/ctl_up; the zones
+  menu uses ctl_left/ctl_right, also set from cfg7b6d8[1]/cfg7b6d8[3]
   (v7b6d9/v7b6db, 0x196d8/0x196e8) and from the peer's key byte when
-  netgame == 2 (v88cef bits 1, 2, 4, 8, 0x10, 0x20, 0x40 -> key88cd5,
-  key88cdd, joy88b40, joy88b42, joy88b44, joy88b46, v88cec).
+  netgame == 2 (keys_in bits 1, 2, 4, 8, 0x10, 0x20, 0x40 -> ctl_left,
+  ctl_right, btn_go, btn_fire, btn_brake, btn_hop, v88cec).
 - CONFIRMED (code 0x199c7-0x199fb, with wait_or_key 0x14c7c): after any input
-  the menu waits up to 20 ticks, ending early when key88cd0 == 1 (which also
+  the menu waits up to 20 ticks, ending early when last_scan == 1 (which also
   sets v7ebb0 when connected). The game has wait_or_key's body inline here;
   there is no call to 0x14c7c inside fn_193a8.
 - CONFIRMED (code 0x19633-0x19672): at the top of each menu iteration the game
-  waits 8 ticks (or a key88cd0 press, which sets v88cec); that is the menu's
+  waits 8 ticks (or a last_scan press, which sets v88cec); that is the menu's
   frame limiter.
 - CONFIRMED (code 0x19c68-0x19da6, `ctl_label`, called only from the "CHOOSE VEHICLE" screen at
   0x1a437 with arg1 = its `[esp]` buffer and arg2 = `[esp+0xa0]`): the screen shows the current
@@ -95,8 +95,8 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   is player 1's `v7ee4a` (0 keyboard, 1 joystick, 2 gamepad) unless cfg77128[0] != 0 forces 2; for
   player 2 in a local game it is 1 when cfg77128[2] == 0 else 0, unless cfg77128[1] != 0 forces 2.
   `ctl_label`'s 2-byte register near miss is QUESTIONS.md 2.
-- STRONGLY SUPPORTED (code 0x19882, 0x19895): v7ecc4 counts menu iterations;
-  after the first it is clamped to 2 and switches v7ed20/v7ed1c from 0x550/0x2a8
+- STRONGLY SUPPORTED (code 0x19882, 0x19895): net_calls counts menu iterations;
+  after the first it is clamped to 2 and switches byte_timeout/noise_timeout from 0x550/0x2a8
   to 0x88/0x220 (the net-game tick rates) - the same pair the races menu sets
   at 0x18365 to 0x440/0x2a8.
 
@@ -151,10 +151,10 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   value's meaning comes from the `v7ee4a` finding above), i.e. a gamepad side is told its last two
   rows are its third and fourth buttons.
 - CONFIRMED (0x1c7ae-0x1c7d6): a screenshot is taken while `key88ccd` is set, then the screen spins
-  with `while (key88cd0 == 0x3b);` - 0x3b is the F1 make-code, so `key88cd0` holds a scancode, not
+  with `while (last_scan == 0x3b);` - 0x3b is the F1 make-code, so `last_scan` holds a scancode, not
   a boolean (the name `aborted` on 0x88cd0 is misleading here).
 - CONFIRMED (0x1c7d9-0x1c87c): after the wait, `f278c4(0)` and `f27920(0)` run; in a net game
-  `v88cf0`/`v88cf3` are zeroed, `net_key(v88cf0, v88cf3, 0)` fills `net88c14`, and the screen waits
+  `keys_out`/`chat_out` are zeroed, `net_key(keys_out, chat_out, 0)` fills `net_error`, and the screen waits
   60 ticks (`ticks` snapshot at 0x1c821). Then `page_draw = saved page_shown`, another retrace and screenshot
   pair, and `page_shown`/`page_draw` are restored.
 - CONFIRMED (scan of every E8/E9 rel32 target in the code object, every `lea reg,[disp32]`, and
@@ -177,7 +177,7 @@ Every capped near miss whose run sits in a menu is inside `menu` 0x155c0 (31 dir
 module, `classes_menu`'s at 0x19f87). Two blockers, both measured with `tools/wc/difffn.py`
 (a capstone census of the C module 0x10000-0x36a4e is quoted below):
 
-- The frame delay `while (ticks - v7ea70 < 8)`: 0x16047 loads `v7ea70` 0x7ea70 once, then 0x1604c
+- The frame delay `while (ticks - frame_start < 8)`: 0x16047 loads `frame_start` 0x7ea70 once, then 0x1604c
   loads `ticks` 0x7e720, 0x16052 `sub edx,eax`, 0x16054 `cmp edx,8`, 0x16057 `jl 0x1604c`. The
   snapshot is `ticks` itself (0x158f6 and 0x15bd9 `mov [0x7ea70],eax` after `mov eax,[0x7e720]`), and
   the C module never increments `ticks`: of its 85 stores 83 are `mov dword [0x7e720],0`, one is
@@ -192,7 +192,7 @@ module, `classes_menu`'s at 0x19f87). Two blockers, both measured with `tools/wc
   0x88ccd). So a seeded key flag is cleared but never re-set, and the release wait at 0x16286
   (`cmp byte [0x88cd0],1; je 0x16286`) spins.
   The way out is the joystick arm: `SEED=0x88cce=1:b` -> 0x16258 sees it nonzero, 0x16261 sets
-  `joy88b40` 0x88b40 to 1, and 0x16331 `cmp word [0x88b40],0; jne 0x163df` returns the selection in
+  `btn_go` 0x88b40 to 1, and 0x16331 `cmp word [0x88b40],0; jne 0x163df` returns the selection in
   EAX from `[esp+0xbc]`.
 
 With `TICK=8 SEED=0x88cce=1:b` (one process per function; re-measured at `TIMEOUT=75`) the capped
@@ -216,10 +216,10 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   SAME with **both sides returning**; control `NEW=wworig MAP=.work/link/WWORIG.MAP` with the same
   seeds SAME; `tools/wc/hotfn.py` with those seeds reports 45797 insns at 475 addrs and `returned`,
   so the run walks the body and its helpers, it is not a short-circuit; `TICK=` is not needed):
-  the zones menu leaves its two waits on **key88cd0**, not on `ticks` - each wait zeroes `ticks` a
+  the zones menu leaves its two waits on **last_scan**, not on `ticks` - each wait zeroes `ticks` a
   few instructions before testing it (0x19633, 0x199c7) and neither loop body contains a stubbed
   call, so `TICK=` can never pay there; the 8-tick wait leaves at 0x1965e `je 0x1966b`, the 20-tick
-  wait at 0x199f2, which needs both key88cd0 == 1 and EBP non-zero (`test ebp,ebp` 0x199e4
+  wait at 0x199f2, which needs both last_scan == 1 and EBP non-zero (`test ebp,ebp` 0x199e4
   `je 0x199f4`): EBP is `connected` v7ebc0 (loaded 0x19608/0x1962d), so seed that non-zero too.
 - CONFIRMED (iter 79, the crash both builds used to share): it is `fn_182d0` 0x182d0's **source**
   pointer. 0x19591 `mov ax, word [0x88c96]; dec eax` and the helper's
@@ -246,7 +246,7 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   With the frame at the game's 0xe0 the five argument shapes below print SAME, `palptr` included.
 - CONFIRMED (iter 85: `menu` 0x155c0 run with its arguments set, `TICK=8 SEED=0x88cce=1:b,0x88cd0=1:b,
   0x88c46=4:w RESEED=0x88cd0=0:b CALLS=20000 COUNT=60000000`, argument shapes taken from the real call
-  sites in `src/ww.c` - `ARGS=6,1,2,0` (`mode` 2, the arm that zeroes `net7ed78` at 0x155c4),
+  sites in `src/ww.c` - `ARGS=6,1,2,0` (`mode` 2, the arm that zeroes `linked` at 0x155c4),
   `7,1,0,0`, `3,1,1,0` (`mode` 1), `2,1,0,0x4e`, `5,1,0,0`; the control
   `NEW=wworig MAP=.work/link/WWORIG.MAP` prints SAME for every one, and `hotfn.py` counts **14932 insns
   at 510 addrs, `returned`**, against 604 at 406 for the zero-argument call, so the frame pump and the
@@ -291,8 +291,8 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   against **arg3** (EBX, 0x2a277 `mov ebp, ebx`) - the real call sites pass 0 (0x113f1, 0x18dd7,
   0x19baa, 0x1a084, 0x1b4d3), 0x198 (0x20dd2) and 0x220 (0x2c89e), and since `ticks` is zeroed first
   and the wait body has no call, no seed and no `TICK=` ends it. `mode != 0` goes to
-  `wait_release` 0x278c4, `wait_input` 0x27920 with EAX=1, and stores the answer into `v88b9e` 0x88b9e
-  (0x2a39c) - that path runs and returns with `ARGS=3,1,0 SEED=0x88cd0=1:b` (key88cd0==1 is
+  `wait_release` 0x278c4, `wait_input` 0x27920 with EAX=1, and stores the answer into `escaped` 0x88b9e
+  (0x2a39c) - that path runs and returns with `ARGS=3,1,0 SEED=0x88cd0=1:b` (last_scan==1 is
   `wait_input`'s exit at 0x27984 -> 0x2798d `mov eax,1`), and both sides of `difffn.py showlines`
   then agree through the return (control SAME). `ARGS=` takes the Watcom registers in order, so this
   is eax=3, edx=1, ebx=0.
@@ -300,7 +300,7 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
 - CONFIRMED (0x1e760-0x1eee1 executed under `tools/wc/difffn.py`, iter 78): `volume_menu` has three
   waits and difffn can leave none of them, but two of them no longer stop the comparison.
   (a) In the default image `musicready` 0x7ed4c = 0 and `sfxsoft` 0x7ed48 = 0, so 0x1e76c/0x1e775 take
-  the `BOTH SOUND DEVICES SET TO NONE!` branch: `call fn_1c068` 0x1e77e, `msgbox` 0x1e78a, then
+  the `BOTH SOUND DEVICES SET TO NONE!` branch: `call screen_keep` 0x1e77e, `msgbox` 0x1e78a, then
   **`mov [0x7e720],0` 0x1e78f** and the wait 0x1e7af `cmp dword [0x7e720],0x12c; jle 0x1e7af`.
   `SEED=0x7e720=` is wiped by 0x1e78f and the loop body holds no call, so `TICK=` never pays: that
   branch (which does return, 0x1e7c0 -> 0x1eed5) cannot be run to its end. Seed `0x7ed4c=1:d` instead
@@ -315,12 +315,12 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   `cmp byte [0x88cd0],1; je 0x1eea2` waits for the same global to be clear again. One static seed
   cannot do both, so `SEED=0x88cd0=1:b` moves the park from the menu loop to 0x1eea2 (hotfn.py:
   18942 passes) - still capped, still SAME. The tail it is trying to reach (0x1eeab `FX_StopAllSounds`
-  if `sfxsoft`, `eax = 1`, `save_config` 0x1eebe, then `v88bda = v88b9e = 0` and the epilogue 0x1eed5)
+  if `sfxsoft`, `eax = 1`, `save_config` 0x1eebe, then `v88bda = escaped = 0` and the epilogue 0x1eed5)
   stays unexecuted for this function.
   (d) Inside the loop the navigation is four key globals read without any wait: `key88ccd` 0x88ccd
   (screenshot, then the release wait 0x1ec85 `cmp byte [0x88ccd],0; jne 0x1ec85` - seeding that one
-  parks the run there), `key88cd5` 0x88cd5 and `key88cdd` 0x88cdd (volume -5/+5 with the
-  `[esp+0x128]` clamp at 0x1ed50/0x1ed87), `key88cd3`/`key_down` 0x88cd3/0x88cd2 (row up/down,
+  parks the run there), `ctl_left` 0x88cd5 and `ctl_right` 0x88cdd (volume -5/+5 with the
+  `[esp+0x128]` clamp at 0x1ed50/0x1ed87), `ctl_down`/`key_down` 0x88cd3/0x88cd2 (row up/down,
   0x1ee73-0x1ee9d).
 
 - CONFIRMED (whole span 0x1f858-0x2130f disassembled, iter 78): **`main_menu` contains no `ret` and no
@@ -336,10 +336,10 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   a submenu at the call cap (hotfn.py counts 8629 instructions at 661 addresses in the first 300 stubbed
   calls) and reaches the cap at 20000 calls, SAME on both sides, control SAME.
   To reach the return the menu has to hand back 9, and `menu` produces 9 only at 0x162b8-0x162c6 - the
-  arm `v88bb0` in {1,0x10} with `v7ecc0` != 0, which returns the **incoming** cursor argument
-  (`mov eax,[esp+0xcc]; mov [esp+0xbc],eax`) - while `v7ecc0` is written 1 only at 0x16273, under
-  `key88cd0` == 1 tested at 0x1626a, three instructions before that same key's release wait 0x16286
-  `cmp byte [0x88cd0],1; je 0x16286`; the other arm 0x16291 stores `v7ecc0 = 0`, which erases a seed.
+  arm `menu_kind` in {1,0x10} with `esc_pressed` != 0, which returns the **incoming** cursor argument
+  (`mov eax,[esp+0xcc]; mov [esp+0xbc],eax`) - while `esc_pressed` is written 1 only at 0x16273, under
+  `last_scan` == 1 tested at 0x1626a, three instructions before that same key's release wait 0x16286
+  `cmp byte [0x88cd0],1; je 0x16286`; the other arm 0x16291 stores `esc_pressed = 0`, which erases a seed.
   Same press-and-release contradiction as `volume_menu` (d) above, so `main_menu` stays capped under one
   static seed.
 
@@ -354,17 +354,17 @@ is not reached from this module either. Under `tools/wc/difffn.py` the input glo
 what `SEED=` left them, so:
 
 - `wait_release` with mode 0 skips the key test (0x278ca `test dx,dx; je 0x278d8`) and returns through
-  0x2791c **only when `key_select` 0x88cce is 0 and `joy88b40/42/44/46` 0x88b40/42/44/46 are all 0**
+  0x2791c **only when `key_select` 0x88cce is 0 and `btn_go/42/44/46` 0x88b40/42/44/46 are all 0**
   (0x278e7 and 0x278f8-0x2791a compare them against `ebx`, which 0x278c8 zeroes). If `key_select` is
-  nonzero it stores `joy88b40 = 1` at 0x278ef and then compares EBX=0 with it at 0x278f8, `jne
+  nonzero it stores `btn_go = 1` at 0x278ef and then compares EBX=0 with it at 0x278f8, `jne
   0x278ca` - a pump of `call 0x377ae` per iteration that can never be seeded out of (119700 iterations
   counted in `race_records_menu` 0x1d13c).
 - `wait_input` needs one of those flags to be nonzero: with mode 1 it returns EAX=1 at 0x27984 ->
-  0x2798d when `key88cd0` 0x88cd0 == 1, with mode 2 (no C-module caller) it would return at 0x2796f
+  0x2798d when `last_scan` 0x88cd0 == 1, with mode 2 (no C-module caller) it would return at 0x2796f
   when `ticks` >= 0x440 - that loop does call `0x377ae`, so `TICK=` ends it - and otherwise it re-pumps
   0x2795a forever. Mode 0 can be exited only by `key_select != 0` (0x27995 -> 0x279e2, EAX=0) or a nonzero
   joy flag (0x279ba-0x279e2).
-- So the pair is a contradiction under one static seed: a menu needs `joy88b40` or `key_select` set to
+- So the pair is a contradiction under one static seed: a menu needs `btn_go` or `key_select` set to
   return (menu 0x155c0: 0x16258 -> 0x16261 -> 0x16331) and a mode-0 `wait_release` needs both clear.
   Measured stop points (a `Run.go` probe printing `done`/`calls`/EIP, iter 77): `fn_1c0f4` 0x1c0f4 with
   no seeds sits in `wait_input`'s pump - EIP 0x27969, i.e. its own call at 0x1c7ea (mode 0); with
@@ -372,8 +372,8 @@ what `SEED=` left them, so:
   skipped) takes the 0x278ef store instead. `race_records_menu` 0x1d13c with that seed gets menu to
   return and then sits in the `wait_release` inside fn_1d704 0x1d704 (return address 0x1d7b5, mode 0
   from 0x1d7ae). `race_records_menu`'s exit arm - 0x1d2f1 `cmp dword [0x7ecc0],0` -> 0x1d2fa
-  `v88b9e = 1` -> 0x1d312 `cmp edi,4` -> return at 0x1d32b - is not seedable either: menu stores 0 to
-  `v7ecc0` 0x7ecc0 at 0x15613 and 0x16291 (write hook on 0x7ecc0, iter 77).
+  `escaped = 1` -> 0x1d312 `cmp edi,4` -> return at 0x1d32b - is not seedable either: menu stores 0 to
+  `esc_pressed` 0x7ecc0 at 0x15613 and 0x16291 (write hook on 0x7ecc0, iter 77).
 - The pair is **not** a ceiling after all: `RESEED=0x88cce=1:b` (iter 81, `tools/wc/difffn.py` and
   `hotfn.py`) writes 1 into `key_select` on every READ of it but the first, so the mode-0
   `wait_release` returns on the image's 0 and the following mode-0 `wait_input` sees 1 at 0x27995 and
@@ -404,12 +404,12 @@ what `SEED=` left them, so:
   with both sides returning (control SAME; hotfn 24680 insns at 435 addrs, `returned`).
 - CONFIRMED (iter 82, `SEED=0x88cd0=1:b,RESEED=0x88cd0=0:b` -> `difffn.py fn_1d704` SAME with both sides
   returning, control SAME, hotfn 1270 insns at 396 addrs): `fn_1d704` is the input pair in its press-then-
-  release shape - `wait_input` with mode 1 at 0x1da77 returns EAX=1 only while `key88cd0` == 1 (0x27984 ->
+  release shape - `wait_input` with mode 1 at 0x1da77 returns EAX=1 only while `last_scan` == 1 (0x27984 ->
   0x2798d), and the loop right after it, 0x1daaa `cmp byte [0x88cd0],1; je 0x1daaa`, waits for the same
   byte to be 0 and calls nothing. One static seed gives one or the other (measured: 749369 passes of
   0x1daaa inside the 3M-instruction cap). `RESEED=` on the same address ends both: the mode-1 test reads
   the seeded 1, the release wait reads the injected 0. The other flag, `RESEED=0x88cce=1:b`, is wrong for
-  this function - it parks the run in `wait_release`'s pump, because 0x278ef then stores joy88b40 = 1
+  this function - it parks the run in `wait_release`'s pump, because 0x278ef then stores btn_go = 1
   (19963 passes of 0x278ca-0x278ff).
 
 - CONFIRMED (iter 105): `trial_book` 0x2e4b8 with **show** set (the after-a-time-trial call) behaves
@@ -435,15 +435,15 @@ what `SEED=` left them, so:
 - CONFIRMED (iter 83: `SEED=0x88cd0=1:b,RESEED=0x88cd0=0:b CALLS=3000 tools/wc/difffn.py trial_book`
   prints **SAME with both sides returning**; control `NEW=wworig MAP=.work/link/WWORIG.MAP` with the same
   env SAME; `hotfn.py` 42703 insns at 919 addrs and `returned`; with `ARGS=3,1000,0` - the three
-  arguments of the only call site, 0x1911f `trial_book(v88bb6 + v7ecb4, v88b88, 0)` - 43194 insns at 928
+  arguments of the only call site, 0x1911f `trial_book(race_cup + cup_offset, v88b88, 0)` - 43194 insns at 928
   addrs, also SAME/returned): `trial_book` 0x2e4b8's wall is its **own input pump** 0x2f2fa-0x2f395, not
-  the pair. Each pass stores EBX (0, from 0x2f2f8) into `joy88b40/42/44/46` 0x88b40-0x88b46 and `v88cec`
-  0x88cec, calls `buttons_poll` 0x377ae, and re-tests `key_select` 0x88cce (0x2f32d), `key88cd0` (0x2f337, against
+  the pair. Each pass stores EBX (0, from 0x2f2f8) into `btn_go/42/44/46` 0x88b40-0x88b46 and `v88cec`
+  0x88cec, calls `buttons_poll` 0x377ae, and re-tests `key_select` 0x88cce (0x2f32d), `last_scan` (0x2f337, against
   ECX = 1 from 0x2f2f3) and `key88ccd` 0x88ccd (0x2f347, then `call screenshot` 0x2f34f and the bare wait
   0x2f35c). EDX is 0 from 0x2f305 `mov edx,ebx` unless one of those tests mismatches, which sets it to
   ECX (0x2f335, 0x2f33f, 0x2f388); `test edx,edx; je 0x2f2fa` 0x2f393 re-pumps (2841 passes at
   CALLS=3000), and 0x2f38a `cmp dword [ticks],0x22` only redirects a **zero** EDX to the page redraw
-  0x2f098 - the exit needs an input flag, never a clock. `key88cd0 = 1` sets EDX at 0x2f33f (measured x1
+  0x2f098 - the exit needs an input flag, never a clock. `last_scan = 1` sets EDX at 0x2f33f (measured x1
   there, 0x2f335 x0) and this function's own release wait 0x2f3a3 `cmp byte [0x88cd0],1; je 0x2f3a3`
   needs the 0 back, so it takes the same `SEED=`/`RESEED=` pair as `fn_1d704`. Walked return chain
   (address counts, `.work/fncover.py`, each x1): 0x2f38a -> 0x2f39b -> 0x2f3a3 -> `wait_release` mode 0
@@ -474,8 +474,8 @@ what `SEED=` left them, so:
   lap minimum of 0x2e68f-0x2e6b2 (`laptimes` 0x7d358, `cmp edx,5` 0x2e6b2) to beat the record table: seed
   `laptimes` and give 0x70730 NUL-terminated names.
 - CONFIRMED (iter 83): the wrong-flag trap again, by a new route - `SEED=0x88cce=1:b` instead of
-  `key88cd0` puts the seeded 1 into `wait_release`'s test 0x278e7 **before** the pump's own read of it:
-  0x278ef runs and its `joy88b40 = 1` store is never undone by the injected 0, so the hot loop becomes
+  `last_scan` puts the seeded 1 into `wait_release`'s test 0x278e7 **before** the pump's own read of it:
+  0x278ef runs and its `btn_go = 1` store is never undone by the injected 0, so the hot loop becomes
   0x278ca-0x278ff (2844 passes at CALLS=3000) and the pump is not entered at all. Read the hot-address
   list before choosing the flag: seeding a global a library wait loop also tests can be worse than
   seeding the one the function's own loop tests.
@@ -483,15 +483,15 @@ what `SEED=` left them, so:
 - CONFIRMED (iter 80: `SEED=0x88cd0=1:b,0x7ebc0=1:d tools/wc/difffn.py fn_1832c` prints **SAME with
   both sides returning**; control `NEW=wworig MAP=.work/link/WWORIG.MAP` with the same seeds SAME;
   `hotfn.py` with those seeds reports 45646 insns at 617 addrs and `returned`): the races menu's wait
-  0x18c96-0x18cbb has three tests - `cmp byte [key88cd0],1`, `cmp dword [connected v7ebc0],0` and
+  0x18c96-0x18cbb has three tests - `cmp byte [last_scan],1`, `cmp dword [connected v7ebc0],0` and
   `cmp dword [ticks],0x14` - and the body calls nothing, so `TICK=` cannot advance it and 0x18c82
   zeroes `ticks` a few instructions before the loop (`ebp` = the constant 8 from 0x18356, and that is
   also why `TICK=8` alone never returns: the store 0x18843 then the frame pump 0x18860 leave 8 in
-  `ticks`, so 0x18896 `cmp ebp, [ticks]; jle 0x188b8` takes the not-ESC path and `v88cec` stays 0). `key88cd0` alone is not enough: the `connected` test 0x18c9f sends the run
+  `ticks`, so 0x18896 `cmp ebp, [ticks]; jle 0x188b8` takes the not-ESC path and `v88cec` stays 0). `last_scan` alone is not enough: the `connected` test 0x18c9f sends the run
   back to 0x18c96, so seed both, exactly like `fn_193a8` (iter 79). The exit is 0x18ca8
   `v7ebb0 = 1` -> 0x18cbd, and the return path is 0x19369 `cmp byte [v88cec],0; je 0x18843` with
   `v88cec` set at 0x188b1, then the 0x300-byte palette copy to `p7d718` 0x19378-0x1938e,
-  `v88b9e = 1` 0x19390 and `ret` 0x193a5 - the menu's **only** `ret`.
+  `escaped = 1` 0x19390 and `ret` 0x193a5 - the menu's **only** `ret`.
   Still uncovered: the timeout side (the joystick nav 0x18f8a-0x1912b, `trial_book` 0x1911f) - with
   `TICK=8 SEED=0x88cd0=1:b,0x7ebc0=1:d` both sides walk it but stay in the menu to a 5000-call cap,
   and the only reported DIFF byte is the injected clock `ticks` 0x7e720 itself (game 08, ours 10):
@@ -503,19 +503,19 @@ what `SEED=` left them, so:
   `main_menu` 0x1f858 (`SEED=0x88cce=1:b`, 5939 at 675) and `race_records_menu` 0x1d13c
   (`SEED=0x88cce=1:b,0x7ecc0=1:d`, 2892 at 616); control `NEW=wworig MAP=.work/link/WWORIG.MAP` with
   the same env SAME for all three): the missing half was again one flag being both press and release
-  (iter 82) - `volume_menu`'s release wait 0x1eea2 and `menu`'s 0x16286 read `key88cd0` after the
-  press read that sets `v7ecc0` 0x16273 - and one global the runs had never set: **`v88c46` 0x88c46,
+  (iter 82) - `volume_menu`'s release wait 0x1eea2 and `menu`'s 0x16286 read `last_scan` after the
+  press read that sets `esc_pressed` 0x16273 - and one global the runs had never set: **`v88c46` 0x88c46,
   the fade step `main` stores at 0x36334** (findings/formats.md). Without it `fade_out` 0x1bf94 marks
   every one of the 768 entries changed (`xor edi,edi` 0x1c04d, `test di,di; je` 0x32ce2) and the menu
   spins in the palette pass instead of walking: that is the wall `intro` 0x348f4 and `demo_mode`
   0x1e2e4 sit on, and with `SEED=0x88c46=4:w` **intro returns on both sides** for the first time.
   `demo_mode` with it plus `SEED=0x7d998=2:d` now returns too (iter 84b: SAME, control SAME, hotfn
   458394 insns at 3709 addrs) - and its abort arm is the counter-example to the press/release pair:
-  0x31eae `cmp byte [key88cd0],1` must see 1 on **every** read, so `RESEED=0x88cd0=0:b` there puts the
+  0x31eae `cmp byte [last_scan],1` must see 1 on **every** read, so `RESEED=0x88cd0=0:b` there puts the
   race back on the cap (SAME but `CALLCAP 6000/6000`, neither side returns).
   `intro`'s verdict is `DIFF same-shape`, not a bug: all 123 DIFF bytes are inside the harness's
   0x0-0x10000 zero page, written through the palette pointers `main` takes from `malloc` (stubbed, so
-  0): `v7d858` 0x7d858 (APOG1/BEAVIS, pal_6bit 0x26ecc) and `v7d85c` 0x7d85c (WINTRO). Pointing one
+  0): `v7d858` 0x7d858 (APOG1/BEAVIS, pal_6bit 0x26ecc) and `main_pal` 0x7d85c (WINTRO). Pointing one
   of them at the scratch page (`SEED=0x7d858=0x8000:d`) makes the control SAME and leaves the rest as
   page-0 scribble; the 11-call gap is that same palette, `fade_in` 0x32cf8 stepping 19 times in the
   game and 6 in our build over garbage, because `fade_in` itself is SAME run on its own
@@ -538,14 +538,14 @@ what `SEED=` left them, so:
 
 ## A key still down when the next menu starts selects there too (CONFIRMED, 2026-11-21, port Q2)
 
-`menu` 0x155c0 (src/ww.c `menu`) has no wait for the release on entry: its loop sets `joy88b40` from
+`menu` 0x155c0 (src/ww.c `menu`) has no wait for the release on entry: its loop sets `btn_go` from
 `key_select` on every poll and returns the cursor when it is set (the only release waits are for
 F12, `key88ccd`, and the net chat key). So how many menus one press goes through depends on how long
 the key is down against how long a menu change takes - the PC's speed, not the game's clocks.
 Evidence: the original under DOSBox-X (cycles=fixed 40000, `tools/dosrun.py key ret <hold>` on the
 CLASS menu after six Enters): a 0.15 s hold showed ENGINES (LAPS skipped), a 1.0 s hold the zone
 select (two skipped); racetest's 0.08 s presses select one menu each. The poll is once a loop of at
-least 8 ticks (`while (ticks - v7ea70 < 8)`, 59 ms). The port (QUEUE Q2, port/README.md "Timing")
+least 8 ticks (`while (ticks - frame_start < 8)`, 59 ms). The port (QUEUE Q2, port/README.md "Timing")
 measured the CLASS-to-LAPS change at 13 ms natively - one Enter went through two menus - and 111 ms
 with DOSBox-X's port I/O delays; then 80 ms selects one menu, 150 ms sometimes two, 1 s three, as on
 the original.
@@ -561,12 +561,12 @@ over the Apogee screen also ends BEAVIS - each shifts racetest's key path by one
 ## In a link game the menus can part (a bug of the original)
 
 - CONFIRMED (source of the matched `menu`, and `port/tests/lan.py menus` before and after the fix): after `net_key` the menu
-  tests `key88cd3 || key_down` and `key88cd6 || key_up` (0x1637d, 0x1638a). `key_down` / `key_up` are the keyboard handler's
+  tests `ctl_down || key_down` and `ctl_up || key_up` (0x1637d, 0x1638a). `key_down` / `key_up` are the keyboard handler's
   live arrow keys, on player two's computer too; only the `key88cd?` go over the link. So an arrow key of player two, or one
   of player one's that comes during the exchange, moves one side's pointer only.
 - For the four frames that the pointer turns (`anim`) `menu` ignores Enter, so the sides can also take a different number of
   Enters: one stays a screen behind the other for good.
-- `engines_menu` starts at `v7ee5a`, each computer's own saved choice, which is never sent: with different ones the same Enter
+- `engines_menu` starts at `engine`, each computer's own saved choice, which is never sent: with different ones the same Enter
   chooses different engines.
 - The other screens (class, cup, car) use the exchanged keys only. The port repairs both in its build copy
   (`port/CMakeLists.txt`); `src/ww.c` keeps the game's code.
@@ -582,10 +582,10 @@ over the Apogee screen also ends BEAVIS - each shifts racetest's key path by one
   reading a call site without checking that makes the stack slot map of the
   caller look wrong (the caller's locals are one frame offset after the push,
   e.g. `mov [esp+0x32c],0` writes the game's local at frame+0x328).
-- The zones menu returns *without* p7d718/v88b9e on most enter presses; a port
-  that always sets v88b9e lets the player "enter" a zone they cannot order.
+- The zones menu returns *without* p7d718/escaped on most enter presses; a port
+  that always sets escaped lets the player "enter" a zone they cannot order.
 - The two menus look identical in a decompiler listing but use different key
-  globals (key88cd3/cd6 vs key88cd5/cdd); Ghidra names neither.
+  globals (ctl_down/cd6 vs ctl_left/cdd); Ghidra names neither.
 - `ctl_label` writes the device name into arg1 and the hint into arg2, and in the net-game branch
   it *clears* arg1 (0x19c98). A port that reuses one buffer, or leaves the old label in place,
   shows "KEYBOARD" over a remote player's slot. The caller keeps two buffers, `[esp]` and

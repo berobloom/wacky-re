@@ -387,8 +387,8 @@ int xfree(void *p)
     return 0;
 }
 
-extern short v7ee5a;
-extern int v7eca8, v7ea58;
+extern short engine;
+extern int engine_kept, race_engine;
 extern int comopen;
 
 struct task {
@@ -398,15 +398,15 @@ struct task {
     void *data;
 };
 
-void get_7ee5a(void)
+void engine_keep(void)
 {
-    v7eca8 = v7ee5a;
+    engine_kept = engine;
 }
 
-void set_7ee5a(void)
+void engine_back(void)
 {
-    v7ee5a = v7eca8;
-    v7ea58 = v7eca8;
+    engine = engine_kept;
+    race_engine = engine_kept;
 }
 
 void com_shutdown(void)

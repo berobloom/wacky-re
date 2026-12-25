@@ -6,8 +6,8 @@ extern char modeminit[];
 extern char modemhangup[];
 void page_copy(void);
 void msgbox(char *s, int wait);
-void fn_1c068(void);
-void fn_1c0ac(void);
+void screen_keep(void);
+void screen_back(void);
 
 /* The game calls com_getc in here (0x10ee6, 0x1100a) while com_waitfor inlines it: com_getc_x. */
 int modem(int hangup)
@@ -78,24 +78,24 @@ int modem(int hangup)
     page_to = save_c;
     page_draw = save_a;
     if (!ok) {
-        fn_1c068();
+        screen_keep();
         msgbox("MODEM NOT RESPONDING", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         return 0;
     }
     connected = 1;
     return 1;
 }
 
-extern short netgame, net88c22, net88c14;
+extern short netgame, net88c22, net_error;
 extern short musicon;
 extern int musicpaused;
 extern int linktype;
-extern int net7ed78, net7ed64, net7ed68;
+extern int linked, net7ed64, net7ed68;
 extern char netstats[5][60];
 extern int badcrc, timeouts, noise;
 void music_pause(void);
@@ -112,32 +112,32 @@ void net_end(int ok)
         return;
     if (musicon && !musicpaused) {
         music_pause();
-        fn_1c068();
+        screen_keep();
         msgbox("MUSIC PAUSED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         musicpaused = 1;
     }
     if (ok == 0) {
-        fn_1c068();
+        screen_keep();
         msgbox("CONNECTION TERMINATED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
     }
     if (linktype == 1)
         modem(1);
     com_shutdown();
     net88c22 = 0;
     netgame = 0;
-    net7ed78 = 0;
+    linked = 0;
     cars[0].fd0 = net7ed64;
-    net88c14 = 0;
+    net_error = 0;
     cars[1].fd0 = net7ed68;
     if (musicpaused) {
         musicpaused = 0;

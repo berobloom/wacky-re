@@ -81,7 +81,7 @@ REG bh, 7, 0, 0
         EXT _v7d6a0, 0x7d6a0
         EXT _tilemap, 0x7d6a4
         EXT _sprptr, 0x7d704
-        EXT _p7d714, 0x7d714
+        EXT _pcx_src, 0x7d714
         EXT _dac_src, 0x7d744
         EXT _palptr, 0x7d760
         EXT _probe_x, 0x7d7a4
@@ -94,7 +94,7 @@ REG bh, 7, 0, 0
         EXT _swap_b, 0x7d880
         EXT _swap_a, 0x7d88c
         EXT _swap_tmp, 0x7d894
-        EXT _v7d8a4, 0x7d8a4
+        EXT _player_keys, 0x7d8a4
         EXT _keytab, 0x7d990
         EXT _v7d998, 0x7d998
         EXT _v7d99c, 0x7d99c
@@ -110,19 +110,19 @@ REG bh, 7, 0, 0
         EXT _page_from, 0x88b1c
         EXT _dac_first, 0x88b1e
         EXT _page_draw, 0x88b24
-        EXT _spr_w, 0x88b26
+        EXT _spr_h, 0x88b26
         EXT _kbd_busy, 0x88b30
         EXT _spr_x, 0x88b32
         EXT _spr_y, 0x88b34
-        EXT _spr_h, 0x88b36
+        EXT _spr_w, 0x88b36
         EXT _joy_lim_r, 0x88b3c
         EXT _joy_lim_u, 0x88b3e
-        EXT _joy88b40, 0x88b40
-        EXT _joy88b42, 0x88b42
-        EXT _joy88b44, 0x88b44
-        EXT _joy88b46, 0x88b46
+        EXT _btn_go, 0x88b40
+        EXT _btn_fire, 0x88b42
+        EXT _btn_brake, 0x88b44
+        EXT _btn_hop, 0x88b46
         EXT _joy_lim_d, 0x88b48
-        EXT _v88b4a, 0x88b4a
+        EXT _pcx_skip, 0x88b4a
         EXT _joy_lim_l, 0x88b52
         EXT _joy_ax, 0x88b54
         EXT _joy_ay, 0x88b56
@@ -149,11 +149,11 @@ REG bh, 7, 0, 0
         EXT _plane_bit, 0x88ccf
         EXT _last_scan, 0x88cd0
         EXT _key_down, 0x88cd2
-        EXT _key88cd3, 0x88cd3
-        EXT _key88cd5, 0x88cd5
-        EXT _key88cd6, 0x88cd6
+        EXT _ctl_down, 0x88cd3
+        EXT _ctl_left, 0x88cd5
+        EXT _ctl_up, 0x88cd6
         EXT _key_up, 0x88cdb
-        EXT _key88cdd, 0x88cdd
+        EXT _ctl_right, 0x88cdd
         EXT _border, 0x88ce8
         EXT _ink, 0x88ce9
 
@@ -195,7 +195,7 @@ REG bh, 7, 0, 0
         global enable_ints_
 
 
-; ---- 0x36a4e textscreen_show: copies 0x3e8 dwords (one 80x25 text screen) from [p7d714] to B800:0; main calls it after fread(p6a978,0xfa0) at exit (src/ww.c textscreen_show())
+; ---- 0x36a4e textscreen_show: copies 0x3e8 dwords (one 80x25 text screen) from [pcx_src] to B800:0; main calls it after fread(screen0,0xfa0) at exit (src/ww.c textscreen_show())
 textscreen_show_:
         pushad
         push edi
@@ -203,7 +203,7 @@ textscreen_show_:
         cld
         rr xor, ecx, ecx
         mov cx, 0x3e8
-        mov esi, dword [_p7d714]
+        mov esi, dword [_pcx_src]
         mov edi, 0xb8000
         rep movsd
         pop esi
@@ -655,7 +655,7 @@ vga_latch_off:
         pop dx
         ret
 
-; ---- 0x36e66 rows_restore: CONFIRMED the bytes: latch copy of spr_w rows (80 bytes each) from VRAM 0xcc60 to page page_draw row spr_y; LIKELY restores the background under the intro fly-in (its one caller, after floor_draw)
+; ---- 0x36e66 rows_restore: CONFIRMED the bytes: latch copy of spr_h rows (80 bytes each) from VRAM 0xcc60 to page page_draw row spr_y; LIKELY restores the background under the intro fly-in (its one caller, after floor_draw)
 rows_restore_:
         push ecx
         push eax
@@ -677,7 +677,7 @@ rows_restore_:
         rr xor, ecx, ecx
         rr xor, eax, eax
         mov edx, 0x50
-        mov ax, word [_spr_w]
+        mov ax, word [_spr_h]
         mul dx
         rr mov, cx, ax
         rep movsb
@@ -791,7 +791,7 @@ rec_swap_:
         pop ecx
         ret
 
-; ---- 0x36fd0 spr_draw: column-major sprite at (spr_x,spr_y) page page_draw: spr_h columns of spr_w pixels from [sprptr], colour 0 transparent
+; ---- 0x36fd0 spr_draw: column-major sprite at (spr_x,spr_y) page page_draw: spr_w columns of spr_h pixels from [sprptr], colour 0 transparent
 spr_draw_:
         push eax
         push ebx
@@ -815,10 +815,10 @@ spr_draw_:
         shl ah, cl
         rr xor, al, al
         add di, word [_page_draw]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
         mov esi, dword [_sprptr]
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3c4
 .col_37032:
@@ -893,10 +893,10 @@ spr_draw_clip_:
         shl ah, cl
         rr xor, al, al
         add di, word [_page_draw]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
         mov esi, dword [_sprptr]
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3c4
 .col_370e0:
@@ -972,10 +972,10 @@ spr_draw_key_:
         shl ah, cl
         rr xor, al, al
         add di, word [_page_draw]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
         mov esi, dword [_sprptr]
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3c4
 .col_37194:
@@ -1026,7 +1026,7 @@ spr_draw_key_:
         pop eax
         ret
 
-; ---- 0x371e4 box_draw: box spr_h x spr_w at (spr_x,spr_y): outer columns and top/bottom pixels border, inside ink
+; ---- 0x371e4 box_draw: box spr_w x spr_h at (spr_x,spr_y): outer columns and top/bottom pixels border, inside ink
 box_draw_:
         push eax
         push ebx
@@ -1050,9 +1050,9 @@ box_draw_:
         shl ah, cl
         rr xor, al, al
         add di, word [_page_draw]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3c4
 .col_37240:
@@ -1060,7 +1060,7 @@ box_draw_:
         rr mov, bh, bl
         mov al, 2
         out dx, ax
-        cmp cx, word [_spr_h]
+        cmp cx, word [_spr_w]
         jne short .not_last_col_3725f
         nop
         nop
@@ -1128,7 +1128,7 @@ box_draw_:
         pop eax
         ret
 
-; ---- 0x372c7 spr_grab: reverse of spr_draw: spr_h columns of spr_w pixels from page page_draw at (spr_x,spr_y) to [sprptr], plane by read-map select (0x3ce index 4)
+; ---- 0x372c7 spr_grab: reverse of spr_draw: spr_w columns of spr_h pixels from page page_draw at (spr_x,spr_y) to [sprptr], plane by read-map select (0x3ce index 4)
 spr_grab_:
         push eax
         push ebx
@@ -1151,9 +1151,9 @@ spr_grab_:
         rr mov, ah, cl
         add si, word [_page_draw]
         mov edi, dword [_sprptr]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3ce
 .col_37325:
@@ -1277,9 +1277,9 @@ spr_draw_opaque_:
         shl ah, cl
         add di, word [_page_draw]
         mov esi, dword [_sprptr]
-        mov bx, word [_spr_w]
+        mov bx, word [_spr_h]
         rr xor, ecx, ecx
-        mov cx, word [_spr_h]
+        mov cx, word [_spr_w]
         mov byte [_plane_bit], ah
         mov dx, 0x3c4
 .col_3744f:
@@ -1341,8 +1341,8 @@ spr_draw_scaled_:
         add di, word [_page_draw]
         rr xor, ecx, ecx
         mov edx, dword [_p7d838]
-        mov cx, word [_spr_h]
-        mov bx, word [_spr_w]
+        mov cx, word [_spr_w]
+        mov bx, word [_spr_h]
         mov esi, dword [_sprptr]
         mov byte [_plane_bit], ah
         cmp dword [_clipy], 0
@@ -1471,7 +1471,7 @@ spr_draw_scaled_:
         pop eax
         ret
 
-; ---- 0x375cd pcx_blit: CONFIRMED pushal..popal (0x376d5), no arguments, reads p7d714/page_draw/v88b4a; LIKELY the PCX RLE blit to VGA (findings/video.md)
+; ---- 0x375cd pcx_blit: CONFIRMED pushal..popal (0x376d5), no arguments, reads pcx_src/page_draw/pcx_skip; LIKELY the PCX RLE blit to VGA (findings/video.md)
 pcx_blit_:
         pushad
         rr xor, ecx, ecx
@@ -1484,7 +1484,7 @@ pcx_blit_:
         mov byte [_plane_bit], ah
         mov edi, 0xa0000
         add di, word [_page_draw]
-        mov esi, dword [_p7d714]
+        mov esi, dword [_pcx_src]
 .row_375fb:
         mov bx, 0
 .px_375ff:
@@ -1526,7 +1526,7 @@ pcx_blit_:
         inc bx
         cmp bx, 0x13f
         jle short .px_375ff
-        add di, word [_v88b4a]
+        add di, word [_pcx_skip]
         inc word [_pcx_row]
         cmp word [_pcx_row], 0xc8
         jl short .row_375fb
@@ -1572,7 +1572,7 @@ pcx_blit_:
         nop
         nop
         nop
-        add di, word [_v88b4a]
+        add di, word [_pcx_skip]
         inc word [_pcx_row]
         cmp word [_pcx_row], 0xc8
         je short .done_376d5
@@ -1588,14 +1588,14 @@ pcx_blit_:
         popad
         ret
 
-; ---- 0x376d7 pcx_tiles: decodes a 320x200 PCX RLE image from [p7d714] to [v7d99c] (0xc0 = run), then cuts it into 54 tiles of 32x32 at [v7eb58], 10 tiles per row
+; ---- 0x376d7 pcx_tiles: decodes a 320x200 PCX RLE image from [pcx_src] to [v7d99c] (0xc0 = run), then cuts it into 54 tiles of 32x32 at [v7eb58], 10 tiles per row
 pcx_tiles_:
         pushad
         rr xor, ecx, ecx
         rr xor, ax, ax
         mov word [_pcx_row], ax
         mov edi, dword [_v7d99c]
-        mov esi, dword [_p7d714]
+        mov esi, dword [_pcx_src]
 .row_376ef:
         mov bx, 0
 .px_376f3:
@@ -1683,24 +1683,24 @@ pcx_tiles_:
         popad
         ret
 
-; ---- 0x377ae buttons_poll: joy88b40..46 = bytes [v7d8a4]+5/7/9/11; with joyfound != 1 also game-port buttons (port 0x201 bits 4-7, pressed = 0 -> 1)
+; ---- 0x377ae buttons_poll: btn_go..46 = bytes [player_keys]+5/7/9/11; with joyfound != 1 also game-port buttons (port 0x201 bits 4-7, pressed = 0 -> 1)
 buttons_poll_:
         push edx
         push ax
         rr xor, ax, ax
-        mov edx, dword [_v7d8a4]
+        mov edx, dword [_player_keys]
         add edx, 5
         mov al, byte [edx]
-        mov word [_joy88b40], ax
+        mov word [_btn_go], ax
         add edx, 2
         mov al, byte [edx]
-        mov word [_joy88b42], ax
+        mov word [_btn_fire], ax
         add edx, 2
         mov al, byte [edx]
-        mov word [_joy88b44], ax
+        mov word [_btn_brake], ax
         add edx, 2
         mov al, byte [edx]
-        mov word [_joy88b46], ax
+        mov word [_btn_hop], ax
         cmp word [_joyfound], 1
         je short .done_37847
         nop
@@ -1720,7 +1720,7 @@ buttons_poll_:
         nop
         nop
         nop
-        mov word [_joy88b40], 1
+        mov word [_btn_go], 1
 .chk_btn2_37814:
         test al, 0x20
         jne short .chk_btn3_37825
@@ -1728,7 +1728,7 @@ buttons_poll_:
         nop
         nop
         nop
-        mov word [_joy88b42], 1
+        mov word [_btn_fire], 1
 .chk_btn3_37825:
         test al, 0x40
         jne short .chk_btn4_37836
@@ -1736,7 +1736,7 @@ buttons_poll_:
         nop
         nop
         nop
-        mov word [_joy88b44], 1
+        mov word [_btn_brake], 1
 .chk_btn4_37836:
         test al, 0x80
         jne short .done_37847
@@ -1744,13 +1744,13 @@ buttons_poll_:
         nop
         nop
         nop
-        mov word [_joy88b46], 1
+        mov word [_btn_hop], 1
 .done_37847:
         pop ax
         pop edx
         ret
 
-; ---- 0x3784b joy_poll: was joy_detect: times the two game-port axes (0x201, masks joy_xbit/2, joy_bits ends the count), sets the direction keys key88cd5/cdd/cd6/cd3 past a deadzone (joy_lim_l/joy_lim_r/joy_lim_u/joy_lim_d) around the centre joy_cx/joy_cy; a timeout sets joyfound = 1 = no stick; skipped when joy_skip == 1
+; ---- 0x3784b joy_poll: was joy_detect: times the two game-port axes (0x201, masks joy_xbit/2, joy_bits ends the count), sets the direction keys ctl_left/cdd/cd6/cd3 past a deadzone (joy_lim_l/joy_lim_r/joy_lim_u/joy_lim_d) around the centre joy_cx/joy_cy; a timeout sets joyfound = 1 = no stick; skipped when joy_skip == 1
 joy_poll_:
         push eax
         push ebx
@@ -1758,10 +1758,10 @@ joy_poll_:
         push edx
         push esi
         rr xor, ax, ax
-        mov byte [_key88cd5], al
-        mov byte [_key88cdd], al
-        mov byte [_key88cd6], al
-        mov byte [_key88cd3], al
+        mov byte [_ctl_left], al
+        mov byte [_ctl_right], al
+        mov byte [_ctl_up], al
+        mov byte [_ctl_down], al
         mov bx, word [_joy_skip]
         cmp bx, 1
         jne short .poll_3787d
@@ -1855,7 +1855,7 @@ joy_poll_:
         nop
         nop
         nop
-        mov byte [_key88cd5], cl
+        mov byte [_ctl_left], cl
 .left_done_37960:
         jmp short .y_axis_37989
         nop
@@ -1877,7 +1877,7 @@ joy_poll_:
         nop
         nop
         nop
-        mov byte [_key88cdd], cl
+        mov byte [_ctl_right], cl
 .y_axis_37989:
         mov bx, word [_joy_cy]
         mov ax, word [_joy_ay]
@@ -1897,7 +1897,7 @@ joy_poll_:
         nop
         nop
         nop
-        mov byte [_key88cd6], cl
+        mov byte [_ctl_up], cl
 .up_done_379bd:
         jmp short .done_379e6
         nop
@@ -1919,7 +1919,7 @@ joy_poll_:
         nop
         nop
         nop
-        mov byte [_key88cd3], cl
+        mov byte [_ctl_down], cl
 .done_379e6:
         pop esi
         pop edx

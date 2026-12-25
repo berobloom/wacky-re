@@ -130,7 +130,7 @@ void makepath(char *dst, char *src)
 
 /* ---- HUD and modem dialogue */
 
-extern short spr_h, spr_w, spr_x, spr_y;
+extern short spr_w, spr_h, spr_x, spr_y;
 extern short playing[2];
 extern char *faceimgs[];
 extern char *sprptr;
@@ -141,8 +141,8 @@ void draw_faces(void)
 {
     int i;
 
-    spr_h = 26;
-    spr_w = 21;
+    spr_w = 26;
+    spr_h = 21;
     spr_x = 293;
     spr_y = 178;
     for (i = 0; i <= 1; i++) {

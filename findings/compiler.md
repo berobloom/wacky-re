@@ -83,8 +83,8 @@ difference is the split, so the source shape around the loop, not the register o
 
 **netkeys_out/pack/in (fixed, iter 93s)**: the one-local functions (`unsigned char c` in AL, the
 game DL with `push edx`) were no tie of locals: the trace has a single temp (`c`, savings 18). The
-game's DL is the code generator's temp for a global used in place: writing the body on `v88cf0`
-(and `v88cef & N` per statement in netkeys_in) builds all three byte-identical (208 matches).
+game's DL is the code generator's temp for a global used in place: writing the body on `keys_out`
+(and `keys_in & N` per statement in netkeys_in) builds all three byte-identical (208 matches).
 CONFIRMED by the full check.
 
 **shots_clear 0x2D4FC (fixed, iter 94)**: the same lever one step further - a global that is a
@@ -108,8 +108,8 @@ the indexed pair (its two loads go through two registers, 0x26139/0x26141).
 
 CONFIRMED (iter 95, three probe compiles in `.work/vbatch/`, sha256 over each whole function's masked
 bytes): the operand
-order and parentheses of a flat sum never reach 9.5b's codegen. `(spr_w - 1) + spr_y`,
-`spr_w - 1 + spr_y` and `spr_y + (spr_w - 1)` in self_project 0x26a3c give the same 1160 bytes
+order and parentheses of a flat sum never reach 9.5b's codegen. `(spr_h - 1) + spr_y`,
+`spr_h - 1 + spr_y` and `spr_y + (spr_h - 1)` in self_project 0x26a3c give the same 1160 bytes
 (sha `693313ad...`) and the same 3 rows, so which addend the allocator gives EAX cannot be steered by
 spelling the expression differently - only by changing what the temporaries ARE (widths, locals vs
 globals, how many are live). Equally negative: the game's `mov [0x7d690],ebx` 0x26130 +
@@ -159,7 +159,7 @@ survives only in the second case.
 - `pcx_load` 0x27060 (5 rows, `n`/`size` swap ESI/EDI): deleting either local costs rows - `t` gone
   (`fseek(datfile, ftell(datfile), SEEK_SET)`) 5 -> 11, the size expression inline in the `fread`
   argument 14, both gone 14, `t` reused as size 12, size computed before `ftell` 11, a
-  `char *dst = p6a978s[n]` above `datfind` 9, `int t` and `unsigned long size` tie at 5
+  `char *dst = screen0_s[n]` above `datfind` 9, `int t` and `unsigned long size` tie at 5
   (`.work/vbatch/pcx_load.py`). Both are homes, not 9.5b temps, so iter 96's delete test says
   "real local" here too; the ESI/EDI colouring stands.
 - `net_recv` 0x2db00 (4 rows, `crc` EAX vs the game's ECX): `p` declared with its initialiser,
@@ -168,12 +168,12 @@ survives only in the second case.
   stores) 15, `short crc` 13, `unsigned crc` 9 (`.work/vbatch/net_recv.py`). Declaration position
   does not reach this home either - consistent with the iter 93 trace reading (crc is not in a tie).
 - `fn_19db8` 0x19db8 (18 rows): the written ORDER of a switch's case arms is compiled, not
-  canonical. Moving the `case 4:` arm of `switch (v88bb2)` to the end costs 18 -> 32 rows, moving it
+  canonical. Moving the `case 4:` arm of `switch (race_class)` to the end costs 18 -> 32 rows, moving it
   second 32, and moving `case 3:` first 49, same body, same jump table
   (the table is indexed by case value, so only the emitted arm order moves).
   `.work/vbatch/fn_19db8.py`. So arm order is a real lever on switch-shaped near misses, and the
   written 4,1,2,3 is the closest of the four tried - do not "tidy" case labels into numeric order.
-  Caching `v7ee5a` in a local above the switch: 26 rows; `switch ((unsigned short)v88bb2)`: 18.
+  Caching `engine` in a local above the switch: 26 rows; `switch ((unsigned short)race_class)`: 18.
 
 ### iter 99: the compare-destination rule survives the whole file; `register` is not a lever (CONFIRMED, two vbatch runs)
 
@@ -320,12 +320,12 @@ variant), so that search is a permuter's job now, not a night's.
   (same 15 conflicts, savings and order; only the FE handles differ) - the probe is the search
   space.
 - 23 new natural spellings through `WCC_EMU=1 vbatch` (`.work/vbatch/pcx{2,3,4,5}.py`): dst
-  local, FILE local, size after the freads, datidx/hdr locals, `p6a978s[8]`/`[1]`/`[6][4]`,
-  decimal size, no aux pragma, declaration orders, `&p6a978s[n]`, `char[4]` elements, 2-D
+  local, FILE local, size after the freads, datidx/hdr locals, `screen0_s[8]`/`[1]`/`[6][4]`,
+  decimal size, no aux pragma, declaration orders, `&screen0_s[n]`, `char[4]` elements, 2-D
   array, typedef element, redeclared, rename-through-pragma - every `[]`-shaped spelling gives
   the control's 5 rows and the same 122 bytes; the struct-changers cost 7..22.
-- **One lever found and it is not the game's shape**: `extern char **p6a978s` (instead of
-  `char *p6a978s[]`) changes the list (18 conflicts: the indirect base makes p6a978s itself a
+- **One lever found and it is not the game's shape**: `extern char **screen0_s` (instead of
+  `char *screen0_s[]`) changes the list (18 conflicts: the indirect base makes screen0_s itself a
   conflict, sym110, plus four more temps) and flips the pairing - n lands in ESI as the game
   has it - but the addressing becomes `mov eax,[@]; mov eax,[eax+esi*4]` where the game's bytes
   are the direct `mov eax,[esi*4+@]`: 2 rows at 123 bytes, not 0. The displacement shape pins
@@ -823,12 +823,12 @@ single spellings.
 - **ents_project's last 2 rows** (MATCH 2026-12-24, see the end of this entry; before: frame exact, one `dec` misplaced at 0x25d82): the stack list and the register list each
   have ties, and one name decides both (CONFIRMED by traces of both texts). `sy = v88b22;` plain plus
   `{ short w_ = v7d7f4->f2; <self-copy> CR->f1c = w_; }` gives the game's frame, but then the four equal values (savings
-  2248) of `if (spr_y + (spr_w - 1) > 0xc7)` come out of the sort in another order and take each other's registers. In
+  2248) of `if (spr_y + (spr_h - 1) > 0xc7)` come out of the sort in another order and take each other's registers. In
   simulation, one entry less among those of `sx`, `side` and `c = 0xa0 - side * 0xa0 / (short)a` turns the tie back
   (tools: `--ra-out` list, tie.py). No C with one less was found: 889 spellings of that block, 938 type changes, 1,250
   weights and orders, 900 further temporaries, 1,018 pairs of neutral spellings, 1,600 pairs and triples of temporaries.
   **What closed it (CONFIRMED, src/ww.c compiles to MATCH):** the two sides were reached one at a time before, with one declaration order
-  each. Texts with 0 rows and only `id` and `sy` in each other's slot are common once the condition is `spr_y + (spr_w - 1) > 0xc7`;
+  each. Texts with 0 rows and only `id` and `sy` in each other's slot are common once the condition is `spr_y + (spr_h - 1) > 0xc7`;
   for 24 of them no declaration order corrects the pair (simulated, 44 of 45 pairs at best), so the set of temporaries had to change. The search
   then changed temporaries and copies, tried up to 24 shuffled orders for each, and kept a set when 0 rows and the exact frame both
   occurred, even under different orders: 648 sets in five runs without a match, a sixth run found one. Shrunk afterwards, every self-copy went, also the older ones.
@@ -930,8 +930,8 @@ single spellings.
   `vevo.py --frame` searches grouping and frame together on frevo.py's score.
 - **Look for the small helpers first** (CONFIRMED for `since`, `delay`, `center_x`, `input_clear1`). -oe inlines short functions,
   and several of the game's had no caller in our C: where the game uses them they had been written out by hand.
-  `while (since(v7ea70) < 8)` loads the start time before the loop (`mov eax,[v7ea70]`, then `mov edx,[ticks]; sub edx,eax`,
-  0x16047, 0x1a767 and six more in cars_menu); `while (ticks - v7ea70 < 8)` never does. A hand-placed `if (x) ;` in front
+  `while (since(frame_start) < 8)` loads the start time before the loop (`mov eax,[frame_start]`, then `mov edx,[ticks]; sub edx,eax`,
+  0x16047, 0x1a767 and six more in cars_menu); `while (ticks - frame_start < 8)` never does. A hand-placed `if (x) ;` in front
   of such a block often stands for the inlined call. Functions of the file without a caller: `since`, `center_y`, `map_cell`,
   `swap16`, `wait_ticks3`.
 - **A constant stored through a register can be an inlined helper with a constant argument** (STRONGLY SUPPORTED): cars_menu stores
@@ -972,7 +972,7 @@ single spellings.
   4. the frame: slotsearch.py `--size 4,80,28,12` (scalars, buffers and structs in one search: moving a buffer moves scalars
      too), `--free t_` for a dead variable without a slot, `--heat 1` (annealing). Climbing with restarts stopped at 298 of 300
      pairs in a minute; annealing found all 300 in seconds.
-  - Masked rows do not see names: four references were wrong (save_b/save_c and spr_w/spr_h stored in the other order) until
+  - Masked rows do not see names: four references were wrong (save_b/save_c and spr_h/spr_w stored in the other order) until
     check.sh's fixup check could run. 0 masked rows is not a match.
 - On trial_book annealing stops at 211 of 231 for three groupings, like the climb: those groupings cannot give the frame
   (STRONGLY SUPPORTED), the search is not what is missing.
@@ -1094,7 +1094,7 @@ searches had stalled.
 
 ## menu: the frame (MATCH 2026-12-24, CONFIRMED unless marked)
 
-- **The nearest spelling was a local minimum.** `&mnames[(i - 1) * 0x3c]` gave 6 rows, `mrows[i]` 19, but only `mrows[i]` has the game's
+- **The nearest spelling was a local minimum.** `&menu_text[(i - 1) * 0x3c]` gave 6 rows, `menu_rows[i]` 19, but only `menu_rows[i]` has the game's
   `mov esi,0x3c; add esi,base`. Its other rows were registers, and went with a row variable of the loop's own (y2 for len).
   Read the instructions at the site, not the count of the whole function.
 - **A constant in a register over a block boundary** (0x15784 `mov edx,0x140` before the store of w11, 0x15acc `movsx edx,dx` on 0xb4):

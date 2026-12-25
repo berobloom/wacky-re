@@ -9,9 +9,9 @@
 extern volatile uint16_t kbd_busy;
 extern volatile uint8_t (*keytab)[2];   /* 12 pairs of a scancode (the player's choice) and its state */
 extern volatile uint8_t key_select, shotkey, key_up, key_down, last_scan;
-extern volatile uint8_t key88cd5, key88cdd, key88cd6, key88cd3;        /* left, right, up, down */
-extern uint16_t joyfound, joy_skip, joy88b40, joy88b42, joy88b44, joy88b46;
-extern uint8_t *v7d8a4;
+extern volatile uint8_t ctl_left, ctl_right, ctl_up, ctl_down;        /* left, right, up, down */
+extern uint16_t joyfound, joy_skip, btn_go, btn_fire, btn_brake, btn_hop;
+extern uint8_t *player_keys;
 
 #define E0 0x100                        /* the grey keys send 0xe0 first */
 
@@ -184,15 +184,15 @@ void input_release_all(void)            /* the window lost the keyboard: it won'
 
 void joy_poll(void)                     /* 0x3784b */
 {
-    key88cd5 = key88cdd = key88cd6 = key88cd3 = 0;
+    ctl_left = ctl_right = ctl_up = ctl_down = 0;
     if (joy_skip != 1)
         joyfound = 1;                   /* it counts to 32768 and gives up: 1 is "not found" */
 }
 
 void buttons_poll(void)                 /* 0x377ae: from the player's keys */
 {
-    joy88b40 = v7d8a4[5];
-    joy88b42 = v7d8a4[7];
-    joy88b44 = v7d8a4[9];
-    joy88b46 = v7d8a4[11];
+    btn_go = player_keys[5];
+    btn_fire = player_keys[7];
+    btn_brake = player_keys[9];
+    btn_hop = player_keys[11];
 }

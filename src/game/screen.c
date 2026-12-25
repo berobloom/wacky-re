@@ -21,17 +21,17 @@ void drawsprite_clip(void)
     int k;
     short c;
 
-    h = spr_w;
+    h = spr_h;
     clipy = 0;
     if ((spr_y + (h - 1)) > 199) {
         c = (new_var = (short)(((h - 1) + spr_y) - 199));
         clipy = c;
-        spr_w = h - c;
+        spr_h = h - c;
     }
-    if (spr_w > 0)
+    if (spr_h > 0)
         spr_draw_clip();
     clipy = 0;
-    spr_w = h;
+    spr_h = h;
 }
 
 void frame_wait(void)
@@ -165,8 +165,8 @@ void screenshot(void)
     fwrite(&hdr, sizeof(hdr), 1, f);
     for (y = 0; y <= 199; y++) {
         spr_x = 0;
-        spr_h = 320;
-        spr_w = 1;
+        spr_w = 320;
+        spr_h = 1;
         spr_y = y;
         sprptr = lineptr;
         spr_grab();

@@ -65,20 +65,20 @@ void music_jingle(int song)
     music_start(menusong, 1);
 }
 
-extern char key88cd5, key88cdd, key88cd6, key88cd3;
-extern short joy88b40, joy88b42, joy88b44, joy88b46;
+extern char ctl_left, ctl_right, ctl_up, ctl_down;
+extern short btn_go, btn_fire, btn_brake, btn_hop;
 extern char key88cc3, key88ccc, key88cc4, key88cc5, key88cc6, key88cc7;
 
 void input_clear1(void)
 {
-    key88cd5 = 0;
-    key88cdd = 0;
-    key88cd6 = 0;
-    key88cd3 = 0;
-    joy88b40 = 0;
-    joy88b42 = 0;
-    joy88b44 = 0;
-    joy88b46 = 0;
+    ctl_left = 0;
+    ctl_right = 0;
+    ctl_up = 0;
+    ctl_down = 0;
+    btn_go = 0;
+    btn_fire = 0;
+    btn_brake = 0;
+    btn_hop = 0;
 }
 
 void input_clear2(void)
@@ -95,7 +95,7 @@ void input_clear2(void)
 
 extern int ctl775cc, ctl77558, ctl774e4;
 extern short ctl775d8, ctl775dc, ctl775d6, ctl775da;
-extern int v7ecb4;
+extern int cup_offset;
 extern char cfgname[];
 extern char cfg7ee1c[0x492];
 extern short cfg7ee2a;
@@ -137,13 +137,13 @@ int save_ctl(void)
 {
     if (splitscreen) {
         ctl775cc = splitscreen;
-        ctl775d8 = v7ee5a;
+        ctl775d8 = engine;
         ctl77558 = 1;
-        ctl775dc = v7ecb4;
+        ctl775dc = cup_offset;
     } else {
-        ctl775d6 = v7ee5a;
+        ctl775d6 = engine;
         ctl774e4 = 1;
-        ctl775da = v7ecb4;
+        ctl775da = cup_offset;
     }
     return save_config(0);
 }

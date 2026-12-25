@@ -19,8 +19,8 @@ void hud_draw(void)
     char buf[4];
     char c;
 
-    spr_h = 0xa;
-    spr_w = 9;
+    spr_w = 0xa;
+    spr_h = 9;
     if (splitscreen && v88bde == 0)
         return;
     if (v7d998 != 0 && v7d998 != 3)
@@ -42,9 +42,9 @@ void hud_draw(void)
             spr_x = 0x76;
             spr_y = 0xb;
             PAD2(buf)
-            spr_h = 0xa;
+            spr_w = 0xa;
             sprptr = font6e380[(unsigned char)buf[0]];
-            spr_w = 9;
+            spr_h = 9;
             spr_draw_key();
             spr_x += 0xa;
             sprptr = font6e380[(unsigned char)buf[1]];
@@ -67,8 +67,8 @@ void hud_draw(void)
         ink = '.';
         spr_y = 0x65;
         spr_x = 0xdd;
-        spr_h = 0x26;
-        spr_w = 8;
+        spr_w = 0x26;
+        spr_h = 8;
         box_draw();
         spr_x = 0xdd;
         spr_y = 1;
@@ -78,20 +78,20 @@ void hud_draw(void)
         ink = '.';
         spr_y = 0x65;
         spr_x = 0xdd;
-        spr_h = 0x26;
-        spr_w = 8;
+        spr_w = 0x26;
+        spr_h = 8;
         box_draw();
         print_at(spr_x, spr_y, "SCORE", 0);
-        spr_h = 0x26;
-        spr_w = 8;
+        spr_w = 0x26;
+        spr_h = 8;
         spr_x = 0xdd;
         spr_y = 1;
         box_draw();
         print_at(spr_x, spr_y, "SCORE", 0);
         itoa(v684e0, buf, 10);
         PAD2(buf)
-        spr_h = 0xa;
-        spr_w = 9;
+        spr_w = 0xa;
+        spr_h = 9;
         spr_y = 0x64;
         spr_x = 0x107;
         sprptr = font6e380[(unsigned char)buf[0]];
@@ -129,7 +129,7 @@ void hud_draw(void)
 
 /* ---- 0x2a268, 425 bytes: shows netstats[1..n] in a centred box (the width from netstats[1]) on
  * the dimmed palette (page_to 0xbb80, page_draw = page_from = page_shown; restored after), then with `wait`
- * waits for a key (v88b9e = wait_input(1)) or else until ticks passes t (callers 0x113f3,
+ * waits for a key (escaped = wait_input(1)) or else until ticks passes t (callers 0x113f3,
  * 0x18de3 and more). Defined under its own name: the callers' prototype carries a pragma for
  * the ECX pass-through.
  * Iter 73: 18 -> 13 rows and the game's 428 bytes with `for (i = 1; i <= n; i++, y += 9)
@@ -167,12 +167,12 @@ void showlines_def(int n, int wait, int t)
     page_from = page_draw = page_shown;
     page_copy();
     h = strlen(netstats[1]) * 8 + 8;
-    spr_w = n * 9 + 8;
+    spr_h = n * 9 + 8;
     spr_x = (0x140 - h) / 2;
-    spr_y = (0xc8 - spr_w) / 2;
+    spr_y = (0xc8 - spr_h) / 2;
     ink = 0x2c;
     border = 0x26;
-    spr_h = h;
+    spr_w = h;
     box_draw();
     y = spr_y + 4;
     x = spr_x + 4;
@@ -181,7 +181,7 @@ void showlines_def(int n, int wait, int t)
         print_at((short)x, (short)y, netstats[i], 0);
     if (wait) {
         wait_release(0);
-        v88b9e = wait_input(1);
+        escaped = wait_input(1);
         wait_release(0);
     } else {
         ticks = 0;
@@ -204,8 +204,8 @@ void msgbox(char *s, int y)
 
     h = strlen(s) * 8 + 8;
     spr_x = (0x140 - h) / 2;
-    spr_w = 0x10;
-    spr_h = h;
+    spr_h = 0x10;
+    spr_w = h;
     if ((short)y == 0) {
         row = 0x5c;
         spr_y = row;
@@ -234,8 +234,8 @@ void minimap(void)
         return;
     spr_x = 0;
     spr_y = 0x3c;
-    spr_h = 0x4e;
-    spr_w = 0x32;
+    spr_w = 0x4e;
+    spr_h = 0x32;
     sprptr = img7eb3c;
     spr_draw_opaque();
     me = 0;
@@ -317,8 +317,8 @@ void time_draw(short x, short y, char *s)
 {
     int i;
 
-    spr_h = 7;
-    spr_w = 9;
+    spr_w = 7;
+    spr_h = 9;
     spr_y = y;
     for (i = 0; i < 7; i++) {
         spr_x = x;
@@ -378,13 +378,13 @@ void lap_banner(void)
                 n = 0;
         }
         if (n) {
-            spr_h = 0x26;
+            spr_w = 0x26;
             k = cars[i].fe8;
             if (cars[i].fe0) {
-                spr_w = 0x1c;
+                spr_h = 0x1c;
                 spr_y += 8;
             } else
-                spr_w = 0x2c;
+                spr_h = 0x2c;
             spr_x = 0xfa + gig7b548[k].x;
             spr_y += gig7b548[k].y;
             spr_draw();
@@ -411,7 +411,7 @@ void lap_banner(void)
 
 /* ---- 0x2a92c, 2370 bytes: the race overlay (callers 0x1367f, 0x2fb6e): the minimap; in a
  * one-player race the clock (racetime, v7eccc while v88c3c; reset unless v88c44 is 2) when
- * optclock or v88bb2 4; in a net game the countdown v7ec88 - racetime (v7ec84 set at 0) and the
+ * optclock or race_class 4; in a net game the countdown v7ec88 - racetime (v7ec84 set at 0) and the
  * count v7edb4; the v88c48 message; in two-player / split screen the second banner (cars[].fb0,
  * like lap_banner at x 0x8d, but shown where v7eb80 is clear); per player the engine pitch from the speed karts[].f26 and the
  * speedometer needle f28 (shown with optspeed: icon ic7ea84 and two digits of 0x7c118) easing
@@ -459,7 +459,7 @@ void overlay_draw(void)
         if (v88c3c)
             t = v7eccc;
         time_str(t, str);
-        if (optclock || v88bb2 == 4) {
+        if (optclock || race_class == 4) {
             time_draw(0x108, 0x70, str);
             if (v88bde)
                 time_draw(0x108, 0xc, str);
@@ -474,8 +474,8 @@ void overlay_draw(void)
         }
         time_str(t, str);
         time_draw(0x108, 0x70, str);
-        spr_h = 0xa;
-        spr_w = 9;
+        spr_w = 0xa;
+        spr_h = 9;
         itoa(v7edb4, buf, 10);
         if (buf[1] == 0) {
                 buf[1] = buf[0];
@@ -526,13 +526,13 @@ void overlay_draw(void)
                     n = 0;
             }
             if (n) {
-                spr_h = 0x26;
+                spr_w = 0x26;
                 k = cars[i].fbc;
                 if (cars[i].fb4) {
-                    spr_w = 0x1c;
+                    spr_h = 0x1c;
                     spr_y += 8;
                 } else
-                    spr_w = 0x2c;
+                    spr_h = 0x2c;
                 spr_x = 0x8d + gig7b548[k].x;
                 spr_y += gig7b548[k].y;
                 spr_draw();
@@ -585,12 +585,12 @@ void overlay_draw(void)
                 buf[0] = '0';
             }
             spr_x = 0;
-            spr_h = 0x2a;
+            spr_w = 0x2a;
             sprptr = ic7ea84;
-            spr_w = 0x13;
+            spr_h = 0x13;
             spr_draw_opaque();
-            spr_h = 0xa;
-            spr_w = 0xf;
+            spr_w = 0xa;
+            spr_h = 0xf;
             spr_x += 3;
             sprptr = font7c118[(unsigned char)buf[0]];
             spr_y += 2;
@@ -614,8 +614,8 @@ void overlay_draw(void)
     { int c_ = one; one = c_; }
     { int c_ = one; one = c_; }
     if (one) {
-        spr_h = 0x16;
-        spr_w = 0x1d;
+        spr_w = 0x16;
+        spr_h = 0x1d;
         spr_x = 0x19;
         if (v88bde)
             spr_y = 0x6f;
@@ -641,8 +641,8 @@ void overlay_draw(void)
         spr_x = 0xb5;
         spr_y = 0xb;
     }
-    spr_h = 0xa;
-    spr_w = 9;
+    spr_w = 0xa;
+    spr_h = 9;
     for (i = 0; i <= 1; i++) {
         if (viewer7eb80[i]) {
             itoa(karts[i].f6a, buf, 10);
@@ -665,8 +665,8 @@ void overlay_draw(void)
     }
     if (twoplayer || netvoices)
         return;
-    spr_h = 0x50;
-    spr_w = 0x11;
+    spr_w = 0x50;
+    spr_h = 0x11;
     spr_x = 0x78;
     spr_y = 0xb6;
     for (i = 0; i <= 1; i++) {
@@ -689,9 +689,9 @@ void overlay_draw(void)
     if (v7d998 == 2 || v7d998 == 3) {
         spr_y = 0x9b;
         spr_x = 4;
-        spr_h = 0x5c;
+        spr_w = 0x5c;
         sprptr = ofont2;
-        spr_w = 0x29;
+        spr_h = 0x29;
         spr_draw();
         return;
     }

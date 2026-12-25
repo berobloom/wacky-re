@@ -64,7 +64,7 @@ void delay(int n)
         ;
 }
 
-extern volatile char key88cd0;
+extern volatile char last_scan;
 extern int v7ebc0, v7ebb0;
 
 void wait_or_key(int n)
@@ -72,7 +72,7 @@ void wait_or_key(int n)
     ticks = 0;
     ticks2 = 0;
     do {
-        if (key88cd0 == 1 && v7ebc0) {
+        if (last_scan == 1 && v7ebc0) {
             v7ebb0 = 1;
             break;
         }
@@ -91,21 +91,21 @@ extern char v7b6dc, v7b6dd;
 void joy_clear_y(void)
 {
     if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
-        joy88b40 = 0;
+        btn_go = 0;
 }
 
 /* ---- chat mode */
 
-extern int v7ed34, v7ed20, v7ed1c;
+extern int v7ed34, byte_timeout, noise_timeout;
 extern int oldkbd_off;
 extern short oldkbd_seg;
-extern unsigned char v88cf3, v88cf0, v88cef;
+extern unsigned char chat_out, keys_out, keys_in;
 void kbd_off(void);
 void kbd_on(void);
 short net_key(unsigned char key, unsigned char flag, int x);
 
 /* MATCH (2026-12-24). Each of these was needed: strcpy(blank, mine) before the four start values, in the order x1, y1, x2, y2;
-   spr_y = 10 after center_x in the first line only; net_key's result in a short of its own (q), compared after v88cef is
+   spr_y = 10 after center_x in the first line only; net_key's result in a short of its own (q), compared after keys_in is
    read; n2 > 0; n1 = 0 before the redraw after Enter. The declaration order is one of several that give the game's
    frame (found by tools/wcc95/slotsearch.py --heat), not evidence of the original's order. */
 void chat(void)
@@ -132,12 +132,12 @@ void chat(void)
     page_from = page_shown;
     page_copy();
     s34 = v7ed34;
-    s20 = v7ed20;
-    s1c = v7ed1c;
-    sh = spr_h;
-    spr_h = 320;
-    sw = spr_w;
-    spr_w = 200;
+    s20 = byte_timeout;
+    s1c = noise_timeout;
+    sh = spr_w;
+    spr_w = 320;
+    sw = spr_h;
+    spr_h = 200;
     c9 = ink;
     ink = 0x2C;
     c8 = border;
@@ -147,7 +147,7 @@ void chat(void)
     sy = spr_y;
     spr_y = 0;
     box_draw();
-    while (key88cd0 == 0x2E)
+    while (last_scan == 0x2E)
         ;
     r.x.eax = 0x2509;
     s.es = 0;
@@ -183,25 +183,25 @@ void chat(void)
     x2 = 8;
     y2 = 0x8F;
     n1 = 0;
-    v7ed20 = 0x1C;
-    v7ed1c = 0x220;
+    byte_timeout = 0x1C;
+    noise_timeout = 0x220;
     n2 = 0;
     delay(0x18);
     y2m = y2 - 10;
     y1m = y1 - 10;
-    net88c14 = 0;
+    net_error = 0;
     for (;;) {
         t = ticks;
         key = 0;
-        v88cf3 = 0;
+        chat_out = 0;
         if (kbhit())
             key = getch();
-        v88cf0 = key;
+        keys_out = key;
         {
-            short q = net_key(v88cf0, v88cf3, 0);
+            short q = net_key(keys_out, chat_out, 0);
 
-            other = v88cef;
-            net88c14 = q;
+            other = keys_in;
+            net_error = q;
             if (key == 27 || other == 27 || q)
                 break;
         }
@@ -243,8 +243,8 @@ void chat(void)
         }
         ink = 0xFF;
         border = 0xFF;
-        spr_h = 8;
         spr_w = 8;
+        spr_h = 8;
         spr_x = x1 + n1 * 8;
         spr_y = y1;
         box_draw();
@@ -252,19 +252,19 @@ void chat(void)
         spr_y = y2;
         box_draw();
     }
-    spr_h = sh;
-    spr_w = sw;
+    spr_w = sh;
+    spr_h = sw;
     ink = c9;
     border = c8;
     spr_x = sx;
     spr_y = sy;
-    v7ed20 = s20;
-    v7ed1c = s1c;
+    byte_timeout = s20;
+    noise_timeout = s1c;
     v7ed34 = s34;
     kbd_on();
     input_clear1();
     input_clear2();
-    key88cd0 = 0;
+    last_scan = 0;
     delay(0x18);
     page_from = 48000;
     page_draw = page_shown;

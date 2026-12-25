@@ -21,7 +21,7 @@ include(CheckCCompilerFlag)
 # trial the first frame is drawn before the kart has its ground, and the game reads through NULL (compat/watcom.h).
 game_source(${ORIGINAL}/game GAME_TEXT)
 original_source(GAME ww.c
-    "fade_in((unsigned char *)v7d854 = v7d85c);" "fade_in((unsigned char *)(v7d854 = v7d85c));" 3
+    "fade_in((unsigned char *)v7d854 = main_pal);" "fade_in((unsigned char *)(v7d854 = main_pal));" 3
     "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1
     "extern char *palptr;\n" "extern unsigned char *palptr;\n" 1
     "void fn_1d704();  " "void fn_1d704(short, int);" 1
@@ -32,21 +32,21 @@ original_source(GAME ww.c
     "void com_putc(char c)\n{\n    short out;\n\n" "void com_putc(char c)\n{\n    short out;\n\n    lan_putc(c); return;\n" 1
     "void com_close(void)\n{\n" "void com_close(void)\n{\n    lan_close(); return;\n" 1
     "while (ticks - t0 < timeout);" "while (ticks - t0 < timeout && !lan_lost());" 1
-    "        c = com_getc();\n        if (key88cd0 == 1) {" "        c = com_getc();\n        if (key88cd0 == 1 || lan_lost()) {" 1
+    "        c = com_getc();\n        if (last_scan == 1) {" "        c = com_getc();\n        if (last_scan == 1 || lan_lost()) {" 1
     " MODEM           " " HOST GAME       " 1
     " SERIAL CABLE    " " JOIN GAME       " 1
-    "linktype = v88c80;\n                v88c80 = 1;" "linktype = 2;" 1
-    "v88bb0 = 0xe;\n                v88c80 = menu(2, v88bda, 0, 0);" "" 1
+    "linktype = menu_choice;\n                menu_choice = 1;" "linktype = 2;" 1
+    "menu_kind = 0xe;\n                menu_choice = menu(2, v88bda, 0, 0);" "" 1
     "sendfail = baud_menu()" "sendfail = lan_connect(netgame == 1)" 1
     "sendfail = 0;\n                link_open();" "comopen = 1;" 1
     "if (musicon && !musicpaused) {" "if (0) {" 1                 # the music plays on
     # Linked, both computers must do the same with the same keys. The game's menus also looked at the computer's own
     # arrow keys: the pointers moved apart, and one side missed the other's Enter and stayed a screen behind.
-    "if (key88cd3 || key_down) {" "if (key88cd3 || key_down && !net7ed78) {" 2
-    "if (key88cd6 || key_up) {" "if (key88cd6 || key_up && !net7ed78) {" 2
+    "if (ctl_down || key_down) {" "if (ctl_down || key_down && !linked) {" 2
+    "if (ctl_up || key_up) {" "if (ctl_up || key_up && !linked) {" 2
     # (Keep the number of lines: the tests set breakpoints by src/ww.c.) And the engines menu starts at the computer's own last choice: player two takes player one's.
-    "net88c14 = net_key(v7eca0, 0, 0);"
-    "net88c14 = net_key(v7eca0, v7ee5a, 0); if (netgame == 2 && !net88c14 && *(char *)&v88cf2) v7ee5a = *(char *)&v88cf2;" 1)
+    "net_error = net_key(edition, 0, 0);"
+    "net_error = net_key(edition, engine, 0); if (netgame == 2 && !net_error && *(char *)&chat_in) engine = *(char *)&chat_in;" 1)
 set(EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/../tools/link/extra.c)    # two functions that ww.c leaves out
 
 # The sound library, down to its card drivers. The music volume is set before there is a song: NULL again.

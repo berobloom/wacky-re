@@ -70,7 +70,7 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
   (`net_recv` stores `buf[3]`). The packet itself is `type, a, b, v7ed8c(byte), crc16 low first`
   (`net_send` 0x2dc38; the `'Z'`/`'W'` types zero `a` and `b`). A half-done exchange is parked in
   `v7ed94` (resume flag) / `v7edac` (wait) / `v7edb8` (resend) / `v88cf1`, `v88cf4` (our `a`, `b`),
-  and resumed at 0x2dd5d-0x2dd8f by byte-copying `v88cf1`->`v88cef` and `v88cf4`->`v88cf2`
+  and resumed at 0x2dd5d-0x2dd8f by byte-copying `v88cf1`->`keys_in` and `v88cf4`->`chat_in`
   (each value loaded back out of the global it was just stored to - five load/store pairs).
 
 - CONFIRMED (com_open 0x102f4-0x104fb, iter 33): the divisor is `1843200UL / (rate * 16)` with

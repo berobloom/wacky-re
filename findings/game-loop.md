@@ -159,7 +159,7 @@ What the sprites look like and what the player sees are not checked live.
   0x63; kinds 3..7 (H1, H15, H12, H16, H20) = **a weapon**, `f16 = kind`, taken only when the
   kart holds no weapon (`f16 == 0`) and `f6a < 0x63`. A taken pickup is hidden (`ents[].f2 = -1`).
   In a network race kinds above 2 are all replaced by the first kind-2 set (`ents_flags`).
-- **Fire** (`kart_fire`, fire key `joy88b42`, blocked while `players[].f12` is set): the weapon is
+- **Fire** (`kart_fire`, fire key `btn_fire`, blocked while `players[].f12` is set): the weapon is
   `f16`, or with `f16 == 0` the ammo (`f6a--` per shot) and the `fe0` bits (4 -> 0, 0x10 -> 3,
   8 -> 8). Holding fire 20 `ticks2` sets weapon 8 (not in the shareware, `v7e574 == 0`).
 
@@ -177,7 +177,7 @@ What the sprites look like and what the player sees are not checked live.
   A computer driver: kind 5 spins (`f58 = 2`, voice 0x19), any other kind slows it (`f58 = 1`,
   voice 0x11; in a network race the taunt path above). A human: in a two-player race kinds 0-2
   knock the kart out (`f02 = 2`, engine stopped); kind 4 sets `kart.f14`, which swaps the two
-  inputs `key88cd5`/`key88cdd` (steer left / steer right: the state bytes of key slots 0 and 1,
+  inputs `ctl_left`/`ctl_right` (steer left / steer right: the state bytes of key slots 0 and 1,
   whose SETUP labels are "Steer left"/"Steer right", findings/formats.md) in `kart_frame`
   0x290a0 (**reversed steering**; who
   clears `f14` is not found in the C - its stamp `f8a` has no reader there, OPEN); kind 5 spins;
@@ -262,11 +262,11 @@ merged).
   - **1** -> the record-file arm: `call f2da28` 0x318c8, `mov eax,0x88cca` 0x318e4 + `call 0x429f9`
     (`fwrite`) 0x318e9, then 0x318ee `cmp byte [v88cec],0; je 0x32056`; when `v88cec` != 0: `v7d998 = 0`
     0x31900, `call 0x428b9` (`fclose`) 0x3190a, epilogue, `ret` 0x31918.
-  - **any other value (2/3)** -> `jne 0x31eae`: 0x31eae `cmp byte [key88cd0],1` (ESC). Equal -> 0x31eb7
+  - **any other value (2/3)** -> `jne 0x31eae`: 0x31eae `cmp byte [last_scan],1` (ESC). Equal -> 0x31eb7
     `mov dword [v7ec68 0x7ec68],1` -> `add esp,0x44` + pop ebp/edi/esi/edx/ecx/ebx -> `ret` 0x31eca (this
     is what `demo_mode` 0x1e61a `cmp ebx,[v7ec68]` reads back). Not equal -> 0x31ecb `xor eax,eax` +
     `cmp dword [0x7d998],2` 0x31ecd, i.e. the two non-zero non-one modes diverge there; 2 then tests
-    `key_down` 0x88cd2, `key88cd3` 0x88cd3, `key_select` and `joy88b40` 0x31eda-0x31ef5.
+    `key_down` 0x88cd2, `ctl_down` 0x88cd3, `key_select` and `btn_go` 0x31eda-0x31ef5.
 - CONFIRMED (capstone scan of every instruction naming 0x7d998 in 0x10000-0x44000, iter 83): stores of 0
   at 0x1e69f, 0x1f896, 0x31900, 0x35d6b; of 1 at 0x34b0e; from a register at 0x1e485 (`demo_mode`
   0x1e2e4) and 0x34e5c (`intro` 0x348f4, which also reads it at 0x348fd). About sixty comparisons against
@@ -336,7 +336,7 @@ merged).
 - CONFIRMED (the chain that makes a data-segment DIFF out of a stubbed read, iter 89): `players_ahead`
   0x34208 takes a row base from `tab6e470[dx]` (0x3429d `mov eax,[eax*4+0x6e470]`, 0x342a4 `mov
   [p7d838], eax`), reads its two header words back (0x342cb `add eax,2` + 0x342d5 `mov dx,[eax-2]` ->
-  `spr_h` 0x88b36 0x342e1, and 0x342de `mov ax,[eax]` -> `spr_w` 0x88b26 0x342ef and `sub [spr_y 0x88b34],
+  `spr_w` 0x88b36 0x342e1, and 0x342de `mov ax,[eax]` -> `spr_h` 0x88b26 0x342ef and `sub [spr_y 0x88b34],
   ax` 0x342e8). Under
   `tools/wc/difffn.py` the `fread` stub 0x42c68 is never executed, so those two words are the stack value
   the callee's `[esp+0x10]`/`[esp+0x14]` happened to hold: 60 word stores of each build's own garbage
@@ -344,7 +344,7 @@ merged).
 - CONFIRMED (experiment, iter 89): that is the whole of `intro` 0x348f4's residual `DIFF 123 byte(s)` at
   the iter-84 seed set - bucketed by 0x1000 blocks: 60 in the zero page (written by 0x2811e), 60 in the
   `SEED=`-ed `v7d858` buffer at 0x8000 (written by the byte copy 0x3527f, then re-written in place by
-  `pal_6bit` 0x26edc), and **3 in the compared data segment**: `spr_w` 0x88b26 game 0x3f ours 0 and
+  `pal_6bit` 0x26edc), and **3 in the compared data segment**: `spr_h` 0x88b26 game 0x3f ours 0 and
   `spr_y` 0x88b34 game 0xffc1 ours 0, written by the instructions above. Same three bytes at
   `TICKREAD=8`, `4` and `1`, so they are not the injected clock; and the game's 0x3f / ours 0 is exactly
   the frameset word at the row base (the `tab6e470` entry is 0 in both runs, so the row is the null page).
@@ -403,7 +403,7 @@ original under the harness (`port/src/data.c`; `OR_NULL_PAGE` in `port/compat/wa
 - Time trial, first frame: `kart_draw` 0x24bcc loads `curkart->f76` into `v7d89c` (0x24e8b/0x24e97)
   before `race_run` has set it (src/ww.c, the `curkart->f76 = sp` block after the first
   `frame_draw`). Seen in the original: a breakpoint at 0x24e9c (`tools/dosrun.py watch`, code delta
-  0x1dc000) showed `v7d89c` = 0 with `v88bb2` = 4 and `curkart` = karts[0], then 0x24d1f8 (a real
+  0x1dc000) showed `v7d89c` = 0 with `race_class` = 4 and `curkart` = karts[0], then 0x24d1f8 (a real
   surface record) on the next frame. The whole 0x12e-byte record lies in the interrupt table; with
   speed `f26` = 0 nothing is drawn from it, and `f6e`, set from it, is reset by `race_run`.
 - FMCHIP.C (`MUSIC_SetVolume` before the first song): byte 10 of a NULL timbre (a replaced line in `port/CMakeLists.txt`).

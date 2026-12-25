@@ -44,7 +44,7 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
         { unsigned v_ = col; spr_x = v_; }
         spr_y = row;
         strcpy(name, " ");
-        strcat(name, pnames[p]);
+        strcat(name, driver_names[p]);
         while (strlen(name) < 8)
             strcat(name, " ");
         print_at(spr_x, spr_y, name, 0);
@@ -67,9 +67,9 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
             draw = 0;
         }
         if (draw) {
-            spr_h = 0x26;
+            spr_w = 0x26;
             sprptr = faces[p].img[0];
-            spr_w = 0x1c;
+            spr_h = 0x1c;
             spr_draw();
         }
         row += 0x26;
@@ -91,8 +91,8 @@ void bigdigits(int x, int y, int n)
         buf[2] = 0;
         buf[0] = '0';
     }
-    spr_h = 0x16;
-    spr_w = 0x1d;
+    spr_w = 0x16;
+    spr_h = 0x1d;
     spr_x = x;
     spr_y = y;
     sprptr = font6e350[(unsigned char)buf[0]];
@@ -132,9 +132,9 @@ void duck_screen(int after)
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0;
-    p7d714 = p6a980;
+    pcx_src = screen2;
     pcx_blit();
     page_draw = 0;
     if (after) {
@@ -151,9 +151,9 @@ void duck_screen(int after)
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
-            v88b4a = 0;
+            pcx_skip = 0;
             page_draw = 0;
-            p7d714 = p6a980;
+            pcx_src = screen2;
             pcx_blit();
             page_draw = 0;
             for (i = 0; i <= 3; i++) {
@@ -185,8 +185,8 @@ void duck_screen(int after)
         print_at(w, 0x28, buf, 0);
     }
     spr_y = 0x3c;
-    spr_h = 0x26;
-    spr_w = 0x1c;
+    spr_w = 0x26;
+    spr_h = 0x1c;
     sprptr = faces[i7ec70].img[7];
     spr_x = 0x4c;
     spr_draw();
@@ -223,12 +223,12 @@ void duck_screen(int after)
         while (key88ccd)
             ;
     }
-    fade_in((unsigned char *)v7d854 = v7d85c);
+    fade_in((unsigned char *)v7d854 = main_pal);
     wait_input(0);
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    v88b9e = 0;
+    escaped = 0;
 }
 
 /* ---- 0x2bbd8, 1045 bytes: the two-player overall winner on ORDER.PCX (caller 0x31468 in
@@ -243,16 +243,16 @@ void overall_winner(void)
 
     if (cursong != v7c658)
         music_start(v7c658, 1);
-    v7ecc4 = 0;
-    v7ed20 = 0x440;
-    v7ed1c = 0x2a8;
+    net_calls = 0;
+    byte_timeout = 0x440;
+    noise_timeout = 0x2a8;
     pcx_load("ORDER.PCX", 0);
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0;
     for (i = 0; i < 2; i++) {
@@ -268,14 +268,14 @@ void overall_winner(void)
     if (w == 0xff)
         strcpy(buf, "YOU HAVE BOTH DRAWN!");
     else {
-        strcpy(buf, pnames[w]);
+        strcpy(buf, driver_names[w]);
         strcat(buf, " IS THE OVERALL WINNER!");
     }
     print_at((short)((0x140 - (int)strlen(buf) * 8) / 2), 0x36, buf, 0);
     if (w == 0xff) {
         spr_y = 0x56;
-        spr_h = 0x26;
-        spr_w = 0x1c;
+        spr_w = 0x26;
+        spr_h = 0x1c;
         sprptr = faces[myplayer].img[0];
         spr_x = 0x78;
         spr_draw();
@@ -284,8 +284,8 @@ void overall_winner(void)
         spr_draw();
     } else {
         spr_y = 0x56;
-        spr_h = 0x26;
-        spr_w = 0x1c;
+        spr_w = 0x26;
+        spr_h = 0x1c;
         sprptr = faces[w].img[0];
         spr_x = 0x8d;
         spr_draw();
@@ -300,36 +300,36 @@ void overall_winner(void)
         while (key88ccd)
             ;
     }
-    fade_in((unsigned char *)v7d854 = v7d85c);
+    fade_in((unsigned char *)v7d854 = main_pal);
     if (netgame) {
-        v7ed20 = 0xaa0;
-        v7ed1c = 0x2a8;
-        key88cd5 = 0;
-        key88cdd = 0;
-        key88cd6 = 0;
-        key88cd3 = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        byte_timeout = 0xaa0;
+        noise_timeout = 0x2a8;
+        ctl_left = 0;
+        ctl_right = 0;
+        ctl_up = 0;
+        ctl_down = 0;
+        btn_go = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
         if (netgame == 1)
             wait_input(0);
-        v88cf3 = 0;
-        v88cf0 = 0;
+        chat_out = 0;
+        keys_out = 0;
         if (netgame == 1)
-            v88cf0 = 1;
-        net88c14 = net_key(v88cf0, v88cf3, 0);
+            keys_out = 1;
+        net_error = net_key(keys_out, chat_out, 0);
         t = ticks;
         while (ticks - t < 0x2c)
             ;
-        if (net88c14) {
-            fn_1c068();
+        if (net_error) {
+            screen_keep();
             msgbox("EXCESSIVE ERRORS!", 0);
             ticks = 0;
             ticks2 = 0;
             while (ticks <= 0x12c)
                 ;
-            fn_1c0ac();
+            screen_back();
         }
     } else
         wait_input(0);
@@ -343,22 +343,22 @@ void overall_winner(void)
  * leaderboard draws them on ORDER.PCX; the own (and split-screen second) face then talks
  * (faces[].img[0..7]) until fire (net: exchanged with net_key). After the last race (v88b88 5):
  * the places with equal scores are grouped onto the three rostrum steps (two in a two-player
- * game; a player not on it stands left / right), or with a bonus track won (v88bb2 3, v7ed98)
+ * game; a player not on it stands left / right), or with a bonus track won (race_class 3, v7ed98)
  * three showlines lines and v7ec80 = 1. Else THE ROSTRUM on WIN.PCX: the karts drop in
  * (sp6a538 frames, phase 1), then stand as faces, the own kart animated (kd7b378) and the side
  * ones (kd7b238), a duck (sp7c800) walks to the winner, and the flags (gn7eb24[g]) rise on
  * each step with voice 0x17; fire ends it (the own winner first goes to scores_screen).
- * MATCH (2026-12-24). The fire test leaves early (`if (!joy88b40) continue;` 0x2d1f1), so scores_screen needs no second
- * look at joy88b40. `w = 0xc` stands twice (0x2c311): assigned once it is folded into the compare. Which counter shares
+ * MATCH (2026-12-24). The fire test leaves early (`if (!btn_go) continue;` 0x2d1f1), so scores_screen needs no second
+ * look at btn_go. `w = 0xc` stands twice (0x2c311): assigned once it is folded into the compare. Which counter shares
  * which variable is one of several solutions, not evidence of the original's; the self-copy of n and the empty test
  * before MUSIC_ONCE are stand-ins. */
 struct ptgroup { int n; int pl[10]; };
 extern char *flags7eb24[];
-extern volatile char vk88cd5, vk88cdd, vk88cd6, vk88cd3;    /* written by the keyboard handler; */
-#pragma aux vk88cd5 "_key88cd5"                              /* volatile here keeps the game's */
-#pragma aux vk88cdd "_key88cdd"                              /* re-test of netgame after the */
-#pragma aux vk88cd6 "_key88cd6"                              /* stores (global volatile loses */
-#pragma aux vk88cd3 "_key88cd3"                              /* a match elsewhere) */
+extern volatile char ctl_left_v, ctl_right_v, ctl_up_v, ctl_down_v;    /* written by the keyboard handler; */
+#pragma aux ctl_left_v "_ctl_left"                              /* volatile here keeps the game's */
+#pragma aux ctl_right_v "_ctl_right"                              /* re-test of netgame after the */
+#pragma aux ctl_up_v "_ctl_up"                              /* stores (global volatile loses */
+#pragma aux ctl_down_v "_ctl_down"                              /* a match elsewhere) */
 #pragma aux flags7eb24 "_gn7eb24"
 struct podium { short x, y, n; short pl[10]; short g, gx, gy, gyend, done; };
 extern char *v7d858;
@@ -443,9 +443,9 @@ void race_results(void)
     getpalette();
     fade_out(pal7d850);
     page_draw = 0;
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0;
     leaderboard(&x, &y, &who, &place, &x2, &y2, &who2, &place2);
@@ -455,16 +455,16 @@ void race_results(void)
     w = 0xc;
     frame = 0;
     sprptr = faces[who].img[0];
-    spr_h = 0x26;
+    spr_w = 0x26;
     spr_x = x;
-    spr_w = 0x1c;
+    spr_h = 0x1c;
     spr_y = y;
     spr_draw();
     if (splitscreen) {
         sprptr = faces[who2].img[0];
-        spr_h = 0x26;
+        spr_w = 0x26;
         spr_x = x2;
-        spr_w = 0x1c;
+        spr_h = 0x1c;
         spr_y = y2;
         spr_draw();
     }
@@ -475,7 +475,7 @@ void race_results(void)
             ;
     }
     page_draw = 0x3e80;
-    fade_in((unsigned char *)v7d854 = v7d85c);
+    fade_in((unsigned char *)v7d854 = main_pal);
     page_from = 0x7d00;
     ticks = 0;
     ticks2 = 0;
@@ -486,55 +486,55 @@ void race_results(void)
         page_copy();
         spr_x = x;
         spr_y = y;
-        spr_h = 0x26;
+        spr_w = 0x26;
         sprptr = faces[who].img[frame];
-        spr_w = 0x1c;
+        spr_h = 0x1c;
         spr_draw();
         if (splitscreen) {
             spr_x = x2;
             spr_y = y2;
-            spr_h = 0x26;
+            spr_w = 0x26;
             sprptr = faces[who2].img[frame];
-            spr_w = 0x1c;
+            spr_h = 0x1c;
             spr_draw();
         }
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
+            btn_go = 1;
         if (netgame) {
-            v7ed20 = 0x220;
-            v7ed1c = 0x2a8;
+            byte_timeout = 0x220;
+            noise_timeout = 0x2a8;
             if (netgame != 1) {
-                vk88cd5 = 0;
-                vk88cdd = 0;
-                vk88cd6 = 0;
-                vk88cd3 = 0;
-                joy88b40 = 0;
-                joy88b42 = 0;
-                joy88b44 = 0;
-                joy88b46 = 0;
+                ctl_left_v = 0;
+                ctl_right_v = 0;
+                ctl_up_v = 0;
+                ctl_down_v = 0;
+                btn_go = 0;
+                btn_fire = 0;
+                btn_brake = 0;
+                btn_hop = 0;
             }
-            v88cf0 = 0;
-            v88cf3 = 0;
+            keys_out = 0;
+            chat_out = 0;
             if (netgame == 1) {
-                if (joy88b40)
-                    v88cf0 = 1;
+                if (btn_go)
+                    keys_out = 1;
                 else
-                    v88cf0 = 0;
+                    keys_out = 0;
             }
-            net88c14 = net_key(v88cf0, v88cf3, 0);
-            if (netgame != 1 && v88cef == 1)
-                joy88b40 = 1;
-            if (net88c14) {
-                fn_1c068();
+            net_error = net_key(keys_out, chat_out, 0);
+            if (netgame != 1 && keys_in == 1)
+                btn_go = 1;
+            if (net_error) {
+                screen_keep();
                 msgbox("EXCESSIVE ERRORS!", 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
                 goto done;
             }
         }
@@ -550,17 +550,17 @@ void race_results(void)
             page_draw = 0;
         while (w >= ticks)
             ;
-        if (joy88b40)
+        if (btn_go)
             break;
         if (++frame > 7)
             frame = 0;
         ticks = 0;
         ticks2 = 0;
     }
-    v88b4a = 0;
+    pcx_skip = 0;
     {
         short save;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         save = page_draw;
         page_draw = 0;
         pcx_blit();
@@ -625,7 +625,7 @@ void race_results(void)
         pods[5].y = 0x9e;
         pods[5].pl[1] = v88c6a;
     }
-    if (mypod && v7ec80 != 2 && v88bb2 == 3 && v7ed98 && !splitscreen) {
+    if (mypod && v7ec80 != 2 && race_class == 3 && v7ed98 && !splitscreen) {
         strcpy(str7c854, " YOU HAVE WON THE RIGHT TO ENTER ");
         strcpy(str7c890, " THE BONUS TRACK! THIS GIVES YOU ");
         strcpy(str7c8cc, " THE CHANCE TO GET MORE POINTS!! ");
@@ -669,10 +669,10 @@ strcpy(buf, "THE ROSTRUM");
     palptr = pal7d850;
     getpalette();
     fade_out(pal7d850);
-    v88b4a = 0;
+    pcx_skip = 0;
     {
         short save;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         save = page_draw;
         page_draw = 0;
         pcx_blit();
@@ -693,7 +693,7 @@ strcpy(buf, "THE ROSTRUM");
     frame = 0;
     tick = 0;
     dstate = 0;
-    v88bec = (v88bb6 - 1) * 2;
+    v88bec = (race_cup - 1) * 2;
     dt = 0;
     ft = 0;
     songdone = 0;
@@ -710,8 +710,8 @@ page_to = page_draw;
         }
         switch (phase) {
         case 1:
-            spr_h = 0x26;
-            spr_w = 0x1c;
+            spr_w = 0x26;
+            spr_h = 0x1c;
             sprptr = sp6a538[frame];
             for (j5 = 1; j5 <= 5; j5++) {
                 spr_y = pods[j5].y;
@@ -739,8 +739,8 @@ page_to = page_draw;
                 tick = 0;
                 dt = 0;
             }
-            spr_h = 0x26;
-            spr_w = 0x1c;
+            spr_w = 0x26;
+            spr_h = 0x1c;
             for (k6 = 1; k6 <= 5; k6++) {
                 spr_x = pods[k6].x;
                 spr_y = pods[k6].y;
@@ -770,9 +770,9 @@ page_to = page_draw;
                 v88c5a = 0;
             if (dstate) {
                 sprptr = sp7c800[dfr + v88bec];
-                spr_h = 0x1c;
+                spr_w = 0x1c;
                 spr_x = dx;
-                spr_w = 0x17;
+                spr_h = 0x17;
                 spr_y = dy;
                 spr_draw();
                 if (dt > 1) {
@@ -795,9 +795,9 @@ page_to = page_draw;
         if (phase > 1) {
             for (k7 = 1; k7 <= npod; k7++) {
                 sprptr = flags7eb24[pods[k7].g];
-                spr_h = 0xf;
+                spr_w = 0xf;
                 spr_x = pods[k7].gx;
-                spr_w = 0xd;
+                spr_h = 0xd;
                 spr_y = pods[k7].gy;
                 spr_draw();
                 pods[k7].gy += 0xe;
@@ -809,43 +809,43 @@ page_to = page_draw;
                 }
             }
         }
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         if (key_select)
-            joy88b40 = 1;
+            btn_go = 1;
         if (netgame) {
-            v7ed20 = 0x220;
-            v7ed1c = 0x2a8;
+            byte_timeout = 0x220;
+            noise_timeout = 0x2a8;
             if (netgame != 1) {
-                vk88cd5 = 0;
-                vk88cdd = 0;
-                vk88cd6 = 0;
-                vk88cd3 = 0;
-                joy88b40 = 0;
-                joy88b42 = 0;
-                joy88b44 = 0;
-                joy88b46 = 0;
+                ctl_left_v = 0;
+                ctl_right_v = 0;
+                ctl_up_v = 0;
+                ctl_down_v = 0;
+                btn_go = 0;
+                btn_fire = 0;
+                btn_brake = 0;
+                btn_hop = 0;
             }
-            v88cf0 = 0;
-            v88cf3 = 0;
+            keys_out = 0;
+            chat_out = 0;
             if (netgame == 1) {
-                if (joy88b40)
-                    v88cf0 = 1;
+                if (btn_go)
+                    keys_out = 1;
                 else
-                    v88cf0 = 0;
+                    keys_out = 0;
             }
-            net88c14 = net_key(v88cf0, v88cf3, 0);
-            if (netgame != 1 && v88cef == 1)
-                joy88b40 = 1;
-            if (net88c14) {
-                fn_1c068();
+            net_error = net_key(keys_out, chat_out, 0);
+            if (netgame != 1 && keys_in == 1)
+                btn_go = 1;
+            if (net_error) {
+                screen_keep();
                 msgbox("EXCESSIVE ERRORS!", 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
                 for (frame = 0; frame <= 0x2ff; frame++)
                     p7d718[frame] = v7d858[frame];
                 goto done;
@@ -866,11 +866,11 @@ page_to = page_draw;
             page_draw = 0x3e80;
         else
             page_draw = 0;
-        if (!joy88b40)
+        if (!btn_go)
             continue;
-        if (joy88b40 && mypod != 1)
+        if (btn_go && mypod != 1)
             break;
-        if (joy88b40 && splitscreen)
+        if (btn_go && splitscreen)
             break;
         if (mypod == 1) {
             scores_screen();
@@ -884,9 +884,9 @@ done:
 }
 
 /* ---- 0x2d264, 406 bytes: the result message (caller 0x31896 in 0x30aae) into str6aa18 with
- * v88c48 set and centred at v88b66 (8 px per character): in time trial (v88bb2 4) TIMES HAVE
+ * v88c48 set and centred at v88b66 (8 px per character): in time trial (race_class 4) TIMES HAVE
  * BEEN RECORDED, else by the place of player v88b7e the line of race v88b88 from the 0x28-byte
- * tables 0x63d44 (1st), 0x63e0c (2nd), 0x63ed4 (3rd). The case bodies keep a dead v88bb2 == 4
+ * tables 0x63d44 (1st), 0x63e0c (2nd), 0x63ed4 (3rd). The case bodies keep a dead race_class == 4
  * branch (YOU ARE (TOO) GOOD! TRY A REAL RACE!, except in race 5) that the game also has. */
 extern char praise1[][0x28], praise2[][0x28], praise3[][0x28];
 #pragma aux praise1 "_arr63d44"
@@ -896,26 +896,26 @@ extern char praise1[][0x28], praise2[][0x28], praise3[][0x28];
 void result_msg(void)
 {
     v88c48 = 1;
-    if (v88bb2 == 4)
+    if (race_class == 4)
         strcpy(str6aa18, "TIMES HAVE BEEN RECORDED");
     else {
         switch (players[v88b7e].place) {
         case 1:
-            if (v88bb2 == 4) {
+            if (race_class == 4) {
                 if (v88b88 != 5)
                     strcpy(str6aa18, "YOU ARE TOO GOOD! TRY A REAL RACE!");
             } else
                 strcpy(str6aa18, praise1[v88b88 - 1]);
             break;
         case 2:
-            if (v88bb2 == 4) {
+            if (race_class == 4) {
                 if (v88b88 != 5)
                     strcpy(str6aa18, "YOU ARE GOOD! TRY A REAL RACE!");
             } else
                 strcpy(str6aa18, praise2[v88b88 - 1]);
             break;
         case 3:
-            if (v88bb2 == 4) {
+            if (race_class == 4) {
                 if (v88b88 != 5)
                     strcpy(str6aa18, "YOU ARE GOOD! TRY A REAL RACE!");
             } else

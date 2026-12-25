@@ -112,8 +112,8 @@ void rec_marker(void)
     spr_y = CR->f06 + 0xc;
     if (curkart->f0a != 0)
         spr_y -= curkart->f10;
-    spr_h = 0x1c;
-    spr_w = 0xb;
+    spr_w = 0x1c;
+    spr_h = 0xb;
     sprptr = gn7c528;
     spr_draw();
 }
@@ -147,8 +147,8 @@ void marker_draw(short n, short y, short x, short frame, short mode)
         ok = 1;
     }
     if (v88be0 && ok) {
-        spr_h = 0x12;
-        spr_w = 0xd;
+        spr_w = 0x12;
+        spr_h = 0xd;
         spr_x = x + 5;
         spr_y = y + 0xb;
         sprptr += frame * 0xea;
@@ -165,7 +165,7 @@ void marker_draw(short n, short y, short x, short frame, short mode)
  * f126, f108 bytes apart, f112 of them) at +0x10, else marker_draw and animation 2 (f104/f12a/f114/f11e,
  * 0x18 wide ones twice with voice 0x10); k1/k2[track-1] == 3 keeps the previous one (f6e/f72). Then
  * the three tb80ae8 markers and the sparks f46/f4a. p2offset lifts everything for player 2.
- * MATCH (2026-12-23), no stand-ins: spr_w, f76, the spark pointer and the first product's frame number go through block
+ * MATCH (2026-12-23), no stand-ins: spr_h, f76, the spark pointer and the first product's frame number go through block
  * locals (LIKELY their order of creation decides the later registers, 0x2536c), the second product is f7a * f114 with f7a first,
  * and the track test is *(k2 + track - 1), which loads v7d89c before track (0x2508b). */
 struct sprset { char *spr; short f04, f06; };
@@ -182,8 +182,8 @@ void kart_draw(void)
     two = 0;
     if (twoplayer || splitscreen)
         two = 1;
-    spr_h = CR->f00;
-    spr_w = CR->f02;
+    spr_w = CR->f00;
+    spr_h = CR->f02;
     spr_x = CR->f04;
     spr_y = CR->f06;
     p7d838 = CR->f08;
@@ -215,8 +215,8 @@ void kart_draw(void)
                 spr_draw_scaled();
         } else if (v88be0)
             spr_draw_scaled();
-        spr_h = 0x26;
-        spr_w = 0x1c;
+        spr_w = 0x26;
+        spr_h = 0x1c;
         spr_x = 0x8d;
         spr_y = 0xa8;
         if (v88b7e && two)
@@ -269,11 +269,11 @@ void kart_draw(void)
             } else {
                 spr_y = CR->f06 + 0x10;
                 spr_x = CR->f04 + sets->f04;
-                spr_h = v7d89c->f10a;
+                spr_w = v7d89c->f10a;
                 {
                     short w = v7d89c->f10c;
 
-                    spr_w = w;
+                    spr_h = w;
                 }
                 if (v88b7e && two)
                     spr_y -= p2offset;
@@ -304,9 +304,9 @@ void kart_draw(void)
             if (curkart->f26 == 0) {
                 curkart->f7a = 0;
             } else {
-                spr_h = v7d89c->f116;
-                spr_w = v7d89c->f118;
-                if (spr_w == 0x18) {
+                spr_w = v7d89c->f116;
+                spr_h = v7d89c->f118;
+                if (spr_h == 0x18) {
                     voice_check(0x10);
                     if (voicebusy == 0)
                         voice_play(0x10);
@@ -342,8 +342,8 @@ void kart_draw(void)
     }
     if (v88c8c != 0 && v88c8c != -1) {
         sprptr = gn7c52c;
-        spr_h = 0x1c;
-        spr_w = 0xb;
+        spr_w = 0x1c;
+        spr_h = 0xb;
         spr_x = CR->f04 + 5;
         if (v88be0)
             for (j = 0; j <= 2; j++) {
@@ -361,8 +361,8 @@ void kart_draw(void)
             spr_x = CR->f04 + 0x1e;
         else
             spr_x = (CR->f00 >> 1) - 1 + CR->f04;
-        spr_h = 0xa;
-        spr_w = 9;
+        spr_w = 0xa;
+        spr_h = 9;
         {
             char *spark = curkart->f4a;
 
@@ -419,8 +419,8 @@ void sprites_draw(void)
                         v7d800->f66 = 1;
                 }
             }
-            spr_h = CR->f00;
-            spr_w = CR->f02;
+            spr_w = CR->f00;
+            spr_h = CR->f02;
             spr_x = CR->f04;
             spr_y = CR->f06;
             if (v88b7e && two)
@@ -548,9 +548,9 @@ void players_project(void)
         p7d764 = p7d838;
         h = *p7d764++;
         p7d838 += 2;
-        spr_w = *p7d764;
-        spr_y -= spr_w;
-        spr_h = h;
+        spr_h = *p7d764;
+        spr_y -= spr_h;
+        spr_w = h;
         if (carv[v88b72].f1a) {
             spr_y -= carv[v88b72].f20;
             if (spr_y < 0x6e)
@@ -558,27 +558,27 @@ void players_project(void)
         }
         if (spr_y > 0xc7)
             {v7d800++; continue; }
-        c -= spr_h >> 1;
+        c -= spr_w >> 1;
         v7d878 = 0;
         if (c < 0) {
             c = -c;
-            spr_h -= c;
-            if (spr_h <= 0)
+            spr_w -= c;
+            if (spr_w <= 0)
                 {v7d800++; continue; }
-            c *= spr_w + 1;
+            c *= spr_h + 1;
             c <<= 2;
             *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + (spr_h - 1) > 0x13f) {
-            n = spr_h - 1 + c - 0x13f;
-            spr_h -= n;
-            if (spr_h <= 0)
-                {v7d800++; continue; }
-        }
-        if (spr_w - 1 + spr_y > 0xc7) {
-            n = spr_w - 1 + spr_y - 0xc7;
+        } else if (c + (spr_w - 1) > 0x13f) {
+            n = spr_w - 1 + c - 0x13f;
             spr_w -= n;
             if (spr_w <= 0)
+                {v7d800++; continue; }
+        }
+        if (spr_h - 1 + spr_y > 0xc7) {
+            n = spr_h - 1 + spr_y - 0xc7;
+            spr_h -= n;
+            if (spr_h <= 0)
                 {v7d800++; continue; }
             v7d878 = 4 * n;
         }
@@ -586,8 +586,8 @@ void players_project(void)
         CR->f24 = 1;
         CR->f18 = v88b72;
         CR->f1c = v7d800->f02;
-        CR->f00 = spr_h;
-        CR->f02 = spr_w;
+        CR->f00 = spr_w;
+        CR->f02 = spr_h;
         CR->f04 = c;
         CR->f10 = d;
         CR->f06 = spr_y;
@@ -671,38 +671,38 @@ void ents_project(void)
         { int f = v7d7f4->frame; sprptr = attrs[id].data + f * n; }
         p7d764 = p7d838;
         p7d838 += 2;
-        spr_h = *p7d764++;
-        spr_w = *p7d764;
-        spr_y -= spr_w;
+        spr_w = *p7d764++;
+        spr_h = *p7d764;
+        spr_y -= spr_h;
         if (spr_y > 0xc7) {
             v7d7f4++;
             continue;
         }
-        c -= spr_h >> 1;
+        c -= spr_w >> 1;
         v7d878 = 0;
         if (c < 0) {
             c = -c;
-            spr_h -= c;
-            if (spr_h <= 0) {
+            spr_w -= c;
+            if (spr_w <= 0) {
                 v7d7f4++;
                 continue;
             }
-            c *= spr_w + 1;
+            c *= spr_h + 1;
             c <<= 2;
             *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + (spr_h - 1) > 0x13f) {
-            n = spr_h - 1 + c - 0x13f;
-            spr_h -= n;
-            if (spr_h <= 0) {
+        } else if (c + (spr_w - 1) > 0x13f) {
+            n = spr_w - 1 + c - 0x13f;
+            spr_w -= n;
+            if (spr_w <= 0) {
                 v7d7f4++;
                 continue;
             }
         }
-        if (spr_y + (spr_w - 1) > 0xc7) {
-            n = spr_w - 1 + spr_y - 0xc7;
-            spr_w -= n;
-            if (spr_w <= 0) {
+        if (spr_y + (spr_h - 1) > 0xc7) {
+            n = spr_h - 1 + spr_y - 0xc7;
+            spr_h -= n;
+            if (spr_h <= 0) {
                 v7d7f4++;
                 continue;
             }
@@ -715,8 +715,8 @@ void ents_project(void)
         CR->f1a = k;
         CR->f04 = c;
         CR->f10 = d;
-        CR->f00 = spr_h;
-        CR->f02 = spr_w;
+        CR->f00 = spr_w;
+        CR->f02 = spr_h;
         CR->f06 = spr_y;
         CR->f08 = p7d838;
         CR->f0c = (int)sprptr;
@@ -980,38 +980,38 @@ void shots_project(void)
         p7d838 = tab6e600[k];
         p7d764 = p7d838;
         p7d838 += 2;
-        spr_h = *p7d764++;
-        spr_w = *p7d764;
-        spr_y -= spr_w;
+        spr_w = *p7d764++;
+        spr_h = *p7d764;
+        spr_y -= spr_h;
         if (spr_y > 0xc7) {
             v7d874++;
             continue;
         }
-        c -= spr_h >> 1;
+        c -= spr_w >> 1;
         v7d878 = 0;
         if (c < 0) {
             { short v_ = -c; c = v_; }
-            spr_h -= c;
-            if (spr_h <= 0) {
+            spr_w -= c;
+            if (spr_w <= 0) {
                 v7d874++;
                 continue;
             }
-            c *= spr_w + 1;
+            c *= spr_h + 1;
             c <<= 2;
             *(char **)&p7d838 += c;
             c = 0;
-        } else if (c + (spr_h - 1) > 0x13f) {
-            n = spr_h - 1 + c - 0x13f;
-            spr_h -= n;
-            if (spr_h <= 0) {
+        } else if (c + (spr_w - 1) > 0x13f) {
+            n = spr_w - 1 + c - 0x13f;
+            spr_w -= n;
+            if (spr_w <= 0) {
                 v7d874++;
                 continue;
             }
         }
-        if (spr_w - 1 + spr_y > 0xc7) {
-            n = spr_w - 1 + spr_y - 0xc7;
-            spr_w -= n;
-            if (spr_w <= 0) {
+        if (spr_h - 1 + spr_y > 0xc7) {
+            n = spr_h - 1 + spr_y - 0xc7;
+            spr_h -= n;
+            if (spr_h <= 0) {
                 v7d874++;
                 continue;
             }
@@ -1026,8 +1026,8 @@ void shots_project(void)
         { short c_ = k; k = c_; }
         CR->f04 = c;
         CR->f10 = d;
-        CR->f00 = spr_h;
-        CR->f02 = spr_w;
+        CR->f00 = spr_w;
+        CR->f02 = spr_h;
         CR->f06 = spr_y;
         CR->f08 = p7d838;
         CR->f14 = v7d878;
@@ -1112,32 +1112,32 @@ void lights_project(void)
     p7d838 = tab6e470[k];
     p7d764 = p7d838;
     p7d838 += 2;
-    spr_h = *p7d764++;
-    spr_w = *p7d764;
-    spr_y -= spr_w;
+    spr_w = *p7d764++;
+    spr_h = *p7d764;
+    spr_y -= spr_h;
     if (spr_y > 0xc7)
         return;
-    c -= spr_h >> 1;
+    c -= spr_w >> 1;
     v7d878 = 0;
     if (c < 0) {
         c = -c;
-        spr_h -= c;
-        if (spr_h <= 0)
+        spr_w -= c;
+        if (spr_w <= 0)
             return;
-        c *= spr_w + 1;
+        c *= spr_h + 1;
         c <<= 2;
         *(char **)&p7d838 += c;
         c = 0;
-    } else if (spr_h - 1 + c > 0x13f) {
-        n = spr_h - 1 + c - 0x13f;
-        spr_h -= n;
-        if (spr_h <= 0)
-            return;
-    }
-    if (spr_w - 1 + spr_y > 0xc7) {
-        n = spr_w - 1 + spr_y - 0xc7;
+    } else if (spr_w - 1 + c > 0x13f) {
+        n = spr_w - 1 + c - 0x13f;
         spr_w -= n;
         if (spr_w <= 0)
+            return;
+    }
+    if (spr_h - 1 + spr_y > 0xc7) {
+        n = spr_h - 1 + spr_y - 0xc7;
+        spr_h -= n;
+        if (spr_h <= 0)
             return;
         v7d878 = n * 4;
     }
@@ -1148,8 +1148,8 @@ void lights_project(void)
     CR->f1a = k;
     CR->f04 = c;
     CR->f10 = d;
-    CR->f00 = spr_h;
-    CR->f02 = spr_w;
+    CR->f00 = spr_w;
+    CR->f02 = spr_h;
     CR->f06 = spr_y;
     CR->f08 = p7d838;
     CR->f14 = v7d878;
@@ -1166,17 +1166,17 @@ void lights_project(void)
  * 2 waits 11 ticks, 3 drives out (tb7b2d8 frames, v88c1a up by 4 to 0xc7), 4 done. The kart bobs a
  * pixel every other frame while racing. The game keeps the global spr_y in CX throughout (so do we).
  * differs (near-miss, 233 vs 233 insns, 1 real block + fixup noise): the bottom-clip test - the game
- * puts spr_w - 1 in EDX and spr_y in EAX, ours the other way round; six forms of the sum tried.
- * Iter 22 adds one more: `spr_y + spr_w - 1` (the spelling the four other project functions use at
- * src/ww.c 11036, 11136, 11417, 11532) puts the sum in EAX from spr_w as before and costs a row,
- * 10 -> 11, so it is not the game's form here. Game 0x26df2-0x26dfc is `movsx edx,[spr_w]`,
+ * puts spr_h - 1 in EDX and spr_y in EAX, ours the other way round; six forms of the sum tried.
+ * Iter 22 adds one more: `spr_y + spr_h - 1` (the spelling the four other project functions use at
+ * src/ww.c 11036, 11136, 11417, 11532) puts the sum in EAX from spr_h as before and costs a row,
+ * 10 -> 11, so it is not the game's form here. Game 0x26df2-0x26dfc is `movsx edx,[spr_h]`,
  * `movsx eax,cx`, `dec edx`, `add eax,edx`: the sum starts from spr_y. GOTCHAS "Which pseudo gets
  * EAX is a coin flip" - the only 3 real rows of this 1160-byte function are that swap.
  * Iter 95 (vbatch, 6 spellings: noparen-cond, y-first-paren, both-y-first, body-y-first, w-temp,
- * reuse-k): `(spr_w - 1) + spr_y`, `spr_w - 1 + spr_y` and `spr_y + (spr_w - 1)` compile BYTE-IDENTICAL
+ * reuse-k): `(spr_h - 1) + spr_y`, `spr_h - 1 + spr_y` and `spr_y + (spr_h - 1)` compile BYTE-IDENTICAL
  * (3 rows each), so the operand order and parentheses of this sum never reach the codegen - which
- * addend gets EAX is decided after parsing. A `w = spr_w - 1` local is 31 (it removes the game's
- * second `mov ax,[spr_w]` 0x26e06), reusing the switch local `k` 17, the y-first body 21.
+ * addend gets EAX is decided after parsing. A `w = spr_h - 1` local is 31 (it removes the game's
+ * second `mov ax,[spr_h]` 0x26e06), reusing the switch local `k` 17, the y-first body 21.
  * Found: `k = v88c42; switch (k)` (else the n/v88c42 registers swap), `(m = v7e72c, ticks2 - m)` for
  * the inlined since2(), `sprptr = gnspr[f56]; f56++;`, and f56 > 3 (not <= 3) for the kind-2 step. */
 extern int tb7b328[], tb7b2d8[], v7e72c;
@@ -1261,9 +1261,9 @@ void self_project(void)
         players[v88b7e].f56++;
     }
     p7d764 = p7d838;
-    spr_h = *p7d764++;
-    spr_w = *p7d764;
-    spr_y -= spr_w;
+    spr_w = *p7d764++;
+    spr_h = *p7d764;
+    spr_y -= spr_h;
     p7d838 += 2;
     if (curkart->f26 > 0 && curkart->f44 == 0 && curkart->f7e == 0 && v88c44 == 2) {
         if (curkart->f68) {
@@ -1272,19 +1272,19 @@ void self_project(void)
         } else
             curkart->f68 = 1;
     }
-    x -= spr_h >> 1;
+    x -= spr_w >> 1;
     if (curkart->f44 == 0) {
         if (v88c42) {
             spr_y = v88c1a;
-            if ((spr_w - 1) + spr_y > 0xc7) {
-                n = spr_w - 1 + spr_y - 0xc7;
-                spr_w -= n;
+            if ((spr_h - 1) + spr_y > 0xc7) {
+                n = spr_h - 1 + spr_y - 0xc7;
+                spr_h -= n;
                 skip = n * 4;
                 v7d878 = skip;
             }
         } else if (curkart->f26 == 0 && curkart->f56 == 5) {
             v7d878 = 0x10;
-            spr_w -= 4;
+            spr_h -= 4;
             spr_y += 4;
         }
     }
@@ -1295,8 +1295,8 @@ void self_project(void)
     CR->f18 = v88b7e;
     CR->f04 = x;
     CR->f06 = spr_y;
-    CR->f00 = spr_h;
-    CR->f02 = spr_w;
+    CR->f00 = spr_w;
+    CR->f02 = spr_h;
     CR->f08 = p7d838;
     CR->f0c = (int)sprptr;
     v88b78++;

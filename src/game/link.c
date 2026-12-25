@@ -15,7 +15,7 @@ void fn_1dac0(void)
 /* ---- 0x1dae8, 437 bytes: opens the serial link (caller 0x20943 in fn_1f858). Pauses the music with
  * a "MUSIC PAUSED" box, shows "INTERBYTE DELAY IS SET TO n" when comdelay is set (then
  * TS_SetTaskRate(comtask, 1000)), opens COM v7ec50 with the port/IRQ of its comports[] record and the
- * baud v7ebd4, waits 0x88 ticks (wait_or_key, inlined), drains the receiver and sets comopen. */
+ * baud link_baud, waits 0x88 ticks (wait_or_key, inlined), drains the receiver and sets comopen. */
 struct comport { int port; int irq; int f08; };   /* 12 bytes, 0x77240 (0x1db4b-0x1db61) */
 extern struct comport comports[];
 extern int v7ec50;                    /* the COM port number: index of comports, com_open's ECX arg (0x1dc2e: WCC's 4th parameter) */
@@ -30,13 +30,13 @@ void link_open(void)
     if (musicon) {                    /* 0x1daf0 */
         musicpaused = 1;
         music_pause();
-        fn_1c068();
+        screen_keep();
         msgbox("MUSIC PAUSED", 0);    /* 0x60048 */
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
     }
     port = comports[v7ec50].port;     /* 0x1db4b-0x1db69 */
     irq = comports[v7ec50].irq;
@@ -45,16 +45,16 @@ void link_open(void)
         itoa(comdelay, num, 10);
         strcpy(msg, "INTERBYTE DELAY IS SET TO ");
         strcat(msg, num);
-        fn_1c068();
+        screen_keep();
         msgbox(msg, 0);               /* 0x1dbdf */
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         TS_SetTaskRate(comtask, 1000);     /* 0x1dc1f */
     }
-    com_open(port, irq, v7ebd4, v7ec50);   /* 0x1dc3c: WCC passes arg3 in EBX (baud = v7ebd4) and arg4 in ECX (0x1dc2e/0x1dc35) */
+    com_open(port, irq, link_baud, v7ec50);   /* 0x1dc3c: WCC passes arg3 in EBX (baud = link_baud) and arg4 in ECX (0x1dc2e/0x1dc35) */
     wait_or_key(0x88);                /* 0x1dc41-0x1dc7d, inlined */
     while (com_getc_x() != -1)        /* 0x1dc7f */
         ;
@@ -63,13 +63,13 @@ void link_open(void)
 
 /* ---- 0x1dca0, 527 bytes: waits for the modem's CONNECT (callers 0x1e0e5 in 0x1deb0, 0x1e22d in
  * 0x1e0f4). Returns 1 after a "CONNECTED" box, 0 with "ESCAPE CANCELLED WAIT" when the wait was
- * aborted. Like modem() above, the game has the fn_1c068/fn_1c0ac pair inline five times here
+ * aborted. Like modem() above, the game has the screen_keep/screen_back pair inline five times here
  * (0x1dca1, 0x1dd03, 0x1dd47, 0x1ddc9, 0x1de25) and calls it at 0x1de6b and 0x1dea6. */
 int wait_connect(void)
 {
     int ok;
 
-    save_a = page_draw;                   /* fn_1c068, inline */
+    save_a = page_draw;                   /* screen_keep, inline */
     save_b = page_from;
     save_c = page_to;
     page_to = 48000;
@@ -79,14 +79,14 @@ int wait_connect(void)
     msgbox("WAITING FOR CONNECT", 0);
     ok = com_waitfor("CONNECT");      /* 0x1dcf6 */
     if (ok) {
-        page_from = 48000;                /* fn_1c0ac, inline */
+        page_from = 48000;                /* screen_back, inline */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
         page_from = save_b;
         page_to = save_c;
         page_draw = save_a;
-        save_a = page_draw;               /* fn_1c068, inline */
+        save_a = page_draw;               /* screen_keep, inline */
         save_b = page_from;
         save_c = page_to;
         page_to = 48000;
@@ -102,7 +102,7 @@ int wait_connect(void)
                 break;
             }
         } while (ticks < 0x88);
-        page_from = 48000;                /* fn_1c0ac, inline */
+        page_from = 48000;                /* screen_back, inline */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -112,20 +112,20 @@ int wait_connect(void)
         return 1;
     }
     if (sendfail || !ok) {            /* 0x1de14-0x1de1f */
-        page_from = 48000;                /* fn_1c0ac, inline */
+        page_from = 48000;                /* screen_back, inline */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
         page_from = save_b;
         page_to = save_c;
         page_draw = save_a;
-        fn_1c068();
+        screen_keep();
         msgbox("ESCAPE CANCELLED WAIT", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
     }
     return 0;
 }
@@ -133,7 +133,7 @@ int wait_connect(void)
 /* ---- 0x1deb0, 578 bytes: dials (caller 0x209f1 in fn_1f858). Shows "DIALING <phone>", sends
  * modemdial + the digits of phone (spaces dropped, one strcat per character), waits 0x110 ticks
  * before and after sending, then returns wait_connect(), or 0 with "CANCELLED" when a wait was
- * aborted. The fn_1c068/fn_1c0ac pair is written out on the main path and called on the cancel path
+ * aborted. The screen_keep/screen_back pair is written out on the main path and called on the cancel path
  * (as in modem and wait_connect). */
 /* The game calls com_getc at 0x1dfc2 (not inlined): com_getc_x. */
 extern char modemdial[];              /* 0x771bc, between modeminit and modemhangup (0x40 apart) */
@@ -157,7 +157,7 @@ int dial(void)
             strcat(cmd, c);
         }
     }
-    save_a = page_draw;                   /* fn_1c068, inline */
+    save_a = page_draw;                   /* screen_keep, inline */
     save_b = page_from;
     save_c = page_to;
     page_to = 48000;
@@ -170,7 +170,7 @@ int dial(void)
     wait_or_key(0x110);               /* 0x1dfcf-0x1e00b, inlined */
     sendstr(cmd);                     /* 0x1e00f */
     wait_or_key(0x110);
-    page_from = 48000;                    /* fn_1c0ac, inline */
+    page_from = 48000;                    /* screen_back, inline */
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
@@ -178,13 +178,13 @@ int dial(void)
     page_to = save_c;
     page_draw = save_a;
     if (sendfail) {                   /* 0x1e096 */
-        fn_1c068();
+        screen_keep();
         msgbox("CANCELLED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         return 0;
     }
     return wait_connect();            /* 0x1e0e5 */
@@ -195,7 +195,7 @@ int dial(void)
  * on RING "ANSWERING CALL...", sends "ATA" and returns wait_connect(). */
 int answer_call(void)
 {
-    save_a = page_draw;                   /* fn_1c068, inline */
+    save_a = page_draw;                   /* screen_keep, inline */
     save_b = page_from;
     save_c = page_to;
     page_to = 48000;
@@ -205,14 +205,14 @@ int answer_call(void)
     msgbox("WAITING FOR CALL....", 0);
     while (1) {                       /* `for (;;)` + `if (x)` costs one instruction */
         if (com_waitfor("RING") != 0) {   /* 0x1e14a; the failed wait goes to 0x1e234, after the return */
-        page_from = 48000;                    /* fn_1c0ac, inline */
+        page_from = 48000;                    /* screen_back, inline */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
         page_from = save_b;
         page_to = save_c;
         page_draw = save_a;
-        save_a = page_draw;                   /* fn_1c068, inline */
+        save_a = page_draw;                   /* screen_keep, inline */
         save_b = page_from;
         save_c = page_to;
         page_to = 48000;
@@ -221,7 +221,7 @@ int answer_call(void)
         page_copy();
         msgbox("ANSWERING CALL...", 0);   /* 0x1e1da */
         sendstr("ATA");
-        page_from = 48000;                    /* fn_1c0ac, inline */
+        page_from = 48000;                    /* screen_back, inline */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
@@ -233,20 +233,20 @@ int answer_call(void)
         if (sendfail != 0)            /* 0x1e234 */
             break;
     }
-    page_from = 48000;                    /* fn_1c0ac, inline (0x1e241) */
+    page_from = 48000;                    /* screen_back, inline (0x1e241) */
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
     page_from = save_b;
     page_to = save_c;
     page_draw = save_a;
-    fn_1c068();
+    screen_keep();
     msgbox("CANCELLED", 0);
     ticks = 0;
     ticks2 = 0;
     while (ticks <= 300)
         ;
-    fn_1c0ac();
+    screen_back();
     return 0;
 }
 
@@ -262,10 +262,10 @@ void fn_1e2cc(void)
  * side of `w88bce = 0` gives the game's order. The cuts are stand-ins: the original had block ends there,
  * what made them is unknown (if/else with equal arms, a ternary, a one-pass loop, do-while: 1-8 rows).
  * pcx_blit takes no arguments (pushal..popal); page_draw is saved in a short (0x1e472). */
-/* ---- 0x1e2e4, 1013 bytes: the demo races. mode 3 when the menus sit idle (v7ed0c >= 500, callers
+/* ---- 0x1e2e4, 1013 bytes: the demo races. mode 3 when the menus sit idle (idle_frames >= 500, callers
  * 0x1faaf/0x1fb04), mode 1 from a menu entry (0x20f48). The mode picks the picture set ("OR"/"INT",
  * rec7c208[1..n] = "<set><i>.PCX" for n = 11/8/1) and the starting group/class (v7ec5c, v7ec58).
- * Then, with v7ee58/v7ee5a saved and forced to 2/1, it runs one single-player race (0x2fd8c with
+ * Then, with detail_full/engine saved and forced to 2/1, it runs one single-player race (0x2fd8c with
  * countplays = 1) per pass, rotating the driver v7ec60 through 0-7, until a race sets v7ec68 or
  * v7ec58 passes 5. */
 extern short w88c98, w88c9a, w88bce, w88c08;
@@ -281,7 +281,7 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
     short k;
 
     w88c98 = 0;
-    v7edb0 = 0;
+    kid_mode = 0;
     switch (mode) {                   /* 0x1e304: the tree 2 / <2 / 3 */
     case 1:
         v7ec5c = 2;
@@ -310,21 +310,21 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         strcat(rec7c208[i].f00, ".PCX");
     }
     v7d998 = (mode == 3) + 2;         /* 0x1e450-0x1e485 */
-    v88b4a = 0;
-    s58 = v7ee58;
-    s5a = v7ee5a;
-    v7ee58 = 2;
-    v7ee5a = 1;
+    pcx_skip = 0;
+    s58 = detail_full;
+    s5a = engine;
+    detail_full = 2;
+    engine = 1;
     {
         short fs;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         fs = page_draw;
         pcx_blit();    /* 0x1e49d */
         page_draw = fs;
     }
-    v7ecb4 = 0;
-    detail_lvl = v7ee58;
-    v7ea58 = v7ee5a;
+    cup_offset = 0;
+    detail_lvl = detail_full;
+    race_engine = engine;
     for (;;) {
         netvoices = 0;                /* 0x1e4d2 */
         v7ec90 = 0;
@@ -340,9 +340,9 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         twoplayer = 0;
         splitscreen = 0;
         v88c58 = 0;
-        v88b9e = 0;
+        escaped = 0;
         v7ec68 = 0;
-        v88bb2 = 1;
+        race_class = 1;
         v684e0 = 0;
         v685e4 = 0;
         players[0].f1e = 0;           /* 0x1e545-0x1e582: eight stores, no loop */
@@ -353,7 +353,7 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         players[5].f1e = 0;
         players[6].f1e = 0;
         players[7].f1e = 0;
-        v88bb6 = v7ec5c;
+        race_cup = v7ec5c;
         v88b88 = v7ec58;
         strcpy(cls_name, "");
         for (k = 0; k <= 1; k++) {
@@ -377,9 +377,9 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
             break;
         if (++v7ec58 > 5)             /* 0x1e626 */
             break;
-        v88b4a = 0;
+        pcx_skip = 0;
         page_draw = 0;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         pcx_blit();                     /* 0x1e64d */
         page_to = 0x3e80;
         page_draw = 0;
@@ -391,13 +391,13 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
             while (key88ccd)
                 ;
         }
-        fade_in((unsigned char *)v7d85c);               /* 0x1e695 */
+        fade_in((unsigned char *)main_pal);               /* 0x1e695 */
     }
     v7d998 = 0;                       /* 0x1e69f */
     v88bda = 1;
-    v7ee58 = s58;
-    v7ee5a = s5a;
-    detail_lvl = v7ee58;                  /* re-read as the setup does: movsx eax,di (0x1e6c0) */
-    v7ea58 = v7ee5a;
+    detail_full = s58;
+    engine = s5a;
+    detail_lvl = detail_full;                  /* re-read as the setup does: movsx eax,di (0x1e6c0) */
+    race_engine = engine;
 }
 

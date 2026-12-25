@@ -1,3 +1,91 @@
+void fn_16ca0(void)
+{
+    short i;
+
+    switch (detail_lvl) {
+    case 1:
+        v88c7c = 0x28;
+        break;
+    case 2:
+        v88c7c = 0x24;
+        break;
+    case 3:
+        v88c7c = 0x20;
+        break;
+    default:
+        break;
+    }
+    if (twoplayer != 0 || netvoices != 0)
+        v88c7c = 0x24;
+    v88c54 = 0x78;
+    i = race_engine_s;
+    v88c7a = v88c7c >> 1;
+    if (i == 2) {
+        for (i = 0; i <= 199; i++)
+            w7e730[i] = w7e584[i];
+    } else {
+        for (i = 0; i <= 199; i++)
+            w7e730[i] = w7e8c4[i];
+    }
+    v7ea5c = v7ed08;
+}
+
+extern short arr16[];               /* 0x6AA90: per-vehicle state shorts (0x68 stride) */
+extern short order_a[], order_b[];  /* 0x7D7CC / 0x7D7E0: start order tables */
+extern short v70720[];              /* 0x70720 (indexed table) */
+
+void fn_1bf00(void);
+
+struct trkline { short *pts; short n, f06; };
+extern struct trkline trklines[];
+#pragma aux trklines "_arr72350"
+extern struct trkline *v7d7f8;
+
+/* differs (4 rows, 324 bytes = the game's length; 22 rows are the masked-fixup artefact
+ * [reg - @]/[reg + @]): the a <= 1 arm loads pts first, the game f06 and n first and pts last
+ * (0x16d8b-0x16d9a). Iter 102 vbatch 8 variants (.work/vbatch/fn_16d68.py): the other five orders of
+ * the three stores cost 5, 5, 7, 12 and 12 rows, so the written f1a / f10 / f5e is the closest of
+ * all six, and dropping the `(int)` cast, moving the f1c store last or an explicit `short nn` for
+ * v7d7f8->n emit the same bytes as this - the pair swap is 9.5b's schedule, not the source's.
+ * All 6 orders of the three stores, f1c stored first, f1c re-read as the index,
+ * *(int *)v7d7f8 and permute.py (20 rounds) leave it. Iter 37 rewrite (58 -> 26): named fields
+ * instead of WS/WI absolute addresses (the game addresses players[] through fixups), v7d7f8 itself
+ * as the trkline pointer (the game caches it in ESI and stores it once at the exit), and the inner
+ * refresh works on players[a] (0x16e0b `mov edx,eax`) - the old C used players[a - 1] there. */
+void fn_16d68(int a, int b, int face)   /* arg regs: EAX, EDX, EBX */
+{
+    int i;
+
+    if (a <= 1) {
+        v7d7f8 = &trklines[(short)face];
+        players[1].f1c = face;
+        players[1].f1a = v7d7f8->f06;
+        i = (int)v7d7f8->pts;   /* through i, loaded before the count (iter 107 astperm: 4 -> 0) */
+        players[1].f10 = v7d7f8->n;
+        players[1].f5e = i;
+    } else {
+        v7d7f8 = &trklines[players[a - 1].f1c];
+        players[a].f1a = v7d7f8->f06;
+        players[a].f5e = players[a - 1].f5e;
+        players[a].f10 = players[a - 1].f10;
+        players[a].f1c = players[a - 1].f1c;
+        for (i = 1; i <= b; i++) {
+            players[a].x = *(short *)players[a].f5e;
+            players[a].f5e += 2;
+            players[a].y = *(short *)players[a].f5e;
+            players[a].f5e += 2;
+            if (--players[a].f10 == 0) {
+                if (++players[a].f1c > v88b7a)
+                    players[a].f1c = 0;
+                v7d7f8 = &trklines[players[a].f1c];
+                players[a].f1a = v7d7f8->f06;
+                players[a].f5e = (int)v7d7f8->pts;
+                players[a].f10 = v7d7f8->n;
+            }
+        }
+    }
+}
+
 void fn_16f90(void);
 
 /* MATCH (iter 36): nplayers is the working variable (no local copy); the game caches it in SI
@@ -321,7 +409,7 @@ void fn_17888(char *s, short y)
  * MATCH (2026-12-23): numbuf (declared first, esp+0) goes to itoa directly, v7eb00 is read into a local before fread's
  * other arguments (0x182b2), and a block cut stands before `myplayer = mp`; the cut is a stand-in. */
 
-extern short v88bd0, v88b88, v7eb82, v88bd6, v88b4a, v88c90;
+extern short v88bd0, v88b88, v7eb82, v88bd6, pcx_skip, v88c90;
 extern int v7ed98, v7ec80, v7eb00;
 extern char *v7eb54;
 extern char *lapdata;
@@ -352,9 +440,9 @@ void fn_17928(void)
     int eax;
     short mp;
 
-    v7ecc4 = 0;
-    v7ed20 = 0x440;
-    v7ed1c = 0x2a8;
+    net_calls = 0;
+    byte_timeout = 0x440;
+    noise_timeout = 0x2a8;
     v7ed98 = 0;
     if (twoplayer || splitscreen) {
         v88bde = 1;
@@ -390,7 +478,7 @@ setdone:;
             WI(placeic_c + edx) = eax;  eax += 0x27e;
         } while (edx != 0x20);
     }
-    switch ((short)v88bb6 + v7ecb4 - 1) {
+    switch ((short)race_cup + cup_offset - 1) {
     case 0:
         strcpy((char *)lit80ace, "BRONZEM.SP");
         v7ed98 = 1;
@@ -478,8 +566,8 @@ setdone:;
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
-            v88b4a = 0;
-            p7d714 = p6a980;
+            pcx_skip = 0;
+            pcx_src = screen2;
             page_draw = 0;
             pcx_blit();
             page_draw = 0;
@@ -487,9 +575,9 @@ setdone:;
         if (netvoices)
             duck_screen(0);
         v88bd6 = datfind((char *)lit6a4b8);
-        fread(p6a980, 0x6400, 1, datfile);
+        fread(screen2, 0x6400, 1, datfile);
         if (v7d998 == 0 || v7d998 == 3) {
-            v7eb54 = p6a980;
+            v7eb54 = screen2;
             horizon_upload();
         }
         page_from = 0;
@@ -506,14 +594,14 @@ setdone:;
         if (v7d998 != 3 && v7ec80 == 0)
             fade_in((unsigned char *)p7d718);
     }
-    v88b9e = 0;
+    escaped = 0;
     if (v7d998)
         goto demo;
     if (v7ec80)
         goto music;
     if (netgame == 0) {
         r = fn_27920(1);
-        v88b9e = r;
+        escaped = r;
         if (r)
             return;
         goto music;
@@ -528,27 +616,27 @@ setdone:;
     if (netgame == 1) {
         msgbox("PRESS FIRE", 0);
         r = fn_27920(1);
-        v88cf3 = 0;
-        v88b9e = r;
+        chat_out = 0;
+        escaped = r;
         if (r)
-            v88cf0 = 0x7e;
+            keys_out = 0x7e;
         else
-            v88cf0 = 1;
-        net88c14 = net_key(v88cf0, v88cf3, 0);
-        if (net88c14 == 0) {
+            keys_out = 1;
+        net_error = net_key(keys_out, chat_out, 0);
+        if (net_error == 0) {
             t = ticks;
             while (ticks - t < 0x3c)
                 ;
-            if (v88b9e)
+            if (escaped)
                 return;
         }
     } else {
         msgbox("WAITING FOR PLAYER ONE TO PRESS FIRE", 0);
-        net88c14 = net_key(0, 0, 0);
+        net_error = net_key(0, 0, 0);
         t = ticks;
         while (ticks - t < 0x3c)
             ;
-        if (v88cef == 0x7e && net88c14 == 0) {
+        if (keys_in == 0x7e && net_error == 0) {
             page_from = 0xbb80;
             page_draw = page_shown;
             page_to = page_shown;
@@ -556,14 +644,14 @@ setdone:;
             page_from = save_b;
             page_to = save_c;
             page_draw = save_a;
-            fn_1c068();
+            screen_keep();
             msgbox("REMOTE PRESSED ESCAPE", 0);
             ticks = 0;
             ticks2 = 0;
             while (ticks <= 0x12c)
                 ;
-            fn_1c0ac();
-            v88b9e = 1;
+            screen_back();
+            escaped = 1;
             return;
         }
     }
@@ -574,16 +662,16 @@ setdone:;
     page_from = save_b;
     page_to = save_c;
     page_draw = save_a;
-    if (net88c14 == 0)
+    if (net_error == 0)
         goto music;
-    fn_1c068();
+    screen_keep();
     msgbox("EXCESSIVE ERRORS!!", 0);
     ticks = 0;
     ticks2 = 0;
     while (ticks <= 0x12c)
         ;
-    fn_1c0ac();
-    v88b9e = 1;
+    screen_back();
+    escaped = 1;
     return;
 demo:
     if (v7d998 == 2 || v7d998 == 3) {

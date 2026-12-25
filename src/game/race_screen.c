@@ -1,6 +1,6 @@
 /* ---- status bar */
 
-extern char pnames[][12];
+extern char driver_names[][12];
 extern short v88ca0, v88bde, v7eb80, netgame;
 extern int v7ec7c;
 extern char *img7eb5c, *img7eb3c, *img7d83c, *img7eb60, *img7d814, *img7d810;
@@ -18,8 +18,8 @@ void draw_status(void)
     if (v88ca0) {
         spr_x = 0;
         spr_y = 0x3C;
-        spr_h = 0x4E;
-        spr_w = 0x32;
+        spr_w = 0x4E;
+        spr_h = 0x32;
         sprptr = img7eb5c;
         spr_draw();
         if (v88ca0 == 1) {
@@ -35,9 +35,9 @@ void draw_status(void)
     if (v88bde) {
         spr_x = 4;
         spr_y = 1;
-        strcpy(buf, pnames[v88c6a]);
+        strcpy(buf, driver_names[v88c6a]);
         print_at(spr_x, spr_y, buf, 0);
-        strcpy(buf, pnames[myplayer]);
+        strcpy(buf, driver_names[myplayer]);
         spr_x = 4;
         spr_y = 0x65;
         print_at(spr_x, spr_y, buf, 0);
@@ -46,9 +46,9 @@ void draw_status(void)
             spr_x = 4;
             spr_y = 0x32;
             if (v7eb80)
-                strcpy(buf, pnames[myplayer]);
+                strcpy(buf, driver_names[myplayer]);
             else
-                strcpy(buf, pnames[v88c6a]);
+                strcpy(buf, driver_names[v88c6a]);
             if (twoplayer)
                 ;                       /* no code; cuts the block, see the note */
             {
@@ -58,15 +58,15 @@ void draw_status(void)
             }
             spr_x = 0x11;
             spr_y = 6;
-            spr_h = 0x26;
-            spr_w = 0x29;
+            spr_w = 0x26;
+            spr_h = 0x29;
             sprptr = img7d83c;
             spr_draw();
             if (netvoices) {
                 spr_x = 0x1A;
                 spr_y = 0xE;
-                spr_h = 0x13;
-                spr_w = 0xE;
+                spr_w = 0x13;
+                spr_h = 0xE;
                 sprptr = img7eb60;
                 spr_draw();
             }
@@ -75,26 +75,26 @@ void draw_status(void)
             if (!twoplayer) {
                 spr_x = 0x44;
                 spr_y = 6;
-                spr_h = 0x41;
-                spr_w = 0x13;
+                spr_w = 0x41;
+                spr_h = 0x13;
                 sprptr = img7d814;
                 spr_draw();
             } else {
                 spr_x = 4;
                 spr_y = 0xB;
                 if (netgame == 1)
-                    strcpy(buf, pnames[myplayer]);
+                    strcpy(buf, driver_names[myplayer]);
                 else
-                    strcpy(buf, pnames[v88c6a]);
+                    strcpy(buf, driver_names[v88c6a]);
                 print_at(spr_x, spr_y, buf, 0);
                 spr_x = 0x4A;
                 print_at(spr_x, spr_y, "SCORE", 0);
                 spr_x = 4;
                 spr_y += 0x1E;
                 if (netgame == 1)
-                    strcpy(buf, pnames[v88c6a]);
+                    strcpy(buf, driver_names[v88c6a]);
                 else
-                    strcpy(buf, pnames[myplayer]);
+                    strcpy(buf, driver_names[myplayer]);
                 print_at(spr_x, spr_y, buf, 0);
                 v7ec7c = spr_y;
                 spr_x = 0x4A;
@@ -103,14 +103,14 @@ void draw_status(void)
         }
         spr_x = 0x92;
         spr_y = 6;
-        spr_h = 0x3D;
-        spr_w = 0x13;
+        spr_w = 0x3D;
+        spr_h = 0x13;
         sprptr = img7d810;
         spr_draw();
     }
     if (v7d998 == 3)
         print_at(0xE8, 6, "DEMO MODE ", 0);
-    if (!twoplayer && !splitscreen && !netvoices && v88bb2 == 4)
+    if (!twoplayer && !splitscreen && !netvoices && race_class == 4)
         print_at(0xE8, 6, "TIME TRIAL", 0);
 }
 
@@ -118,9 +118,9 @@ void draw_status(void)
 
 struct rec14 { char f00[0x14]; };
 extern struct rec14 rec7c208[];
-extern short v88b72, v88c8e, v88b4a, v88bf4, v88b78, v88c38, v7eb82;
+extern short v88b72, v88c8e, pcx_skip, v88bf4, v88b78, v88c38, v7eb82;
 extern volatile char key88ccd;
-extern char *pal7d850, *p6a97c, *p7d714, *p7d718;
+extern char *pal7d850, *p6a97c, *pcx_src, *p7d718;
 extern char arr79a28[];
 extern char *p7d86c;
 extern char *palptr;
@@ -128,7 +128,7 @@ void getpalette(void);
 void page_copy(void);
 void pcx_load(char *name, int n);
 void fade_out(char *p);
-void pcx_blit(void);                  /* asm 0x375cd: pushal..popal, no arguments, reads p7d714; every register survives */
+void pcx_blit(void);                  /* asm 0x375cd: pushal..popal, no arguments, reads pcx_src; every register survives */
 void view_box(void);
 void floor_draw(void);
 void players_frames(void);
@@ -159,9 +159,9 @@ void frame_draw(void)
         getpalette();
         fade_out(pal7d850);
     }
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 16000;
-    p7d714 = p6a97c;
+    pcx_src = p6a97c;
     pcx_blit();
     page_draw = 16000;
     if (v7d998 != 0 && v7d998 != 3) {
@@ -285,17 +285,17 @@ void ani_draw(void)
 {
     sprptr = anip1 + aniframe * (72 * 80);
     spr_x = ani7ea98;
-    spr_w = 0x48;
+    spr_h = 0x48;
     spr_y = ani7eb0c;
-    spr_h = 0x50;
+    spr_w = 0x50;
     if (spr_y <= 199)
         drawsprite_clip();
     if (ani7ea8c) {
         sprptr = anip2;
         spr_x = ani7ea94;
-        spr_h = 0x19;
+        spr_w = 0x19;
         spr_y = ani7ea9c;
-        spr_w = 0xF;
+        spr_h = 0xF;
         if (ani7ea8c == 1) {
             ani7ea8c = 2;
             spr_x++;

@@ -30,11 +30,11 @@ void fn_1e6dc(void)
  * limit and `step` change places, and the declaration order and the copies below were found with tools/wcc95/slotsearch.py.
  * The self-copies are weight stand-ins without code; the 1994 declaration order is not known from this. */
 /* ---- 0x1e760, 1922 bytes: the SOUND VOLUMES screen (caller 0x21198 in fn_1f858). Rows are indexed
- * from 1 like mrows: MUSIC when musicready, SOUND FX and ENGINE FX when sfxsoft, kind[] 1/2/3.
+ * from 1 like menu_rows: MUSIC when musicready, SOUND FX and ENGINE FX when sfxsoft, kind[] 1/2/3.
  * Each row's volume is a bar of (vol / 5) clamped to 1..0x33, times 4 pixels (box_draw); a blinking
  * cursor (gn7eae4) marks the selected row while fn_1e6dc keeps the test sample looping. Left and
  * right change the volume by 5 within 5..255 and apply it at once; up and down move the row; ESC
- * (key88cd0) saves the config. */
+ * (last_scan) saves the config. */
 extern int v7e724;                    /* 0x7e724: ticks at the start of a frame (0x1eadf) */
 
 void volume_menu(void)
@@ -54,13 +54,13 @@ void volume_menu(void)
     char buf[0x50];                   /* esp+0xa0: the centred help lines */
 
     if (!musicready && !sfxsoft) {    /* 0x1e76c */
-        fn_1c068();
+        screen_keep();
         msgbox("BOTH SOUND DEVICES SET TO NONE!", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         return;
     }
     netvoices = 0;                    /* 0x1e7c5 */
@@ -69,11 +69,11 @@ void volume_menu(void)
     splitscreen = 0;
     blink = 0;
     v88bda = 0;
-    v88b9e = 0;
-    v88b4a = 0;
+    escaped = 0;
+    pcx_skip = 0;
     {
         short fs;
-        p7d714 = p6a978;
+        pcx_src = screen0;
         fs = page_draw;
         pcx_blit();    /* 0x1e824 */
         page_draw = fs;
@@ -148,13 +148,13 @@ void volume_menu(void)
                 vol = 1;
             if (vol > 0x33)
                 vol = 0x33;
-            spr_h = vol * 4;
-            spr_w = 5;
+            spr_w = vol * 4;
+            spr_h = 5;
             ink = 0x2c;
             border = 0x26;
             box_draw();                 /* 0x1ebc2: the bar */
             if (i == sel)
-                { int q = spr_x; barx = q + (spr_h - 2); }
+                { int q = spr_x; barx = q + (spr_w - 2); }
         }
         spr_x = barx;
         /* 0x1ebf1 */
@@ -165,8 +165,8 @@ void volume_menu(void)
             spr_y += 2;
         } else
             blink = 1;
-        spr_h = 0xc;
-        spr_w = 0xd;
+        spr_w = 0xc;
+        spr_h = 0xd;
         sprptr = gn7eae4;
         spr_draw();                 /* 0x1ec64 */
         page_show();
@@ -187,9 +187,9 @@ void volume_menu(void)
         }
         /* 0x1ecac-0x1ecca */
         ticks2++;
-        if (key88cd0 == 1)            /* 0x1ecd2 */
+        if (last_scan == 1)            /* 0x1ecd2 */
             break;
-        { unsigned v_ = v7d8ac; v7d8a4 = v_; }
+        { unsigned v_ = keys_one; player_keys = v_; }
         ctl_setup(0);
         buttons_poll();                     /* 0x1ecf0 */
         changed = 0;
@@ -203,14 +203,14 @@ void volume_menu(void)
             case 3: vol = enginevol; break;
             }
         }
-        if (key88cd5 || v7b6d9) {     /* left */
+        if (ctl_left || v7b6d9) {     /* left */
             vol -= 5;
             blink = 0;
             if (vol < 5)
                 vol = 5;
             changed = 1;
         }
-        if (key88cdd || v7b6db) {     /* right */
+        if (ctl_right || v7b6db) {     /* right */
             blink = 0;
             vol += 5;
             changed = 1;
@@ -244,24 +244,24 @@ void volume_menu(void)
                 break;
             }
         }
-        if (key88cd6 || key_up) {   /* up, 0x1ee50 */
+        if (ctl_up || key_up) {   /* up, 0x1ee50 */
             blink = 0;
             if (sel > 1)
                 sel--;
         }
-        if (key88cd3 || key_down) {   /* down, 0x1ee73 */
+        if (ctl_down || key_down) {   /* down, 0x1ee73 */
             blink = 0;
             if (sel < n)
                 sel++;
         }
     }
-    while (key88cd0 == 1)             /* 0x1eea2 */
+    while (last_scan == 1)             /* 0x1eea2 */
         ;
     if (sfxsoft)
         FX_StopAllSounds();
     save_config(1);                   /* 0x1eebe */
     v88bda = 0;
-    v88b9e = 0;
+    escaped = 0;
 }
 
 /* ---- 0x1eee4, 201 bytes: prints n centred credit lines from line `first` (1-based) at y 0x4c, 10
@@ -307,9 +307,9 @@ void credits_page(int n, int first)
  * (credits_page); on each, a driver's face (faces[face].img[frame], frames 0-7) walks along the
  * printed lines - right along one line, left along the next, skipping empty lines and switching to
  * the next driver at each line - then runs in place for 0x88 ticks2 or until a key or button.
- * ESC (key88cd0) leaves at any point.
+ * ESC (last_scan) leaves at any point.
  * MATCH (2026-12-23): 11 rows were three scheduler ties (the later statement wins): `page = 1` after credits_page, spr_y
- * before spr_h in both draws; plus the weight of `first` and `y` (self-copies) and spr_y through a local in the first draw.
+ * before spr_w in both draws; plus the weight of `first` and `y` (self-copies) and spr_y through a local in the first draw.
  * The self-copies are stand-ins for uses the source had, not known source. */
 void credits_screen(void)
 {
@@ -320,9 +320,9 @@ void credits_screen(void)
     first = 1;
     save = page_draw;
     pcx_load("CHECK.PCX", 2);   /* 0x1efd9 */
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0x7d00;
-    p7d714 = p6a980;
+    pcx_src = screen2;
     pcx_blit();
     page_draw = 0xbb80;
     page_from = 0x7d00;
@@ -351,9 +351,9 @@ void credits_screen(void)
                 spr_x = x;
             else
                 spr_x = x + 0x26;
-            spr_h = 8;
-            spr_y = cboxes[k].y;
             spr_w = 8;
+            spr_y = cboxes[k].y;
+            spr_h = 8;
             sprptr = p6a97c;
             spr_grab();              /* 0x1f0bd */
             page_draw = 0x7d00;
@@ -367,8 +367,8 @@ void credits_screen(void)
 
                 spr_y = top;
             }
-            spr_h = 0x26;
-            spr_w = 0x1c;
+            spr_w = 0x26;
+            spr_h = 0x1c;
             sprptr = faces[face].img[frame];
             spr_x = x;
             spr_draw();             /* 0x1f121 */
@@ -384,7 +384,7 @@ void credits_screen(void)
                 page_draw = 0;
             while (ticks <= 4)
                 ;
-            if (key88cd0 == 1)        /* 0x1f172 */
+            if (last_scan == 1)        /* 0x1f172 */
                 return;
             if (++frame > 7)
                 frame = 0;
@@ -437,9 +437,9 @@ void credits_screen(void)
                 y = k_y;
             }
             sprptr = faces[face].img[frame];
-            spr_h = 0x26;
+            spr_w = 0x26;
             spr_x = x;
-            spr_w = 0x1c;
+            spr_h = 0x1c;
             spr_draw();
             page_show();
             if (key88ccd) {
@@ -456,24 +456,24 @@ void credits_screen(void)
                 page_draw = 0;
             if (ticks2 > 0x88)        /* 0x1f331 */
                 break;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            v7d8a4 = v7d8ac;
-            joy88b46 = 0;
+            btn_go = 0;
+            btn_fire = 0;
+            btn_brake = 0;
+            player_keys = keys_one;
+            btn_hop = 0;
             buttons_poll();
-            if (key_select || joy88b40 || joy88b42 || joy88b44 || joy88b46)
+            if (key_select || btn_go || btn_fire || btn_brake || btn_hop)
                 break;
-            if (key88cd0 == 1)
+            if (last_scan == 1)
                 return;
             if (++frame > 7)
                 frame = 0;
         }
-        v88b4a = 0;                   /* 0x1f3c3 */
+        pcx_skip = 0;                   /* 0x1f3c3 */
         first += 12;
         save = page_draw;
         page_draw = 0x7d00;
-        p7d714 = p6a980;
+        pcx_src = screen2;
         pcx_blit();
         page_draw = 0xbb80;
         page_from = 0x7d00;
@@ -489,7 +489,7 @@ void credits_screen(void)
 
 /* ---- 0x1f43c, 803 bytes: the link game menu (caller 0x1f9d9 in fn_1f858). Mode: RACE HEAD TO HEAD
  * (v7ed9c 1), RACE WITH ALL CARS (2), SHOOT OUT GAME (net88c22 3) or TERMINATE LINK (net88c22 4);
- * then SPLIT SCREEN or FULL SCREEN (v88bd0). Each side sends its detail level (v774de split, v7ee58
+ * then SPLIT SCREEN or FULL SCREEN (v88bd0). Each side sends its detail level (detail_split split, detail_full
  * full) with net_key, keeps the lower detail of the two (the higher number) in w88cb8 and says which. */
 extern int v7ed9c;
 extern short w88cb8;
@@ -499,109 +499,109 @@ void link_menu(void)
     short sel;                        /* EDX after the second menu */
 
     do {
-        strcpy(&mnames[0], " RACE HEAD TO HEAD  ");    /* 0x1f441 */
-        v88b9e = 0;
-        strcpy(&mnames[0x3c], " RACE WITH ALL CARS ");
-        v88bb0 = 0x10;
-        v7ed20 = 0x198;
-        v7ed1c = 0x198;
-        strcpy(&mnames[0x78], " SHOOT OUT GAME     ");
-        strcpy(&mnames[0xb4], " TERMINATE LINK     ");
-        v88c80 = 1;
-        v88c80 = menu(4, v88bda, 0, 0);           /* 0x1f4c8 */
+        strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");    /* 0x1f441 */
+        escaped = 0;
+        strcpy(&menu_text[0x3c], " RACE WITH ALL CARS ");
+        menu_kind = 0x10;
+        byte_timeout = 0x198;
+        noise_timeout = 0x198;
+        strcpy(&menu_text[0x78], " SHOOT OUT GAME     ");
+        strcpy(&menu_text[0xb4], " TERMINATE LINK     ");
+        menu_choice = 1;
+        menu_choice = menu(4, v88bda, 0, 0);           /* 0x1f4c8 */
         if (v88bda)
             v88bda = 0;
-        if (net88c14)
+        if (net_error)
             return;
-        if (v88c80 == 4) {
+        if (menu_choice == 4) {
             net88c22 = 4;
             return;
         }
-        if (v88c80 == 1) {
+        if (menu_choice == 1) {
             v7ed9c = 1;
             net88c22 = 2;
         }
-        if (v88c80 == 2) {
+        if (menu_choice == 2) {
             v7ed9c = 2;
             net88c22 = 2;
         }
-        if (v88c80 == 3)
+        if (menu_choice == 3)
             net88c22 = 3;
         v88bd0 = 1;
-        strcpy(&mnames[0], " SPLIT SCREEN MODE ");     /* 0x1f559 */
-        v88bb0 = 0xd;
-        strcpy(&mnames[0x3c], " FULL SCREEN MODE  ");
-        v88c80 = 1;
+        strcpy(&menu_text[0], " SPLIT SCREEN MODE ");     /* 0x1f559 */
+        menu_kind = 0xd;
+        strcpy(&menu_text[0x3c], " FULL SCREEN MODE  ");
+        menu_choice = 1;
         sel = menu(2, 0, 0, 0);                   /* 0x1f5a1 */
         v88bd0 = sel;
-        if (net88c14)
+        if (net_error)
             return;
-    } while (v7ecc0 != 0);                        /* 0x1f5bc */
+    } while (esc_pressed != 0);                        /* 0x1f5bc */
     if (sel == 2)
         v88bd0 = 0;
     if (v88bd0 != 0)
-        w88cb8 = v774de;
+        w88cb8 = detail_split;
     else
-        w88cb8 = v7ee58;
-    net88c14 = net_key((unsigned char)w88cb8, 0, 0);   /* 0x1f601 */
+        w88cb8 = detail_full;
+    net_error = net_key((unsigned char)w88cb8, 0, 0);   /* 0x1f601 */
     {
         int start = ticks;
         while (ticks - start < 0x46)
             ;
     }
-    if (net88c14)
+    if (net_error)
         return;
-    if (v88cef > w88cb8)                          /* 0x1f62c: the other side's level */
-        w88cb8 = v88cef;
+    if (keys_in > w88cb8)                          /* 0x1f62c: the other side's level */
+        w88cb8 = keys_in;
     switch (w88cb8) {                             /* 0x1f643: the tree 2 / <2 / 3 */
     case 1:
-        fn_1c068();
+        screen_keep();
         msgbox("HIGH DETAIL SELECTED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         break;
     case 2:
-        fn_1c068();
+        screen_keep();
         msgbox("MEDIUM DETAIL SELECTED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         break;
     case 3:
-        fn_1c068();
+        screen_keep();
         msgbox("LOW DETAIL SELECTED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         break;
     }
     cars[0].fd0 = 0;                              /* 0x1f731 */
     cars[1].fd0 = 0;
-    v7ed20 = 0x440;
-    v7ed1c = 0x2a8;
+    byte_timeout = 0x440;
+    noise_timeout = 0x2a8;
 }
 
 /* ---- 0x1f760, 196 bytes: fills the main menu's nine rows (callers 0x1f963, 0x1f9a1, 0x1fa7d in
  * fn_1f858). " COMM#BAT~ PLAY" is the game's own spelling of the row text (0x61118). */
 void main_menu_names(void)
 {
-    strcpy(&mnames[0], " SINGLE PLAYER RACING ");
-    strcpy(&mnames[0x3c], " TWO PLAYER RACE      ");
-    strcpy(&mnames[0x78], " TWO PLAYER SHOOT OUT ");
-    strcpy(&mnames[0xb4], " WACKY DUCK SHOOT     ");
-    strcpy(&mnames[0xf0], " COMM#BAT~ PLAY       ");
-    strcpy(&mnames[0x12c], " GAME OPTIONS         ");
-    strcpy(&mnames[0x168], " WACKY WHEELS INFO    ");
-    strcpy(&mnames[0x1a4], " ORDERING INFO        ");
-    v88bb0 = 1;                       /* 0x1f812, inside the last copy's unit */
-    strcpy(&mnames[0x1e0], " LEAVE GAME           ");
+    strcpy(&menu_text[0], " SINGLE PLAYER RACING ");
+    strcpy(&menu_text[0x3c], " TWO PLAYER RACE      ");
+    strcpy(&menu_text[0x78], " TWO PLAYER SHOOT OUT ");
+    strcpy(&menu_text[0xb4], " WACKY DUCK SHOOT     ");
+    strcpy(&menu_text[0xf0], " COMM#BAT~ PLAY       ");
+    strcpy(&menu_text[0x12c], " GAME OPTIONS         ");
+    strcpy(&menu_text[0x168], " WACKY WHEELS INFO    ");
+    strcpy(&menu_text[0x1a4], " ORDERING INFO        ");
+    menu_kind = 1;                       /* 0x1f812, inside the last copy's unit */
+    strcpy(&menu_text[0x1e0], " LEAVE GAME           ");
 }
 
 /* ---- 0x1f858-0x2130c, 0x1ab5 bytes: the main menu dispatcher (no callers in the code: entered from
@@ -614,7 +614,7 @@ void main_menu_names(void)
  * MATCH (2026-12-24; 62 -> 0 rows). What was wrong before: each failure of the modem branches closes the port
  * itself (`if (comopen)` stands four times: 0x20993, 0x209ff, 0x20a24, 0x20b33), and `out:` stands inside the
  * failed-sync branch, before the success path 0x20b84 (a `fail:` label at the end gave 0x20b27 a long jump);
- * baud_menu returns an int; FADE stores p7d714 before it reads page_draw and has its own variable each time.
+ * baud_menu returns an int; FADE stores pcx_src before it reads page_draw and has its own variable each time.
  * Stand-ins, all needed: five empty `if (k) ;` that end a block (without the first two the 9 of `m` is folded;
  * the one after the second CHECK.PCX keeps the two copies 0x1ff96 and 0x20096 apart), two self-copies of m,
  * and the address of a phone book entry worked out in an int. */
@@ -642,7 +642,7 @@ void faces_reset(void);
 void duckfame_write(void);
 short net_sync(void);
 
-#define FADE(v) { p7d714 = p6a978; v = page_draw; page_draw = 0x7d00; pcx_blit(); page_draw = v; }
+#define FADE(v) { pcx_src = screen0; v = page_draw; page_draw = 0x7d00; pcx_blit(); page_draw = v; }
 #define WAIT300() { ticks = 0; ticks2 = 0; while (ticks <= 0x12c) ; }
 #define PALSAVE() { save_a = page_draw; save_b = page_from; save_c = page_to; page_to = 48000; page_draw = page_shown; page_from = page_shown; page_copy(); }
 #define PALREST() { page_from = 48000; page_draw = page_shown; page_to = page_shown; page_copy(); page_from = save_b; page_to = save_c; page_draw = save_a; }
@@ -668,11 +668,11 @@ void main_menu(void)
     v88bda = 0;
     net88c22 = 0;
     for (;;) {
-        v7edb0 = 0;
+        kid_mode = 0;
         v7ec60 = 0;
-        v7ed0c = 0;
+        idle_frames = 0;
         v7d998 = 0;
-        v7ecb4 = 0;
+        cup_offset = 0;
         anidope = 0;
         v88ca0 = optmap;
         w88c98 = 0;
@@ -680,7 +680,7 @@ void main_menu(void)
             music_start(menusong, 1);
         ticks = 0;
         ticks2 = 0;
-        v88b9e = 0;
+        escaped = 0;
         netvoices = 0;
         v7ec90 = 0;
         twoplayer = 0;
@@ -689,22 +689,22 @@ void main_menu(void)
         ents_init();
         v88b88 = 1;
         main_menu_names();
-        v88bb0 = 1;
+        menu_kind = 1;
         if (v88bd4 == 0) {
             if (netgame) {
                 for (;;) {
-                    if (net88c14 != 0 || net88c22 == 4) {
+                    if (net_error != 0 || net88c22 == 4) {
                         main_menu_names();
                         sel = menu(m, v88bda, 2, 0);
-                        v7ed0c = 0;
-                        net88c14 = 0;
+                        idle_frames = 0;
+                        net_error = 0;
                         break;
                     }
                     link_menu();
-                    v7ed0c = 0;
+                    idle_frames = 0;
                     if (v88bda)
                         v88bda = 0;
-                    if (net88c14 == 0 && net88c22 != 4) {
+                    if (net_error == 0 && net88c22 != 4) {
                         sel = net88c22;
                         break;
                     }
@@ -713,7 +713,7 @@ void main_menu(void)
                 main_menu_names();
                 if (k) ;
                 sel = menu(m, v88bda, 0, 0);
-                if (v7ed0c >= 500) {
+                if (idle_frames >= 500) {
                     demo_mode(3);
                     continue;
                 }
@@ -728,13 +728,13 @@ void main_menu(void)
             fade_out(pal7d850);
             { short c = m; m = c; } { short c = m; m = c; }
             sel = menu(m, 1, 0, 0);
-            if (v7ed0c >= 500) {
+            if (idle_frames >= 500) {
                 demo_mode(3);
                 continue;
             }
         }
         splitscreen = 0;
-        v88bb8 = sel;
+        main_choice = sel;
         if (netgame == 0)
             v7ed9c = 1;
         if (sel == 2) {
@@ -749,10 +749,10 @@ void main_menu(void)
             netvoices = 0;
             v7ec90 = 0;
             v88c58 = 0;
-            v88bb6 = 1;
+            race_cup = 1;
             v88b88 = 1;
-            v88b9e = 0;
-            v88b4a = 0;
+            escaped = 0;
+            pcx_skip = 0;
             FADE(d1);
             w88c98 = 0;
             if (netgame == 0) {
@@ -763,16 +763,16 @@ void main_menu(void)
                     w88c98 = 1;
             }
             if (w88c98) {
-                v7ecb4 = 0;
-                v88c80 = 1;
-                strcpy(&mnames[0], " RESTORE SAVED GAME ");
-                v88b9e = 0;
-                strcpy(&mnames[0x3c], " START NEW GAME     ");
-                v88bb0 = 0xd;
-                v88c80 = menu(2, 0, 0, 0);
-                v88b4a = 0;
+                cup_offset = 0;
+                menu_choice = 1;
+                strcpy(&menu_text[0], " RESTORE SAVED GAME ");
+                escaped = 0;
+                strcpy(&menu_text[0x3c], " START NEW GAME     ");
+                menu_kind = 0xd;
+                menu_choice = menu(2, 0, 0, 0);
+                pcx_skip = 0;
                 FADE(d2);
-                if (v88c80 == 2) {
+                if (menu_choice == 2) {
                     cfgs[w88c98 - 1].on = 0;
                     w88c98 = 0;
                 }
@@ -780,59 +780,59 @@ void main_menu(void)
             v88b7e = 0;
             if (w88c98 == 0) {
                 if (splitscreen == 1 && netgame == 0) {
-                    v88c80 = 1;
-                    strcpy(&mnames[0], " RACE HEAD TO HEAD  ");
-                    v88b9e = 0;
-                    strcpy(&mnames[0x3c], " RACE WITH ALL CARS ");
-                    v88bb0 = 0xd;
-                    v88c80 = menu(2, 0, 0, 0);
-                    v88b4a = 0;
+                    menu_choice = 1;
+                    strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");
+                    escaped = 0;
+                    strcpy(&menu_text[0x3c], " RACE WITH ALL CARS ");
+                    menu_kind = 0xd;
+                    menu_choice = menu(2, 0, 0, 0);
+                    pcx_skip = 0;
                     FADE(d3);
-                    if (v7ecc0)
-                        v88b9e = 1;
-                    if (v88b9e)
+                    if (esc_pressed)
+                        escaped = 1;
+                    if (escaped)
                         continue;
-                    splitscreen = v88c80;
+                    splitscreen = menu_choice;
                 }
                 fn_1a2f8();
                 cars_menu();
             } else {
                 v88c58 = 0;
-                v88b9e = 0;
+                escaped = 0;
                 if (splitscreen) {
-                    v88b9e = 1;
+                    escaped = 1;
                     splitscreen = ctl775cc;
                 }
-                if (v88b9e == 0) {
-                    v7ee5a = ctl775d6;
-                    v7ecb4 = ctl775da;
+                if (escaped == 0) {
+                    engine = ctl775d6;
+                    cup_offset = ctl775da;
                 } else {
-                    v7ee5a = ctl775d8;
-                    v7ecb4 = ctl775dc;
+                    engine = ctl775d8;
+                    cup_offset = ctl775dc;
                 }
-                myplayer = cfgs[v88b9e].myplayer;
-                v88c6a = cfgs[v88b9e].f08;
-                nlaps = cfgs[v88b9e].laps;
-                v88bb2 = cfgs[v88b9e].f10;
-                v88bb6 = cfgs[v88b9e].f14;
-                v88b88 = cfgs[v88b9e].f18;
+                myplayer = cfgs[escaped].myplayer;
+                v88c6a = cfgs[escaped].f08;
+                nlaps = cfgs[escaped].laps;
+                race_class = cfgs[escaped].f10;
+                race_cup = cfgs[escaped].f14;
+                v88b88 = cfgs[escaped].f18;
                 for (i = 0; i <= 7; i++) {
-                    players[i].f1e = cfgs[v88b9e].f1c[i];
-                    v70720[i] = cfgs[v88b9e].f3c[i];
+                    players[i].f1e = cfgs[escaped].f1c[i];
+                    v70720[i] = cfgs[escaped].f3c[i];
                 }
-                karts[0].f6a = cfgs[v88b9e].f5c;
-                karts[0].f16 = cfgs[v88b9e].f60;
-                v684e0 = cfgs[v88b9e].f64;
-                karts[1].f6a = cfgs[v88b9e].f68;
-                karts[1].f16 = cfgs[v88b9e].f6c;
-                v685e4 = cfgs[v88b9e].f70;
-                v88b9e = 0;
+                karts[0].f6a = cfgs[escaped].f5c;
+                karts[0].f16 = cfgs[escaped].f60;
+                v684e0 = cfgs[escaped].f64;
+                karts[1].f6a = cfgs[escaped].f68;
+                karts[1].f16 = cfgs[escaped].f6c;
+                v685e4 = cfgs[escaped].f70;
+                escaped = 0;
                 engines_menu(3);
             }
             if (splitscreen) {
                 v88c1e = detail_lvl;
-                if (v88b9e == 0 && w88c98 == 0) {
-                    v88b4a = 0;
+                if (escaped == 0 && w88c98 == 0) {
+                    pcx_skip = 0;
                     v88c68 = myplayer;
                     FADE(d4);
                     v88b7e = 1;
@@ -841,7 +841,7 @@ void main_menu(void)
                     myplayer = v88c68;
                 }
             }
-            if (v88b9e) {
+            if (escaped) {
                 pcx_load("CHECK.PCX", 0);
                 if (v88c58) {
                     palptr = p7d718;
@@ -854,31 +854,31 @@ void main_menu(void)
                     if (netgame)
                         detail_lvl = w88cb8;
                     else
-                        detail_lvl = v774de;
+                        detail_lvl = detail_split;
                 }
                 if (w88c98 == 0)
                     fn_1be3c();
                 for (;;) {
-                    v7d854 = v7d85c;
+                    v7d854 = main_pal;
                 again:
                     w88c08 = 0;
                     fn_17928();
-                    if (v88b9e == 0) {
+                    if (escaped == 0) {
                         w88c98 = 0;
                         countplays = 1;
                         race_run();
                         countplays = 0;
                         voices_reset();
                     }
-                    if (w88c08 != 3 || v88bb2 == 4) {
-                        v88b9e = 0;
+                    if (w88c08 != 3 || race_class == 4) {
+                        escaped = 0;
                         if (w88c98 == 0)
                             fn_1832c();
                         else {
-                            v88b9e = 1;
+                            escaped = 1;
                             w88c98 = 0;
                         }
-                        if (v88b9e == 0)
+                        if (escaped == 0)
                             continue;
                         pcx_load("CHECK.PCX", 0);
                         palptr = p7d718;
@@ -898,16 +898,16 @@ void main_menu(void)
                 ani_giggles();
             break;
         case 3:
-            v7ea58 = 2;
+            race_engine = 2;
             net88c22 = 0;
-            v7eca8 = v7ee5a;
-            v7ee5a = 2;
+            engine_kept = engine;
+            engine = 2;
             if (k) ;
             w88bce = 1;
             v88c96 = 6;
             v88c58 = 0;
-            v88b9e = 0;
-            v88b4a = 0;
+            escaped = 0;
+            pcx_skip = 0;
             FADE(d5);
             v684e0 = 0;
             v685e4 = 0;
@@ -916,15 +916,15 @@ void main_menu(void)
             if (netgame)
                 detail_lvl = w88cb8;
             else
-                detail_lvl = v774de;
-            if (v88b9e == 0) {
-                v88b4a = 0;
+                detail_lvl = detail_split;
+            if (escaped == 0) {
+                pcx_skip = 0;
                 FADE(d2);
                 v88b7e = 0;
                 fn_1a2f8();
                 cars_menu();
-                if (v88b9e == 0) {
-                    v88b4a = 0;
+                if (escaped == 0) {
+                    pcx_skip = 0;
                     v88c68 = myplayer;
                     FADE(d6);
                     v88b7e = 1;
@@ -933,17 +933,17 @@ void main_menu(void)
                     myplayer = v88c68;
                 }
             }
-            if (v88b9e == 0) {
+            if (escaped == 0) {
                 for (;;) {
-                    v88b9e = 0;
+                    escaped = 0;
                     fn_193a8();
-                    if (v88b9e)
+                    if (escaped)
                         break;
                     v88c90 = v88c96 - 6;
                     v88b88 = v88c96;
-                    v7d854 = v7d85c;
+                    v7d854 = main_pal;
                     fn_17928();
-                    if (v88b9e == 0) {
+                    if (escaped == 0) {
                         fn_1be3c();
                         w88bce = 1;
                         music88bcc = 0;
@@ -960,51 +960,51 @@ void main_menu(void)
                 page_draw = 0;
                 v88bda = 1;
             }
-            v88bb6 = 1;
+            race_cup = 1;
             detail_lvl = v88c1e;
             v88b88 = 1;
-            v7ee5a = v7eca8;
+            engine = engine_kept;
             twoplayer = 0;
-            v7ea58 = v7eca8;
+            race_engine = engine_kept;
             break;
         case 4:
             twoplayer = 0;
             splitscreen = 0;
-            v7ea58 = 2;
+            race_engine = 2;
             net88c22 = 0;
-            detail_lvl = v7ee58;
-            v7eca8 = v7ee5a;
-            v7ee5a = 2;
+            detail_lvl = detail_full;
+            engine_kept = engine;
+            engine = 2;
             if (k) ;
             w88bce = 1;
             v88c96 = 6;
             v88c58 = 0;
-            v88b9e = 0;
-            v88b4a = 0;
+            escaped = 0;
+            pcx_skip = 0;
             FADE(d6);
             v684e0 = 0;
             v685e4 = 0;
             netvoices = 1;
             v7ec90 = 1;
-            if (v88b9e == 0) {
-                v88b4a = 0;
+            if (escaped == 0) {
+                pcx_skip = 0;
                 FADE(d4);
                 v88b7e = 0;
                 fn_1a2f8();
                 cars_menu();
             }
-            if (v88b9e == 0) {
+            if (escaped == 0) {
                 digger_load();
                 for (;;) {
-                    v88b9e = 0;
+                    escaped = 0;
                     fn_193a8();
-                    if (v88b9e)
+                    if (escaped)
                         break;
                     v88c90 = v88c96 - 6;
                     v88b88 = v88c96;
-                    v7d854 = v7d85c;
+                    v7d854 = main_pal;
                     fn_17928();
-                    if (v88b9e == 0) {
+                    if (escaped == 0) {
                         w88bce = 1;
                         music88bcc = 0;
                         countplays = 1;
@@ -1023,77 +1023,77 @@ void main_menu(void)
                 page_draw = 0;
                 v88bda = 1;
             }
-            v88bb6 = 1;
+            race_cup = 1;
             v88b88 = 1;
             duckfame_write();
             netvoices = 0;
-            v7ee5a = v7eca8;
+            engine = engine_kept;
             v7ec90 = 0;
-            v7ea58 = v7eca8;
+            race_engine = engine_kept;
             break;
         case 5:
             musicpaused = 0;
             net88c22 = 0;
             v7ebd0 = 0;
-            strcpy(&mnames[0], " MODEM           ");
+            strcpy(&menu_text[0], " MODEM           ");
             v7ebd8 = 0;
-            strcpy(&mnames[0x3c], " SERIAL CABLE    ");
-            v88bb0 = 0xd;
-            v88c80 = 1;
+            strcpy(&menu_text[0x3c], " SERIAL CABLE    ");
+            menu_kind = 0xd;
+            menu_choice = 1;
             v88bda = 0;
-            strcpy(&mnames[0x78], " LEAVE THIS MENU ");
-            v88b9e = 0;
-            v88c80 = menu(3, 0, 0, 0);
-            if (v7ecc0)
-                v88b9e = 1;
-            if (v88b9e == 0 && v88c80 != 3) {
-                v88b9e = 0;
-                linktype = v88c80;
-                v88c80 = 1;
+            strcpy(&menu_text[0x78], " LEAVE THIS MENU ");
+            escaped = 0;
+            menu_choice = menu(3, 0, 0, 0);
+            if (esc_pressed)
+                escaped = 1;
+            if (escaped == 0 && menu_choice != 3) {
+                escaped = 0;
+                linktype = menu_choice;
+                menu_choice = 1;
                 if (linktype == 1) {
-                    strcpy(&mnames[0], " MAKE CALL     ");
-                    strcpy(&mnames[0x3c], " WAIT FOR CALL ");
+                    strcpy(&menu_text[0], " MAKE CALL     ");
+                    strcpy(&menu_text[0x3c], " WAIT FOR CALL ");
                 } else {
-                    strcpy(&mnames[0], " MAKE CONNECTION      ");
-                    strcpy(&mnames[0x3c], " WAIT FOR CONNECTION  ");
+                    strcpy(&menu_text[0], " MAKE CONNECTION      ");
+                    strcpy(&menu_text[0x3c], " WAIT FOR CONNECTION  ");
                 }
-                v88bb0 = 0xe;
-                v88c80 = menu(2, v88bda, 0, 0);
-                if (v7ecc0)
-                    v88b9e = 1;
-                v88bb0 = 0xd;
-                if (v88b9e)
+                menu_kind = 0xe;
+                menu_choice = menu(2, v88bda, 0, 0);
+                if (esc_pressed)
+                    escaped = 1;
+                menu_kind = 0xd;
+                if (escaped)
                     goto out;
-                netgame = v88c80;
+                netgame = menu_choice;
                 k = 0;
-                net88c14 = 0;
+                net_error = 0;
                 if (linktype == 1) {
                     v7ec50 = cfg77178;
                     if (netgame == 1) {
                         for (;;) {
                             for (j = 1; j <= 6; j++) {
-                                strcpy(mrows[j], " ");
-                                { int p = j; p *= 0x30; p += (int)pbook; strcat(mrows[j], (char *)p + 4); }
-                                while (strlen(mrows[j]) < 20)
-                                    strcat(mrows[j], " ");
+                                strcpy(menu_rows[j], " ");
+                                { int p = j; p *= 0x30; p += (int)pbook; strcat(menu_rows[j], (char *)p + 4); }
+                                while (strlen(menu_rows[j]) < 20)
+                                    strcat(menu_rows[j], " ");
                             }
-                            strcpy(mrows[7], " LEAVE THIS MENU");
-                            while (strlen(mrows[7]) < 20)
-                                strcat(mrows[7], " ");
-                            v88b9e = 0;
-                            v88c80 = 1;
+                            strcpy(menu_rows[7], " LEAVE THIS MENU");
+                            while (strlen(menu_rows[7]) < 20)
+                                strcat(menu_rows[7], " ");
+                            escaped = 0;
+                            menu_choice = 1;
                             k = menu(7, v88bda, 0, 0);
-                            if (v7ecc0)
-                                v88b9e = 1;
-                            if (v88b9e || k == 7)
+                            if (esc_pressed)
+                                escaped = 1;
+                            if (escaped || k == 7)
                                 goto out;
                             { int p = k * 0x30; p += (int)pbook; p += 0x1a; strcpy(phone, (char *)p); }
                             if (phone[0])
                                 break;
-                            fn_1c068();
+                            screen_keep();
                             msgbox("THIS ENTRY IS BLANK!", 0);
                             WAIT300();
-                            fn_1c0ac();
+                            screen_back();
                         }
                     }
                 } else
@@ -1102,7 +1102,7 @@ void main_menu(void)
                     goto out;
                 sendfail = 0;
                 link_open();
-                if (net88c14)
+                if (net_error)
                     goto out;
                 sendfail = 0;
                 connected = 1;
@@ -1115,10 +1115,10 @@ void main_menu(void)
                         }
                         goto out;
                     }
-                    fn_1c068();
+                    screen_keep();
                     msgbox("MODEM INITIALIZED", 0);
                     WAIT300();
-                    fn_1c0ac();
+                    screen_back();
                     if (netgame == 1) {
                         if (dial() == 0) {
                             modem(0);
@@ -1139,13 +1139,13 @@ void main_menu(void)
                 }
                 PALSAVE();
                 msgbox("SYNC IN PROGRESS", 0);
-                net88c14 = net_sync();
-                if (net88c14) {
+                net_error = net_sync();
+                if (net_error) {
                     PALREST();
-                    fn_1c068();
+                    screen_keep();
                     msgbox("COULD NOT SYNC!!!", 0);
                     WAIT300();
-                    fn_1c0ac();
+                    screen_back();
                     if (linktype == 1)
                         modem(1);
                     if (comopen) {
@@ -1159,7 +1159,7 @@ void main_menu(void)
                     }
                     net88c22 = 0;
                     netgame = 0;
-                    net7ed78 = 0;
+                    linked = 0;
                     break;
                 }
                 PALREST();
@@ -1170,13 +1170,13 @@ void main_menu(void)
                 }
                 PALSAVE();
                 msgbox("CHECKING VERSION INFO", 0);
-                net88c14 = net_key(v7eca0, 0, 0);
+                net_error = net_key(edition, 0, 0);
                 t = ticks;
                 do
                     ;
                 while (ticks - t < 0x46);
                 PALREST();
-                if (net88c14) {
+                if (net_error) {
                     if (linktype == 1)
                         modem(1);
                     if (comopen) {
@@ -1185,30 +1185,30 @@ void main_menu(void)
                     }
                     net88c22 = 0;
                     netgame = 0;
-                    net7ed78 = 0;
+                    linked = 0;
                     break;
                 }
                 a = 0;
-                v7ec9c = v7eca0;
-                if (v88cef != v7ec9c)
+                link_edition = edition;
+                if (keys_in != link_edition)
                     a = 1;
-                if (v88cef < v7eca0)
-                    v7ec9c = v88cef;
+                if (keys_in < edition)
+                    link_edition = keys_in;
                 if (a) {
                     strcpy(str7c854, " TWO DIFFERENT VERSIONS ARE    ");
                     strcpy(str7c890, " PLAYING. THE GAME WILL SWITCH ");
                     strcpy(str7c8cc, " TO THE LOWER VERSION WHICH IS ");
                     strcpy(str7c908, "                               ");
-                    if (v7ec9c == 1)
+                    if (link_edition == 1)
                         strcpy(str7c944, " A SHAREWARE VERSION           ");
-                    if (v7ec9c == 2)
+                    if (link_edition == 2)
                         strcpy(str7c944, " A REGISTERED VERSION          ");
-                    if (v7ec9c == 3)
+                    if (link_edition == 3)
                         strcpy(str7c944, " A REGISTERED AND UPGRADED     ");
                     showlines(5, 0, 0x198);
                 }
                 net88c22 = 0;
-                net88c14 = 0;
+                net_error = 0;
                 break;
             }
             goto out;
@@ -1216,26 +1216,26 @@ void main_menu(void)
             v88bda = 0;
             s7 = 1;
             for (;;) {
-                v88c80 = s7;
+                menu_choice = s7;
                 ents_init();
                 if (cursong != menusong)
                     music_start(menusong, 1);
-                strcpy(&mnames[0], " ORDERING        ");
-                strcpy(&mnames[0x3c], " INSTRUCTIONS    ");
-                strcpy(&mnames[0x78], " FAMOUS DRIVERS  ");
-                strcpy(&mnames[0xb4], " CREDITS         ");
-                v88bb0 = 0xd;
-                strcpy(&mnames[0xf0], " LEAVE THIS MENU ");
-                v88b9e = 0;
-                v88c80 = menu(5, v88bda, 0, 0);
-                if (v7ecc0)
-                    v88b9e = 1;
+                strcpy(&menu_text[0], " ORDERING        ");
+                strcpy(&menu_text[0x3c], " INSTRUCTIONS    ");
+                strcpy(&menu_text[0x78], " FAMOUS DRIVERS  ");
+                strcpy(&menu_text[0xb4], " CREDITS         ");
+                menu_kind = 0xd;
+                strcpy(&menu_text[0xf0], " LEAVE THIS MENU ");
+                escaped = 0;
+                menu_choice = menu(5, v88bda, 0, 0);
+                if (esc_pressed)
+                    escaped = 1;
                 if (v88bda)
                     v88bda = 0;
-                if (v88b9e || v88c80 == 5)
+                if (escaped || menu_choice == 5)
                     break;
-                s7 = v88c80;
-                switch (v88c80) {
+                s7 = menu_choice;
+                switch (menu_choice) {
                 case 1:
                     demo_mode(1);
                     v88bda = 1;
@@ -1245,38 +1245,38 @@ void main_menu(void)
                     v88bda = 1;
                     break;
                 case 3:
-                    v88c80 = 1;
+                    menu_choice = 1;
                     engines_menu(1);
-                    if (v88b9e) {
-                        v88b9e = 0;
+                    if (escaped) {
+                        escaped = 0;
                         break;
                     }
                     zones_menu(0, 0);
-                    if (v88b9e) {
-                        v88b9e = 0;
+                    if (escaped) {
+                        escaped = 0;
                         break;
                     }
                     for (;;) {
-                        strcpy(&mnames[0], " AMATEUR CLASS DRIVERS ");
-                        strcpy(&mnames[0x3c], " PRO CLASS DRIVERS     ");
-                        strcpy(&mnames[0x78], " CHAMP CLASS DRIVERS   ");
-                        strcpy(&mnames[0xb4], " TIME TRIAL DRIVERS    ");
-                        v88bb0 = 0xd;
-                        strcpy(&mnames[0xf0], " LEAVE THIS MENU       ");
-                        v88b9e = 0;
-                        v88c80 = menu(5, v88bda, 0, 0);
-                        if (v7ecc0)
-                            v88b9e = 1;
-                        if (v88c80 == 5)
-                            v88b9e = 1;
-                        if (v88b9e) {
-                            v88b9e = 0;
+                        strcpy(&menu_text[0], " AMATEUR CLASS DRIVERS ");
+                        strcpy(&menu_text[0x3c], " PRO CLASS DRIVERS     ");
+                        strcpy(&menu_text[0x78], " CHAMP CLASS DRIVERS   ");
+                        strcpy(&menu_text[0xb4], " TIME TRIAL DRIVERS    ");
+                        menu_kind = 0xd;
+                        strcpy(&menu_text[0xf0], " LEAVE THIS MENU       ");
+                        escaped = 0;
+                        menu_choice = menu(5, v88bda, 0, 0);
+                        if (esc_pressed)
+                            escaped = 1;
+                        if (menu_choice == 5)
+                            escaped = 1;
+                        if (escaped) {
+                            escaped = 0;
                             break;
                         }
-                        if (v88c80 == 4)
+                        if (menu_choice == 4)
                             trial_records_menu();
                         else
-                            race_records_menu(v88c80);
+                            race_records_menu(menu_choice);
                     }
                     break;
                 case 4:
@@ -1285,23 +1285,23 @@ void main_menu(void)
                 }
             }
             v88bda = 0;
-            v88b9e = 0;
+            escaped = 0;
             break;
         case 6:
             v88bda = 0;
             s6 = 1;
             for (;;) {
-                strcpy(&mnames[0], " GRAPHIC DETAIL LEVELS ");
-                strcpy(&mnames[0x3c], " VOLUME LEVELS         ");
-                strcpy(&mnames[0x78], " RACE SCREEN OPTIONS   ");
-                v88c80 = s6;
-                v88bb0 = 0xd;
-                strcpy(&mnames[0xb4], " LEAVE THIS MENU       ");
-                v88b9e = 0;
+                strcpy(&menu_text[0], " GRAPHIC DETAIL LEVELS ");
+                strcpy(&menu_text[0x3c], " VOLUME LEVELS         ");
+                strcpy(&menu_text[0x78], " RACE SCREEN OPTIONS   ");
+                menu_choice = s6;
+                menu_kind = 0xd;
+                strcpy(&menu_text[0xb4], " LEAVE THIS MENU       ");
+                escaped = 0;
                 s6 = menu(4, 0, 0, 0);
-                if (v7ecc0)
-                    v88b9e = 1;
-                if (v88b9e || s6 == 4)
+                if (esc_pressed)
+                    escaped = 1;
+                if (escaped || s6 == 4)
                     break;
                 switch (s6) {
                 case 1:
@@ -1313,25 +1313,25 @@ void main_menu(void)
                 case 3:
                     k = 1;
                     for (;;) {
-                        v88b9e = 0;
-                        v88c80 = k;
+                        escaped = 0;
+                        menu_choice = k;
                         if (optmap)
-                            strcpy(&mnames[0], " OVERHEAD MAP  ON  ");
+                            strcpy(&menu_text[0], " OVERHEAD MAP  ON  ");
                         else
-                            strcpy(&mnames[0], " OVERHEAD MAP  OFF ");
+                            strcpy(&menu_text[0], " OVERHEAD MAP  OFF ");
                         if (optclock)
-                            strcpy(&mnames[0x3c], " CLOCK DISPLAY ON  ");
+                            strcpy(&menu_text[0x3c], " CLOCK DISPLAY ON  ");
                         else
-                            strcpy(&mnames[0x3c], " CLOCK DISPLAY OFF ");
+                            strcpy(&menu_text[0x3c], " CLOCK DISPLAY OFF ");
                         if (optspeed)
-                            strcpy(&mnames[0x78], " SPEEDOMETER   ON  ");
+                            strcpy(&menu_text[0x78], " SPEEDOMETER   ON  ");
                         else
-                            strcpy(&mnames[0x78], " SPEEDOMETER   OFF ");
-                        strcpy(&mnames[0xb4], " LEAVE THIS MENU   ");
+                            strcpy(&menu_text[0x78], " SPEEDOMETER   OFF ");
+                        strcpy(&menu_text[0xb4], " LEAVE THIS MENU   ");
                         k = menu(4, 0, 0, 0);
-                        if (v7ecc0)
-                            v88b9e = 1;
-                        if (v88b9e || k == 4)
+                        if (esc_pressed)
+                            escaped = 1;
+                        if (escaped || k == 4)
                             break;
                         if (k == 1) {
                             if (optmap)

@@ -24,7 +24,7 @@ car-select chain and the name entry.
   four address fixups checked against the game's bytes): `fn_1cad0(which, idx)`
   with arg1 = EAX and arg2 = EDX computes `idx * 0x2e` first (0x1cad0), then a
   switch over 1/2/3 (the compare chain 0x1cad3-0x1cadd) and stores
-  `v7d8a8 = tbl77758 + (v88bb6 + v7ecb4) * 0x450 + {0, 0x170, 0x2e0} + idx * 0x2e`
+  `v7d8a8 = tbl77758 + (race_cup + cup_offset) * 0x450 + {0, 0x170, 0x2e0} + idx * 0x2e`
   (0x1cb3b-0x1cb40); anything else returns without storing (0x1cadf). The three
   groups start 8 and 16 records into the row.
 - CONFIRMED (disassembly 0x43169 `mov ah,0x2a`, stores 0x4316d-0x43179): `dos_getdate`
@@ -57,13 +57,13 @@ car-select chain and the name entry.
   words' meaning beyond row/player/score has not been tested.
 - CONFIRMED (rebuild `src/ww.c` `scores_screen`, `src/check.sh`: 793 of the game's 807
   bytes, 97 aligned instruction diffs, all of them slot/register shape - see its
-  `differs:` note): the insert writes `+0` = the row index `v88bb6 + v7ecb4`
+  `differs:` note): the insert writes `+0` = the row index `race_cup + cup_offset`
   (0x1d04b-0x1d05d), `+2` = `myplayer` (0x1d060-0x1d06a), `+4` = the run's score
   `v7ed5c` (0x1d040-0x1d047), `+6` = the `fn_1c994` stamp (`strcpy` at 0x1d06e) and
   `+0x1a` = the `enter_name` name (0x1d08c).
 - CONFIRMED (0x1ce87-0x1cf2d: three copies of one loop, reading through the
   displacements 0x7775c / 0x778cc / 0x77a3c = the three group bases plus 4): the insert works
-  on the `+4` field of records **0..3** of the group picked by `v88bb2` (1/2/3; any other value
+  on the `+4` field of records **0..3** of the group picked by `race_class` (1/2/3; any other value
   leaves the local array untouched, 0x1ce95/0x1ce9e) - the group holds 8 records but only its
   first four take part.
 - CONFIRMED (0x1cf2f-0x1cf57, 0x1cf77-0x1d02c): higher scores are better. The slot is the first
@@ -72,43 +72,43 @@ car-select chain and the name entry.
   all four entries the game sets `sc[3] = v7ed5c - 1` first (0x1cf51-0x1cf57), which makes the run
   land in the last slot anyway: every run that reaches this function writes a record.
 - CONFIRMED (0x1ce14's only call is 0x2d227, inside the end-of-race screen 0x2bff0, after the
-  `joy88b40` / `splitscreen` / `[esp+0x338] == 1` tests at 0x2d204-0x2d221): the record book runs
+  `btn_go` / `splitscreen` / `[esp+0x338] == 1` tests at 0x2d204-0x2d221): the record book runs
   once, at the end of a race.
 - CONFIRMED (0x3542c's prologue: `strcpy` of the string at 0x7c158, `itoa(arg)`, `strcat` of
-  "WACKY" 0x61f9c and more): after the insert `scores_screen` calls `fn_3542c(v7ee5a)`
-  (0x1d0c9-0x1d0d0) - SPECULATIVE: a per-slot score file name - and then `fn_1d704(v88bb2,
-  v88bb6 + v7ecb4)` (0x1d119-0x1d12d), which loads the same "LEAD.PCX" 0x60dc4 behind it (0x1d71f)
+  "WACKY" 0x61f9c and more): after the insert `scores_screen` calls `fn_3542c(engine)`
+  (0x1d0c9-0x1d0d0) - SPECULATIVE: a per-slot score file name - and then `fn_1d704(race_class,
+  race_cup + cup_offset)` (0x1d119-0x1d12d), which loads the same "LEAD.PCX" 0x60dc4 behind it (0x1d71f)
   and walks records with `add v7d8a8, 0x2e` (0x1da3c): the table screen. LIKELY: `fn_3542c` reads
   or writes the saved table; nothing else in it has been read.
-- CONFIRMED (0x1ce7d and 0x1d120 load `v88bb2` with `movsx`): `v88bb2` is a signed `short`;
+- CONFIRMED (0x1ce7d and 0x1d120 load `race_class` with `movsx`): `race_class` is a signed `short`;
   declaring it unsigned turns the 0x1d120 argument load into a `movzx`. The `mov dx,[page_draw]` at 0x1ce57 is
   not a parameter: it is a `short` save of page_draw around `pcx_blit` (findings/video.md).
 - CONFIRMED (`tools/le/xref.py ww 0x77758`: four references in the whole image,
   0x1caf8/0x1cb12/0x1cb31/0x1d870, all of them `add eax, 0x77758` - the base of the row product,
   never a destination; `xref.py ww 0x7d8a8`: the record pointer has exactly two writers, 0x1cb3d in
   `fn_1cad0` and 0x1d8a8 in `fn_1d704`, both from that product; and 0x77758 is zeros in the file):
-  **the table's row 0 is never read or written, because the row index is never 0.** `v88bb6` is
+  **the table's row 0 is never read or written, because the row index is never 0.** `race_cup` is
   clamped to 1..3 (0x192e8-0x19318: `inc [0x88bb6]` + `cmp word [0x88bb6],3` + `mov 1`, then
   `dec` + `cmp ..,1` + `mov 3`) and
-  `v7ecb4` is 0 or 3 (0x16669, 0x167c8), so `v88bb6 + v7ecb4` spans 1..6 and `tbl77758 + 0..0x44f`
+  `cup_offset` is 0 or 3 (0x16669, 0x167c8), so `race_cup + cup_offset` spans 1..6 and `tbl77758 + 0..0x44f`
   is slack. Reads through `0x7775c/0x778cc/0x77a3c` at 0x1cebf/0x1ceee/0x1cf1d are that slack plus
-  4 *plus the runtime row product* (`movsx edx,[ecx+edx+0x7775c]`, `ecx = (v88bb6+v7ecb4)*0x450`).
-- CONFIRMED (the rows are named by metal): row `v88bb6 + v7ecb4` 1..6 = BRONZE / SILVER / GOLD
+  4 *plus the runtime row product* (`movsx edx,[ecx+edx+0x7775c]`, `ecx = (race_cup+cup_offset)*0x450`).
+- CONFIRMED (the rows are named by metal): row `race_cup + cup_offset` 1..6 = BRONZE / SILVER / GOLD
   (regular zones) then BONUS BRONZE / BONUS SILVER / BONUS GOLD. `fn_17928` switches on
-  `v88bb6 + v7ecb4 - 1` (0x17a6b-0x17a72 `movsx eax,[0x88bb6]` + `add eax,[0x7ecb4]`) and its six
+  `race_cup + cup_offset - 1` (0x17a6b-0x17a72 `movsx eax,[0x88bb6]` + `add eax,[0x7ecb4]`) and its six
   arms copy BRONZEM.SP / SILVERM.SP / GOLDM.SP / BONUSB.SP / BONUSS.SP / BONUSG.SP
   (`src/ww.c:4319`); `race_records_menu`'s rows are the same 1-3 with the " BONUS" prefix
-  (0x1d1cc-0x1d28b), and `fn_1d704`'s medal sprite is `sp7c800[(row - v7ecb4 - 1) * 2]`.
+  (0x1d1cc-0x1d28b), and `fn_1d704`'s medal sprite is `sp7c800[(row - cup_offset - 1) * 2]`.
 - CONFIRMED (one call site in the image, `xref.py ww 0x357ac`): rows 1..6 are filled by
   `records_load` 0x357ac, called only from 0x1691d inside `engines_menu` 0x167d8. Its argument is
-  the value the tail block at 0x16915-0x16933 stores to `v7ecb8` (0x16917) and to `v7ee5a`
+  the value the tail block at 0x16915-0x16933 stores to `records_engine` (0x16917) and to `engine`
   (0x1692c, after `records_load`): the engine choice -
   1 = " FAST 12 HP ENGINES " (0x60534), 2 = " SLOW 6 HP ENGINES  " (0x6054c), read from
-  `menu(2, 0, 0, 0x4e)` at 0x168d2. KID MODE (`v7edb0 != 0`, set by `classes_menu` 0x1a054) forces
+  `menu(2, 0, 0, 0x4e)` at 0x168d2. KID MODE (`kid_mode != 0`, set by `classes_menu` 0x1a054) forces
   2 at 0x16848 and skips the menu; `engines_menu(3)` (0x1fede, after the `cfgs[]` setup restore in
   `main_menu`) takes 0x1685f's `movsx edx,[0x7ee5a]` and reloads the current slot with no menu. So
   **the save slot is the engine setting**: each setting owns one `WACKY<n>.HI` score book and one
-  `WACKY<n>.TIM` trial book, and `fn_1d704`'s box title says " 12 HP" / " 6 HP" off `v7ecb8` for
+  `WACKY<n>.TIM` trial book, and `fn_1d704`'s box title says " 12 HP" / " 6 HP" off `records_engine` for
   exactly that reason.
 - CONFIRMED (`original/WACKY1.HI` is 6624 = 6 * 0x450 bytes, matching the `fread(tbl77758 + 0x450,
   0x19e0, 1, f)` at 0x35b4d - the file *is* rows 1..6, no row 0 - and it is byte-identical to the
@@ -121,15 +121,15 @@ car-select chain and the name entry.
   stamp is that day's date. The `.TIM` defaults
   are real names with dword times (BRIAN DHATT, CHRIST WHITE, CRAIG HAMILTON, ...).
 - CONFIRMED (one call site each): `scores_write` 0x3542c is called only from 0x1d0d0
-  (`scores_screen`, argument `v7ee5a`) and `trial_write` 0x35324 only from 0x2f01b (`trial_book`,
-  `trial_write(v7ee5a)`): the books are saved with the slot the engine menu chose.
+  (`scores_screen`, argument `engine`) and `trial_write` 0x35324 only from 0x2f01b (`trial_book`,
+  `trial_write(engine)`): the books are saved with the slot the engine menu chose.
 - CONFIRMED (`race_results`'s fire tail 0x2d1e9-0x2d227, and the rebuild's copy of it is instruction
   for instruction identical - our `src/ww.c` sites 0x1cddd-0x1ce23, the continue block 0x2cb84 = our
-  0x1c77a): what the fire button (`joy88b40`) does on the victory screen is decided by `mypod`, the own
+  0x1c77a): what the fire button (`btn_go`) does on the victory screen is decided by `mypod`, the own
   player's podium step (a frame slot, [esp+0x338] in the game, [esp+0x350] in our frame). With
-  `joy88b40 != 0`: `mypod != 1` exits the loop (0x2d1f9/0x2d202 -> 0x2d22c) with no scores screen,
+  `btn_go != 0`: `mypod != 1` exits the loop (0x2d1f9/0x2d202 -> 0x2d22c) with no scores screen,
   `mypod == 1 && splitscreen` exits it the same way (0x2d20e/0x2d216), and `mypod == 1 && !splitscreen`
-  calls `scores_screen` 0x2d227 first. With `joy88b40 == 0` the loop continues at 0x2cb84, which is a
+  calls `scores_screen` 0x2d227 first. With `btn_go == 0` the loop continues at 0x2cb84, which is a
   mid-loop point (`v7e724 = ticks; page_to = page_draw; page_copy(); if (musicon && ![esp+0x314] &&
   MUSIC_SongPlaying()) ...` 0x2cb84-0x2cbbb), not the loop head - and the game reads the flag only twice
   there because the first test's `je 0x2cb84` 0x2d1f1 already excluded 0 (`je` 0x2d1f7 and
@@ -157,7 +157,7 @@ car-select chain and the name entry.
   redraw without storing; a character is stored only while `i <= n` (0x1cde1, so
   indices 0..n inclusive) and `cx` steps forward only while `(short)cx <
   name_x + 8*(n+1)` (0x1cdef, 0x1cdfa).
-- CONFIRMED (0x1cc16-0x1cc65): before reading keys the screen calls `f32cf8(v7d85c)`
+- CONFIRMED (0x1cc16-0x1cc65): before reading keys the screen calls `f32cf8(main_pal)`
   and `f278c4(0)`, then DOS SET VECTOR 9 (`int386x(0x21, &r, &r, &s)` with
   `r.x.eax = 0x2509`, `r.x.edx = oldkbd_off` 0x7d58c, `s.ds = oldkbd_seg` 0x7d5a4,
   `s.es = 0`), then `kbd_off`, then `page_from = 0x7d00`. Same shape as `chat()`
@@ -174,19 +174,19 @@ car-select chain and the name entry.
   `race_records_menu` 0x1d13c-0x1d33e is the **class record book** menu. The
   "drivers by class" menu (its items at 0x61400-0x61460: " AMATEUR CLASS DRIVERS", " PRO CLASS
   DRIVERS", " CHAMP CLASS DRIVERS", " TIME TRIAL DRIVERS", " LEAVE THIS MENU") stores its 1-based
-  choice in `v88c80` (0x2103b); choice 4 calls 0x1d340 (the time-trial variant), any other choice
-  calls 0x1d13c with EAX = the class (0x21088 `movsx eax, word [v88c80]`). Inside, four rows
+  choice in `menu_choice` (0x2103b); choice 4 calls 0x1d340 (the time-trial variant), any other choice
+  calls 0x1d13c with EAX = the class (0x21088 `movsx eax, word [menu_choice]`). Inside, four rows
   " BRONZE RACE     " / " SILVER RACE     " / " GOLD RACE       " / " LEAVE THIS MENU "
   (0x60dd8/0x60dec/0x60e00/0x604d0) go through `menu`
-  (0x1d2e9) and a selection calls `fn_1d704(class, v7ecb4 + choice)` (0x1d321) - so the group of
-  `tbl77758` is `v7ecb4 + choice`, `v7ecb4` being 0 regular / 3 bonus pack (`zones_menu` 0x16664).
+  (0x1d2e9) and a selection calls `fn_1d704(class, cup_offset + choice)` (0x1d321) - so the group of
+  `tbl77758` is `cup_offset + choice`, `cup_offset` being 0 regular / 3 bonus pack (`zones_menu` 0x16664).
   CONFIRMED: the item names are built by `strcat` on top of a prefix - `strcpy(row, " BONUS")` for
-  the first three and `strcpy(row, "")` for the fourth when `v7ecb4 != 0`, `strcpy(row, "")` for all
+  the first three and `strcpy(row, "")` for the fourth when `cup_offset != 0`, `strcpy(row, "")` for all
   four otherwise (0x1d16f-0x1d1c7), then `strcat` of the row text (0x1d1cc-0x1d28b: the inline first
   `repne scasb`es the end of the destination), then `while (strlen(row3) < strlen(row0))
   strcat(row3, " ")` pads the last row to the first one's width (0x1d28e-0x1d2dc, the 1-char literal
-  is 0x600a0). `v88bb0 = 0xd` and `v88c80 = <previous choice>` are re-set on every pass of the loop
-  (the back edge 0x1d326 jumps to 0x1d156), and `v88c80` is saved on entry (0x1d147) and restored on
+  is 0x600a0). `menu_kind = 0xd` and `menu_choice = <previous choice>` are re-set on every pass of the loop
+  (the back edge 0x1d326 jumps to 0x1d156), and `menu_choice` is saved on entry (0x1d147) and restored on
   exit (0x1d32b-0x1d331).
 - CONFIRMED (rebuild `src/ww.c`, byte-identical at 0x1d340, 964 bytes; caller 0x2107e):
   `trial_records_menu` 0x1d340-0x1d703 is the TIME TRIAL record book. Its metal menu is
@@ -196,28 +196,28 @@ car-select chain and the name entry.
   second menu: rows 1-5 are `metal + "TRACK " + itoa(i) + "  "` and row 6 is " LEAVE THIS MENU ",
   run through `menu(6, v88bda, 0, 0)` (0x1d671). `v88bda` is 0 for the first draw and set to 1
   after each track screen; LIKELY a "skip the fade-in" flag passed as menu()'s second argument.
-  A track choice calls `f2e4b8(metal + v7ecb4, track, 0)` (0x1d6ca), with `v88cec = 0` before and
+  A track choice calls `f2e4b8(metal + cup_offset, track, 0)` (0x1d6ca), with `v88cec = 0` before and
   after, then `f27060("CHECK.PCX", 0)` reloads the menu backdrop (0x60e80). LEAVE (6) or escape
-  returns to the metal menu, and metal 4 or escape exits with `v88c80` restored.
+  returns to the metal menu, and metal 4 or escape exits with `menu_choice` restored.
 - LIKELY: `f2e4b8(group, track, 0)` shows one track's time-trial records. The other caller,
-  `fn_1832c` 0x1911f, passes `(v88bb6 + v7ecb4, v88b88, 0)`. Not read.
-- STRONGLY SUPPORTED: the menu row array starts one row **before** `mnames`. `mrows` at 0x7bc00 is
-  `char[][0x3c]`, indexed from 1, so `mrows[1]` == `mnames` 0x7bc3c. The track rows' pointer is
-  formed as `mov ebp,0x3c; add ebp,0x7bc00` (0x1d579/0x1d584), which only `&mrows[i][0]` for
-  `i = 1..5` compiles to: `&mnames[(i-1)*0x3c]` gives `mov ebp,mnames` (38 diffs), `mnames - 0x3c
-  + i*0x3c` 10 diffs. What `mrows[0]` holds is not known (`arr7bba0` ends at 0x7bc00).
+  `fn_1832c` 0x1911f, passes `(race_cup + cup_offset, v88b88, 0)`. Not read.
+- STRONGLY SUPPORTED: the menu row array starts one row **before** `menu_text`. `menu_rows` at 0x7bc00 is
+  `char[][0x3c]`, indexed from 1, so `menu_rows[1]` == `menu_text` 0x7bc3c. The track rows' pointer is
+  formed as `mov ebp,0x3c; add ebp,0x7bc00` (0x1d579/0x1d584), which only `&menu_rows[i][0]` for
+  `i = 1..5` compiles to: `&menu_text[(i-1)*0x3c]` gives `mov ebp,menu_text` (38 diffs), `menu_text - 0x3c
+  + i*0x3c` 10 diffs. What `menu_rows[0]` holds is not known (`arr7bba0` ends at 0x7bc00).
 
 - CONFIRMED (rebuild `src/ww.c`, near miss at 0x1d704; callers 0x1d12d, 0x1d321): `fn_1d704(short
   which, int row)` draws the record table. LEAD.PCX (0x1d71f), then a box titled from a local
   `char cls[3][40] = {"AMATEUR CLASS", "PRO CLASS", "CHAMP CLASS"}` (the initializer at 0x10184,
-  after the month table) plus " 12 HP" when `v7ecb8 == 1`, else " 6 HP" (0x60e8c/0x60e94). Then
+  after the month table) plus " 12 HP" when `records_engine == 1`, else " 6 HP" (0x60e8c/0x60e94). Then
   the four records from `tbl77758 + row*0x450 + (which-1)*0x170`, one per 0x1a pixels from y = 0x53:
   name (+0x1a) at x 10, the face `faces[player].img[0]` (+2) at x 0x7a, stamp (+6) at x 0xaa,
-  then the metal sprite `sp7c800[(row - v7ecb4 - 1) * 2]` and the score (+4) printed with two
+  then the metal sprite `sp7c800[(row - cup_offset - 1) * 2]` and the score (+4) printed with two
   digits ("7" -> "07"). "POINTS" heads the score column on the first row only. It returns after
-  the fade once `key88cd0` is no longer 1 (0x1daa1).
-- So the 0x170-byte third of a `tbl77758` row is a class (AMATEUR/PRO/CHAMP, `which` = `v88bb2`),
-  and `row - v7ecb4` (1-3) is the metal, which picks the sprite. Eight records per class, of which
+  the fade once `last_scan` is no longer 1 (0x1daa1).
+- So the 0x170-byte third of a `tbl77758` row is a class (AMATEUR/PRO/CHAMP, `which` = `race_class`),
+  and `row - cup_offset` (1-3) is the metal, which picks the sprite. Eight records per class, of which
   this screen shows the first four. The scores are two digits. LIKELY (read from the code, not
   seen on screen).
 
@@ -227,10 +227,10 @@ car-select chain and the name entry.
   `strcpy`: `strcpy(row, " ")` inside that loop would loop forever once `strlen(row0) > 1`. The
   Watcom inline gives it away - `repne scasb` over the destination before the copy is `strcat`
   (`strcpy` of a constant starts copying immediately).
-- The four rows of these menus, 0x7bc3c / 0x7bc78 / 0x7bcb4 / 0x7bcf0, are `mnames[0]`, `[0x3c]`,
+- The four rows of these menus, 0x7bc3c / 0x7bc78 / 0x7bcb4 / 0x7bcf0, are `menu_text[0]`, `[0x3c]`,
   `[0x78]`, `[0xb4]` - `0x7bc3c + 3 * 0x3c = 0x7bcf0`, four consecutive slots, which is how `menu()`
-  reads them (`mnames[i * 0x3c]`). Writing the last row at `mnames[0xf0]` shows a blank fourth row.
-- `v88c80` is both `menu()`'s initial cursor and the choice of the drivers-by-class menu: 0x2103b
+  reads them (`menu_text[i * 0x3c]`). Writing the last row at `menu_text[0xf0]` shows a blank fourth row.
+- `menu_choice` is both `menu()`'s initial cursor and the choice of the drivers-by-class menu: 0x2103b
   stores `menu`'s return there and 0x21088 reads it back as `race_records_menu`'s argument, while
   `race_records_menu` itself saves it (0x1d147) and rewrites it with the previous choice each pass
   (0x1d168). A port that treats it as one thing loses either the menu cursor or the class.
@@ -255,11 +255,11 @@ car-select chain and the name entry.
 - The `page_from = 0x7d00` store at 0x1cc65 sits between `kbd_off` and the padding
   `strcpy`, easy to skip when that block is read as one "keyboard hand-off"
   sequence - it cost 7 phantom instruction diffs in the first rebuild.
-- The row index of these tables is `v88bb6 + v7ecb4`, not either global alone
+- The row index of these tables is `race_cup + cup_offset`, not either global alone
   (0x1cae5-0x1caf2); a port that uses one of them reads the wrong row.
 - `WACKY<n>.HI` holds **rows 1..6** and is loaded at `tbl77758 + 0x450` (0x35b4d). A port that
   reads the file into its row 0 shows every class one race off, and the `+0` field the insert
-  writes (`v88bb6 + v7ecb4`) stops matching the row it lives in.
+  writes (`race_cup + cup_offset`) stops matching the row it lives in.
 - `fn_1cad0` returns without touching `v7d8a8` for `which` not in 1..3
   (0x1cadf) - the callers at 0x1cf9f/0x1cfaf call it twice and then read
   `v7d8a8` for both, so a stale pointer changes both records.

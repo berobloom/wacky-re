@@ -108,15 +108,15 @@ static int networks(struct network *list, int most)     /* the ones this compute
 #define KIND_COMMBAT 1                  /* the 1994 link game, for two */
 
 /* the game's */
-extern volatile uint8_t key88cd0;       /* the last scancode: 1 is Esc, pressed */
-extern char mrows[][0x3c];              /* a menu's lines, from 1 */
-extern short v88bb0, v88c80;            /* the kind of menu, and the line it starts on */
-extern int v7ecc0;                      /* Esc in a menu */
+extern volatile uint8_t last_scan;       /* the last scancode: 1 is Esc, pressed */
+extern char menu_rows[][0x3c];              /* a menu's lines, from 1 */
+extern short menu_kind, menu_choice;            /* the kind of menu, and the line it starts on */
+extern int esc_pressed;                      /* Esc in a menu */
 extern int v7ed60, v7ed34;              /* the errors of an exchange, and how many end the link */
 short menu(short lines, short fade, short mode, short banner);
 void msgbox(char *text, int y);
-void fn_1c068(void);                    /* keep the screen, for a box on it */
-void fn_1c0ac(void);                    /* and put it back */
+void screen_keep(void);                    /* keep the screen, for a box on it */
+void screen_back(void);                    /* and put it back */
 
 struct message {                        /* a query, its answer, and the first thing on a connection */
     char magic[6];                      /* "WWLAN1": the last is the version */
@@ -231,9 +231,9 @@ static bool ready(int s, short events, int ms)
 
 static bool escape(void)
 {
-    if (key88cd0 != 1)
+    if (last_scan != 1)
         return false;
-    while (key88cd0 == 1)
+    while (last_scan == 1)
         SDL_Delay(5);
     return true;
 }
@@ -338,11 +338,11 @@ static bool greet(int s)
 
 static void notice(char *text)
 {
-    fn_1c068();
+    screen_keep();
     msgbox(text, 0);
     for (uint64_t stop = SDL_GetTicks() + 2200; SDL_GetTicks() < stop && !escape();)
         SDL_Delay(10);
-    fn_1c0ac();
+    screen_back();
 }
 
 static bool host(void)
@@ -367,7 +367,7 @@ static bool host(void)
     } else {
         own_address(address, sizeof address);
         SDL_snprintf(text, sizeof text, "%s  %s", options.name, address);
-        fn_1c068();
+        screen_keep();
         msgbox("WAITING FOR PLAYER TWO", 0);
         msgbox(text, 0x6c);
         msgbox("PRESS ESC TO STOP", 0x7c);
@@ -389,7 +389,7 @@ static bool host(void)
                 && !(connected = is_local(a.sin_addr) && greet(s)))
                 close(s);
         }
-        fn_1c0ac();
+        screen_back();
     }
     if (tcp >= 0)
         close(tcp);
@@ -420,7 +420,7 @@ static int search(struct game *games, int count)
     bool stopped = false;
 
     set(udp, SOL_SOCKET, SO_BROADCAST, 1);
-    fn_1c068();
+    screen_keep();
     msgbox("SEARCHING FOR GAMES", 0);
     while (!(stopped = escape()) && (SDL_GetTicks() < begin + 1000 || !count)) {
         struct message m;
@@ -446,7 +446,7 @@ static int search(struct game *games, int count)
             clean_name(games[count++].name, name, NAME);
         }
     }
-    fn_1c0ac();
+    screen_back();
     if (udp >= 0)
         close(udp);
     return stopped ? -1 : count;
@@ -458,7 +458,7 @@ static bool join_game(const struct game *g)
     socklen_t n = sizeof error;
     bool connected = false;
 
-    fn_1c068();
+    screen_keep();
     msgbox("CONNECTING", 0);
     if (s >= 0 && (!connect(s, (const struct sockaddr *)&g->address, sizeof g->address) || must_wait())) {
         uint64_t stop = SDL_GetTicks() + 4000;
@@ -469,7 +469,7 @@ static bool join_game(const struct game *g)
                 break;
             }
     }
-    fn_1c0ac();
+    screen_back();
     if (!connected) {
         if (s >= 0)
             close(s);
@@ -495,13 +495,13 @@ static bool join(void)
         if ((count = search(games, count)) < 0)
             return false;
         for (int i = 0; i < count; i++)
-            SDL_snprintf(mrows[i + 1], 0x3c, " %-18s ", games[i].name);
-        SDL_snprintf(mrows[count + 1], 0x3c, " %-18s ", "SEARCH AGAIN");
-        SDL_snprintf(mrows[count + 2], 0x3c, " %-18s ", "LEAVE THIS MENU");
-        v88bb0 = 0xd;
-        v88c80 = 1;
+            SDL_snprintf(menu_rows[i + 1], 0x3c, " %-18s ", games[i].name);
+        SDL_snprintf(menu_rows[count + 1], 0x3c, " %-18s ", "SEARCH AGAIN");
+        SDL_snprintf(menu_rows[count + 2], 0x3c, " %-18s ", "LEAVE THIS MENU");
+        menu_kind = 0xd;
+        menu_choice = 1;
         chosen = menu((short)(count + 2), 0, 0, 0);
-        if (v7ecc0 || chosen == count + 2)
+        if (esc_pressed || chosen == count + 2)
             return false;
         if (chosen <= count && join_game(&games[chosen - 1]))
             return true;

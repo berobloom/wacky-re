@@ -238,7 +238,7 @@ void view2_out(void)
 /* ---- place display */
 
 extern int v7d998;
-extern short v88bb2;   /* signed: the game's loads are movsx (0x1ce7d, 0x1d120) */
+extern short race_class;   /* signed: the game's loads are movsx (0x1ce7d, 0x1d120) */
 struct face {                 /* 0x98-byte DAT record (0x73C08) */
     char *img[35];
     short f8c, f8e;           /* img tail words if unused */
@@ -253,7 +253,7 @@ void show_place(short n)
     char buf[4];
     unsigned short save;
 
-    if (splitscreen || v7d998 || v88bb2 == 4)
+    if (splitscreen || v7d998 || race_class == 4)
         return;
     switch (players[n].place) {
     case 1:
@@ -273,8 +273,8 @@ void show_place(short n)
     sprptr = faces[players[n].face].img[0];
     spr_x = 0x10E;
     spr_y = 4 + (players[n].place - 1) * 0x1C;
-    spr_h = 0x26;
-    spr_w = 0x1C;
+    spr_w = 0x26;
+    spr_h = 0x1C;
     spr_draw();
     page_draw = 16000;
     spr_draw();
@@ -331,7 +331,7 @@ void calc_places(void)
         }
     }
     if (!found) {
-        if (v88bb2 == 4)
+        if (race_class == 4)
             n = 1;
         if (n < 1)
             n = 1;
@@ -360,7 +360,7 @@ void calc_places(void)
             }
         }
         if (!found) {
-            if (v88bb2 == 4)
+            if (race_class == 4)
                 n = 1;
             if (n < 1)
                 n = 1;
@@ -378,7 +378,7 @@ void calc_places(void)
                 pl = 1;
             if (pl > 8)
                 pl = 8;
-            if (v88bb2 == 4)
+            if (race_class == 4)
                 pl = 1;
             cars[i].place = pl;
         }
@@ -416,7 +416,7 @@ void car_laps(void)
                 cars[i].backward = 0;
             } else {
                 cars[i].lap++;
-                if (!twoplayer && !splitscreen && !v7d998 && v88bb2 == 4 && cars[i].lap > 1 && cars[i].lap <= 7) {
+                if (!twoplayer && !splitscreen && !v7d998 && race_class == 4 && cars[i].lap > 1 && cars[i].lap <= 7) {
                     {
                         int k = cars[i].lap - 2;
 

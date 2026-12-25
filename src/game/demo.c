@@ -41,7 +41,7 @@ void demo_load(char *name)
 void demo_rec(void)
 {
     netkeys_pack();
-    v88cca = v88cf0;
+    v88cca = keys_out;
     fwrite(&v88cca, 1, 1, v7eb68);
 }
 
@@ -58,18 +58,18 @@ void demo_play(void)
     v88cca = k;
     if (k)
         ;                           /* no code; cuts the block, see the note */
-    key88cd5 = j & 1;
-    key88cdd = k & 2;
-    joy88b40 = k & 4;
-    joy88b42 = k & 8;
-    joy88b44 = k & 0x10;
-    joy88b46 = k & 0x20;
+    ctl_left = j & 1;
+    ctl_right = k & 2;
+    btn_go = k & 4;
+    btn_fire = k & 8;
+    btn_brake = k & 0x10;
+    btn_hop = k & 0x20;
     v88cec = k & 0x40;
     if (--v7e564 <= 0) {
         v7d994++;
         v7e564 = demo7d9a0[v7d994].n;
     }
-    v88cef = k;
+    keys_in = k;
 }
 
 /* ---- 0x2e3f4, 172 bytes (no caller found): pads menu rows 1..n with spaces to the length of
@@ -78,10 +78,10 @@ void rows_pad(int a, int n)
 {
     int len, i;
 
-    len = strlen(mrows[a]);
+    len = strlen(menu_rows[a]);
     for (i = 1; i <= n; i++)
-        while (strlen(mrows[i]) < len)
-            strcat(mrows[i], " ");
+        while (strlen(menu_rows[i]) < len)
+            strcat(menu_rows[i], " ");
 }
 
 /* ---- 0x2e4b8, 4080 bytes: the TIME TRIAL hall of fame for track b of group a (1..3 bronze /
@@ -141,9 +141,9 @@ void trial_book(int a, int b, int show)
     getpalette();
     entered = 0;
     fade_out(pal7d850);
-    v88b4a = 0;
+    pcx_skip = 0;
     page_draw = 0;
-    p7d714 = p6a978;
+    pcx_src = screen0;
     pcx_blit();
     page_draw = 0;
     switch (a) {
@@ -176,7 +176,7 @@ void trial_book(int a, int b, int show)
     idx--;
     itoa(b, num, 10);
     strcat(title, num);
-    if (v7ecb8 == 1)
+    if (records_engine == 1)
         strcat(title, ". 12HP");
     else
         strcat(title, ". 6HP");
@@ -210,9 +210,9 @@ void trial_book(int a, int b, int show)
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
-            v88b4a = 0;
+            pcx_skip = 0;
             page_draw = 0;
-            p7d714 = p6a978;
+            pcx_src = screen0;
             pcx_blit();
             page_draw = 0;
             entered = 1;
@@ -322,7 +322,7 @@ void trial_book(int a, int b, int show)
     { int k_ = nx; nx = k_; }
     page_draw = 0;
     if (entered)
-        trial_write(v7ee5a);
+        trial_write(engine);
     if (cursong != v7c658)
         music_start(v7c658, 1);
     page_from = 0;
@@ -343,8 +343,8 @@ void trial_book(int a, int b, int show)
             i = 1;
             oy = ox = 0;
         }
-        spr_h = 12;
-        spr_w = 13;
+        spr_w = 12;
+        spr_h = 13;
         sprptr = gn7eae4;
         if (newlap != -1) {
             spr_x = nx - ox;
@@ -370,36 +370,36 @@ void trial_book(int a, int b, int show)
         }
         if (first) {
             first = 0;
-            v7d854 = v7d85c;
-            fade_in((unsigned char *)v7d85c);
+            v7d854 = main_pal;
+            fade_in((unsigned char *)main_pal);
             if (!newlap) {
                 strcpy(title, "YOU HAVE THE BEST LAP TIME EVER!");
-                fn_1c068();
+                screen_keep();
                 msgbox(title, 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
                 if (newrace != -1) {
                     strcpy(title, "AND THE BEST RACE TIME EVER!");
-                    fn_1c068();
+                    screen_keep();
                     msgbox(title, 0);
                     ticks = 0;
                     ticks2 = 0;
                     while (ticks <= 0x12c)
                         ;
-                    fn_1c0ac();
+                    screen_back();
                 }
             } else if (newrace != -1) {
                 strcpy(title, "YOU HAVE THE BEST RACE TIME EVER!");
-                fn_1c068();
+                screen_keep();
                 msgbox(title, 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
             }
         }
         if (page_draw == 0)
@@ -409,15 +409,15 @@ void trial_book(int a, int b, int show)
         do {
             v88cec = 0;
             done = 0;
-            joy88b40 = 0;
-            joy88b42 = 0;
-            joy88b44 = 0;
-            joy88b46 = 0;
-            v7d8a4 = v7d8ac;
+            btn_go = 0;
+            btn_fire = 0;
+            btn_brake = 0;
+            btn_hop = 0;
+            player_keys = keys_one;
             buttons_poll();
             if (key_select)
                 done = 1;
-            if (key88cd0 == 1) {
+            if (last_scan == 1) {
                 done = 1;
                 v88cec = 1;
             }
@@ -427,11 +427,11 @@ void trial_book(int a, int b, int show)
                     while (key88ccd)
                         ;
             }
-            if (joy88b40 || joy88b42 || joy88b44 || joy88b46)
+            if (btn_go || btn_fire || btn_brake || btn_hop)
                 done = 1;
         } while (ticks < 0x22 && !done);
     } while (!done);
-    while (key88cd0 == 1)
+    while (last_scan == 1)
         ;
     wait_release(0);
     palptr = pal7d850;

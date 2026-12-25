@@ -37,11 +37,11 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
 
 /* ---- the bonus-races menu (0x1832c), called from 0x1bdd9 / 0x20063.
    Shows " PLEASE SEE MAIN MENU TO / FIND OUT HOW TO ORDER / THESE EXTRA RACES. "
-   over the intro screen, loads SBn.PCX (B-prefixed when v7ecb4 != 0) and puts
-   each PCX's palette tail (offset size-0x300) into pal7d84c; v88bb6 picks the
+   over the intro screen, loads SBn.PCX (B-prefixed when cup_offset != 0) and puts
+   each PCX's palette tail (offset size-0x300) into pal7d84c; race_cup picks the
    race (1..3), v88b88 the sound card (1..5); netgame 1/2 exchange keys via
-   net_key. Returns with p7d718 = the worked palette and v88b9e set when the
-   player enters (joy88b40) or navigates out.
+   net_key. Returns with p7d718 = the worked palette and escaped set when the
+   player enters (btn_go) or navigates out.
    MATCH (2026-12-23): rewritten from the game's code. The input block stands in both netgame branches, net_key
    and its error box once after them. After a push the offsets are 4 higher, which had hidden which flag is which:
    a remembered cup (v7ecf0) sets s350 (0x187b7), so the menu goes straight on to the cup choice; the cup's
@@ -49,7 +49,7 @@ void fn_182d0(char *dst, short a2, short a3, short a4, int a5)
    moves the stores up to 0x18f37. The `{ short c = x; x = c; }` self-copies make no code: they are stand-ins
    for the use weights that order the frame, like the declaration order. */
 
-extern int v7c658, v7ecf0, v7ec80, v7ec9c, v7e574;
+extern int v7c658, v7ecf0, v7ec80, link_edition, v7e574;
 extern short dac_first, dac_count, v88b88, v88c58;
 extern char v88cec;
 extern char *pal7d84c;
@@ -85,9 +85,9 @@ void fn_1832c(void)
     short s364;
     short s354;
 
-    v7ecc4 = 0;
-    v7ed20 = 0x440;
-    v7ed1c = 0x2a8;
+    net_calls = 0;
+    byte_timeout = 0x440;
+    noise_timeout = 0x2a8;
 retry:
     v7ec80 = 0;
     s350 = 0;
@@ -110,7 +110,7 @@ retry:
     fade_out(pal7d850);
     v88b88 = 1;
     page_draw = 0;
-    if (v7ecb4 != 0)
+    if (cup_offset != 0)
         strcpy(card, "B");
     else
         strcpy(card, "");
@@ -132,10 +132,10 @@ retry:
         strcat(fname, ".PCX");
         { short c = s360; s360 = c; }
         pcx_load(fname, 2);
-        v88b4a = 0;
+        pcx_skip = 0;
         {
             short fs;
-            p7d714 = p6a980;
+            pcx_src = screen2;
             fs = page_draw;
             pcx_blit();
             page_draw = fs;
@@ -143,19 +143,19 @@ retry:
         { short c = s350; s350 = c; } { short c = s350; s350 = c; }
         page_draw = page_draw + 16000;
     }
-    page_draw = (v88bb6 - 1) * 16000;
+    page_draw = (race_cup - 1) * 16000;
     frame_wait();
     for (k = 0; k <= 0x2ff; k++)
         pal[k] = pal7d84c[k];
     fn_182d0(pal, 0xe9, 1, 0, (int)pal7d84c);
     fn_182d0(pal, 0xec, 1, 0, (int)pal7d84c);
     fn_182d0(pal, 0xef, 1, 0, (int)pal7d84c);
-    fn_182d0(pal, v88bb6 + 0xe8 + (v88bb6 - 1) * 2, 1, 1, (int)pal7d84c);
+    fn_182d0(pal, race_cup + 0xe8 + (race_cup - 1) * 2, 1, 1, (int)pal7d84c);
     for (j = 5; j <= 9; j++)
         fn_182d0(pal, j, 1, 0, (int)pal7d84c);
     fade_in((unsigned char *)pal);
     wait_release(0);
-    if (v88bb2 == 4 && v7ecf0 != -1) {
+    if (race_class == 4 && v7ecf0 != -1) {
         v88b88 = v7ecf0;
         palptr = pal;
         dac_first = v88b88 + 4;
@@ -164,26 +164,26 @@ retry:
         dac_count = 1;
         dac_load();
     }
-    if (netgame && net88c14) {
+    if (netgame && net_error) {
         for (k = 0; k <= 0x2ff; k++)
             p7d718[k] = pal[k];
-        v88b9e = 1;
+        escaped = 1;
         return;
     }
     palptr = pal;
-    v88b9e = 0;
+    escaped = 0;
     ticks = 0;
     ticks2 = 0;
     s354 = 0;
     s364 = 0;
 mainloop:
     ticks = 0;
-    page_draw = (v88bb6 - 1) * 16000;
+    page_draw = (race_cup - 1) * 16000;
     frame_wait();
     ticks2 = 0;
     v88cec = 0;
     while (8 > ticks) {
-        if (key88cd0 == 1) {
+        if (last_scan == 1) {
             v88cec = 1;
             break;
         }
@@ -192,15 +192,15 @@ mainloop:
         up = 0;
         down = 0;
         nav = 0;
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
         joy_clear_y();
         if (key_select)
-            joy88b40 = 1;
-        if (key88cd3 || key_down)
+            btn_go = 1;
+        if (ctl_down || key_down)
             up = 1;
-        if (key88cd6 || key_up)
+        if (ctl_up || key_up)
             down = 1;
         if (up || down)
             nav = 1;
@@ -209,95 +209,95 @@ mainloop:
     up = 0;
     down = 0;
     nav = 0;
-    v7d8a4 = v7d8ac;
+    player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
     joy_clear_y();
     if (netgame == 1) {
         if (key_select)
-            joy88b40 = 1;
-        if (key88cd3 || key_down)
+            btn_go = 1;
+        if (ctl_down || key_down)
             up = 1;
-        if (key88cd6 || key_up)
+        if (ctl_up || key_up)
             down = 1;
         if (up || down)
             nav = 1;
         if (up)
-            key88cd3 = 1;
+            ctl_down = 1;
         if (down)
-            key88cd6 = 1;
-        if (netgame && joy88b40 && v7ec9c == 1 && v88bb6 > 1)
-            joy88b40 = 0;
-        v88cf0 = 0;
-        v88cf3 = 0;
-        v7ecc0 = v88cec;
-        if (key88cd6)
-            v88cf0 = 1;
-        if (key88cd3)
-            v88cf0 += 2;
-        if (joy88b40)
-            v88cf0 += 4;
-        if (v7ecc0)
-            v88cf0 += 0x40;
+            ctl_up = 1;
+        if (netgame && btn_go && link_edition == 1 && race_cup > 1)
+            btn_go = 0;
+        keys_out = 0;
+        chat_out = 0;
+        esc_pressed = v88cec;
+        if (ctl_up)
+            keys_out = 1;
+        if (ctl_down)
+            keys_out += 2;
+        if (btn_go)
+            keys_out += 4;
+        if (esc_pressed)
+            keys_out += 0x40;
     } else {
-        key88cd5 = 0;
-        key88cdd = 0;
-        key88cd6 = 0;
-        key88cd3 = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        ctl_left = 0;
+        ctl_right = 0;
+        ctl_up = 0;
+        ctl_down = 0;
+        btn_go = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
         v88cec = 0;
-        v88cf0 = 0;
-        v88cf3 = 0;
-        v7ecc0 = 0;
+        keys_out = 0;
+        chat_out = 0;
+        esc_pressed = 0;
         up = 0;
         down = 0;
         nav = 0;
     }
-    net88c14 = net_key(v88cf0, v88cf3, 0);
-    v7ecc4++;
-    if (v7ecc4 > 1) {
-        v7ecc4 = 2;
-        v7ed20 = 0x88;
-        v7ed1c = 0x2a8;
+    net_error = net_key(keys_out, chat_out, 0);
+    net_calls++;
+    if (net_calls > 1) {
+        net_calls = 2;
+        byte_timeout = 0x88;
+        noise_timeout = 0x2a8;
     }
-    if (net88c14) {
-        fn_1c068();
+    if (net_error) {
+        screen_keep();
         msgbox("EXCESSIVE DATA ERRORS!", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         for (k = 0; k <= 0x2ff; k++)
             p7d718[k] = pal[k];
-        v88b9e = 1;
+        escaped = 1;
         return;
     }
     if (netgame == 2) {
-        key88cd6 = v88cef & 1;
-        key88cd3 = v88cef & 2;
-        joy88b40 = v88cef & 4;
-        v7ecc0 = v88cef & 0x40;
-        if (key88cd3)
+        ctl_up = keys_in & 1;
+        ctl_down = keys_in & 2;
+        btn_go = keys_in & 4;
+        esc_pressed = keys_in & 0x40;
+        if (ctl_down)
             up = 1;
-        if (key88cd6)
+        if (ctl_up)
             down = 1;
         if (up || down)
             nav = 1;
-        if (v7ecc0)
+        if (esc_pressed)
             v88cec = 1;
         else
             v88cec = 0;
     }
 merged:
-    if (joy88b40 || up || down || v88cec)
+    if (btn_go || up || down || v88cec)
         wait_or_key(20);
     s354++;
     if (s354 > 12) {
-        dac_first = v88bb6 + 0xe8 + (v88bb6 - 1) * 2;
+        dac_first = race_cup + 0xe8 + (race_cup - 1) * 2;
         if (s364) {
             fn_182d0(pal, dac_first, 1, 1, (int)pal7d84c);
             s364 = 0;
@@ -311,27 +311,27 @@ merged:
         dac_load();
     }
     if (s350) {
-        joy88b40 = 1;
+        btn_go = 1;
         nav = 0;
         up = 0;
         down = 0;
     }
-    if (joy88b40) {
+    if (btn_go) {
         if (s350 == 0)
             voice_play(0x12);
         else
             s350 = 0;
         k = 0;
-        if (v7e574 && v88bb6 > 1) {
+        if (v7e574 && race_cup > 1) {
             voice_play(0x1a);
             k = 1;
             showlines(3, 1, 0);
         }
         if (k == 0) {
-            if (v88bb2 != 4)
+            if (race_class != 4)
                 return;
             palptr = pal;
-            { short t = v88bb6 + 0xe8; t += (v88bb6 - 1) * 2; dac_first = t; }
+            { short t = race_cup + 0xe8; t += (race_cup - 1) * 2; dac_first = t; }
             s360 = k;
             s358 = k;
             fn_182d0(pal, dac_first, 1, 1, (int)pal7d84c);
@@ -347,16 +347,16 @@ merged:
 joyloop:
             v7ecf0 = v88b88;
             ticks = 0;
-            v7d8a4 = v7d8ac;
+            player_keys = keys_one;
             ticks2 = 0;
             ctl_setup(0);
             buttons_poll();
             joy_clear_y();
             if (key_select)
-                joy88b40 = 1;
+                btn_go = 1;
             while (8 >= ticks) {
-                if (key88cd0 == 1) {
-                    while (key88cd0 == 1)
+                if (last_scan == 1) {
+                    while (last_scan == 1)
                         ;
                     palptr = pal;
                     dac_first = v88b88 + 4;
@@ -386,25 +386,25 @@ joyloop:
             n = 0;
             down = 0;
             up = 0;
-            if (key88cd3 || key_down)
+            if (ctl_down || key_down)
                 up = 1;
-            if (key88cd6 || key_up)
+            if (ctl_up || key_up)
                 down = 1;
-            if (key88cd5 || v7b6d9)
+            if (ctl_left || v7b6d9)
                 down = 1;
-            if (key88cdd || v7b6db)
+            if (ctl_right || v7b6db)
                 up = 1;
             { short c = up; up = c; }
             if (down || up)
                 n = 1;
-            if (joy88b40 || n)
+            if (btn_go || n)
                 wait_or_key(20);
-            if (joy88b40) {
+            if (btn_go) {
                 voice_play(0x12);
-                if (v88bb2 != 4)
+                if (race_class != 4)
                     return;
                 v88cec = 0;
-                trial_book(v88bb6 + v7ecb4, v88b88, 0);
+                trial_book(race_cup + cup_offset, v88b88, 0);
                 if (v88cec == 0)
                     return;
                 palptr = pal;
@@ -448,24 +448,24 @@ joyloop:
     if (nav) {
         s364 = 0;
         s354 = 0;
-        { short t = v88bb6 + 0xe8; t += (v88bb6 - 1) * 2; dac_first = t; }
+        { short t = race_cup + 0xe8; t += (race_cup - 1) * 2; dac_first = t; }
         dac_count = 1;
         fn_182d0(pal, dac_first, 1, 0, (int)pal7d84c);
         dac_load();
     }
     { short c = up; up = c; }
     if (up) {
-        v88bb6++;
-        if (v88bb6 > 3)
-            v88bb6 = 1;
+        race_cup++;
+        if (race_cup > 3)
+            race_cup = 1;
     }
     if (down) {
-        v88bb6--;
-        if (v88bb6 < 1)
-            v88bb6 = 3;
+        race_cup--;
+        if (race_cup < 1)
+            race_cup = 3;
     }
     if (nav) {
-        dac_first = v88bb6 + 0xe8 + (v88bb6 - 1) * 2;
+        dac_first = race_cup + 0xe8 + (race_cup - 1) * 2;
         fn_182d0(pal, dac_first, 1, 1, (int)pal7d84c);
         dac_load();
     }
@@ -473,7 +473,7 @@ joyloop:
         goto mainloop;
     for (k = 0; k <= 0x2ff; k++)
         p7d718[k] = pal[k];
-    v88b9e = 1;
+    escaped = 1;
 }
 
 
@@ -482,15 +482,15 @@ joyloop:
 
 /* ---- the bonus-zones menu (0x193a8), called twice from fn_1f858 (0x20286, 0x2049e).
    Same shape as fn_1832c but the selection is a zone number v88c96 (6..0xb, wrapped
-   at 0x19aa5/0x19b23) and the PCX is one file, "BSBCS.PCX" when v7ecb4 != 0 else
+   at 0x19aa5/0x19b23) and the PCX is one file, "BSBCS.PCX" when cup_offset != 0 else
    "SBCS.PCX", read from the dat at size-0x300 into the palette pal7d848 points at.
-   Navigation is through key88cd5/key88cdd (also fed from the cfg bytes v7b6d9/v7b6db
-   and from the peer's v88cef bits when netgame == 2) instead of key88cd3/key88cd6;
+   Navigation is through ctl_left/ctl_right (also fed from the cfg bytes v7b6d9/v7b6db
+   and from the peer's keys_in bits when netgame == 2) instead of ctl_down/ctl_up;
    the entry voice for a bonus zone is 0x1a plus showlines(3) when v7e574 and v88c96 > 7.
-   Exits set p7d718 = the worked palette and v88b9e = 1, except the joy88b40 entry
+   Exits set p7d718 = the worked palette and escaped = 1, except the btn_go entry
    path, which returns without them. The wait at 0x199c7 is wait_or_key's body, which
    the game has inline here (no call to 0x14c7c anywhere in this function).
-   MATCH (2026-12-23). The input block (v7d8a4 to the v7b6dd test) stands in both netgame branches, as
+   MATCH (2026-12-23). The input block (player_keys to the v7b6dd test) stands in both netgame branches, as
    the game has it: with it once in front, the constant 20 took EBP, where the game keeps v7ebc0.
    pal7d848 is read into a local before datfind; pal_6bit is called through its alias. */
 
@@ -508,9 +508,9 @@ void fn_193a8(void)
     short flash;                  /* esp+0x328: fn_182d0 a4 toggle */
     short i, idx;
 
-    v7ecc4 = 0;
-    v7ed20 = 0x550;
-    v7ed1c = 0x2a8;
+    net_calls = 0;
+    byte_timeout = 0x550;
+    noise_timeout = 0x2a8;
     if (cursong != v7c658)
         music_start(v7c658, 1);
     strcpy(str7c854, " PLEASE SEE MAIN MENU TO ");
@@ -521,7 +521,7 @@ void fn_193a8(void)
     getpalette();
     fade_out(pal7d850);
     page_draw = 0;
-    if (v7ecb4 != 0)
+    if (cup_offset != 0)
         strcpy(name, "BSBCS.PCX");
     else
         strcpy(name, "SBCS.PCX");
@@ -531,10 +531,10 @@ void fn_193a8(void)
     pal_6bit_x((void *)p_); }
 
     pcx_load(name, 2);
-    v88b4a = 0;
+    pcx_skip = 0;
     {
         short fs;
-        p7d714 = p6a980;
+        pcx_src = screen2;
         fs = page_draw;
         pcx_blit();
         page_draw = fs;
@@ -554,16 +554,16 @@ void fn_193a8(void)
     fade_in((unsigned char *)pal);
     flash = 0;
     wait_release(0);
-    v88b9e = 0;
+    escaped = 0;
     ticks = 0;
     ticks2 = 0;
     i = 0;
     dac_count = 1;
     palptr = pal;
-    if (netgame && net88c14) {
+    if (netgame && net_error) {
         for (; i <= 0x2ff; i++)
             p7d718[i] = pal[i];
-        v88b9e = 1;
+        escaped = 1;
         return;
     }
 mainloop:
@@ -571,96 +571,96 @@ mainloop:
     ticks2 = 0;
     v88cec = 0;
     while (8 > ticks) {
-        if (key88cd0 == 1) {
+        if (last_scan == 1) {
             v88cec = 1;
             break;
         }
     }
     if (netgame == 0) {
-    v7d8a4 = v7d8ac;
+    player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
     if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
-        joy88b40 = 0;
+        btn_go = 0;
         if (key_select)
-            joy88b40 = 1;
+            btn_go = 1;
         if (v7b6d9)
-            key88cd5 = 1;
+            ctl_left = 1;
         if (v7b6db)
-            key88cdd = 1;
-        if (key88cd3 || key_down)
-            key88cdd = 1;
-        if (key88cd6 || key_up)
-            key88cd5 = 1;
+            ctl_right = 1;
+        if (ctl_down || key_down)
+            ctl_right = 1;
+        if (ctl_up || key_up)
+            ctl_left = 1;
         goto joined;
     }
-    v7d8a4 = v7d8ac;
+    player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
     if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
-        joy88b40 = 0;
+        btn_go = 0;
     if (netgame == 1) {
         if (key_select)
-            joy88b40 = 1;
+            btn_go = 1;
         if (v7b6d9)
-            key88cd5 = 1;
+            ctl_left = 1;
         if (v7b6db)
-            key88cdd = 1;
-        if (key88cd3 || key_down)
-            key88cdd = 1;
-        if (key88cd6 || key_up)
-            key88cd5 = 1;
-        if (netgame && v7ec9c == 1 && v88c96 > 7)
-            joy88b40 = 0;
+            ctl_right = 1;
+        if (ctl_down || key_down)
+            ctl_right = 1;
+        if (ctl_up || key_up)
+            ctl_left = 1;
+        if (netgame && link_edition == 1 && v88c96 > 7)
+            btn_go = 0;
         netkeys_pack();
     } else {
-        key88cd5 = 0;
-        key88cdd = 0;
-        key88cd6 = 0;
-        key88cd3 = 0;
-        joy88b40 = 0;
-        joy88b42 = 0;
-        joy88b44 = 0;
-        joy88b46 = 0;
+        ctl_left = 0;
+        ctl_right = 0;
+        ctl_up = 0;
+        ctl_down = 0;
+        btn_go = 0;
+        btn_fire = 0;
+        btn_brake = 0;
+        btn_hop = 0;
         v88cec = 0;
-        v88cf0 = 0;
-        v88cf3 = 0;
+        keys_out = 0;
+        chat_out = 0;
     }
-    net88c14 = net_key(v88cf0, v88cf3, 0);
-    v7ecc4++;
-    if (v7ecc4 > 1) {
-        v7ecc4 = 2;
-        v7ed20 = 0x88;
-        v7ed1c = 0x220;
+    net_error = net_key(keys_out, chat_out, 0);
+    net_calls++;
+    if (net_calls > 1) {
+        net_calls = 2;
+        byte_timeout = 0x88;
+        noise_timeout = 0x220;
     }
-    if (net88c14) {
-        fn_1c068();
+    if (net_error) {
+        screen_keep();
         msgbox("EXCESSIVE DATA ERRORS!", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
         for (i = 0; i <= 0x2ff; i++)
             p7d718[i] = pal[i];
-        v88b9e = 1;
+        escaped = 1;
         return;
     }
     if (netgame == 2) {
-        key88cd5 = v88cef & 1;
-        key88cdd = v88cef & 2;
-        joy88b40 = v88cef & 4;
-        joy88b42 = v88cef & 8;
-        joy88b44 = v88cef & 0x10;
-        joy88b46 = v88cef & 0x20;
-        v88cec = v88cef & 0x40;
+        ctl_left = keys_in & 1;
+        ctl_right = keys_in & 2;
+        btn_go = keys_in & 4;
+        btn_fire = keys_in & 8;
+        btn_brake = keys_in & 0x10;
+        btn_hop = keys_in & 0x20;
+        v88cec = keys_in & 0x40;
     }
 joined:
-    if (key88cd5 || key88cdd || v88cec || joy88b40) {
+    if (ctl_left || ctl_right || v88cec || btn_go) {
         ticks = 0;
         ticks2 = 0;
         do {
-            if (key88cd0 == 1 && v7ebc0) {
+            if (last_scan == 1 && v7ebc0) {
                 v7ebb0 = 1;
                 break;
             }
@@ -680,7 +680,7 @@ joined:
         dac_load();
         i = 0;
     }
-    if (key88cd5) {
+    if (ctl_left) {
         fn_182d0(pal, idx, 1, 0, (int)pal7d848);
         flash = 0;
         dac_load();
@@ -692,7 +692,7 @@ joined:
         dac_first = v88c96 - 1;
         dac_load();
     }
-    if (key88cdd) {
+    if (ctl_right) {
         fn_182d0(pal, idx, 1, 0, (int)pal7d848);
         flash = 0;
         dac_load();
@@ -704,7 +704,7 @@ joined:
         dac_first = v88c96 - 1;
         dac_load();
     }
-    if (joy88b40) {
+    if (btn_go) {
         voice_play(0x12);
         idx = 0;
         if (netgame == 0 && v7e574 && v88c96 > 7) {
@@ -718,17 +718,17 @@ joined:
     if (v88cec == 0)
         goto mainloop;
     if (netgame) {
-        fn_1c068();
+        screen_keep();
         msgbox("ESCAPE PRESSED", 0);
         ticks = 0;
         ticks2 = 0;
         while (ticks <= 300)
             ;
-        fn_1c0ac();
+        screen_back();
     }
     for (i = 0; i <= 0x2ff; i++)
         p7d718[i] = pal[i];
-    v88b9e = 1;
+    escaped = 1;
 }
 
 /* ---- the car-select screen's control label (called from 0x1a437) */
@@ -785,14 +785,14 @@ extern int v7ece0;
 extern short v88b84;
 extern char cls_name[];
 
-/* The game's jump table is at 0x19da8 (index v88bb2-1) and reads [0x19e02, 0x19e37, 0x19e6f, 0x19dde],
- * i.e. the case bodies are emitted for v88bb2 = 4,1,2,3 - which pins the labels (findings/classes.md).
- * MATCH (2026-12-23): the allocator oracle asked for a heavier switch value: v88bb2 in a local with three self-copies and a
+/* The game's jump table is at 0x19da8 (index race_class-1) and reads [0x19e02, 0x19e37, 0x19e6f, 0x19dde],
+ * i.e. the case bodies are emitted for race_class = 4,1,2,3 - which pins the labels (findings/classes.md).
+ * MATCH (2026-12-23): the allocator oracle asked for a heavier switch value: race_class in a local with three self-copies and a
  * block cut gets EAX (0x19dc2), and the AMATEUR line number goes through a short. Self-copies and cut are stand-ins. */
 void fn_19db8(void)
 {
     short keep = v88b84;
-    short sel = v88bb2;
+    short sel = race_class;
 
     { short k = sel; sel = k; }     /* self-copies: weight for `sel` in the allocator, see the note */
     { short k = sel; sel = k; }
@@ -808,7 +808,7 @@ void fn_19db8(void)
     case 1:                      /* AMATEUR CLASS */
         v7ece0 = 8;
         {
-            short line = 0x59 + (v7ee5a != 1);
+            short line = 0x59 + (engine != 1);
 
             keep = line;
         }
@@ -816,7 +816,7 @@ void fn_19db8(void)
         break;
     case 2:                      /* PRO CLASS */
         v7ece0 = 4;
-        if (v7ee5a == 1)
+        if (engine == 1)
             keep = 0x5e;
         else
             keep = 0x5c;
@@ -824,7 +824,7 @@ void fn_19db8(void)
         break;
     case 3:                      /* CHAMPION CLASS */
         v7ece0 = 1;
-        if (v7ee5a == 1)
+        if (engine == 1)
             keep = 0x63;
         else
             keep = 0x5e;

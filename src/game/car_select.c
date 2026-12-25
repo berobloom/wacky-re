@@ -2,12 +2,12 @@
 
 extern int v7ecc8;
 
-/* Five rows into mnames with v88bb0 = 6 (menu()'s cursor style); KID MODE is not a row in a net
+/* Five rows into menu_text with menu_kind = 6 (menu()'s cursor style); KID MODE is not a row in a net
  * game and the count passed to menu() drops to 4 with it; a two-player or net-voice game goes
  * straight to TIME TRIAL; splitscreen 2 offers only the first three rows; the KID MODE help goes
  * into the str7c854 line array, 9 lines 0x3c apart (findings/classes.md, findings/menus.md).
- * MATCH (2026-12-23): two block cuts, `if (v) ;` (findings/compiler.md "The scheduler's rule"): the stores to v88bb2
- * and v7edb0 stay above the eighth string's copy (0x1a054-0x1a05d) and showlines' 9, held in the dead `two`, above the
+ * MATCH (2026-12-23): two block cuts, `if (v) ;` (findings/compiler.md "The scheduler's rule"): the stores to race_class
+ * and kid_mode stay above the eighth string's copy (0x1a054-0x1a05d) and showlines' 9, held in the dead `two`, above the
  * ninth's (0x1a06b). They reproduce the block ends, not a known source. */
 void classes_menu(void)
 {
@@ -15,31 +15,31 @@ void classes_menu(void)
     int two;
 
     two = twoplayer;
-    v7edb0 = 0;
+    kid_mode = 0;
     if (!two)
         two = netvoices;
-    strcpy(&mnames[0], " AMATEUR  CLASS ");
-    strcpy(&mnames[0x3c], " PRO      CLASS ");
-    strcpy(&mnames[0x78], " CHAMPION CLASS ");
-    v88bb0 = 6;
-    v88b9e = 0;
+    strcpy(&menu_text[0], " AMATEUR  CLASS ");
+    strcpy(&menu_text[0x3c], " PRO      CLASS ");
+    strcpy(&menu_text[0x78], " CHAMPION CLASS ");
+    menu_kind = 6;
+    escaped = 0;
     nrows = 4;
-    strcpy(&mnames[0xb4], " TIME TRIAL     ");
+    strcpy(&menu_text[0xb4], " TIME TRIAL     ");
     if (!netgame) {
-        strcpy(&mnames[0xf0], " KID MODE       ");
+        strcpy(&menu_text[0xf0], " KID MODE       ");
         nrows = 5;
     }
     v7ecf0 = -1;
     v7ecc8 = 1;
     if (!two) {                          /* two players or net voices: TIME TRIAL, no menu */
         if (!splitscreen) {
-            v88bb2 = 1;
-            v88bb2 = menu(nrows, 0, 0, 0);
-            if (v7ecc0)
-                v88b9e = 1;
-            if (v88b9e)
+            race_class = 1;
+            race_class = menu(nrows, 0, 0, 0);
+            if (esc_pressed)
+                escaped = 1;
+            if (escaped)
                 return;
-            if (v88bb2 == 5) {           /* KID MODE: what the mode does, then drive as AMATEUR */
+            if (race_class == 5) {           /* KID MODE: what the mode does, then drive as AMATEUR */
                 strcpy(&str7c854[0], " THIS MODE IS FOR YOUNG CHILDREN ");
                 strcpy(&str7c854[0x3c], " WHO MAY EXPERIENCE DIFFICULTY   ");
                 strcpy(&str7c854[0x78], " CONTROLLING THE CARS.           ");
@@ -48,8 +48,8 @@ void classes_menu(void)
                 strcpy(&str7c854[0x12c], " VEHICLE IN THIS MODE AND DOES   ");
                 strcpy(&str7c854[0x168], " NOT NEED TO ACCELERATE AS THE   ");
                 strcpy(&str7c854[0x1a4], " COMPUTER FIXES THE SPEED OF THE ");
-                v88bb2 = 1;
-                v7edb0 = 1;
+                race_class = 1;
+                kid_mode = 1;
                 if (nrows)
                     ;                   /* no code; cuts the block, see the note */
                 two = 9;
@@ -57,23 +57,23 @@ void classes_menu(void)
                     ;
                 strcpy(&str7c854[0x1e0], " CAR.                            ");
                 showlines(two, 1, 0);
-                if (v88b9e)
+                if (escaped)
                     return;
             }
         } else {
-            v88bb2 = 1;
+            race_class = 1;
             if (splitscreen == 2 && v88b7e == 1) {
-                v88bb2 = menu(3, 0, 0, 0);
-                if (v7ecc0)
-                    v88b9e = 1;
-                if (netgame && net88c14)
+                race_class = menu(3, 0, 0, 0);
+                if (esc_pressed)
+                    escaped = 1;
+                if (netgame && net_error)
                     return;
-                if (v88b9e)
+                if (escaped)
                     return;
             }
         }
     } else
-        v88bb2 = 4;
+        race_class = 4;
     if (twoplayer || splitscreen || netvoices) {
         v684e0 = 0;
         v685e4 = 0;
@@ -82,31 +82,31 @@ void classes_menu(void)
 
 /* ---- the lap-count menu (0x1a148), called from cars_menu at 0x1bd4b */
 
-/* Three rows into mnames with v88bb0 = 0xd and the cursor on row 1 (v88c80 = 1); menu() returns a
+/* Three rows into menu_text with menu_kind = 0xd and the cursor on row 1 (menu_choice = 1); menu() returns a
  * 1-based row and rows 1/2/3 are SIX / EIGHT / TEN laps. A two-player or net-voice game does
- * nothing here; with the KID MODE engines locked (v7edb0 != 0) the race is 3 laps with no menu, and
- * so is a TIME TRIAL (v88bb2 == 4) outside splitscreen (there nlaps = 6); in splitscreen only the
- * player-index-1 pass shows the menu, and it drops out in a net game with net88c14 set. */
+ * nothing here; with the KID MODE engines locked (kid_mode != 0) the race is 3 laps with no menu, and
+ * so is a TIME TRIAL (race_class == 4) outside splitscreen (there nlaps = 6); in splitscreen only the
+ * player-index-1 pass shows the menu, and it drops out in a net game with net_error set. */
 void laps_menu(void)
 {
     if (twoplayer || netvoices)
         return;
-    v88b9e = 0;
-    if (v7edb0) {
+    escaped = 0;
+    if (kid_mode) {
         nlaps = 3;
         return;
     }
-    strcpy(&mnames[0], " SIX LAP RACE   ");
-    strcpy(&mnames[0x3c], " EIGHT LAP RACE ");
-    v88bb0 = 0xd;
-    v88c80 = 1;
-    strcpy(&mnames[0x78], " TEN LAP RACE   ");
+    strcpy(&menu_text[0], " SIX LAP RACE   ");
+    strcpy(&menu_text[0x3c], " EIGHT LAP RACE ");
+    menu_kind = 0xd;
+    menu_choice = 1;
+    strcpy(&menu_text[0x78], " TEN LAP RACE   ");
     if (!splitscreen) {
-        if (v88bb2 != 4) {                  /* TIME TRIAL outside splitscreen: 6 laps, no menu */
+        if (race_class != 4) {                  /* TIME TRIAL outside splitscreen: 6 laps, no menu */
             nlaps = menu(3, 0, 0, 0);
-            if (v7ecc0)
-                v88b9e = 1;
-            if (v88b9e == 0) {
+            if (esc_pressed)
+                escaped = 1;
+            if (escaped == 0) {
                 switch (nlaps) {
                 case 1: nlaps = 6; break;
                 case 2: nlaps = 8; break;
@@ -120,11 +120,11 @@ void laps_menu(void)
     if (v88b7e != 1)
         return;
     nlaps = menu(3, 0, 0, 0);
-    if (v7ecc0)
-        v88b9e = 1;
-    if (netgame && net88c14)
+    if (esc_pressed)
+        escaped = 1;
+    if (netgame && net_error)
         return;
-    if (v88b9e)
+    if (escaped)
         return;
     switch (nlaps) {
     case 1: nlaps = 6; break;
@@ -141,7 +141,7 @@ void laps_menu(void)
  * this is its dword path 0x39 bytes in, taking eax = destination, edx = value, ecx = dword count -
  * the game loads those three at 0x1a2fa-0x1a306 and leaves ebx alone. */
 
-extern int v7ec9c, v7e574;      /* v7d338[] is declared at 2536 */
+extern int link_edition, v7e574;      /* v7d338[] is declared at 2536 */
 
 void fn_430f7();
 #pragma aux fn_430f7 parm [eax] [edx] [ecx] modify []
@@ -153,7 +153,7 @@ void fn_1a2f8(void)
     fn_430f7(v7d338, 0, 8);
     ok = 0;
     if (netgame) {
-        if (v7ec9c == 1)
+        if (link_edition == 1)
             ok = 1;
     } else {
         if (v7e574)
@@ -182,7 +182,7 @@ extern short *tab6e5b0[];         /* 0x6e5b0: p7d838's source, one entry per cou
 extern int hits_target;           /* 0x7eda0: the deathmatch hit target (0x1bcfb, 0x1bd03) */
 extern char v7b6df[];             /* 0x7b6df: byte 3 of the 12-byte cfg control records (0x1b392) */
 extern short cfg7712c;            /* 0x7712c = cfg77128 + 4 */
-extern char *v7d854;              /* 0x7d854 (v7d85c is declared at 3095) */
+extern char *v7d854;              /* 0x7d854 (main_pal is declared at 3095) */
 void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a caller buffer */
 
 /* differs (431 rows, was 499: `cd15c` and `slide_up`/`slide_dn` are shorts - the game compares them
@@ -195,19 +195,19 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * Not reachable (the byte-mask block 0x1aca4-0x1ad1d, listed here before, matches since 2026-12-24): the game's `test ax,ax` after its own word store (store->load forwarding), and `short stage` for
  * the `switch (stage - 1)` subject (game `cmp ax,3` 0x1bba6): 476 -> 483.
  * iter 60 nmrefs pass - two BUGs, both invisible to every row count: (1) the block at 0x1adf0-0x1ae5d
- * draws the selection box - `spr_w = 0x1c` (0x1ae4f) and `call spr_draw` (0x1ae5d) after the sprptr
- * store, which our C never had (nmrefs' `game more spr_draw / spr_w`); (2) the caption goes to
+ * draws the selection box - `spr_h = 0x1c` (0x1ae4f) and `call spr_draw` (0x1ae5d) after the sprptr
+ * store, which our C never had (nmrefs' `game more spr_draw / spr_h`); (2) the caption goes to
  * print_at(capx, capy, buf1, 0): 0x1a5c6 `movsx eax,cx`, cx = the centred (0x140 - 8*strlen(buf1))/2
  * computed at 0x1a456-0x1a46b and kept live by `mov ecx,eax` 0x1a4a9 - our C passed x2e, so WCC
  * dropped the whole division. Rows 476 -> 433 (6732 vs the game's 6861), and our frame is now the
- * game's 0x17c because capx is spilled. Same-shape items: the six `game only mrows` against our three
- * mnames are the game's row-pointer base (`mov esi,0x3c; add esi,0x7bc00` 0x1a8de, `add ebp,0xb4`
- * 0x1a8e4 = mnames + 2 rows, findings/scores.md; `#0xb4` is that end); `#0x24` (game) and `#0x54`
+ * game's 0x17c because capx is spilled. Same-shape items: the six `game only menu_rows` against our three
+ * menu_text are the game's row-pointer base (`mov esi,0x3c; add esi,0x7bc00` 0x1a8de, `add ebp,0xb4`
+ * 0x1a8e4 = menu_text + 2 rows, findings/scores.md; `#0xb4` is that end); `#0x24` (game) and `#0x54`
  * (ours) are the ents byte-offset bounds of the same 4- and 7-iteration loops (0x1aa70 `cmp eax,0x24`
  * jg -> 4 records, 0x1af8a `cmp eax,0x60` jne -> 7); the one extra `in ents` is the game's `cmp`
- * after its `inc` (0x1aa59) where 9.5b reuses the flags of its own add; the two extra joy88b46 are the
+ * after its `inc` (0x1aa59) where 9.5b reuses the flags of its own add; the two extra btn_hop are the
  * dead zero store 0x1ab34 (buttons_poll 0x377e0 writes it, then 0x1ab55 overwrites it) and the store->load
- * re-read 0x1ad23; our extra v88b7e/twoplayer touches and the missing v88cef touches are the
+ * re-read 0x1ad23; our extra v88b7e/twoplayer touches and the missing keys_in touches are the
  * documented byte-mask block (0x1ac8c-0x1ad1d).
  * iter 67 hand-checked the 8 switch-table arms of jt_1a360 (0x1a360, arms at 0x1b7d7..0x1bc55) with
  * `tools/wc/fixsites.py ww .work/src/WW.OBJ --arms cars_menu`, which now prints the two blocks side by
@@ -229,8 +229,8 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * whose turn it is (0x1b05b `jne 0x1b2dd`), it was the wrong way round; the wait after that is delay(0x46)
  * (0x1b1a5 keeps the first `ticks`), ours compared ticks with itself and never ended; the net input block clears all
  * eight controls (input_clear1, 0x1ab34). The helpers since, delay, center_x, frame_wait, input_clear1/2 are inlined. */
-extern char mrows_[][0x3c];
-#pragma aux mrows_ "_mrows"
+extern char menu_rows_v[][0x3c];
+#pragma aux menu_rows_v "_menu_rows"
 extern short snetvoices;
 #pragma aux snetvoices "_netvoices"
 void cars_menu(void)
@@ -277,9 +277,9 @@ void cars_menu(void)
     short n8;
 
     x2e = 0x2e;
-    v7ecc4 = 0;
-    v7ed20 = 0x550;
-    v7ed1c = 0x2a8;
+    net_calls = 0;
+    byte_timeout = 0x550;
+    noise_timeout = 0x2a8;
     strcpy(buf0, "");
     strcpy(buf2, "");
     savepal = page_draw;
@@ -298,7 +298,7 @@ void cars_menu(void)
     col0x = 0x2e;
     row0y = 0x3a;
     myplayer = -1;
-    v88b9e = 0;
+    escaped = 0;
     spr_x = 0x2e;
     spr_y = 0x3a;
     for (i = 0; i <= 3; i++) {                  /* the top row's four icons (0x1a4b1) */
@@ -344,7 +344,7 @@ void cars_menu(void)
     /* --- phase 1 (0x1a637): the ten frames of each icon alternate until every ent slot of the nine
      * has a frame past 3 (0x1a783, 0x1a7a0); the two box sprites are the pbase / pbase+1 pair. */
 blink:
-    v7ea70 = ticks;
+    frame_start = ticks;
     done = 1;
     page_to = page_draw;
     page_copy();
@@ -352,8 +352,8 @@ blink:
         for (i = 0; i < 8; i++) {
             spr_x = ents[i].x;
             spr_y = ents[i].y;
-            spr_h = 0x26;
-            spr_w = 0x1c;
+            spr_w = 0x26;
+            spr_h = 0x1c;
             sprptr = faces[ents[i].id].img[0];
             if (carstat[i] != 1)
                 sprptr += 0x10a0;               /* the frame-10 variant (0x1a6b8) */
@@ -361,8 +361,8 @@ blink:
         }
         spr_x = ents[8].x;
         spr_y = ents[8].y;
-        spr_h = 0x26;
-        spr_w = 0x1c;
+        spr_w = 0x26;
+        spr_h = 0x1c;
         sprptr = sp6a878[pbase];
         spr_draw();
     }
@@ -372,7 +372,7 @@ blink:
         page_draw = 0x3e80;
     else
         page_draw = 0;
-    while (since(v7ea70) < 8)                  /* 0x1a76f */
+    while (since(frame_start) < 8)                  /* 0x1a76f */
         ;
     blink++;
     for (i = 0; i < 9; i++) {                  /* the nine-record walk (0x1a777) */
@@ -406,10 +406,10 @@ blink:
     yrow134 = boxy + 4;
 
     /* --- phase 2 (0x1a85f): the name and description of the car under the cursor, while the bottom
-     * row's frames run up to 6; find12 turns the cursor's grid point into a car id. */
+     * row's frames run up to 6; car_at turns the cursor's grid point into a car id. */
 nameframe:
-    v7ea70 = ticks;
-    car = find12(curgx, curgy);
+    frame_start = ticks;
+    car = car_at(curgx, curgy);
     page_to = page_draw;
     page_copy();
     if (longwait == 0) {
@@ -419,12 +419,12 @@ nameframe:
         v88c2e = *p7d764++;
         v88c10 = *p7d764;
         p7d838 += 2;                        /* 0x1a8f6 add dword [0x7d838],4: once per pass, not per row */
-        pname_desc(car);                    /* 0x1a90d: before the row loop, called once per pass */
+        driver_text(car);                    /* 0x1a90d: before the row loop, called once per pass */
         {
             short ry = yrow134;
 
             for (j = 1; j <= 2; j++) {
-                wtext(col0x - 1, ry, mrows_[j], 1);
+                wtext(col0x - 1, ry, menu_rows_v[j], 1);
                 ry += 0xc;
             }
         }
@@ -433,8 +433,8 @@ nameframe:
             cd = 0;
     }
     spr_x = ents[8].x;
-    spr_h = 0x26;
-    spr_w = 0x1c;
+    spr_w = 0x26;
+    spr_h = 0x1c;
     spr_y = ents[8].y;
     sprptr = sp6a878[pbase];
     spr_draw();
@@ -445,11 +445,11 @@ nameframe:
     else
         page_draw = 0;
     if (longwait != 0) {
-        while (since(v7ea70) < 0x3c)           /* 0x1aa04: the first frame waits 60 ticks */
+        while (since(frame_start) < 0x3c)           /* 0x1aa04: the first frame waits 60 ticks */
             ;
         longwait = 0;
     } else
-        while (since(v7ea70) < 0x10)           /* 0x1aa23: 16 ticks after that */
+        while (since(frame_start) < 0x10)           /* 0x1aa23: 16 ticks after that */
             ;
     if (ents[4].frame != 6) {
     ents[4].frame++;                            /* 0x1aa32: the bottom row steps once per frame */
@@ -479,106 +479,106 @@ nameframe:
 input:
     if (netgame != 0) {
         input_clear1();
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         i = 0;
         ctl_setup(i);
         buttons_poll();
-        joy88b46 = (key88cd0 == 0x3b);          /* F1 on the local keyboard (0x1ab47) */
-        if (joy88b46 != 0) {
+        btn_hop = (last_scan == 0x3b);          /* F1 on the local keyboard (0x1ab47) */
+        if (btn_hop != 0) {
             if (v88b7e == 0 && netgame != 1)
-                joy88b46 = 0;
+                btn_hop = 0;
             if (v88b7e == 1 && netgame != 2)
-                joy88b46 = 0;
+                btn_hop = 0;
         }
-        if (joy88b42 != 0)
-            joy88b40 = 1;
+        if (btn_fire != 0)
+            btn_go = 1;
         if (key_select != 0)
-            joy88b40 = 1;
+            btn_go = 1;
         if ((&v7b6d9)[12 * i] != 0)
-            key88cd5 = 1;
+            ctl_left = 1;
         if ((&v7b6db)[12 * i] != 0)
-            key88cdd = 1;
-        v88cec = (key88cd0 == 1);
+            ctl_right = 1;
+        v88cec = (last_scan == 1);
         if (v88b7e == 1 && car == v88c68) {     /* 0x1abf4: not this player's turn to pick */
-            joy88b40 = 0;
+            btn_go = 0;
             flip = 0;
             idle = 0;
         } else if (v7d338[car] != 0) {          /* 0x1ac0e: the locked cars cannot be confirmed */
-            joy88b40 = 0;
+            btn_go = 0;
             flip = 0;
             idle = 0;
         }
         netkeys_pack();
-        net88c14 = net_key(v88cf0, v88cf3, 0);
-        v7ecc4++;
-        if (v7ecc4 > 1) {                       /* 0x1ac6c: the second and later passes go fast */
-            v7ecc4 = 2;
-            v7ed20 = 0x2c;
-            v7ed1c = 0x220;
+        net_error = net_key(keys_out, chat_out, 0);
+        net_calls++;
+        if (net_calls > 1) {                       /* 0x1ac6c: the second and later passes go fast */
+            net_calls = 2;
+            byte_timeout = 0x2c;
+            noise_timeout = 0x220;
         }
         /* 0x1ac8c: both arms unpack the other machine's keys. The compiler lifts what the two have in common over
          * the test (0x40 .. 4, last first) and joins the arms; & 1 and & 2 stay below it because one arm takes
          * them through a byte. */
         if (v88b7e == 1) {
             if (netgame == 1) {
-                key88cd5 = v88cef & 1;
-                key88cdd = v88cef & 2;
-                joy88b40 = v88cef & 4;
-                joy88b42 = v88cef & 8;
-                joy88b44 = v88cef & 0x10;
-                joy88b46 = v88cef & 0x20;
-                v88cec = v88cef & 0x40;
+                ctl_left = keys_in & 1;
+                ctl_right = keys_in & 2;
+                btn_go = keys_in & 4;
+                btn_fire = keys_in & 8;
+                btn_brake = keys_in & 0x10;
+                btn_hop = keys_in & 0x20;
+                v88cec = keys_in & 0x40;
             }
         } else if (netgame == 2) {
             {
-                unsigned char bit = v88cef;
+                unsigned char bit = keys_in;
 
                 bit &= 1;
-                key88cd5 = bit;
+                ctl_left = bit;
             }
             {
-                unsigned char bit = v88cef;
+                unsigned char bit = keys_in;
 
                 bit &= 2;
-                key88cdd = bit;
+                ctl_right = bit;
             }
-            joy88b40 = v88cef & 4;
-            joy88b42 = v88cef & 8;
-            joy88b44 = v88cef & 0x10;
-            joy88b46 = v88cef & 0x20;
-            v88cec = v88cef & 0x40;
+            btn_go = keys_in & 4;
+            btn_fire = keys_in & 8;
+            btn_brake = keys_in & 0x10;
+            btn_hop = keys_in & 0x20;
+            v88cec = keys_in & 0x40;
         }
-        if (joy88b46 == 0)
-            joy88b46 = v88cef & 0x20;
-        if (net88c14 != 0) {
-            fn_1c068();
+        if (btn_hop == 0)
+            btn_hop = keys_in & 0x20;
+        if (net_error != 0) {
+            screen_keep();
             msgbox("EXCESSIVE ERRORS", 0);
             ticks = 0;
             ticks2 = 0;
             while (ticks <= 0x12c)
                 ;
-            fn_1c0ac();
+            screen_back();
             return;
         }
     }
-    v7ea70 = ticks;
+    frame_start = ticks;
     if (move == 0 && slide_up == 0 && slide_dn == 0)    /* 0x1ad99 */
-        car = find12(curgx, curgy);
+        car = car_at(curgx, curgy);
     page_to = page_draw;
     page_copy();
     ents_show(-1, 8, 0, 0, 0);
     spr_x = boxx;
-    spr_h = 0x26;                 /* 0x1ae3f */
-    spr_w = 0x1c;                 /* 0x1ae4f */
+    spr_w = 0x26;                 /* 0x1ae3f */
+    spr_h = 0x1c;                 /* 0x1ae4f */
     spr_y = boxy;
     sprptr = sp6a878[flip + pbase];
-    spr_draw();                 /* 0x1ae5d: the selection box (iter 60, found by nmrefs' spr_draw/spr_w count) */
-    pname_desc(car);
+    spr_draw();                 /* 0x1ae5d: the selection box (iter 60, found by nmrefs' spr_draw/spr_h count) */
+    driver_text(car);
     {
         short ry = yrow138;
 
         for (j = 1; j <= 2; j++) {
-            wtext(col0x - 1, ry, mrows_[j], 0);
+            wtext(col0x - 1, ry, menu_rows_v[j], 0);
             ry += 0xc;
         }
     }
@@ -588,12 +588,12 @@ input:
     else
         page_draw = 0;
     if (move == 4) {                            /* 0x1aeb9: a slide back takes 26 ticks */
-        while (since(v7ea70) < 0x1a)
+        while (since(frame_start) < 0x1a)
             ;
         move = 0;
     }
     if (move != 0) {
-        while (since(v7ea70) < 10)             /* 0x1af1b: 10 ticks per step of the slide */
+        while (since(frame_start) < 10)             /* 0x1af1b: 10 ticks per step of the slide */
             ;
         done = 0;
         for (i = 0; i < 8; i++) {               /* all eight icons (0x1af29, 0x1af8a cmp eax,0x60) */
@@ -623,7 +623,7 @@ input:
             move = 4;
         goto input;
     }
-    while (since(v7ea70) < 4)                  /* 0x1afb4 */
+    while (since(frame_start) < 4)                  /* 0x1afb4 */
         ;
     idle++;
     if (idle > 4) {                             /* 0x1afc8: the box alternates only while at rest */
@@ -634,7 +634,7 @@ input:
         }
         idle = 0;
     }
-    if (netgame != 0 && joy88b46 != 0) {        /* 0x1b008: F1 */
+    if (netgame != 0 && btn_hop != 0) {        /* 0x1b008: F1 */
         ok = 0;
         if (v88b7e == 0 && netgame == 1)
             ok = 1;
@@ -652,20 +652,20 @@ input:
             v88cec = 0;
 input_clear2();
 input_clear1();
-            v88cf0 = 0;
-            v88cf3 = 0;
+            keys_out = 0;
+            chat_out = 0;
             if (blink) ;
-            sv = v7ed20;
-            v7ed20 = 0xaa0;
-            net88c14 = net_key(0, 0, 0);
-            if (net88c14 != 0) {
-                fn_1c068();
+            sv = byte_timeout;
+            byte_timeout = 0xaa0;
+            net_error = net_key(0, 0, 0);
+            if (net_error != 0) {
+                screen_keep();
                 msgbox("EXCESSIVE ERRORS", 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
                 return;
             }
             delay(0x46);                        /* 0x1b1a5-0x1b1b5 */
@@ -679,45 +679,45 @@ input_clear1();
             page_from = save_b;
             page_to = save_c;
             page_draw = save_a;
-            v7ed20 = sv;
+            byte_timeout = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
             input_clear1();
             v88cec = 0;
-            if (net88c14 != 0) {
-                fn_1c068();
+            if (net_error != 0) {
+                screen_keep();
                 msgbox("EXCESSIVE ERRORS", 0);
                 ticks = 0;
                 ticks2 = 0;
                 while (ticks <= 0x12c)
                     ;
-                fn_1c0ac();
+                screen_back();
                 return;
             }
         }
     }
     if (netgame == 0) {                         /* 0x1b272: the local controls */
-        v7d8a4 = v7d8ac;
+        player_keys = keys_one;
         i = v88b7e;
         ctl_setup(i);
         buttons_poll();
         if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1) {
             if (cfg7712c == 0)
-                joy88b40 = joy88b44;
+                btn_go = btn_brake;
             else
-                joy88b40 = v7b6df[12 * v88b7e];
+                btn_go = v7b6df[12 * v88b7e];
         }
-        if (joy88b42 != 0)
-            joy88b40 = 1;
+        if (btn_fire != 0)
+            btn_go = 1;
         if (key_select != 0)
-            joy88b40 = 1;
+            btn_go = 1;
         if ((&v7b6d9)[12 * i] != 0)
-            key88cd5 = 1;
+            ctl_left = 1;
         if ((&v7b6db)[12 * i] != 0)
-            key88cdd = 1;
-        v88cec = (key88cd0 == 1);
-        joy88b46 = (key88cd0 == 0x3b);
-        if (joy88b46 != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
+            ctl_right = 1;
+        v88cec = (last_scan == 1);
+        btn_hop = (last_scan == 0x3b);
+        if (btn_hop != 0) {                    /* 0x1b3fa: F1 shows this player's controls */
             fn_1c0f4(buf0);
             input_clear1();
             v88cec = 0;
@@ -725,7 +725,7 @@ input_clear1();
         if (v7d338[car] != 0) {                 /* 0x1b461: the locked-car nag, not in a net game (0x1b27a) */
             flip = 0;
             idle = 0;
-            if (joy88b40 != 0) {
+            if (btn_go != 0) {
                 voice_play(0x1a);
                 strcpy(str7c854, " PLEASE READ ORDERING INFO ");
                 strcpy(str7c890, " TO FIND OUT HOW TO RACE   ");
@@ -734,22 +734,22 @@ input_clear1();
             }
         }
         if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1 && car == v88c68) {
-            joy88b40 = 0;                           /* 0x1b4e1 */
+            btn_go = 0;                           /* 0x1b4e1 */
             flip = 0;
             idle = 0;
         }
     }
     if (v88cec != 0) {
-        v88b9e = 1;                             /* 0x1b52e: escape leaves the menu chain */
+        escaped = 1;                             /* 0x1b52e: escape leaves the menu chain */
         return;
     }
-    if (joy88b40 != 0 && move == 0 && slide_dn == 0 && slide_up == 0)
+    if (btn_go != 0 && move == 0 && slide_dn == 0 && slide_up == 0)
         goto confirm;                           /* 0x1b576 */
     /* left turns the karts first (move 1) only after a right (f144), right only after a left (f120):
        0x1b5a0 `cmp [esp+0x144],0; je` and 0x1b629 `cmp [esp+0x120],0; je` skip the move when the
        flag is 0. Written `== 0` until 2026-11-22: the first right counted frame 2 down past 0, and
        img[-1] (0 at 0x73c04) crashed the port's PLAYER TWO screen. */
-    if (key88cd5 != 0 && slide_up == 0 && slide_dn == 0) {
+    if (ctl_left != 0 && slide_up == 0 && slide_dn == 0) {
         if (f144 != 0)
             move = 1;
         f120 = 1;
@@ -761,7 +761,7 @@ input_clear1();
         if (move != 0)
             goto input;
     }
-    if (key88cdd != 0 && slide_up == 0 && slide_dn == 0) {
+    if (ctl_right != 0 && slide_up == 0 && slide_dn == 0) {
         if (f120 != 0)
             move = 2;
         f144 = 1;
@@ -879,21 +879,21 @@ confirm:                                    /* 0x1b939: the choice is locked in 
 
     /* --- phase 4 (0x1b9b5): the confirm animation, a four-stage machine in `stage` (0x1be13). */
 animframe:
-    v7ea70 = ticks;
+    frame_start = ticks;
     page_to = page_draw;
     page_copy();
     spr_x = boxx;
-    spr_h = 0x26;
-    spr_w = 0x1c;
+    spr_w = 0x26;
+    spr_h = 0x1c;
     spr_y = boxy;
     sprptr = sp6a878[add158 + pbase];
     spr_draw();
-    pname_desc(car);
+    driver_text(car);
     {
         short ry = yrow13c;
 
         for (j = 1; j <= 2; j++) {
-            wtext(col0x - 1, ry, mrows_[j], 0);
+            wtext(col0x - 1, ry, menu_rows_v[j], 0);
             ry += 0xc;
         }
     }
@@ -901,8 +901,8 @@ animframe:
         ents_show(cd15c, 8, 0, 0, 0);       /* 0x1ba73: the box follows the countdown */
     spr_x = curgx;
     spr_y = curgy;
-    spr_h = 0x26;
-    spr_w = 0x1c;
+    spr_w = 0x26;
+    spr_h = 0x1c;
     sprptr = faces[ents[car].id].img[ents[car].frame];
     spr_draw();
     frame_wait();
@@ -910,7 +910,7 @@ animframe:
         page_draw = 0x3e80;
     else
         page_draw = 0;
-    while (since(v7ea70) < 10)             /* 0x1bb37 */
+    while (since(frame_start) < 10)             /* 0x1bb37 */
         ;
     for (i = 0; i <= 7; i++) {               /* 0x1bb48: the chosen icon cycles, the rest keep sliding */
         if (i == car) {
@@ -947,47 +947,47 @@ animframe:
             stage = 4;
         break;
     case 4:                                 /* 0x1bc55: the car is chosen - the menus behind it */
-        v88b9e = 0;
+        escaped = 0;
         ents_init();
         if (twoplayer != 0 && v88b7e == 1) {
-            strcpy(&mnames[0], " PLAY FOR 5  HITS ");
-            strcpy(&mnames[0x3c], " PLAY FOR 10 HITS ");
-            strcpy(&mnames[0x78], " PLAY FOR 15 HITS ");
-            v88b9e = 0;
-            v88bb0 = 0xd;
-            strcpy(&mnames[0xb4], " PLAY FOR 20 HITS ");
-            v88c80 = 1;
+            strcpy(&menu_text[0], " PLAY FOR 5  HITS ");
+            strcpy(&menu_text[0x3c], " PLAY FOR 10 HITS ");
+            strcpy(&menu_text[0x78], " PLAY FOR 15 HITS ");
+            escaped = 0;
+            menu_kind = 0xd;
+            strcpy(&menu_text[0xb4], " PLAY FOR 20 HITS ");
+            menu_choice = 1;
             hits_target = menu(4, 0, 0, 0);
             hits_target = hits_target * 5;  /* 0x1bd00: lea eax,[eax+eax*4] */
-            if (netgame != 0 && net88c14 != 0)
+            if (netgame != 0 && net_error != 0)
                 return;
-            if (v7ecc0 != 0)
-                v88b9e = 1;
+            if (esc_pressed != 0)
+                escaped = 1;
         }
-        if (v88b9e == 0)
+        if (escaped == 0)
             classes_menu();
-        if (v88b9e == 0) {                      /* 0x1bd49: the two menus after it are inside this test */
+        if (escaped == 0) {                      /* 0x1bd49: the two menus after it are inside this test */
             laps_menu();
-            if (v88b9e == 0)
+            if (escaped == 0)
                 engines_menu(2);
-            if (v88b9e == 0) {
+            if (escaped == 0) {
                 ok = twoplayer;
                 if (ok == 0)
                     ok = snetvoices;
                 zones_menu(2, ok);
             }
         }
-        if (v88b9e == 0) {
+        if (escaped == 0) {
             ok = 1;
             if (twoplayer != 0 || netvoices != 0)
                 ok = 0;
             if (splitscreen != 0 && v88b7e != 1)
                 ok = 0;
             if (ok != 0) {
-                v7d854 = v7d85c;
+                v7d854 = main_pal;
                 fn_1832c();
             } else if (twoplayer != 0 || netvoices != 0) {
-                v88bb6 = 3;
+                race_cup = 3;
                 v88b88 = v88c96;
             }
         }
@@ -1191,7 +1191,7 @@ extern char tbl77758[];                 /* 0x77758: two rows of 0x450 bytes = 24
 extern char *v7d8a8;                    /* 0x7d8a8: record pointer, set here and at 0x1d8a8 */
 
 /* ---- 0x1cad0: points v7d8a8 at record `rec` of table group `which` (1, 2, 3) for the current
- * row v88bb6 + v7ecb4; group 2 starts +0x170 = 8 records in, group 3 at +0x2e0 = 16. */
+ * row race_cup + cup_offset; group 2 starts +0x170 = 8 records in, group 3 at +0x2e0 = 16. */
 void fn_1cad0(int which, int rec)       /* arg1 = eax, arg2 = edx */
 {
     char *p;
@@ -1199,13 +1199,13 @@ void fn_1cad0(int which, int rec)       /* arg1 = eax, arg2 = edx */
     rec *= 0x2e;                        /* 0x1cad0 */
     switch (which) {                    /* 0x1cad3-0x1cadd: the compare chain 2 / <2 / 3 */
     case 1:
-        p = tbl77758 + (v88bb6 + v7ecb4) * 0x450;              /* 0x1cae5-0x1caf8 */
+        p = tbl77758 + (race_cup + cup_offset) * 0x450;              /* 0x1cae5-0x1caf8 */
         break;
     case 2:
-        p = tbl77758 + (v88bb6 + v7ecb4) * 0x450 + 0x170;      /* 0x1caff-0x1cb17 */
+        p = tbl77758 + (race_cup + cup_offset) * 0x450 + 0x170;      /* 0x1caff-0x1cb17 */
         break;
     case 3:
-        p = tbl77758 + (v88bb6 + v7ecb4) * 0x450 + 0x2e0;      /* 0x1cb1e-0x1cb36 */
+        p = tbl77758 + (race_cup + cup_offset) * 0x450 + 0x2e0;      /* 0x1cb1e-0x1cb36 */
         break;
     default:
         return;                         /* 0x1cadf */
@@ -1255,8 +1255,8 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
         vals[3] = v88b7e;                                 /* 0x1c119-0x1c126 */
     spr_x = 0;                                          /* 0x1c127 */
     spr_y = 0;
-    spr_h = 0x140;
-    spr_w = 0xc8;
+    spr_w = 0x140;
+    spr_h = 0xc8;
     ink = 0x2c;                                      /* 0x1c14b */
     vals[4] = page_draw;                                    /* 0x1c152-0x1c166 */
     border = 0x26;
@@ -1369,16 +1369,16 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
                 ;
             while (key88ccd);
     }
-    while (key88cd0 == 0x3b)                            /* 0x1c7ce: wait for F1 to come up */
+    while (last_scan == 0x3b)                            /* 0x1c7ce: wait for F1 to come up */
         ;
     wait_release(0);                                          /* 0x1c7d9 */
     if (netgame == 0) {
         wait_input(0);                                      /* 0x1c7ea */
     } else {
-        v88cf0 = 0;                                     /* 0x1c7f1 */
-        v88cf3 = 0;
+        keys_out = 0;                                     /* 0x1c7f1 */
+        chat_out = 0;
         wait_input(0);                                      /* 0x1c801 */
-        net88c14 = net_key(v88cf0, v88cf3, 0);          /* 0x1c816-0x1c81f */
+        net_error = net_key(keys_out, chat_out, 0);          /* 0x1c816-0x1c81f */
         t = ticks;                                      /* 0x1c821 */
         while (ticks - t < 60) {
             int c = t;                                  /* a self-copy: t gets EAX, the difference EDX (0x1c826) */
@@ -1490,7 +1490,7 @@ void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, a
         page_draw = 0x3e80;
     else
         page_draw = 0;
-    fade_in((unsigned char *)v7d85c);                                 /* 0x1cc1f */
+    fade_in((unsigned char *)main_pal);                                 /* 0x1cc1f */
     wait_release(0);                                      /* 0x1cc2a */
     r.x.edx = oldkbd_off;                           /* 0x1cc38 */
     r.x.eax = 0x2509;                               /* 0x1cc42 */
@@ -1512,9 +1512,9 @@ void enter_name(char *name, char *heading, int n)   /* arg1 = eax, arg2 = edx, a
         page_to = page_draw;                              /* 0x1ccd5 */
         page_copy();                               /* 0x1ccdf */
         sprptr = gn7eb2c;                           /* 0x1cce4 */
-        spr_h = 0xf;
+        spr_w = 0xf;
         spr_x = cx;
-        spr_w = 0xd;
+        spr_h = 0xd;
         spr_y = cy;
         spr_draw();                               /* 0x1cd16 */
         wtext(xc, 0xa, heading, 0);                 /* 0x1cd20 */
