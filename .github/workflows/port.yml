@@ -1,0 +1,91 @@
+name: Port
+
+# Builds the port (port/) for Linux and Windows and runs the tests that need nothing of the game. The Windows program
+# is made on Linux and then started on Windows; it can be downloaded from the run ("wackywheels-windows").
+
+on:
+  push:
+    branches: [main]
+    paths: ['port/**', 'src/**', 'tools/link/extra.c', '.github/workflows/port.yml']
+  pull_request:
+    paths: ['port/**', 'src/**', 'tools/link/extra.c', '.github/workflows/port.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: port-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the packages of port/README.md
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config gcc-multilib \
+              libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev \
+              libwayland-dev libxkbcommon-dev libegl-dev libpulse-dev libasound2-dev \
+              libx11-6:i386 libxext6:i386 libxcursor1:i386 libxi6:i386 libxfixes3:i386 libxrandr2:i386 libxss1:i386 \
+              libwayland-client0:i386 libxkbcommon0:i386 libpulse0:i386 libvulkan1:i386 mesa-vulkan-drivers:i386
+      - run: cmake --preset linux
+      - run: cmake --build --preset linux -j 4
+      - run: ctest --preset linux
+
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: port
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++-mingw-w64-i686
+      - run: cmake --preset windows
+      - run: cmake --build --preset windows -j 4
+      - run: |
+          mkdir ../out ../test
+          i686-w64-mingw32-strip -o ../out/wackywheels.exe ../build/windows/wackywheels.exe
+          cp ../build/windows/asmdriver.exe ../test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wackywheels-windows
+          path: out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test
+          path: test
+          retention-days: 1
+
+  windows-run:
+    needs: windows-build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - name: It starts, and says so when there is no game
+        run: |
+          ./wackywheels.exe --help | grep -- --game
+          code=0; PORT_HEADLESS=1 ./wackywheels.exe --game . || code=$?
+          test $code = 2
+      # A routine of the game on memory of zeros at the game's addresses: name, key, data, heap, video memory, palette.
+      - name: The game's memory is there
+        run: |
+          { printf 'vec_scale'; head -c $((27 + 0x34000 + 0x100000 + 0x40000 + 768)) /dev/zero; } | ./asmdriver.exe > result
+          test $(stat -c %s result) = $((0x34000 + 0x100000 + 0x40000 + 768))

@@ -5,6 +5,11 @@
  * hosts answer with their name. Only addresses of the local network are answered or accepted.
  *
  * All of this runs on the game's thread. */
+#ifdef _WIN32
+#define _WIN32_WINNT 0x0a00
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -13,12 +18,90 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
-#include <stdio.h>
-#include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
+#include <stdio.h>
+#include <string.h>
 
 #include "port.h"
+
+/* ---- sockets on Windows and Linux: almost the same */
+
+#ifdef _WIN32
+#define poll WSAPoll
+#define close closesocket
+#define MSG_NOSIGNAL 0
+#ifndef TCP_MAXRT
+#define TCP_MAXRT 5
+#endif
+
+static bool must_wait(void) { return WSAGetLastError() == WSAEWOULDBLOCK || WSAGetLastError() == WSAEINTR; }
+static bool port_taken(void) { return WSAGetLastError() == WSAEADDRINUSE || WSAGetLastError() == WSAEACCES; }
+#else
+static bool must_wait(void) { return errno == EAGAIN || errno == EINTR || errno == EINPROGRESS; }
+static bool port_taken(void) { return errno == EADDRINUSE; }
+#endif
+
+static void dont_block(int s)
+{
+#ifdef _WIN32
+    u_long on = 1;
+
+    ioctlsocket((SOCKET)s, FIONBIO, &on);
+#else
+    fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
+#endif
+}
+
+static void set(int s, int level, int option, int value)
+{
+    setsockopt(s, level, option, (const char *)&value, sizeof value);
+}
+
+static int new_socket(int type)
+{
+    int s = (int)socket(AF_INET, type, 0);
+
+    if (s >= 0)
+        dont_block(s);
+    return s;
+}
+
+struct network { uint32_t address, mask; };     /* as in the packets: the first byte first */
+
+static int networks(struct network *list, int most)     /* the ones this computer is on */
+{
+    int n = 0;
+#ifdef _WIN32
+    INTERFACE_INFO all[32];
+    DWORD size = 0;
+    int s = new_socket(SOCK_DGRAM);
+
+    if (s < 0 || WSAIoctl((SOCKET)s, SIO_GET_INTERFACE_LIST, NULL, 0, all, sizeof all, &size, NULL, NULL))
+        size = 0;
+    if (s >= 0)
+        close(s);
+    for (DWORD i = 0; i < size / sizeof *all && n < most; i++)
+        if ((all[i].iiFlags & (IFF_UP | IFF_LOOPBACK | IFF_POINTTOPOINT)) == IFF_UP) {
+            list[n].address = all[i].iiAddress.AddressIn.sin_addr.s_addr;
+            list[n++].mask = all[i].iiNetmask.AddressIn.sin_addr.s_addr;
+        }
+#else
+    struct ifaddrs *all, *i;
+
+    if (getifaddrs(&all))
+        return 0;
+    for (i = all; i && n < most; i = i->ifa_next)
+        if (i->ifa_addr && i->ifa_netmask && i->ifa_addr->sa_family == AF_INET
+            && (i->ifa_flags & (IFF_RUNNING | IFF_LOOPBACK | IFF_POINTOPOINT)) == IFF_RUNNING) {
+            list[n].address = ((struct sockaddr_in *)i->ifa_addr)->sin_addr.s_addr;
+            list[n++].mask = ((struct sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr;
+        }
+    freeifaddrs(all);
+#endif
+    return n;
+}
 
 #define GAMES 6
 #define NAME 16
@@ -70,6 +153,11 @@ static void clean_name(char *to, const char *from, size_t size)         /* what 
 void lan_options(const char *name, const char *address)
 {
     char host[256] = "";
+#ifdef _WIN32
+    WSADATA data;
+
+    WSAStartup(MAKEWORD(2, 2), &data);
+#endif
 
     if (!name) {
         gethostname(host, sizeof host - 1);
@@ -87,18 +175,11 @@ void lan_options(const char *name, const char *address)
 static bool is_local(struct in_addr address)
 {
     uint32_t a = ntohl(address.s_addr);
-    struct ifaddrs *list, *i;
+    struct network list[32];
     bool found = a >> 24 == 127 || a >> 24 == 10 || a >> 20 == 0xac1 || a >> 16 == 0xc0a8 || a >> 16 == 0xa9fe;
 
-    if (found || getifaddrs(&list))
-        return found;
-    for (i = list; i && !found; i = i->ifa_next)
-        if (i->ifa_addr && i->ifa_netmask && i->ifa_addr->sa_family == AF_INET && !(i->ifa_flags & IFF_POINTOPOINT)) {
-            uint32_t mask = ((struct sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr;
-
-            found = !((((struct sockaddr_in *)i->ifa_addr)->sin_addr.s_addr ^ address.s_addr) & mask);
-        }
-    freeifaddrs(list);
+    for (int i = found ? 0 : networks(list, SDL_arraysize(list)); i > 0 && !found; i--)
+        found = !((list[i - 1].address ^ address.s_addr) & list[i - 1].mask);
     return found;
 }
 
@@ -111,7 +192,7 @@ static struct sockaddr_in at(uint32_t address)
 
 static void own_address(char *to, size_t size)          /* the one that others on the network see */
 {
-    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    int s = (int)socket(AF_INET, SOCK_DGRAM, 0);
     struct sockaddr_in a = at(inet_addr("192.0.2.1"));  /* nothing is sent: it only picks the interface */
     socklen_t n = sizeof a;
 
@@ -160,13 +241,11 @@ static bool escape(void)
 static void flush(void)
 {
     while (out.next < out.count && !closed) {
-        ssize_t n = send(link_, out.bytes + out.next, (size_t)(out.count - out.next), MSG_NOSIGNAL);
+        ssize_t n = send(link_, (char *)out.bytes + out.next, (size_t)(out.count - out.next), MSG_NOSIGNAL);
 
         if (n > 0)
             out.next += (int)n;
-        else if (n < 0 && errno == EINTR)
-            continue;
-        else if (n < 0 && errno == EAGAIN && ready(link_, POLLOUT, 5000))
+        else if (n < 0 && must_wait() && ready(link_, POLLOUT, 5000))
             continue;
         else
             closed = true;
@@ -194,10 +273,10 @@ int lan_getc(void)
 
         in.next = in.count = 0;
         ready(link_, POLLIN, 1);
-        n = recv(link_, in.bytes, sizeof in.bytes, 0);
+        n = recv(link_, (char *)in.bytes, sizeof in.bytes, 0);
         if (n > 0)
             in.count = (int)n;
-        else if (n == 0 || (errno != EAGAIN && errno != EINTR))
+        else if (n == 0 || !must_wait())
             closed = true;
     }
     if (in.next < in.count)
@@ -225,12 +304,15 @@ static bool greet(int s)
     struct message ours = message('H'), theirs;
     size_t got = 0;
     uint64_t stop = SDL_GetTicks() + 2000;
-    int on = 1, patience = 15000;
 
-    fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
-    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &on, sizeof on);
-    setsockopt(s, IPPROTO_TCP, TCP_USER_TIMEOUT, &patience, sizeof patience);
-    if (send(s, &ours, sizeof ours, MSG_NOSIGNAL) != sizeof ours)
+    dont_block(s);
+    set(s, IPPROTO_TCP, TCP_NODELAY, 1);
+#ifdef _WIN32
+    set(s, IPPROTO_TCP, TCP_MAXRT, 15);
+#else
+    set(s, IPPROTO_TCP, TCP_USER_TIMEOUT, 15000);
+#endif
+    if (send(s, (char *)&ours, sizeof ours, MSG_NOSIGNAL) != sizeof ours)
         return false;
     while (got < sizeof theirs && SDL_GetTicks() < stop) {
         ssize_t n;
@@ -238,7 +320,7 @@ static bool greet(int s)
         if (!ready(s, POLLIN, 50))
             continue;
         n = recv(s, (char *)&theirs + got, sizeof theirs - got, 0);
-        if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR))
+        if (n == 0 || (n < 0 && !must_wait()))
             return false;
         if (n > 0)
             got += (size_t)n;
@@ -265,17 +347,23 @@ static void notice(char *text)
 
 static bool host(void)
 {
-    int tcp = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0), udp = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
-    int on = 1;
+    int tcp = new_socket(SOCK_STREAM), udp = new_socket(SOCK_DGRAM);
     struct sockaddr_in a = at(htonl(INADDR_ANY));
     char address[INET_ADDRSTRLEN], text[40];
     bool connected = false;
 
-    setsockopt(tcp, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
+#ifdef _WIN32                           /* SO_REUSEADDR would let two hosts have the port there */
+    set(tcp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+    set(udp, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+#else
+    set(tcp, SOL_SOCKET, SO_REUSEADDR, 1);
+#endif
     if (tcp < 0 || udp < 0 || bind(tcp, (struct sockaddr *)&a, sizeof a) || listen(tcp, 4)
         || bind(udp, (struct sockaddr *)&a, sizeof a)) {
-        fprintf(stderr, "Can't host a game on port %d: %s\n", options.port, strerror(errno));
-        notice(errno == EADDRINUSE ? "ALREADY HOSTING HERE" : "NO NETWORK");
+        bool taken = port_taken();
+
+        fprintf(stderr, "Can't host a game on port %d\n", options.port);
+        notice(taken ? "ALREADY HOSTING HERE" : "NO NETWORK");
     } else {
         own_address(address, sizeof address);
         SDL_snprintf(text, sizeof text, "%s  %s", options.name, address);
@@ -291,13 +379,13 @@ static bool host(void)
 
             if (poll(p, 2, 20) <= 0)
                 continue;
-            if (p[1].revents && is_message(&m, recvfrom(udp, &m, sizeof m, 0, (struct sockaddr *)&a, &n), '?')
+            if (p[1].revents && is_message(&m, recvfrom(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, &n), '?')
                 && is_local(a.sin_addr)) {
                 m = message('!');
-                sendto(udp, &m, sizeof m, 0, (struct sockaddr *)&a, n);
+                sendto(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, n);
             }
             n = sizeof a;
-            if (p[0].revents && (s = accept(tcp, (struct sockaddr *)&a, &n)) >= 0
+            if (p[0].revents && (s = (int)accept(tcp, (struct sockaddr *)&a, &n)) >= 0
                 && !(connected = is_local(a.sin_addr) && greet(s)))
                 close(s);
         }
@@ -314,28 +402,24 @@ static void ask(int udp)                /* every network this computer is on, an
 {
     struct message m = message('?');
     struct sockaddr_in a = at(htonl(INADDR_LOOPBACK));
-    struct ifaddrs *list, *i;
+    struct network list[32];
+    int n = networks(list, SDL_arraysize(list));
 
-    sendto(udp, &m, sizeof m, 0, (struct sockaddr *)&a, sizeof a);
-    if (getifaddrs(&list))
-        return;
-    for (i = list; i; i = i->ifa_next)
-        if (i->ifa_addr && i->ifa_addr->sa_family == AF_INET && i->ifa_broadaddr
-            && (i->ifa_flags & (IFF_BROADCAST | IFF_RUNNING)) == (IFF_BROADCAST | IFF_RUNNING)) {
-            a = at(((struct sockaddr_in *)i->ifa_broadaddr)->sin_addr.s_addr);
-            sendto(udp, &m, sizeof m, 0, (struct sockaddr *)&a, sizeof a);
-        }
-    freeifaddrs(list);
+    sendto(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, sizeof a);
+    for (int i = 0; i < n; i++) {
+        a = at(list[i].address | ~list[i].mask);
+        sendto(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, sizeof a);
+    }
 }
 
 /* Looks for a second, and on until there is a game. -1: Esc. */
 static int search(struct game *games, int count)
 {
-    int udp = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0), on = 1, start = count;
+    int udp = new_socket(SOCK_DGRAM), start = count;
     uint64_t begin = SDL_GetTicks(), next = 0;
     bool stopped = false;
 
-    setsockopt(udp, SOL_SOCKET, SO_BROADCAST, &on, sizeof on);
+    set(udp, SOL_SOCKET, SO_BROADCAST, 1);
     fn_1c068();
     msgbox("SEARCHING FOR GAMES", 0);
     while (!(stopped = escape()) && (SDL_GetTicks() < begin + 1000 || !count)) {
@@ -348,7 +432,7 @@ static int search(struct game *games, int count)
             ask(udp);
             next = SDL_GetTicks() + 400;
         }
-        if (!ready(udp, POLLIN, 20) || !is_message(&m, recvfrom(udp, &m, sizeof m, 0, (struct sockaddr *)&a, &n), '!')
+        if (!ready(udp, POLLIN, 20) || !is_message(&m, recvfrom(udp, (char *)&m, sizeof m, 0, (struct sockaddr *)&a, &n), '!')
             || !is_local(a.sin_addr))
             continue;
         for (i = start; i < count && games[i].id != m.id; i++)
@@ -370,18 +454,18 @@ static int search(struct game *games, int count)
 
 static bool join_game(const struct game *g)
 {
-    int s = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0), error = 0;
+    int s = new_socket(SOCK_STREAM), error = 0;
     socklen_t n = sizeof error;
     bool connected = false;
 
     fn_1c068();
     msgbox("CONNECTING", 0);
-    if (s >= 0 && (!connect(s, (const struct sockaddr *)&g->address, sizeof g->address) || errno == EINPROGRESS)) {
+    if (s >= 0 && (!connect(s, (const struct sockaddr *)&g->address, sizeof g->address) || must_wait())) {
         uint64_t stop = SDL_GetTicks() + 4000;
 
         while (SDL_GetTicks() < stop && !escape())
             if (ready(s, POLLOUT, 20)) {
-                connected = !getsockopt(s, SOL_SOCKET, SO_ERROR, &error, &n) && !error && greet(s);
+                connected = !getsockopt(s, SOL_SOCKET, SO_ERROR, (char *)&error, &n) && !error && greet(s);
                 break;
             }
     }

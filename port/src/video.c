@@ -14,7 +14,6 @@
  * as long as they did (bus(), the beam below), asleep. */
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "port.h"
 
@@ -572,7 +571,7 @@ void video_print_text(void)
         "≡", "±", "≥", "≤", "⌠", "⌡", "÷", "≈", "°", "∙", "·", "√", "ⁿ", "²", "■", " ",
     };
     static const char ansi[] = "04261537";              /* the VGA's order of colours to the terminal's */
-    bool colour = isatty(STDOUT_FILENO);
+    bool colour = os_terminal();
 
     for (int y = 0; y < 25; y++) {
         for (int x = 0; x < 80; x++) {

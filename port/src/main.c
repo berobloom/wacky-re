@@ -1,10 +1,10 @@
 /* main.c: starts the PC the game expects, and the game. */
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+
+#include <SDL3/SDL_main.h>
 
 #include "port.h"
 
@@ -14,7 +14,8 @@ static const char usage[] =
     "usage: wackywheels [--game FOLDER] [--save FOLDER] [--fullscreen] [--no-sound]\n"
     "                   [--name NAME] [--join ADDRESS] [options of the game]\n"
     "\n"
-    "  --game FOLDER   the installed game, with WW.EXE (version 1.1) and WACKY.DAT; the current folder without it\n"
+    "  --game FOLDER   the installed game, with WW.EXE (version 1.1) and WACKY.DAT; without it the current folder,\n"
+    "                  or else the program's own\n"
     "  --save FOLDER   where settings and records go; ~/.local/share/wackywheels/ without it\n"
     "  --name NAME     your name on the network, for COMM-BAT PLAY; the computer's name without it\n"
     "  --join ADDRESS  a host for JOIN GAME to list, on a network where the search doesn't find it\n"
@@ -37,7 +38,7 @@ void die(const char *format, ...)
     fprintf(stderr, "wackywheels: %s\n", message);
     if (!headless)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Wacky Wheels", message, NULL);
-    _exit(2);
+    os_exit(2);
 }
 
 /* ---- the game's thread */
@@ -45,14 +46,15 @@ void die(const char *format, ...)
 void port_exit(int code)
 {
     SDL_SetAtomicInt(&ended, 1 + (code & 0xff));
-    pthread_exit(NULL);
+    for (;;)                            /* the main thread ends the program */
+        SDL_Delay(1000);
 }
 
-static void *game_thread(void *unused)
+static int SDLCALL game_thread(void *unused)
 {
     (void)unused;
     port_exit(game_main(game.argc, game.argv));
-    return NULL;
+    return 0;
 }
 
 /* ---- the tests' script (port/tests/check.sh). PORT_KEYS=ms:scancode,... presses keys, PORT_SHOTS=ms:file,...
@@ -63,9 +65,9 @@ static int action_count, action_next;
 
 static void script_read(const char *list, bool keys)
 {
-    char *copy = list ? SDL_strdup(list) : NULL, *rest = copy, *item;
+    char *copy = list ? SDL_strdup(list) : NULL, *rest, *item;
 
-    while (copy && (item = strsep(&rest, ","))) {
+    for (item = copy ? SDL_strtok_r(copy, ",", &rest) : NULL; item; item = SDL_strtok_r(NULL, ",", &rest)) {
         char *value = strchr(item, ':');
         struct action a = { SDL_strtoull(item, NULL, 10) * SDL_NS_PER_MS, 0, NULL };
         int i;
@@ -145,15 +147,16 @@ static void open_window(bool fullscreen)
 
 int main(int argc, char **argv)
 {
-    const char *folder = ".", *save = NULL, *name = NULL, *address = NULL;
+    const char *folder = NULL, *save = NULL, *name = NULL, *address = NULL;
     bool fullscreen = false, sound = true;
     char *exe;
-    pthread_t thread;
     int code;
 
     game.argv = calloc((size_t)argc + 1, sizeof *game.argv);
     game.argv[game.argc++] = "WW.EXE";
     headless = SDL_getenv("PORT_HEADLESS") != NULL;
+    os_console();
+    SDL_SetHint(SDL_HINT_WINDOWS_CLOSE_ON_ALT_F4, "0");     /* Alt accelerates and F4 is a taunt */
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--game") && i + 1 < argc)
             folder = argv[++i];
@@ -173,10 +176,11 @@ int main(int argc, char **argv)
         } else
             game.argv[game.argc++] = argv[i];
     }
-    setvbuf(stdout, NULL, _IOLBF, 0);
     lan_options(name, address);
     SDL_SetAppMetadata("Wacky Wheels", NULL, "wackywheels");
 
+    if (!folder)                        /* where it was started, or where it is */
+        folder = (exe = files_find(".", "WW.EXE")) || !SDL_GetBasePath() ? "." : SDL_GetBasePath();
     exe = files_find(folder, "WW.EXE");
     if (!exe)
         die("There is no WW.EXE in %s. Give the folder of the installed game: wackywheels --game FOLDER", folder);
@@ -191,7 +195,7 @@ int main(int argc, char **argv)
         open_window(fullscreen);
     timer_start();
     audio_start(sound && !headless, SDL_getenv("PORT_WAV"));
-    if (pthread_create(&thread, NULL, game_thread, NULL))
+    if (!SDL_CreateThread(game_thread, "game", NULL))
         die("Can't start the game's thread");
 
     while (!SDL_GetAtomicInt(&ended)) {
@@ -201,7 +205,7 @@ int main(int argc, char **argv)
             SDL_Delay(10);
     }
     code = SDL_GetAtomicInt(&ended) - 1;
-    audio_stop();                       /* the game's thread may still be in a loop: _exit ends it */
+    audio_stop();                       /* the game's thread may still be in a loop: os_exit ends it */
     if (!headless) {
         gpu_quit();
         SDL_DestroyWindow(window);
@@ -209,6 +213,5 @@ int main(int argc, char **argv)
     }
     if (video_text_shown())
         video_print_text();
-    fflush(NULL);
-    _exit(code);
+    os_exit(code);
 }

@@ -1,9 +1,9 @@
 /* input.c: the keyboard. A key of SDL becomes the scancode the PC's keyboard sends, and goes to the
  * game's own table of keys as its interrupt handler does. The joystick is not there. */
+#include "port.h"
+
 #include <conio.h>
 #include <dos.h>
-
-#include "port.h"
 
 /* the game's variables: the state of a key, 1 while it is down */
 extern volatile uint16_t kbd_busy;

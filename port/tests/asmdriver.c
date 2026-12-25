@@ -5,7 +5,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 #include "port.h"
 
@@ -52,8 +56,12 @@ int main(void)
     uint32_t code;
 
     for (int i = 0; i < 2; i++)
-        if (mmap(at[i], parts[i].n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) != at[i])
-            die("mmap\n");
+        if (!os_memory((uint32_t)(uintptr_t)at[i], parts[i].n))
+            die("no memory\n");
+#ifdef _WIN32
+    _setmode(0, _O_BINARY);
+    _setmode(1, _O_BINARY);
+#endif
     video_init();
     while (fread(name, sizeof name, 1, stdin) == 1 && fread(&code, 4, 1, stdin) == 1) {
         bool found = false;

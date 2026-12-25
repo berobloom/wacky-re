@@ -4,7 +4,6 @@
  * program behind the DOS/4GW extender (findings/executables.md). Its second object is the data: it goes
  * to 0x60000, where the game has it, and port/game.ld gives each variable of the source its address. */
 #include <string.h>
-#include <sys/mman.h>
 
 #include "port.h"
 
@@ -74,9 +73,8 @@ static bool load(const char *path, const uint8_t *file, size_t size)
     if (pages + 4 * (first + count) > end || fixup_pages + 4 * (first + count) > end)
         return wrong(path, "cut off");
 
-    data = mmap((void *)DATA_BASE, (DATA_SIZE + 4095) & ~4095u, PROT_READ | PROT_WRITE,
-                MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
-    if (data != (uint8_t *)DATA_BASE)
+    data = os_memory(DATA_BASE, DATA_SIZE);
+    if (!data)
         return SDL_SetError("The memory at 0x60000 is not free, and the game's data has to be there");
     for (uint32_t i = 0; i < count; i++) {
         const uint8_t *entry = pages + 4 * (first + i - 1);

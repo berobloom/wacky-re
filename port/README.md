@@ -1,9 +1,9 @@
-# Wacky Wheels for Linux
+# Wacky Wheels for Linux and Windows
 
-The decompiled game (`src/ww.c`) and its sound library (`src/ass`), compiled for Linux, with SDL3 for the window,
+The decompiled game (`src/ww.c`) and its sound library (`src/ass`), compiled for Linux and Windows, with SDL3 for the window,
 keyboard and sound and SDL_GPU (Vulkan) for the picture. You need your own copy of the registered game, version 1.1.
 
-## Build
+## Build for Linux
 
 On Ubuntu, Debian, Pop!_OS or Mint:
 
@@ -24,16 +24,38 @@ The first configure downloads SDL 3.4.22 and checks its SHA-256. The game is a 3
 4-byte pointers), so it needs 32-bit libraries and a 32-bit Vulkan driver. For NVIDIA's own driver that is
 `libnvidia-gl-NNN:i386`, with the number of the installed driver.
 
-## Play
+## Build for Windows
+
+On Linux as well, with MinGW; the result is one file, `build/windows/wackywheels.exe`:
 
 ```sh
-build/port/wackywheels --game /path/to/WACKY        # from the top of the repository
+sudo apt install cmake g++-mingw-w64-i686
+
+cd port
+cmake --preset windows
+cmake --build --preset windows -j 8
 ```
+
+GitHub builds it too: Actions, Port, the latest run, `wackywheels-windows` (you have to be signed in). Visual Studio
+can't build it, as the addresses of the game's variables are given to the GNU linker.
+
+It needs Windows 10 or later and a graphics driver with Vulkan, which those of NVIDIA, AMD and Intel have.
+
+## Play
+
+On Linux, from the top of the repository:
+
+```sh
+build/port/wackywheels --game /path/to/WACKY
+```
+
+On Windows, put `wackywheels.exe` in the folder of the game, next to `WW.EXE`, and start it. Windows may warn that it
+doesn't know the program, as it is not signed: More info, Run anyway.
 
 | Option | |
 |---|---|
-| `--game FOLDER` | the folder with `WW.EXE`; the current one without it. It is only read |
-| `--save FOLDER` | where settings, saved games and records go; `~/.local/share/wackywheels` without it |
+| `--game FOLDER` | the folder with `WW.EXE`; without it the current one, or else the program's own. It is only read |
+| `--save FOLDER` | where settings, saved games and records go; without it `~/.local/share/wackywheels`, or `%APPDATA%\wackywheels` |
 | `--fullscreen` | start on the whole screen; Alt+Enter switches |
 | `--no-sound` | no music or effects |
 | `--name NAME` | your name on the network; the computer's name without it |
@@ -48,9 +70,11 @@ Not there: joysticks and gamepads, and sound cards other than the Sound Blaster 
 
 COMM-BAT PLAY is the game's own link for two players, over the local network and no longer by modem or cable. One
 player chooses HOST GAME, the other JOIN GAME and then the host's name. The host is player one, and controls the
-menus: head to head, all cars or shoot-out, on a split screen or a whole one each. Both need the port.
+menus: head to head, all cars or shoot-out, on a split screen or a whole one each. Both need the port;
+one can be Linux and the other Windows.
 
-It uses port 19940, TCP and UDP. A firewall on the host has to let that in (`sudo ufw allow 19940`). One on the other
+It uses port 19940, TCP and UDP. A firewall on the host has to let that in (`sudo ufw allow 19940`; Windows asks the first time: allow
+private networks). One on the other
 computer may stop the answers to the search: `--join` with the address on the host's screen does without it. Only
 addresses of the local network are accepted. The host's name is visible to everyone there while it waits.
 
@@ -61,6 +85,8 @@ addresses of the local network are accepted. The host's name is visible to every
 | `CMakeLists.txt`, `cmake/original.cmake` | compiles copies of `src/ww.c` and `src/ass`. A few lines that gcc refuses, or that read through NULL, are replaced in the copy; the build stops if one of them is no longer in the source |
 | `compat/` | Watcom's headers and keywords |
 | `game.ld` | the address of each global variable of the game |
+| `cmake/windows*.cmake` | the compiler for Windows, and the memory map of the program there |
+| `src/os.c` | what Linux and Windows do differently |
 | `src/data.c` | puts the data of the player's `WW.EXE` at 0x60000, where the game had it, with its pointers corrected |
 | `src/video.c`, `src/input.c` | the 40 KB of assembler (`src/wwasm.asm`) as C: drawing, palette, keyboard |
 | `src/gpu.c`, `src/shaders/` | the picture as a texture of palette indices and one of colours, in 4:3 |
@@ -80,6 +106,10 @@ took: 1020 ns for a read, 765 for a write, and a line of the monitor every 31.8 
 checksum and a number (`net_key` in `src/ww.c`). That is unchanged; `CMakeLists.txt` replaces the bodies of the
 functions that read and write a byte. So the race waits for the slower side, and is the same on both.
 
+**The game's memory on Windows.** The data has to lie at 0x60000, and by the time a Windows program runs, the system has
+put things of its own there. So the program itself is loaded at 0x50000, below everything else, and its first section
+is empty space that covers the game's data.
+
 **Shaders** are in the source as SPIR-V. After a change: `port/src/shaders/compile.sh` (needs `glslangValidator`).
 
 ## Tests
@@ -98,6 +128,9 @@ the game in `original/`, the captures of `captures/MANIFEST.md` and `.work/venv`
 
 `port/tests/lan.py` plays the link game with two copies on this computer, which must have the same race in every frame:
 each mode, a slow line, the next race, a player who disappears. It takes five minutes.
+
+`WINDOWS=1 port/tests/check.sh` and `WINDOWS=join port/tests/lan.py` (or `host`, `both`) do the same with the Windows
+program, under Wine.
 
 For tests the game listens to these variables: `PORT_HEADLESS=1` (no window, no sound), `PORT_KEYS=ms:scancode,...`,
 `PORT_SHOTS=ms:file.png,...`, `PORT_WAV=file`, `PORT_EXIT=ms`, `PORT_LAN=port`,

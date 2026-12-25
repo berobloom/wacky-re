@@ -1,9 +1,9 @@
 /* dos.c: DOS, the BIOS and Watcom's C library, as far as the game calls them. */
+#include "port.h"
+
 #include <conio.h>
 #include <dos.h>
 #include <string.h>
-
-#include "port.h"
 
 /* ---- Watcom's C library */
 
@@ -17,12 +17,12 @@ int wc_rand(void)                       /* 0x43088 */
 
 void wc_srand(unsigned seed) { SEED = seed; }           /* 0x430ac */
 
-char *itoa(int value, char *buffer, int radix)
+char *port_itoa(int value, char *buffer, int radix)
 {
     return SDL_itoa(value, buffer, radix);
 }
 
-char *strupr(char *s)
+char *port_strupr(char *s)
 {
     for (char *p = s; *p; p++)
         if (*p >= 'a' && *p <= 'z')

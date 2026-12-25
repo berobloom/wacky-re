@@ -52,7 +52,7 @@ int DPMI_GetDOSMemory(void **memory, int *descriptor, unsigned length)
 {
     size_t size = (length + 0xffffu) & ~0xffffu;
 
-    *memory = aligned_alloc(0x10000, size);
+    *memory = SDL_aligned_alloc(0x10000, size);
     if (!*memory)
         return -1;
     memset(*memory, 0, size);
@@ -62,7 +62,7 @@ int DPMI_GetDOSMemory(void **memory, int *descriptor, unsigned length)
 
 int DPMI_FreeDOSMemory(int descriptor)
 {
-    free((void *)(uintptr_t)descriptor);
+    SDL_aligned_free((void *)(uintptr_t)descriptor);
     return 0;
 }
 

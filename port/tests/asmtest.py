@@ -221,7 +221,7 @@ def case(img, sym, name, rng, k):
 
 def run(name, cases, seed):
     img, sym = Image('ww'), symbols()
-    p = subprocess.Popen([os.path.join(ROOT, 'build', 'port', 'asmdriver')], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    p = subprocess.Popen(os.environ.get('PORT_DRIVER', os.path.join(ROOT, 'build', 'port', 'asmdriver')).split(), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     changed = 0
     try:
         for k in range(cases):

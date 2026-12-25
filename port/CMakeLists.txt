@@ -1,12 +1,12 @@
-# Wacky Wheels for Linux: the matching source (src/ww.c, src/ass) on SDL3, drawn with SDL_GPU.
+# Wacky Wheels for Linux and Windows: the matching source (src/ww.c, src/ass) on SDL3, drawn with SDL_GPU.
 #
-#   cmake --preset linux && cmake --build --preset linux -j 8        (in this folder; port/README.md)
+#   cmake --preset linux && cmake --build --preset linux -j 8        (or windows; in this folder; port/README.md)
 cmake_minimum_required(VERSION 3.24)
 project(wackywheels C)
 
 # The game's structures hold pointers of four bytes, and its data sits at fixed addresses.
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "The game is a 32-bit program. In the port folder: cmake --preset linux")
+    message(FATAL_ERROR "The game is a 32-bit program. In the port folder: cmake --preset linux, or windows")
 endif()
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -82,7 +82,9 @@ option(PORT_SYSTEM_SDL "Use the SDL3 of the system (a 32-bit one)" OFF)
 if(PORT_SYSTEM_SDL)
     find_package(SDL3 REQUIRED CONFIG)
 else()
-    include(cmake/lib32.cmake)
+    if(NOT WIN32)
+        include(cmake/lib32.cmake)
+    endif()
     include(FetchContent)
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL_STATIC ON CACHE BOOL "" FORCE)
@@ -102,7 +104,7 @@ endif()
 add_library(opl3 OBJECT third_party/nukedopl/opl3.c)
 target_compile_options(opl3 PRIVATE -O2 -w)
 
-add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/lan.c src/timer.c src/video.c)
+add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/lan.c src/os.c src/timer.c src/video.c)
 target_compile_options(pc PRIVATE -std=gnu11 -Wall -Wextra -fno-strict-aliasing)
 target_include_directories(pc PRIVATE compat src third_party/nukedopl ${HEADERS})
 target_compile_definitions(pc PRIVATE LIBVER_ASSREV=19941101L)
@@ -111,9 +113,14 @@ target_link_libraries(pc PUBLIC SDL3::SDL3)
 # game.ld gives the game's variables their addresses. They are low, so the program can't be moved (-no-pie).
 # Its own names stay inside: a driver's library has functions called `map` and `sound` too.
 set_target_properties(original sound opl3 pc PROPERTIES C_VISIBILITY_PRESET hidden)
-set(LINK -no-pie ${CMAKE_CURRENT_SOURCE_DIR}/game.ld)
+if(WIN32)
+    include(cmake/windows-link.cmake)
+    target_link_libraries(pc PUBLIC ws2_32)
+else()
+    set(LINK -no-pie ${CMAKE_CURRENT_SOURCE_DIR}/game.ld)
+endif()
 
-add_executable(wackywheels src/main.c src/gpu.c)
+add_executable(wackywheels WIN32 src/main.c src/gpu.c)
 target_compile_options(wackywheels PRIVATE -std=gnu11 -Wall -Wextra)
 set_target_properties(wackywheels PROPERTIES C_VISIBILITY_PRESET hidden LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/game.ld)
 target_link_libraries(wackywheels PRIVATE original sound opl3 pc SDL3::SDL3 m)

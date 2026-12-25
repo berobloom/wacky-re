@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #define SCREEN_W 320
 #define SCREEN_H 200
@@ -21,6 +22,13 @@
 void irq_lock(void);
 void irq_unlock(void);
 void timer_start(void);
+
+/* os.c: Linux or Windows */
+uint8_t *os_memory(uint32_t at, uint32_t size);         /* empty memory at that address, or NULL */
+FILE *os_fopen(const char *path, const char *mode);
+void os_console(void);
+bool os_terminal(void);
+SDL_NORETURN void os_exit(int code);                    /* at once: other threads may be in a loop */
 
 /* data.c: the data object of the player's WW.EXE, at the game's own addresses */
 #define DATA_BASE 0x60000u

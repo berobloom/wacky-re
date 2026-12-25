@@ -2,8 +2,11 @@
  * gcc and glibc don't, and the calls that go to the port instead of the C library. */
 #ifndef COMPAT_WATCOM_H
 #define COMPAT_WATCOM_H
-char *itoa(int value, char *buffer, int radix);
-char *strupr(char *s);
+char *port_itoa(int value, char *buffer, int radix);
+char *port_strupr(char *s);
+/* names of the port's own: Windows has these two, and SDL calls them there */
+#define itoa port_itoa
+#define strupr port_strupr
 
 /* The game's data object holds the seed of Watcom's rand, and its races depend on the sequence. */
 #define rand wc_rand

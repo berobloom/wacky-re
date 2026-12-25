@@ -50,7 +50,7 @@ FILE *port_fopen(const char *path, const char *mode)
         SDL_asprintf(&real, "%s/%s", save_folder, name);
     else if (!(real = files_find(save_folder, name)))
         real = files_find(game_folder, name);
-    f = real ? fopen(real, mode) : NULL;
+    f = real ? os_fopen(real, mode) : NULL;
     SDL_free(real);
     return f;
 }

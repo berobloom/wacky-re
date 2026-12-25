@@ -49,6 +49,8 @@ Short: where the project stands, and what is next. History is in git; no diary.
   32-bit Linux; `cd port && cmake --preset linux && cmake --build --preset linux`. The assembler module is C by
   hand (port/src/video.c, input.c). `port/tests/check.sh` -> `PORTCHECK OK`: routines, title, menus, music, and
   1400 race frames equal the original's (port/README.md). Not there: joystick.
+  **Windows** (2026-12-25): `cmake --preset windows`, MinGW on Linux; `WINDOWS=1 port/tests/check.sh` -> `PORTCHECK OK`
+  under Wine; .github/workflows/port.yml builds both and starts the .exe on Windows. Not played yet on a real PC with it.
   **Comm-Bat over the network** (port/src/lan.c, 2026-12-25): the 1994 link protocol over TCP; `port/tests/lan.py` ->
   `LANTEST OK`. Not tried yet between two real computers.
 

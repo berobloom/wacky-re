@@ -7,8 +7,18 @@
       "generator": "Unix Makefiles",
       "binaryDir": "${sourceDir}/../build/port",
       "cacheVariables": { "CMAKE_C_FLAGS_INIT": "-m32" }
+    },
+    {
+      "name": "windows",
+      "displayName": "Windows, 32-bit, built on Linux with MinGW",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../build/windows",
+      "toolchainFile": "${sourceDir}/cmake/windows.cmake"
     }
   ],
-  "buildPresets": [ { "name": "linux", "configurePreset": "linux" } ],
+  "buildPresets": [
+    { "name": "linux", "configurePreset": "linux" },
+    { "name": "windows", "configurePreset": "windows" }
+  ],
   "testPresets": [ { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } } ]
 }

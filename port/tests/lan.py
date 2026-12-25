@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """lan.py: two copies of the port play the link game over the network (port/src/lan.c), and must have the same race.
 
-usage: .work/venv/bin/python port/tests/lan.py [head|cars|shoot|full|slow|next|drop|quit ...]      (all of them: five minutes)
+usage: [WINDOWS=join|host|both] .work/venv/bin/python port/tests/lan.py [head|cars|shoot|full|slow|next|drop|quit ...]      (all of them: five minutes)
+
+WINDOWS: which side is the Windows program (build/windows), under Wine.
 
 Host and player two find each other, go through the menus and race with random keys, each with its own. gdb writes the
 players' and the karts' records of every frame (at race_run's `ticks2++`), as port/tests/check.sh does.
@@ -27,6 +29,8 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, '.work', 'port-check', 'lan')
 GAME = os.environ.get('PORT_GAME') or os.path.join(ROOT, 'build', 'port', 'wackywheels')
+WINDOWS = os.environ.get('WINDOWS', '')
+WINE = dict(WINEPREFIX=os.path.join(ROOT, '.work', 'wine'), WINEDEBUG='-all', WINEDLLOVERRIDES='mscoree=;mshtml=')
 RANGES = [(0x7ec64, 4), (0x6aa90, 0x340), (0x70720, 0x10), (0x68410, 0x208)]     # ticks2, players, grid, karts 0 and 1
 SIZE = sum(n for _, n in RANGES)
 KART = 4 + 0x340 + 0x10
@@ -126,7 +130,12 @@ def play(mode, host, port):
     env = dict(os.environ, PORT_HEADLESS='1', PORT_LAN=str(port), PORT_KEYS=str(script(mode, host)),
                PORT_EXIT=str({'quit': 50000, 'next': NEXT}.get(mode, END + 6000)),
                PORT_SHOTS=','.join('%d:%s/%d.png' % (t * 1000, path, t) for t in ((60, 72, 78, 84, 92, 100, 118) if mode == 'next' else (35, 45, 55, 64, 70, 80, 93))))
-    args = [GAME, '--game', os.path.join(ROOT, 'original'), '--save', os.path.join(path, 'save'),
+    windows = WINDOWS in ('both', 'host' if host else 'join')
+    if windows:
+        env.update(WINE)
+        env.pop('DISPLAY', None)
+        env.pop('WAYLAND_DISPLAY', None)
+    args = ['build/windows/wackywheels.exe' if windows else GAME, '--game', os.path.join(ROOT, 'original'), '--save', os.path.join(path, 'save'),
             '--name', 'host' if host else 'player-2']
     if mode == 'slow' and not host:
         args += ['--join', '127.0.0.1']
@@ -142,9 +151,11 @@ def play(mode, host, port):
         lines += ['cont', 'end', 'run']
         with open(path + '/gdb', 'w') as f:
             f.write('\n'.join(lines) + '\n')
-        args = ['gdb', '-q', '-batch', '-x', path + '/gdb', '--args'] + args
+        args = (['port/tests/winegdb.sh'] if windows else ['gdb', '-q', '-batch']) + ['-x', path + '/gdb', '--args'] + args
+    elif windows:
+        args = ['wine'] + args
     log = open(path + '/log', 'w')
-    return path, subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+    return path, subprocess.Popen(args, env=env, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 
 
 def frames(path):
@@ -210,6 +221,8 @@ def run(mode):
 
 
 def main():
+    if WINDOWS:
+        subprocess.run(['wineboot'], env=dict(os.environ, **WINE), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     modes = sys.argv[1:] or MODES
     with ThreadPoolExecutor(3) as ex:           # each game keeps two processors busy
         res = list(ex.map(run, modes))

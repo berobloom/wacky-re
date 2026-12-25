@@ -13,6 +13,8 @@
 #   race    600 frames of the first race: the records of the eight players, byte for byte (racecmp.py)
 #   drive   800 frames with the keys of captures/race_inputs.txt, and the records of the karts
 #
+# WINDOWS=1 port/tests/check.sh ...: the same with the Windows program (build/windows), under Wine.
+#
 # race and drive run in gdb, which writes the records at each `ticks2++` of race_run. The starting grid
 # depends on the time spent in the menus, so gdb gives fn_1be3c the original run's: 459.
 set -u
@@ -20,6 +22,16 @@ cd "$(dirname "$0")/../.."
 out=$PWD/.work/port-check
 game=$PWD/build/port/wackywheels
 python=.work/venv/bin/python
+run= debugger="gdb -q -batch"
+if [ -n "${WINDOWS:-}" ]; then
+    out=$PWD/.work/port-check/windows
+    game=build/windows/wackywheels.exe
+    run=wine debugger=port/tests/winegdb.sh
+    export PORT_DRIVER="wine build/windows/asmdriver.exe" WINEPREFIX="$PWD/.work/wine" WINEDEBUG=-all
+    export WINEDLLOVERRIDES="mscoree=;mshtml="     # no questions about Mono and Gecko
+    unset DISPLAY WAYLAND_DISPLAY
+    wineboot > /dev/null 2>&1
+fi
 [ -x "$game" ] || { echo "PORTCHECK: build the port first (port/README.md)"; exit 2; }
 mkdir -p "$out"
 
@@ -28,7 +40,7 @@ fail() { echo "FAIL $*"; exit 1; }
 play() {                                # play NAME [VARIABLE=value]...
     name=$1; shift
     rm -rf "$out/save-$name"
-    env PORT_HEADLESS=1 "$@" timeout 120 "$game" --game original --save "$out/save-$name" > "$out/$name.log" 2>&1
+    env PORT_HEADLESS=1 "$@" timeout 120 $run "$game" --game original --save "$out/save-$name" > "$out/$name.log" 2>&1
 }
 
 keys=""; t=8000                         # the way to the first race
@@ -86,7 +98,7 @@ trace() {                               # trace NAME FRAMES CAPTURE [INPUTS]
     } > "$out/$1.gdb"
     [ -n "${4:-}" ] && printf RCK1 > "$bin"
     env PORT_HEADLESS=1 PORT_KEYS="$keys,$((t + 8500)):39,$((t + 8580)):b9" PORT_EXIT=$((t + 200000)) timeout 300 \
-        gdb -q -batch -x "$out/$1.gdb" --args "$game" --game original --save "$out/save-$1" > "$out/$1.log" 2>&1 < /dev/null
+        $debugger -x "$out/$1.gdb" --args "$game" --game original --save "$out/save-$1" > "$out/$1.log" 2>&1 < /dev/null
     [ -f "$bin" ] || fail "no race ($out/$1.log)"
     python3 port/tests/racecmp.py "$3" "$bin" "$2"
 }
