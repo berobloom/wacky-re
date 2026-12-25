@@ -99,6 +99,11 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    (`cpu_drive`). The one shot at decides on a hit. Race ends 30 s after the winner, the rest placed by distance.
    Esc: own menu, the race goes on. A player who drops out disappears; without the host the race ends. Results, then
    the lobby. No music in races. Not in it: cups, shoot-out for more than 2, the internet.
+   Where it goes in (read in the source 2026-12-25, nothing written yet): the frame loop is `race_run` (`loop:`), `netgame`
+   stays 0. `cpu_drive` skips the remote drivers, and what the network brought goes into `players[n]` (x, y, pos, direction,
+   lap, cell, place); `car_laps` counts laps for them as for computer drivers. A shot leaves in `kart_fire`/`shot_fire`: send it,
+   the others start it with that owner. `shot_hit` decides hits: only for the own kart (i == 0), and for computer drivers on the host.
+   `shot_from` and `shots_move` use `players[owner].pos`, so the heading must be sent too. The race menu (Esc) stops `ticks2`: not here.
    Port: not tried yet on a desktop with an NVIDIA card (only Mesa: Intel without a screen, lavapipe under Xvfb).
 6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine.
    `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
