@@ -62,8 +62,8 @@ src/check.sh                    # compile src/ww.c, compare every function with 
 
 `WW.EXE` goes in `original/`, untouched; `original/SHA256SUMS` lists the
 files the notes were made with. `src/ww.c` is checked as an object file, function by
-function; the port (`port/`, `port/build.sh`) runs the same source on SDL2 through every menu and
-the race (port/README.md).
+function; the port (`port/`) is the same source as a playable game for Linux, on SDL3 and SDL_GPU:
+[port/README.md](port/README.md) has the build.
 
 ## Layout
 

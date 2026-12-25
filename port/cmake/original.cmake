@@ -1,0 +1,36 @@
+# original_source(OUT file [old new count]...): a file of the original source for gcc, in the build folder.
+#
+# src/ holds the C that Watcom compiles to the game's exact bytes, so it is never edited for the port. Where
+# gcc or Linux can't take it as it is, the copy gets a small change. The old text has to be there `count`
+# times; if not, the source has changed and the build stops.
+function(original_source out file)
+    set(from ${ORIGINAL}/${file})
+    file(READ ${from} text)
+    set(i 2)
+    while(i LESS ARGC)
+        math(EXPR n "${i} + 1")
+        math(EXPR c "${i} + 2")
+        string(REPLACE "${ARGV${i}}" "${ARGV${n}}" changed "${text}")
+        string(LENGTH "${text}" before)
+        string(LENGTH "${changed}" after)
+        string(LENGTH "${ARGV${i}}" old)
+        string(LENGTH "${ARGV${n}}" new)
+        math(EXPR found "(${after} - ${before}) - (${new} - ${old}) * ${ARGV${c}}")
+        if(text STREQUAL changed OR NOT found EQUAL 0)
+            message(FATAL_ERROR "src/${file} has changed. Not there ${ARGV${c}} times: ${ARGV${i}}")
+        endif()
+        set(text "${changed}")
+        math(EXPR i "${i} + 3")
+    endwhile()
+    set(to ${CMAKE_CURRENT_BINARY_DIR}/original/${file}.c)
+    set(before)
+    if(EXISTS ${to})
+        file(READ ${to} before)
+    endif()
+    set(text "#line 1 \"${from}\"\n${text}")
+    if(NOT before STREQUAL text)            # or it is compiled again each time
+        file(WRITE ${to} "${text}")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${from})
+    set(${out} ${${out}} ${to} PARENT_SCOPE)
+endfunction()

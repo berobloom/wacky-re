@@ -602,7 +602,7 @@ Probe `struct { char a; int b; short c; char d; double e; }` and `int f(char *p)
 compiled with the game's flags (`tools/wc/wcc.sh .work/toolchains/inst/WC95B ... -s -3r -oneatx`):
 `b` at +1, `c` at +5, `e` at +8, `sizeof` 16, and `movzx eax, byte [eax]`. So 9.5b's default struct
 packing is **1** (no `/zp`), and plain `char` is **unsigned**. The port compiles src/ww.c with
-`-fpack-struct=1 -funsigned-char` (port/build.sh).
+`-fpack-struct=1 -funsigned-char` (port/CMakeLists.txt).
 
 
 ## wcc95emu: running the 9.5b compiler under unicorn (CONFIRMED, this session)

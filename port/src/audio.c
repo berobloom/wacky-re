@@ -1,206 +1,227 @@
-/* audio.c: the OPL2 at 0x388/0x389 that the game's FM song player writes (src/ass/FMCHIP.C,
- * ADLIB_PORT), emulated by Nuked OPL3 (port/third_party/nukedopl), and the sound output.
+/* audio.c: the sound card, a Sound Blaster 16 with its OPL2.
  *
- * FMCHIP writes the register index to 0x388 and the data to 0x389 (FM_SendOutput); it reads 0x388
- * only to wait, never for the status or the timers, so neither is emulated: 0x388 reads 0.
- * The writes come from the game thread (MUSIC_* calls) and the hardware thread (the song task);
- * the samples are made on SDL's audio thread, or, with PORT_WAV=file, by the hardware thread in step
- * with the clock (audio_pump) and written to that file - the headless way to hear a run.
- * A write takes effect at the next block of samples (SDL: 512 frames, 10 ms); OPL3's own write
- * buffer spaces the writes as the chip would.
- * The digitized effects come from the Sound Blaster's DMA ring (blaster.c): read here at the card's
- * rate, resampled and mixed in, with the card's interrupt raised after each part. */
-#include <pthread.h>
-#include <stdint.h>
+ * The sound library (src/ass) runs as it is, down to its card drivers. Music: the game's FM player writes
+ * the OPL2's registers, which Nuked OPL3 plays. Effects: MULTIVOC mixes them into a ring of buffers that
+ * the card's DMA reads, and refills a part each time the card raises its interrupt. BLASTER_* here is that
+ * card, in the place of the driver BLASTOLD.C.
+ *
+ * The game, the timer and SDL's audio thread all get here: the interrupt lock keeps them apart. */
+#include <math.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include <SDL2/SDL.h>
-
-#include "machine.h"
+#include "blaster.h"
 #include "opl3.h"
-#include "sb.h"
+#include "port.h"
 
-#define OPL_RATE 49716                  /* the chip's own: 14.318 MHz / 288 */
+#define RATE 49716                      /* the OPL's own: 14.318 MHz / 288 */
 
 static opl3_chip opl;
-static pthread_mutex_t amu = PTHREAD_MUTEX_INITIALIZER;
-static unsigned reg_index;
-static int ready;
-
+static uint8_t opl_register;
+static SDL_AudioStream *output;
 static FILE *wav;
 static uint64_t wav_frames;
-static unsigned rate = OPL_RATE;
 
-void audio_out(unsigned port, unsigned v)
+static struct {
+    bool playing;
+    const uint8_t *ring;
+    unsigned size, part, at, rate, mode, frame;
+    void (*interrupt)(void);
+    double phase;
+    int last[2], next[2];               /* the samples around `phase` */
+} card;
+
+static struct mixer { int volume; double gain; } voice = { 0xf8, 1.0 }, music = { 0xf8, 1.0 };
+
+/* ---- the Sound Blaster, as MULTIVOC.C and MUSIC.C call it */
+
+BLASTER_CONFIG BLASTER_Config = { 0x220, 6, 7, 1, 5, 0x330, 0 };
+int BLASTER_ErrorCode = BLASTER_Ok;
+
+char *BLASTER_ErrorString(int code) { (void)code; return "Sound Blaster error."; }
+int BLASTER_GetEnv(BLASTER_CONFIG *config) { *config = BLASTER_Config; return BLASTER_Ok; }
+int BLASTER_SetCardSettings(BLASTER_CONFIG config) { BLASTER_Config = config; return BLASTER_Ok; }
+int BLASTER_GetCardSettings(BLASTER_CONFIG *config) { *config = BLASTER_Config; return BLASTER_Ok; }
+int BLASTER_GetCardInfo(int *bits, int *channels) { *bits = 16; *channels = 2; return BLASTER_Ok; }
+int BLASTER_Init(void) { return BLASTER_Ok; }
+void BLASTER_Shutdown(void) { BLASTER_StopPlayback(); }
+unsigned BLASTER_GetPlaybackRate(void) { return card.rate; }
+
+int BLASTER_SetMixMode(int mode)
 {
-    if (!ready)
-        return;
-    pthread_mutex_lock(&amu);
+    card.mode = (unsigned)mode & STEREO_16BIT;
+    return (int)card.mode;
+}
+
+int BLASTER_BeginBufferedPlayback(char *buffer, int size, int divisions, unsigned rate, int mode,
+                                  void (*interrupt)(void))
+{
+    irq_lock();
+    card.ring = (const uint8_t *)buffer;
+    card.size = (unsigned)size;
+    card.part = (unsigned)(size / divisions);
+    card.at = 0;
+    card.rate = rate;
+    card.mode = (unsigned)mode & STEREO_16BIT;
+    card.frame = (card.mode & SIXTEEN_BIT ? 2u : 1u) * (card.mode & STEREO ? 2u : 1u);
+    card.interrupt = interrupt;
+    card.phase = 0;
+    memset(card.last, 0, sizeof card.last);
+    memset(card.next, 0, sizeof card.next);
+    card.playing = true;
+    irq_unlock();
+    return BLASTER_Ok;
+}
+
+void BLASTER_StopPlayback(void)
+{
+    irq_lock();
+    card.playing = false;
+    irq_unlock();
+}
+
+/* The card's mixer: 32 steps of 2 dB, and the lowest is off. MUSIC.C sets the music's volume here too. */
+int BLASTER_CardHasMixer(void) { return 1; }
+
+static int set_volume(struct mixer *m, int volume)
+{
+    irq_lock();
+    m->volume = SDL_clamp(volume, 0, 255) & 0xf8;
+    m->gain = m->volume ? pow(10.0, ((m->volume >> 3) - 31) / 10.0) : 0.0;
+    irq_unlock();
+    return BLASTER_Ok;
+}
+
+int BLASTER_GetVoiceVolume(void) { return voice.volume; }
+int BLASTER_SetVoiceVolume(int volume) { return set_volume(&voice, volume); }
+int BLASTER_GetMidiVolume(void) { return music.volume; }
+int BLASTER_SetMidiVolume(int volume) { return set_volume(&music, volume); }
+void BLASTER_SaveMidiVolume(void) {}    /* for the programs that come after the game */
+void BLASTER_RestoreMidiVolume(void) {}
+
+/* one sample out of the ring. Those of 16 bits have their zero at 0x8000: that is what this revision of
+ * MULTIVOC writes, and how the original sounds under DOSBox-X (findings/executables.md). */
+static void card_read(int sample[2])
+{
+    const uint8_t *p = card.ring + card.at;
+    int channels = card.mode & STEREO ? 2 : 1;
+
+    for (int c = 0; c < 2; c++) {
+        int i = c % channels;
+
+        sample[c] = card.mode & SIXTEEN_BIT ? (p[2 * i] | p[2 * i + 1] << 8) - 0x8000 : (p[i] - 0x80) * 256;
+    }
+    card.at += card.frame;
+    if (card.at % card.part == 0) {
+        card.at %= card.size;
+        card.interrupt();
+    }
+}
+
+static void render(int16_t *to, unsigned frames)
+{
+    irq_lock();
+    OPL3_GenerateStream(&opl, to, frames);
+    for (unsigned i = 0; i < frames * 2; i++)
+        to[i] = (int16_t)(to[i] * music.gain);
+    for (; frames && card.playing; frames--) {
+        card.phase += (double)card.rate / RATE;
+        for (; card.phase >= 1.0 && card.playing; card.phase -= 1.0) {
+            memcpy(card.last, card.next, sizeof card.last);
+            card_read(card.next);
+        }
+        for (int c = 0; c < 2; c++, to++) {
+            double v = card.last[c] + (card.next[c] - card.last[c]) * card.phase;
+
+            *to = (int16_t)SDL_clamp(*to + (int)(v * voice.gain), -32768, 32767);
+        }
+    }
+    irq_unlock();
+}
+
+/* ---- the OPL2 */
+
+void opl_write(unsigned port, unsigned value)
+{
+    irq_lock();
     if (port == 0x388)
-        reg_index = v & 0xff;
-    else if (port == 0x389)
-        OPL3_WriteRegBuffered(&opl, (uint16_t)reg_index, (uint8_t)v);
-    pthread_mutex_unlock(&amu);
+        opl_register = (uint8_t)value;
+    else
+        OPL3_WriteRegBuffered(&opl, opl_register, (uint8_t)value);
+    irq_unlock();
 }
 
-unsigned audio_in(unsigned port)
-{
-    (void)port;
-    return 0;                           /* status: no timer expired, no IRQ */
-}
+/* ---- out */
 
-/* one sample frame of the Sound Blaster's DMA ring; after each part of the ring, the card's
- * interrupt: MULTIVOC's MV_ServiceVoc, with the interrupt flag held */
-static void sb_read(int out[2])
+static void SDLCALL feed(void *unused, SDL_AudioStream *stream, int bytes, int total)
 {
-    const uint8_t *p = sb.buf + sb.pos;
+    int16_t block[2 * 512];
 
-    /* 16-bit samples are read as unsigned (0x8000 = silence): that is what this revision's
-     * MULTIVOC writes (MV_Mix16bitUnsignedMono, MV_Silence 0x80008000 - both read from the original
-     * under DOSBox-X), and what the reference recording plays (captures/apogee_ww.wav: silence 0,
-     * the voice's offset +1000; read as signed the port gave -25000 and audiocmp 0.837 instead of
-     * 0.958). BLASTOLD.C asks the DSP for signed data (DSP_SignedMonoData); why the reference
-     * still plays it as unsigned is open (QUESTIONS.md). */
-    if (sb.mode & 2) {                  /* SIXTEEN_BIT */
-        out[0] = (p[0] | p[1] << 8) - 0x8000;
-        out[1] = sb.mode & 1 ? (p[2] | p[3] << 8) - 0x8000 : out[0];
-    } else {                            /* 8-bit: unsigned */
-        out[0] = (p[0] - 128) << 8;
-        out[1] = sb.mode & 1 ? (p[1] - 128) << 8 : out[0];
-    }
-    sb.pos += sb.frame;
-    if (sb.pos % sb.part == 0) {
-        if (sb.pos >= sb.size)
-            sb.pos = 0;
-        port_cli();
-        if (sb.playing && sb.callback)
-            sb.callback();
-        port_sti();
+    (void)unused;
+    (void)total;
+    while (bytes > 0) {
+        unsigned frames = SDL_min((unsigned)bytes / 4 + 1, 512);
+
+        render(block, frames);
+        SDL_PutAudioStreamData(stream, block, (int)frames * 4);
+        bytes -= (int)frames * 4;
     }
 }
 
-/* the card's output, resampled linearly from its rate to ours and mixed in at the mixer's voice
- * volume */
-static void sb_mix(int16_t *s, unsigned frames)
+/* play: through SDL. wav: into a file, in step with the clock, for the tests. Neither: silence. */
+void audio_start(bool play, const char *path)
 {
-    double step = (double)sb.rate / rate;
+    OPL3_Reset(&opl, RATE);
+    if (path) {
+        wav = fopen(path, "wb");
+        if (!wav)
+            die("Can't write %s", path);
+        fseek(wav, 44, SEEK_SET);
+    } else if (play) {
+        SDL_AudioSpec spec = { SDL_AUDIO_S16LE, 2, RATE };
 
-    for (unsigned i = 0; i < frames && sb.playing; i++) {
-        sb.phase += step;
-        while (sb.phase >= 1.0) {
-            sb.prev[0] = sb.cur[0];
-            sb.prev[1] = sb.cur[1];
-            sb_read(sb.cur);
-            sb.phase -= 1.0;
-        }
-        for (int c = 0; c < 2; c++) {
-            double v = sb.prev[c] + (sb.cur[c] - sb.prev[c]) * sb.phase;
-            int o = s[2 * i + c] + (int)(v * sb.gain);
-            s[2 * i + c] = (int16_t)(o > 32767 ? 32767 : o < -32768 ? -32768 : o);
-        }
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512");
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO))
+            output = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, feed, NULL);
+        if (output)
+            SDL_ResumeAudioStreamDevice(output);
+        else
+            fprintf(stderr, "No sound: %s\n", SDL_GetError());
     }
 }
 
-static void render(int16_t *s, unsigned frames)
+void audio_record(uint64_t ns)          /* on the timer's thread */
 {
-    pthread_mutex_lock(&amu);
-    OPL3_GenerateStream(&opl, s, frames);
-    pthread_mutex_unlock(&amu);
-    if (sb.playing)
-        sb_mix(s, frames);
-}
+    int16_t block[2 * 1024];
 
-static void sdl_callback(void *u, Uint8 *stream, int len)
-{
-    (void)u;
-    render((int16_t *)stream, (unsigned)len / 4);
-}
+    irq_lock();
+    while (wav && wav_frames < ns * RATE / SDL_NS_PER_SECOND) {
+        unsigned n = (unsigned)SDL_min(ns * RATE / SDL_NS_PER_SECOND - wav_frames, 1024);
 
-static void wav_header(uint32_t frames)
-{
-    uint32_t data = frames * 4, v32;
-    uint16_t v16;
-
-    fseek(wav, 0, SEEK_SET);
-    fwrite("RIFF", 1, 4, wav);
-    v32 = 36 + data; fwrite(&v32, 4, 1, wav);
-    fwrite("WAVEfmt ", 1, 8, wav);
-    v32 = 16; fwrite(&v32, 4, 1, wav);
-    v16 = 1; fwrite(&v16, 2, 1, wav);           /* PCM */
-    v16 = 2; fwrite(&v16, 2, 1, wav);           /* stereo */
-    v32 = rate; fwrite(&v32, 4, 1, wav);
-    v32 = rate * 4; fwrite(&v32, 4, 1, wav);
-    v16 = 4; fwrite(&v16, 2, 1, wav);
-    v16 = 16; fwrite(&v16, 2, 1, wav);
-    fwrite("data", 1, 4, wav);
-    fwrite(&data, 4, 1, wav);
-    fseek(wav, 0, SEEK_END);
-}
-
-/* PORT_WAV: the samples due by `us` (the port's clock), called by the hardware thread */
-void audio_pump(uint64_t us)
-{
-    int16_t buf[2 * 1024];
-    uint64_t due;
-
-    if (!wav)
-        return;
-    due = us * rate / 1000000u;
-    while (wav_frames < due) {
-        unsigned n = due - wav_frames > 1024 ? 1024 : (unsigned)(due - wav_frames);
-        render(buf, n);
-        fwrite(buf, 4, n, wav);
+        render(block, n);
+        fwrite(block, 4, n, wav);
         wav_frames += n;
     }
+    irq_unlock();
 }
 
-void audio_close(void)
+void audio_stop(void)
 {
-    if (!wav)
-        return;
-    wav_header((uint32_t)wav_frames);
-    fclose(wav);
-    wav = NULL;
-}
+    if (output)                         /* without the lock: it waits for feed(), which takes it */
+        SDL_DestroyAudioStream(output);
+    output = NULL;
+    irq_lock();
+    if (wav) {
+        uint32_t bytes = (uint32_t)wav_frames * 4;
+        struct {
+            char riff[4]; uint32_t size; char wave[8]; uint32_t sixteen;
+            uint16_t pcm, channels; uint32_t rate, second; uint16_t frame, bits; char data[4]; uint32_t bytes;
+        } h = { "RIFF", 36 + bytes, "WAVEfmt ", 16, 1, 2, RATE, RATE * 4, 4, 16, "data", bytes };
 
-/* PORT_WAV=file records instead of playing; PORT_NOSOUND=1 plays nothing */
-void audio_start(int headless)
-{
-    const char *w = getenv("PORT_WAV");
-
-    if (w) {
-        wav = fopen(w, "wb");
-        if (!wav)
-            port_fatal("PORT_WAV: cannot write %s", w);
-        wav_header(0);
-    } else if (!headless && !getenv("PORT_NOSOUND")) {
-        SDL_AudioSpec want, have;
-        SDL_AudioDeviceID dev;
-
-        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
-            fprintf(stderr, "port: no audio (%s)\n", SDL_GetError());
-            return;
-        }
-        memset(&want, 0, sizeof want);
-        want.freq = 44100;
-        want.format = AUDIO_S16SYS;
-        want.channels = 2;
-        want.samples = 512;
-        want.callback = sdl_callback;
-        dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
-        if (!dev) {
-            fprintf(stderr, "port: no audio (%s)\n", SDL_GetError());
-            return;
-        }
-        rate = (unsigned)have.freq;
-        OPL3_Reset(&opl, rate);         /* Nuked resamples from 49716 Hz to the device's rate */
-        ready = 1;
-        SDL_PauseAudioDevice(dev, 0);
-        return;
-    } else
-        return;
-    OPL3_Reset(&opl, rate);
-    ready = 1;
+        fseek(wav, 0, SEEK_SET);
+        fwrite(&h, sizeof h, 1, wav);
+        fclose(wav);
+        wav = NULL;
+    }
+    irq_unlock();
 }

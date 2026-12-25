@@ -2,8 +2,7 @@
 .work/
 __pycache__/
 *.pyc
-port/build/
-port/web/out/
+build/
 
 # the game itself is not committed; keep the checksums and the readme
 original/*

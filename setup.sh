@@ -24,12 +24,13 @@ have() { command -v "$1" >/dev/null 2>&1; }
 echo "== system tools"
 for spec in \
     "python3:python3" "gcc:build-essential" "make:build-essential" \
-    "cmake:cmake" "pkg-config:pkg-config" "sdl2-config:libsdl2-dev" \
+    "cmake:cmake" "pkg-config:pkg-config" \
     "git:git" "curl:curl" "unzip:unzip" "7z:p7zip-full" \
     "gdb:gdb" "Xvfb:xvfb" "xdotool:xdotool" "import:imagemagick"; do
     cmd=${spec%%:*}; pkg=${spec#*:}
     if have "$cmd"; then ok "$cmd"; else miss "$cmd" "$pkg"; fi
 done
+if echo "int main(void) { return 0; }" | gcc -m32 -x c -o /dev/null - 2>/dev/null; then ok "gcc -m32 (the port)"; else miss "gcc -m32" "gcc-multilib"; fi
 if have python3 && ! python3 -c 'import venv, ensurepip' 2>/dev/null; then
     miss "python3 venv" "python3-venv"
 fi

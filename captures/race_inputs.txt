@@ -1,4 +1,4 @@
-# Player one's input for the race comparison with input (port/check.sh step 5, port/tools/raceinput.py):
+# Player one's input for the race comparison with input (port/tests/check.sh drive, port/tests/raceinput.py):
 # FRAME CONTROL down|up, FRAME = ticks2 at race_run's ticks2++. Accelerate throughout, steer both
 # ways, brake, hop, fire.
 0 accel down

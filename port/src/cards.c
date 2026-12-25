@@ -1,41 +1,73 @@
-/* cards.c: what the sound library's FX_MAN and MULTIVOC link against besides the Sound Blaster -
- * the other cards' drivers, which the port does not have (it is an SB16, blaster.c), and three
- * Watcom built-ins.
- * The other cards are never reached: FX_SetupCard and MV_Init switch on the configured card
- * (WACKY.CFG; card 0 is the Sound Blaster). If a player's config names one, its init fails with the
- * library's own card error, as on a PC without that card. */
-#include <stdint.h>
+/* cards.c: what the sound library calls for the cards the port doesn't have, and a few things of the PC.
+ *
+ * The port is a Sound Blaster 16 (audio.c), the first card of the game's setup. With another one in the
+ * player's WACKY.CFG its driver fails to start, as on a PC without that card. */
+#include <stdlib.h>
+#include <string.h>
 
-static char none[] = "This sound card is not emulated by the port (use the Sound Blaster).";
+#include "port.h"
 
-#define FAIL(name) int name(void) { return -1; }
-#define NOP(name) void name(void) {}
-#define ERRSTR(name) char *name(int code) { (void)code; return none; }
+#define FAILS(name) int name(void) { return -1; }
+#define NOTHING(name) void name(void) {}
+#define MESSAGE(name) char *name(int code) { (void)code; return "The port has a Sound Blaster only."; }
 
-/* Pro AudioSpectrum (PAS16.C) */
-FAIL(PAS_Init) NOP(PAS_Shutdown) ERRSTR(PAS_ErrorString) FAIL(PAS_GetCardInfo)
-FAIL(PAS_SetMixMode) FAIL(PAS_BeginBufferedPlayback) NOP(PAS_StopPlayback)
-FAIL(PAS_GetPlaybackRate) FAIL(PAS_GetPCMVolume) FAIL(PAS_SetPCMVolume)
-/* Sound Source (SNDSRC.C) */
-FAIL(SS_Init) NOP(SS_Shutdown) ERRSTR(SS_ErrorString) FAIL(SS_SetMixMode)
-FAIL(SS_BeginBufferedPlayback) NOP(SS_StopPlayback) NOP(SS_SetPort)
-/* Gravis UltraSound (GUSWAVE.C) */
-FAIL(GUSWAVE_Init) NOP(GUSWAVE_Shutdown) ERRSTR(GUSWAVE_ErrorString) FAIL(GUSWAVE_PlayVOC)
-FAIL(GUSWAVE_VoicePlaying) FAIL(GUSWAVE_Kill) FAIL(GUSWAVE_KillAllVoices) FAIL(GUSWAVE_SetPitch)
-FAIL(GUSWAVE_SetPan3D) NOP(GUSWAVE_SetVolume) FAIL(GUSWAVE_GetVolume) NOP(GUSWAVE_SetCallBack)
-/* PC speaker (PCFX.C) */
-FAIL(PCFX_Init) FAIL(PCFX_Shutdown) ERRSTR(PCFX_ErrorString) FAIL(PCFX_Play) FAIL(PCFX_Stop)
-FAIL(PCFX_SoundPlaying) NOP(PCFX_SetCallBack) FAIL(PCFX_SetTotalVolume) FAIL(PCFX_GetTotalVolume)
+/* Pro AudioSpectrum */
+MESSAGE(PAS_ErrorString) FAILS(PAS_Init) FAILS(PAS_GetCardInfo) FAILS(PAS_SetMixMode) FAILS(PAS_GetPlaybackRate)
+FAILS(PAS_BeginBufferedPlayback) FAILS(PAS_GetPCMVolume) FAILS(PAS_SetPCMVolume) FAILS(PAS_GetFMVolume)
+FAILS(PAS_SaveMusicVolume) NOTHING(PAS_SetFMVolume) NOTHING(PAS_RestoreMusicVolume) NOTHING(PAS_StopPlayback)
+NOTHING(PAS_Shutdown)
+/* Sound Source */
+MESSAGE(SS_ErrorString) FAILS(SS_Init) FAILS(SS_SetMixMode) FAILS(SS_BeginBufferedPlayback) NOTHING(SS_SetPort)
+NOTHING(SS_StopPlayback) NOTHING(SS_Shutdown)
+/* Gravis UltraSound */
+MESSAGE(GUSWAVE_ErrorString) FAILS(GUSWAVE_Init) FAILS(GUSWAVE_PlayVOC) FAILS(GUSWAVE_VoicePlaying)
+FAILS(GUSWAVE_Kill) FAILS(GUSWAVE_KillAllVoices) FAILS(GUSWAVE_SetPitch) FAILS(GUSWAVE_SetPan3D)
+FAILS(GUSWAVE_GetVolume) NOTHING(GUSWAVE_SetVolume) NOTHING(GUSWAVE_SetCallBack) NOTHING(GUSWAVE_Shutdown)
+FAILS(GUSMIDI_Init) FAILS(GUSMIDI_GetVolume) NOTHING(GUSMIDI_SetVolume) NOTHING(GUSMIDI_Shutdown)
+NOTHING(GUSMIDI_NoteOn) NOTHING(GUSMIDI_NoteOff) NOTHING(GUSMIDI_ControlChange) NOTHING(GUSMIDI_ProgramChange)
+NOTHING(GUSMIDI_PitchBend) FAILS(GUSMIDI_LoadPatch) NOTHING(GUSMIDI_ReleasePatches)
+/* the PC's speaker */
+MESSAGE(PCFX_ErrorString) FAILS(PCFX_Init) FAILS(PCFX_Shutdown) FAILS(PCFX_Play) FAILS(PCFX_Stop)
+FAILS(PCFX_SoundPlaying) FAILS(PCFX_SetTotalVolume) FAILS(PCFX_GetTotalVolume) NOTHING(PCFX_SetCallBack)
+/* MIDI, and its songs. The FM cards don't come here: the game has its own player for them, FMSONG.C. */
+FAILS(MPU_Init) NOTHING(MPU_NoteOn) NOTHING(MPU_NoteOff) NOTHING(MPU_ControlChange) NOTHING(MPU_ProgramChange)
+NOTHING(MPU_PitchBend) NOTHING(MPU_ChannelAftertouch) NOTHING(MPU_PolyAftertouch)
+FAILS(MIDI_PlaySong) FAILS(MIDI_SetVolume) FAILS(MIDI_GetVolume) NOTHING(MIDI_SetMidiFuncs)
+NOTHING(MIDI_SetLoopFlag) NOTHING(MIDI_ContinueSong) NOTHING(MIDI_PauseSong) NOTHING(MIDI_StopSong)
+int MIDI_SongPlaying(void) { return 0; }
 
-/* Watcom's <stdlib.h> min/max (macros there, functions in the library's calls here) */
+/* functions that Watcom has built in */
 int min(int a, int b) { return a < b ? a : b; }
 int max(int a, int b) { return a > b ? a : b; }
 
-/* _MULTIVC.H ClearBuffer_DW (#pragma aux: rep stosd): `length` dwords of `data` */
-void ClearBuffer_DW(void *ptr, unsigned data, int length)
+void ClearBuffer_DW(uint32_t *to, uint32_t value, int count)    /* _MULTIVC.H's `rep stosd` */
 {
-    uint32_t *p = ptr;
-
-    while (length-- > 0)
-        *p++ = data;
+    while (count-- > 0)
+        *to++ = value;
 }
+
+/* DOS memory, for the ring of sound buffers. It may not lie across a 64 KB border, as the DMA can't count past
+ * one; MULTIVOC moves a ring that does, with sums that are only right below 16 MB. This one never does. */
+int DPMI_GetDOSMemory(void **memory, int *descriptor, unsigned length)
+{
+    size_t size = (length + 0xffffu) & ~0xffffu;
+
+    *memory = aligned_alloc(0x10000, size);
+    if (!*memory)
+        return -1;
+    memset(*memory, 0, size);
+    *descriptor = (int)(uintptr_t)*memory;
+    return 0;
+}
+
+int DPMI_FreeDOSMemory(int descriptor)
+{
+    free((void *)(uintptr_t)descriptor);
+    return 0;
+}
+
+/* locked against swapping, which an interrupt could not wait for */
+int DPMI_LockMemory(void) { return 0; }
+int DPMI_UnlockMemory(void) { return 0; }
+int DPMI_LockMemoryRegion(void) { return 0; }
+int DPMI_UnlockMemoryRegion(void) { return 0; }

@@ -88,13 +88,13 @@ it can be copied back into DREA.
   (the game's `net_send` 0x2dc38 CALLS it; the alias made ours 248 -> 308 bytes, a lost MATCH).
   Known case: `crcupdate`'s `comb_val`, the game's at 0x88cfa; a run that touches it shows one
   same-shape DIFF byte there. [generic]
-- Never edit `port/check.sh` while it runs [generic]: sh reads a script as it executes, so a
+- Never edit `port/tests/check.sh` while it runs [generic]: sh reads a script as it executes, so a
   changed file gives "Syntax error: Unterminated quoted string" minutes in (cost one 5-minute run).
 
-- Scripted port runs change the game's own files in `.work/port/run`: a forced finish writes
+- Scripted port runs write to their save folder (`--save`; `check.sh` empties its own first): a forced finish writes
   WACKY1.HI / WACKY1.TIM records, and a run through GAME OPTIONS saves the chosen detail level to
-  WACKY.CFG - which then silently changes every later run (a "Medium" test raced at Low). Copy
-  `original/WACKY*.HI original/WACKY*.TIM original/WACKY.CFG` back after each run. Menus: a
+  WACKY.CFG - which then silently changes every later run (a "Medium" test raced at Low). Give
+  each run a new folder. Menus: a
   cursor move starts a ~240 ms slide that drops input, so space moves 330-400 ms apart and keep
   them in the last 1.3 s before the next Enter; Up wraps from the first entry to the last.
 
@@ -102,7 +102,7 @@ it can be copied back into DREA.
   Q2). Code that waits on 0x3da per palette entry (`dac_load`) and menus that read Enter without a
   release wait both depend on the ISA bus's ~1 us per port access and on 0x3da following real scanline
   timing. A status register that toggles bit 0 per read made a fade 3 ms (PC: 0.3 s), and one Enter
-  went through two menus, so racetest's key path landed one screen early. Fixed in port/src/vga.c
+  went through two menus, so racetest's key path landed one screen early. Fixed in port/src/video.c
   (real-clock 0x3da, DOSBox-X's I/O delays; port/README.md "Timing"). Tell-tale: screens right, the
   sequence one key ahead of the original's.
 - **gcc compiles a `.C` file as C++** [generic] (iter 106): `src/ass/*.C` failed in libstdc++'s

@@ -1,0 +1,23 @@
+/* Included ahead of the original's C (CMakeLists.txt): what Watcom's compiler and library have and
+ * gcc and glibc don't, and the calls that go to the port instead of the C library. */
+#ifndef COMPAT_WATCOM_H
+#define COMPAT_WATCOM_H
+char *itoa(int value, char *buffer, int radix);
+char *strupr(char *s);
+
+/* The game's data object holds the seed of Watcom's rand, and its races depend on the sequence. */
+#define rand wc_rand
+#define srand wc_srand
+/* DOS file names in any case; what the game writes goes to the save folder (port/src/files.c). */
+#define fopen port_fopen
+/* The game runs on a thread of its own: its exit has to end the program from the main thread. */
+#define exit port_exit
+/* It ignores Watcom's numbers for SIGFPE and SIGILL, which mean something else here. */
+#define signal port_signal
+#define cdecl
+
+/* The game reads through a few NULL pointers. DOS/4GW lets it: it gets the interrupt table at linear 0.
+ * Here it gets a copy (port/src/data.c). */
+extern unsigned int null_page[];
+#define OR_NULL_PAGE(p) ((p) ? (p) : (void *)null_page)
+#endif

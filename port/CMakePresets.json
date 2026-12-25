@@ -1,0 +1,14 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "linux",
+      "displayName": "Linux, 32-bit",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/../build/port",
+      "cacheVariables": { "CMAKE_C_FLAGS_INIT": "-m32" }
+    }
+  ],
+  "buildPresets": [ { "name": "linux", "configurePreset": "linux" } ],
+  "testPresets": [ { "name": "linux", "configurePreset": "linux", "output": { "outputOnFailure": true } } ]
+}

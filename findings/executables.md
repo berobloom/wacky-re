@@ -250,24 +250,24 @@ loader that runs it, so `tools/ass/build.sh` runs `BINNT/wcc386.exe` under Wine 
   and `sound_init` calls MUSIC_SetVolume(250) before any song has given a channel a timbre
   (src/ww.c `sound_init` -> FMSONG_SetVolume -> FM_SetVolume -> FM_SetChannelVolume, port gdb
   backtrace). Under DOS/4GW linear 0 is mapped, so the game reads linear 0x0A (the interrupt table,
-  int 2's segment) and goes on; the port's prep.py reads it as 0.
+  int 2's segment) and goes on; the port reads it as 0.
   The rebuilt FMSONG + FMCHIP play the game's songs as the game does (STRONGLY SUPPORTED, 2026-11-22):
   compiled into the port over Nuked OPL3, the Apogee song correlates 0.945 with the original's
-  recording under DOSBox-X (notes per 20 ms in semitone bands, port/tools/audiocmp.py; another song
+  recording under DOSBox-X (notes per 20 ms in semitone bands, port/tests/audiocmp.py; another song
   0.05, noise 0.01) and fades at the same point, 5.5 s after the Enter. The logo's voice,
   `voice_play(0xc)` in `intro` (an FX sample, ~1.5 s in), comes from FX_MAN + MULTIVOC, which the port
-  also runs as rebuilt (over its own SB16 driver): with it the recording scores 0.956.
+  also runs as rebuilt (over its own Sound Blaster): with it the recording scores 0.956.
   Sound effects at 16 bits (CONFIRMED from the original's memory under DOSBox-X: MV_MixMode 0x643a4 = 2,
   MV_Silence 0x643a8 = 0x80008000, BLASTER_Version 0x88e38 = 4.05): this revision's MULTIVOC mixes
   unsigned (MV_Mix16bitUnsignedMono), while BLASTOLD.C (the card driver the game links, module 0x43F20)
   asks the DSP for signed data; the reference recording plays as unsigned (QUESTIONS.md 30).
-  The race (CONFIRMED, 2026-11-22, port/check.sh step 4): with the same grid seed, the port's first
+  The race (CONFIRMED, 2026-11-22, port/tests/check.sh race): with the same grid seed, the port's first
   race equals the original's frame for frame - all eight player records byte for byte for 1201
   frames (the computer karts racing, no player input), except `players[].f5e`, a pointer into a
   heap table that differs by one constant (0x7ed100c, the two heaps' bases). The race steps once
   per frame (`ticks2`, race_run 0x3114c); the start order comes from `srand(racetime)` in fn_1be3c,
   so it changes with how long the menus took (the original's run: seed 459, the port's 441).
-  With player input too (CONFIRMED, 2026-11-22, port/check.sh step 5): captures/race_inputs.txt
+  With player input too (CONFIRMED, 2026-11-22, port/tests/check.sh drive): captures/race_inputs.txt
   (accelerate, steer both ways, brake, hop, fire) written into player one's key-state bytes
   (0x7b6d9 ... 0x7b6e3, findings/input.md) at the frame's `ticks2++` in both - the original through
   `tools/dosrun.py watch --pokes`, the port through gdb - gives 800 equal frames; the input changes

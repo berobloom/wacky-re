@@ -49,7 +49,7 @@ if [ -f port/Makefile ]; then
   out=$(make -C port -s test 2>&1) || { bad "make -C port test fails:"; echo "$out" | grep -E 'FAIL|Error' | head -20; }
 fi
 if [ -f port/CMakeLists.txt ]; then
-  out=$( { cmake -S port -B port/_build && cmake --build port/_build -j; } 2>&1) || { bad "port cmake build fails:"; echo "$out" | tail -20; }
+  out=$( { cd port && cmake --preset linux && cmake --build --preset linux -j 8; } 2>&1) || { bad "port cmake build fails:"; echo "$out" | tail -20; }
 fi
 
 # 7. tool test suites that exist must pass

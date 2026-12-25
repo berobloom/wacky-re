@@ -1,0 +1,122 @@
+# Wacky Wheels for Linux: the matching source (src/ww.c, src/ass) on SDL3, drawn with SDL_GPU.
+#
+#   cmake --preset linux && cmake --build --preset linux -j 8        (in this folder; port/README.md)
+cmake_minimum_required(VERSION 3.24)
+project(wackywheels C)
+
+# The game's structures hold pointers of four bytes, and its data sits at fixed addresses.
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "The game is a 32-bit program. In the port folder: cmake --preset linux")
+endif()
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+set(ORIGINAL ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+include(cmake/original.cmake)
+include(CheckCCompilerFlag)
+
+# ---- the original source
+
+# The assignments to a cast, and the double declarations, are Watcom's C and not gcc's. OR_NULL_PAGE: in time
+# trial the first frame is drawn before the kart has its ground, and the game reads through NULL (compat/watcom.h).
+original_source(GAME ww.c
+    "fade_in((unsigned char *)v7d854 = v7d85c);" "fade_in((unsigned char *)(v7d854 = v7d85c));" 3
+    "void FX_StopSound(int handle);\n" "int FX_StopSound(int handle);\n" 1
+    "extern char *palptr;\n" "extern unsigned char *palptr;\n" 1
+    "void fn_1d704();  " "void fn_1d704(short, int);" 1
+    "v7d89c = curkart->f76;" "v7d89c = OR_NULL_PAGE(curkart->f76);" 1
+    "v7d89c = curkart->f72;" "v7d89c = OR_NULL_PAGE(curkart->f72);" 2)
+set(EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/../tools/link/extra.c)    # two functions that ww.c leaves out
+
+# The sound library, down to its card drivers. The music volume is set before there is a song: NULL again.
+original_source(SOUND ass/FMCHIP.C
+    "if ( ( ( FEEDBACK * )&FM_ChannelTimbre[ channel ][ 10 ] )->Connection )"
+    "if ( FM_ChannelTimbre[ channel ] && ( ( FEEDBACK * )&FM_ChannelTimbre[ channel ][ 10 ] )->Connection )" 1)
+foreach(module FMSONG FX_MAN LL_MAN MULTIVOC MUSIC PITCH USRHOOKS)
+    original_source(SOUND ass/${module}.C)
+endforeach()
+# DOS doesn't care how a header's name is written: the source has it in lower case, the files in upper case.
+set(HEADERS ${CMAKE_CURRENT_BINARY_DIR}/original/include)
+file(GLOB headers RELATIVE ${ORIGINAL}/ass ${ORIGINAL}/ass/*.H)
+list(REMOVE_ITEM headers INTERRUP.H)                            # compat/interrupt.h
+foreach(header ${headers})
+    string(TOLOWER ${header} lower)
+    configure_file(${ORIGINAL}/ass/${header} ${HEADERS}/${lower} COPYONLY)
+endforeach()
+
+# Watcom's rules: char is unsigned, structures are packed (the game's), integers wrap. -O0 for the game: it
+# waits in empty loops for counters that the timer changes, and does not call them volatile.
+set(WATCOM -std=gnu89 -w -fno-builtin -funsigned-char -fwrapv -fno-strict-aliasing -fno-stack-protector
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/compat/watcom.h)
+check_c_compiler_flag("-Werror -fpermissive" HAVE_FPERMISSIVE)   # gcc 14 and later: the old C is an error without
+if(HAVE_FPERMISSIVE)
+    list(APPEND WATCOM -fpermissive)
+endif()
+
+add_library(original OBJECT ${GAME} ${EXTRA})
+target_compile_options(original PRIVATE ${WATCOM} -O0 -fpack-struct=1)
+target_compile_definitions(original PRIVATE main=game_main)
+target_include_directories(original PRIVATE compat)
+
+add_library(sound OBJECT ${SOUND})
+target_compile_options(sound PRIVATE ${WATCOM} -O1)
+target_compile_definitions(sound PRIVATE LIBVER_ASSREV=19941101L)   # the revision in Wacky Wheels
+target_include_directories(sound PRIVATE compat ${HEADERS})
+
+# ---- SDL3
+
+option(PORT_SYSTEM_SDL "Use the SDL3 of the system (a 32-bit one)" OFF)
+if(PORT_SYSTEM_SDL)
+    find_package(SDL3 REQUIRED CONFIG)
+else()
+    include(cmake/lib32.cmake)
+    include(FetchContent)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+    set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(SDL3
+        URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+        URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(SDL3)
+endif()
+
+# ---- the port
+
+add_library(opl3 OBJECT third_party/nukedopl/opl3.c)
+target_compile_options(opl3 PRIVATE -O2 -w)
+
+add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/timer.c src/video.c)
+target_compile_options(pc PRIVATE -std=gnu11 -Wall -Wextra -fno-strict-aliasing)
+target_include_directories(pc PRIVATE compat src third_party/nukedopl ${HEADERS})
+target_compile_definitions(pc PRIVATE LIBVER_ASSREV=19941101L)
+target_link_libraries(pc PUBLIC SDL3::SDL3)
+
+# game.ld gives the game's variables their addresses. They are low, so the program can't be moved (-no-pie).
+# Its own names stay inside: a driver's library has functions called `map` and `sound` too.
+set_target_properties(original sound opl3 pc PROPERTIES C_VISIBILITY_PRESET hidden)
+set(LINK -no-pie ${CMAKE_CURRENT_SOURCE_DIR}/game.ld)
+
+add_executable(wackywheels src/main.c src/gpu.c)
+target_compile_options(wackywheels PRIVATE -std=gnu11 -Wall -Wextra)
+set_target_properties(wackywheels PROPERTIES C_VISIBILITY_PRESET hidden LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/game.ld)
+target_link_libraries(wackywheels PRIVATE original sound opl3 pc SDL3::SDL3 m)
+target_link_options(wackywheels PRIVATE ${LINK})
+
+# ---- tests. These need nothing of the game; port/tests/check.sh has the ones that do.
+
+enable_testing()
+add_test(NAME help COMMAND wackywheels --help)
+add_test(NAME no_game COMMAND wackywheels --game ${CMAKE_CURRENT_SOURCE_DIR})
+set_tests_properties(no_game PROPERTIES WILL_FAIL ON ENVIRONMENT PORT_HEADLESS=1)
+
+# for port/tests/asmtest.py, which compares the C of the assembler routines with the game's bytes
+add_executable(asmdriver tests/asmdriver.c)
+target_compile_options(asmdriver PRIVATE -std=gnu11 -Wall -Wextra)
+target_include_directories(asmdriver PRIVATE compat src)
+set_target_properties(asmdriver PROPERTIES C_VISIBILITY_PRESET hidden)
+target_link_libraries(asmdriver PRIVATE original sound opl3 pc SDL3::SDL3 m)
+target_link_options(asmdriver PRIVATE ${LINK})

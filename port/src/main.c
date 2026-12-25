@@ -1,44 +1,206 @@
-/* main.c: the port's entry. Starts the emulated machine, maps the game's data object from the
- * player's WW.EXE, then runs the game's own main() (src/ww.c, renamed game_main at compile time).
- *
- *   wacky [-C gamedir] [--headless] [--scale N] [game arguments...]
- *
- * gamedir holds the player's Wacky Wheels files (WW.EXE, WACKY.DAT, ...); the game opens them by
- * their DOS names, relative, and writes its config and scores there. Never point it at original/. */
+/* main.c: starts the PC the game expects, and the game. */
+#include <pthread.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
-#include "machine.h"
+#include "port.h"
 
-int game_main(int argc, char **argv);
+int game_main(int argc, char **argv);   /* src/ww.c's main, 0x35ca4 */
+
+static const char usage[] =
+    "usage: wackywheels [--game FOLDER] [--save FOLDER] [--fullscreen] [--no-sound] [options of the game]\n"
+    "\n"
+    "  --game FOLDER   the installed game, with WW.EXE (version 1.1) and WACKY.DAT; the current folder without it\n"
+    "  --save FOLDER   where settings and records go; ~/.local/share/wackywheels/ without it\n"
+    "\n"
+    "Alt+Enter changes between the window and the whole screen.\n";
+
+static struct { int argc; char **argv; } game;
+static SDL_Window *window;
+static bool headless;
+static SDL_AtomicInt ended;             /* 1 + the game's exit code */
+
+void die(const char *format, ...)
+{
+    char message[512];
+    va_list args;
+
+    va_start(args, format);
+    vsnprintf(message, sizeof message, format, args);
+    va_end(args);
+    fprintf(stderr, "wackywheels: %s\n", message);
+    if (!headless)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Wacky Wheels", message, NULL);
+    _exit(2);
+}
+
+/* ---- the game's thread */
+
+void port_exit(int code)
+{
+    SDL_SetAtomicInt(&ended, 1 + (code & 0xff));
+    pthread_exit(NULL);
+}
+
+static void *game_thread(void *unused)
+{
+    (void)unused;
+    port_exit(game_main(game.argc, game.argv));
+    return NULL;
+}
+
+/* ---- the tests' script (port/tests/check.sh). PORT_KEYS=ms:scancode,... presses keys, PORT_SHOTS=ms:file,...
+ * saves pictures, PORT_EXIT=ms stops. Times are from the start. */
+
+static struct action { uint64_t at; unsigned code; char *file; } actions[1024];
+static int action_count, action_next;
+
+static void script_read(const char *list, bool keys)
+{
+    char *copy = list ? SDL_strdup(list) : NULL, *rest = copy, *item;
+
+    while (copy && (item = strsep(&rest, ","))) {
+        char *value = strchr(item, ':');
+        struct action a = { SDL_strtoull(item, NULL, 10) * SDL_NS_PER_MS, 0, NULL };
+        int i;
+
+        if (!value || action_count == (int)SDL_arraysize(actions))
+            continue;
+        if (keys)
+            a.code = (unsigned)SDL_strtoul(value + 1, NULL, 16);
+        else
+            a.file = SDL_strdup(value + 1);
+        for (i = action_count++; i > 0 && actions[i - 1].at > a.at; i--)
+            actions[i] = actions[i - 1];
+        actions[i] = a;
+    }
+    SDL_free(copy);
+}
+
+void script_run(uint64_t ns)            /* on the timer's thread */
+{
+    static uint64_t stop;
+
+    if (!stop)
+        stop = SDL_getenv("PORT_EXIT") ? SDL_strtoull(SDL_getenv("PORT_EXIT"), NULL, 10) * SDL_NS_PER_MS : UINT64_MAX;
+    for (; action_next < action_count && actions[action_next].at <= ns; action_next++) {
+        struct action *a = &actions[action_next];
+
+        if (!a->file)
+            input_scancode((uint8_t)a->code);
+        else if (!video_save_png(a->file))
+            fprintf(stderr, "wackywheels: %s: %s\n", a->file, SDL_GetError());
+    }
+    if (ns >= stop)
+        SDL_SetAtomicInt(&ended, 1);
+}
+
+/* ---- the window */
+
+static void events(void)
+{
+    SDL_Event e;
+
+    while (SDL_PollEvent(&e))
+        switch (e.type) {
+        case SDL_EVENT_QUIT:
+            SDL_SetAtomicInt(&ended, 1);
+            break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            input_release_all();
+            break;
+        case SDL_EVENT_KEY_DOWN:
+            if (e.key.scancode == SDL_SCANCODE_RETURN && e.key.mod & SDL_KMOD_ALT) {
+                bool full = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN);
+
+                if (!e.key.repeat && SDL_SetWindowFullscreen(window, full))
+                    full ? SDL_HideCursor() : SDL_ShowCursor();
+                break;
+            }
+            /* fallthrough */
+        case SDL_EVENT_KEY_UP:
+            input_event(&e.key);
+            break;
+        }
+}
+
+static void open_window(bool fullscreen)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO))
+        die("No display: %s", SDL_GetError());
+    window = SDL_CreateWindow("Wacky Wheels", 960, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
+                              | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+    if (!window || !gpu_init(window))
+        die("Can't draw: %s. The port needs a Vulkan driver for 32-bit programs (port/README.md).", SDL_GetError());
+    SDL_SetWindowMinimumSize(window, 320, 240);
+    if (fullscreen)
+        SDL_HideCursor();
+}
 
 int main(int argc, char **argv)
 {
-    const char *dir = ".";
-    int headless = getenv("PORT_HEADLESS") != NULL, scale = 3, i, n = 1;
-    char **gargv = calloc(argc + 1, sizeof *gargv);
+    const char *folder = ".", *save = NULL;
+    bool fullscreen = false, sound = true;
+    char *exe;
+    pthread_t thread;
+    int code;
 
-    setvbuf(stdout, NULL, _IONBF, 0);  /* the game's messages, in order with ours on stderr */
-    gargv[0] = "WW.EXE";
-    for (i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "-C") && i + 1 < argc)
-            dir = argv[++i];
-        else if (!strcmp(argv[i], "--headless"))
-            headless = 1;
-        else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
-            scale = atoi(argv[++i]);
-        else
-            gargv[n++] = argv[i];
+    game.argv = calloc((size_t)argc + 1, sizeof *game.argv);
+    game.argv[game.argc++] = "WW.EXE";
+    headless = SDL_getenv("PORT_HEADLESS") != NULL;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--game") && i + 1 < argc)
+            folder = argv[++i];
+        else if (!strcmp(argv[i], "--save") && i + 1 < argc)
+            save = argv[++i];
+        else if (!strcmp(argv[i], "--fullscreen"))
+            fullscreen = true;
+        else if (!strcmp(argv[i], "--no-sound"))
+            sound = false;
+        else if (!strncmp(argv[i], "--", 2) || !strcmp(argv[i], "-h")) {
+            fputs(usage, stdout);
+            return strcmp(argv[i], "--help") && strcmp(argv[i], "-h") ? 2 : 0;
+        } else
+            game.argv[game.argc++] = argv[i];
     }
-    if (chdir(dir) != 0) {
-        perror(dir);
-        return 1;
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    SDL_SetAppMetadata("Wacky Wheels", NULL, "wackywheels");
+
+    exe = files_find(folder, "WW.EXE");
+    if (!exe)
+        die("There is no WW.EXE in %s. Give the folder of the installed game: wackywheels --game FOLDER", folder);
+    if (!data_load_exe(exe) || !files_init(folder, save))
+        die("%s", SDL_GetError());
+    SDL_free(exe);
+
+    script_read(SDL_getenv("PORT_KEYS"), true);
+    script_read(SDL_getenv("PORT_SHOTS"), false);
+    video_init();
+    if (!headless)
+        open_window(fullscreen);
+    timer_start();
+    audio_start(sound && !headless, SDL_getenv("PORT_WAV"));
+    if (pthread_create(&thread, NULL, game_thread, NULL))
+        die("Can't start the game's thread");
+
+    while (!SDL_GetAtomicInt(&ended)) {
+        if (!headless)
+            events();
+        if (headless || !gpu_present(window))
+            SDL_Delay(10);
     }
-    if (image_load("WW.EXE") != 0 || textmode_map() != 0)
-        return 1;
-    if (machine_start(headless, scale) != 0)
-        port_fatal("cannot start the hardware thread");
-    return game_main(n, gargv);
+    code = SDL_GetAtomicInt(&ended) - 1;
+    audio_stop();                       /* the game's thread may still be in a loop: _exit ends it */
+    if (!headless) {
+        gpu_quit();
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+    }
+    if (video_text_shown())
+        video_print_text();
+    fflush(NULL);
+    _exit(code);
 }

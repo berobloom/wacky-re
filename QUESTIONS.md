@@ -207,7 +207,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
     and the ring at 0x10240 held 0x5000-0x6700 values, not silence. What would settle it: trace the DSP
     bytes the original writes to 0x22C (a port-write breakpoint) and DOSBox-X's dma.sign and IRQ state, in a
     run without halting reads; and whether the stall is the reads' doing. The port plays the ring as unsigned
-    (port/src/audio.c sb_read), matching the reference. Ruled out (2026-11-22): a bad interrupt-status
+    (port/src/audio.c), matching the reference. Ruled out (2026-11-22): a bad interrupt-status
     ack - BLASTOLD's ISR acks 0x22F on `MIXER_16BITDMA_INT` and 0x22E on `MIXER_8BITDMA_INT`, which
     `src/ass/_BLASTER.H:58-59` define as 0x2 and 0x1, the bits DOSBox-X returns from mixer register 0x82
     (LIKELY: DOSBox-X's values read from its source in that session).
