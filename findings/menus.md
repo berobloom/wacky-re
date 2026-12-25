@@ -558,6 +558,19 @@ fades out by 0.4 s, BEAVIS is in by 0.8 s and held to 2.8 s, the gate is in by 3
 (MUSIC_SongPlaying 0) the Apogee screen ends after 8 frames, and with 3 ms fades an Enter held
 over the Apogee screen also ends BEAVIS - each shifts racetest's key path by one screen.
 
+## In a link game the menus can part (a bug of the original)
+
+- CONFIRMED (source of the matched `menu`, and `port/tests/lan.py menus` before and after the fix): after `net_key` the menu
+  tests `key88cd3 || key_down` and `key88cd6 || key_up` (0x1637d, 0x1638a). `key_down` / `key_up` are the keyboard handler's
+  live arrow keys, on player two's computer too; only the `key88cd?` go over the link. So an arrow key of player two, or one
+  of player one's that comes during the exchange, moves one side's pointer only.
+- For the four frames that the pointer turns (`anim`) `menu` ignores Enter, so the sides can also take a different number of
+  Enters: one stays a screen behind the other for good.
+- `engines_menu` starts at `v7ee5a`, each computer's own saved choice, which is never sent: with different ones the same Enter
+  chooses different engines.
+- The other screens (class, cup, car) use the exchanged keys only. The port repairs both in its build copy
+  (`port/CMakeLists.txt`); `src/ww.c` keeps the game's code.
+
 ## Traps
 
 - `fn_1c0f4` prints the caller's buffer at (0x10, 0x3c) (0x1c3a2 `mov ebx,ebp`): a port that hands

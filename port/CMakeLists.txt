@@ -38,7 +38,14 @@ original_source(GAME ww.c
     "v88bb0 = 0xe;\n                v88c80 = menu(2, v88bda, 0, 0);" "" 1
     "sendfail = baud_menu()" "sendfail = lan_connect(netgame == 1)" 1
     "sendfail = 0;\n                link_open();" "comopen = 1;" 1
-    "if (musicon && !musicpaused) {" "if (0) {" 1)                # the music plays on
+    "if (musicon && !musicpaused) {" "if (0) {" 1                 # the music plays on
+    # Linked, both computers must do the same with the same keys. The game's menus also looked at the computer's own
+    # arrow keys: the pointers moved apart, and one side missed the other's Enter and stayed a screen behind.
+    "if (key88cd3 || key_down) {" "if (key88cd3 || key_down && !net7ed78) {" 2
+    "if (key88cd6 || key_up) {" "if (key88cd6 || key_up && !net7ed78) {" 2
+    # (Keep the number of lines: the tests set breakpoints by src/ww.c.) And the engines menu starts at the computer's own last choice: player two takes player one's.
+    "net88c14 = net_key(v7eca0, 0, 0);"
+    "net88c14 = net_key(v7eca0, v7ee5a, 0); if (netgame == 2 && !net88c14 && *(char *)&v88cf2) v7ee5a = *(char *)&v88cf2;" 1)
 set(EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/../tools/link/extra.c)    # two functions that ww.c leaves out
 
 # The sound library, down to its card drivers. The music volume is set before there is a song: NULL again.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """lan.py: two copies of the port play the link game over the network (port/src/lan.c), and must have the same race.
 
-usage: [WINDOWS=join|host|both] .work/venv/bin/python port/tests/lan.py [head|cars|shoot|full|slow|next|drop|quit ...]      (all of them: five minutes)
+usage: [WINDOWS=join|host|both] .work/venv/bin/python port/tests/lan.py [head|cars|shoot|full|slow|next|menus|drop|quit ...]      (all of them: six minutes)
 
 WINDOWS: which side is the Windows program (build/windows), under Wine.
 
@@ -12,6 +12,8 @@ players' and the karts' records of every frame (at race_run's `ticks2++`), as po
     shoot  SHOOT OUT GAME, split screen         full   RACE WITH ALL CARS, the whole screen for each
     slow   as head, by address (--join) and over a line that takes 8 ms each way and sometimes stops for 300
     next   as head, but gdb ends the race after 60 frames (nlaps to karts[0].fb2 - 1): the results, and the race after it
+    menus  as cars, over the slow line; both play with the arrow keys in every menu, and player two last chose the other
+           engines
     drop   player two is killed in the race: the host goes back to its menu by itself
     quit   something else connects first; then the host ends the link from the menu, and both are in their own again"""
 import os
@@ -31,11 +33,13 @@ OUT = os.path.join(ROOT, '.work', 'port-check', 'lan')
 GAME = os.environ.get('PORT_GAME') or os.path.join(ROOT, 'build', 'port', 'wackywheels')
 WINDOWS = os.environ.get('WINDOWS', '')
 WINE = dict(WINEPREFIX=os.path.join(ROOT, '.work', 'wine'), WINEDEBUG='-all', WINEDLLOVERRIDES='mscoree=;mshtml=')
-RANGES = [(0x7ec64, 4), (0x6aa90, 0x340), (0x70720, 0x10), (0x68410, 0x208)]     # ticks2, players, grid, karts 0 and 1
+RANGES = [(0x7ec64, 4), (0x6aa90, 0x340), (0x70720, 0x10), (0x68410, 0x208),
+          (0x7ee5a, 2), (0x88b9c, 2)]       # ticks2, players, grid, karts 0 and 1; engines, laps
 SIZE = sum(n for _, n in RANGES)
 KART = 4 + 0x340 + 0x10
 ENTER, ESC, UP, DOWN, LEFT, RIGHT, ALT, CTRL, SPACE = 0x1c, 1, 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d, 0x39
-MODES = ['head', 'cars', 'shoot', 'full', 'slow', 'next', 'drop', 'quit']
+MODES = ['head', 'cars', 'shoot', 'full', 'slow', 'next', 'menus', 'drop', 'quit']
+SLOW = 'slow', 'menus'
 RACE, END, NEXT = 66000, 88000, 120000
 
 
@@ -61,7 +65,7 @@ def script(mode, host):
     if host:
         k.press(26500, ENTER)                   # HOST GAME
         t = 37500
-        for _ in range({'cars': 1, 'full': 1, 'drop': 1, 'shoot': 2, 'quit': 3}.get(mode, 0)):
+        for _ in range({'cars': 1, 'menus': 1, 'full': 1, 'drop': 1, 'shoot': 2, 'quit': 3}.get(mode, 0)):
             k.press(t, DOWN)
             t += 700
         k.press(t, ENTER)
@@ -71,6 +75,9 @@ def script(mode, host):
             k.press(41500, DOWN)
         for t in range(42500, RACE - 1000, 2500):
             k.press(t, ENTER)
+            if mode == 'menus':
+                k.press(t + 1100, DOWN)
+                k.press(t + 1800, UP)
     else:
         k.press(26500, DOWN)                    # JOIN GAME
         k.press(27500, ENTER)
@@ -80,6 +87,9 @@ def script(mode, host):
         for t in range(45000, 60000, 1500):     # another animal than player one's
             k.press(t, LEFT)
             k.press(t + 700, ENTER)
+        if mode == 'menus':
+            for i, t in enumerate(range(36000, RACE - 1000, 330)):
+                k.press(t, (DOWN, DOWN, UP)[i % 3], 60)
     rng = random.Random(mode + str(host))
     t = RACE
     if mode == 'next' and host:
@@ -137,7 +147,7 @@ def play(mode, host, port):
         env.pop('WAYLAND_DISPLAY', None)
     args = ['build/windows/wackywheels.exe' if windows else GAME, '--game', os.path.join(ROOT, 'original'), '--save', os.path.join(path, 'save'),
             '--name', 'host' if host else 'player-2']
-    if mode == 'slow' and not host:
+    if mode in SLOW and not host:
         args += ['--join', '127.0.0.1']
     if mode not in ('drop', 'quit'):
         source = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
@@ -148,7 +158,10 @@ def play(mode, host, port):
         if mode == 'next':
             lines += ['if ticks2 == 0', 'set var *(short *)0x88b9c = 6', 'end',
                       'if ticks2 == 60 && !$ended', 'set var *(short *)0x88b9c = *(short *)0x684c2 - 1', 'set $ended = 1', 'end']
-        lines += ['cont', 'end', 'run']
+        lines += ['cont', 'end']
+        if mode == 'menus' and not host:
+            lines += ['break lan_connect', 'commands', 'silent', 'set var *(short *)0x7ee5a = 2', 'cont', 'end']
+        lines += ['run']
         with open(path + '/gdb', 'w') as f:
             f.write('\n'.join(lines) + '\n')
         args = (['port/tests/winegdb.sh'] if windows else ['gdb', '-q', '-batch']) + ['-x', path + '/gdb', '--args'] + args
@@ -182,9 +195,9 @@ def masked(f, mode=''):
 
 def run(mode):
     port = 19950 + MODES.index(mode)
-    if mode == 'slow':
+    if mode in SLOW:
         threading.Thread(target=slow_line, args=(port + 20, port), daemon=True).start()
-    (hp, h), (jp, j) = play(mode, True, port), play(mode, False, port + 20 * (mode == 'slow'))
+    (hp, h), (jp, j) = play(mode, True, port), play(mode, False, port + 20 * (mode in SLOW))
     if mode == 'quit':
         time.sleep(28)
         with socket.create_connection(('127.0.0.1', port)) as s:
@@ -214,7 +227,8 @@ def run(mode):
         x, y = masked(a[i], mode), masked(b[i], mode)
         if x != y:
             d = [k for k in range(SIZE) if x[k] != y[k]]
-            where = ['player %d +%#x' % divmod(k - 4, 0x68) if 4 <= k < 0x344 else
+            where = ['engines' if k in (SIZE - 4, SIZE - 3) else 'laps' if k >= SIZE - 2 else
+                     'player %d +%#x' % divmod(k - 4, 0x68) if 4 <= k < 0x344 else
                      'kart %d +%#x' % divmod(k - KART, 0x104) if k >= KART else '%#x' % k for k in d[:12]]
             return '%s: DIFF at frame %d of %d: %s' % (mode, i, n, ', '.join(where)), False
     ticks = [int.from_bytes(f[:4], 'little') for f in a[:n]]
