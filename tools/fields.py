@@ -165,6 +165,10 @@ def main():
             t = t[:at] + to + t[at + len(name):]
         open(p, 'w', encoding='latin-1', newline='').write(t)
     print('%d fields, %d places' % (len(new), sum(map(len, change.values()))))
+    olds = {old for _, old in new}
+    for i, line in enumerate(read('port/CMakeLists.txt').split('\n'), 1):       # its patches quote lines of the source
+        if any(m[2] in olds for m in ACCESS.finditer(line)):
+            print('look at port/CMakeLists.txt:%d %s' % (i, line.strip()[:100]))
 
 
 if __name__ == '__main__':
