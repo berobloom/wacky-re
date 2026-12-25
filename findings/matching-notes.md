@@ -29,7 +29,7 @@ are WW.EXE's.
 - `cfg77128w`, `cfg7712a` (car_select.c): 0x77128, 0x7712a: shorts inside cfg77128
 - `v7ed5c` (scores.c): 0x7ed5c: the score of the run just finished
 - `menu_rows` (scores.c): 0x7bc00: the menu rows indexed from 1, menu_rows[1] == menu_text (0x1d579: * mov ebp,0x3c + add ebp,0x7bc00 is i*0x3c + &menu_rows[0]; spelling it * &menu_text[(i-1)*0x3c] gives mov ebp,menu_text and 38 diffs)
-- `v7ec50` (link.c): the COM port number: index of comports, com_open's ECX arg (0x1dc2e: WCC's 4th parameter)
+- `com_port` (link.c): the COM port number: index of comports, com_open's ECX arg (0x1dc2e: WCC's 4th parameter)
 - `modemdial` (link.c): 0x771bc, between modeminit and modemhangup (0x40 apart)
 - `phone` (link.c): 0x7ebdc: the number to dial
 - `v7e724` (main_menu.c): 0x7e724: ticks at the start of a frame (0x1eadf)
@@ -39,6 +39,25 @@ are WW.EXE's.
 - `a7d838x` (files.c): p7d838 as an int: `add [p7d838],eax` (0x2814f)
 - `ctl_left_v`, `ctl_right_v`, `ctl_up_v`, `ctl_down_v` (results.c): written by the keyboard handler;
 - `savedir` (startup.c): 0x7c158: directory prefix of the save files
+
+## serial.c
+
+**`crcupdate`**: `comb_val` must stay `static`: Watcom's -oe puts the function inside `net_send` only while its body has a store of its own, and the game's
+`net_send` 0x2dc38 calls it.
+
+**`com_open`**: the divisor's low byte and the IRQ mask are locals of a block; `mcr &= ~0x1b` is on an unsigned short (the `cwde` 0x1045d); `iir` is used again for
+`mcr | 0x0b`; and the two `_dos_setvect` calls are an if/else (the vector is loaded after the choice, 0x104ae).
+
+**`com_getc_x`**: `com_getc` under another name, for the places where the game calls it: -oe cannot put a function inside that it does not see.
+
+## screen.c
+
+**`drawsprite_clip`**: `last` and `k` are never used, but the declaration of the volatile gives the game's `sub esp,4`; a store in it would be too much. The compare has `(h - 1)`
+written out and the clipped part goes through `new_var`.
+
+**`screenshot`**: the order of the declarations puts `pal` and `lineptr` in the game's stack slots: `palbuf` late, `line, hdr, name, lineptr, pal, digits, q, n, len, j, i, v, x, run,
+palbuf, y, hp, f`. `n` is an int that itoa gets as a short; `hp` is set with the other pointers; the palette is shifted through `q`, so `pal` does not move; `fputc(line[x++], f)`
+counts before the call.
 
 ## menu.c
 

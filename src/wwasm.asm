@@ -144,7 +144,7 @@ REG bh, 7, 0, 0
         EXT _detail_lvl, 0x88c20
         EXT _joyfound, 0x88c74
         EXT _joy_skip, 0x88c8a
-        EXT _shotkey, 0x88ccd
+        EXT _key_f10, 0x88ccd
         EXT _key_select, 0x88cce
         EXT _plane_bit, 0x88ccf
         EXT _last_scan, 0x88cd0
@@ -15146,7 +15146,7 @@ kbd_isr_:
         nop
         nop
         nop
-        mov byte [_shotkey], bl
+        mov byte [_key_f10], bl
         jmp short .last_scan_409d5
         nop
         nop

@@ -1,18 +1,21 @@
+/* modem.c: talks to the modem, and ends a link */
+
 void page_copy(void);
 void msgbox(char *s, int wait);
 void screen_keep(void);
 void screen_back(void);
 
-/* The game calls com_getc in here (0x10ee6, 0x1100a) while com_waitfor inlines it: com_getc_x. */
+/* 0x10e58: sets the modem up, or (hangup) ends the call: 1 done, 0 no answer. Esc stops the waiting once there was a connection.
+ * The part of the screen behind the message is kept in PAGE_KEEP. */
 int modem(int hangup)
 {
     char msg[40];
     int ok;
 
-    save_a = page_draw;
-    save_b = page_from;
-    save_c = page_to;
-    page_to = 48000;
+    page_draw_kept = page_draw;
+    page_from_kept = page_from;
+    page_to_kept = page_to;
+    page_to = PAGE_KEEP;
     page_draw = page_shown;
     page_from = page_shown;
     page_copy();
@@ -31,30 +34,30 @@ int modem(int hangup)
         ticks = 0;
         ticks2 = 0;
         do {
-            if (aborted == 1 && connected) {
+            if (last_scan == KEY_ESC && connected) {
                 sendfail = 1;
                 break;
             }
-        } while (ticks < 0x110);
+        } while (ticks < 272);
         com_dtr_on();
         sendstr("+++");
         ticks = 0;
         ticks2 = 0;
         do {
-            if (aborted == 1 && connected) {
+            if (last_scan == KEY_ESC && connected) {
                 sendfail = 1;
                 break;
             }
-        } while (ticks < 0x110);
+        } while (ticks < 272);
         sendstr(modemhangup);
         ticks = 0;
         ticks2 = 0;
         do {
-            if (aborted == 1 && connected) {
+            if (last_scan == KEY_ESC && connected) {
                 sendfail = 1;
                 break;
             }
-        } while (ticks < 0x110);
+        } while (ticks < 272);
         ok = 1;
         for (;;) {
             if (com_getc_x() == -1)
@@ -64,13 +67,13 @@ int modem(int hangup)
         sendstr(modeminit);
         ok = com_waitfor("OK");
     }
-    page_from = 48000;
+    page_from = PAGE_KEEP;
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
     if (!ok) {
         screen_keep();
         msgbox("MODEM NOT RESPONDING", 0);
@@ -89,6 +92,7 @@ void music_pause(void);
 void music_resume(void);
 void showlines();
 
+/* 0x110d4: ends the link, if there is one, and shows what went wrong on the line. ok: not by accident, so no message */
 void net_end(int ok)
 {
     char buf[20];
@@ -117,15 +121,15 @@ void net_end(int ok)
             ;
         screen_back();
     }
-    if (linktype == 1)
+    if (linktype == LINK_MODEM)
         modem(1);
     com_shutdown();
-    net88c22 = 0;
+    link_game = 0;
     netgame = 0;
     linked = 0;
-    karts[0].powers = net7ed64;
+    karts[0].powers = powers_kept0;
     net_error = 0;
-    karts[1].powers = net7ed68;
+    karts[1].powers = powers_kept1;
     if (musicpaused) {
         musicpaused = 0;
         music_resume();

@@ -44,7 +44,6 @@ extern int framingerrs;                  /* 0x7edd0 */
 extern int breaks;                       /* 0x7edfc */
 extern short lsr;                        /* 0x63d42 */
 extern int sendfail;                     /* 0x7ebb0 */
-extern char aborted;                     /* 0x88cd0 */
 extern volatile int ticks;               /* 0x7e720 */
 extern short engine;                     /* 0x7ee5a: the engines chosen: 1 fast 12 HP, 2 slow 6 HP; the high scores have a file for each */
 extern int engine_kept;                  /* 0x7eca8: engine, kept during a shoot-out or a demo */
@@ -68,8 +67,8 @@ extern short spr_w;                      /* 0x88b36: width of the sprite or box 
 extern short spr_h;                      /* 0x88b26: height of the sprite or box to draw; the author's `dep` */
 extern short spr_x;                      /* 0x88b32 */
 extern short spr_y;                      /* 0x88b34 */
-extern short playing[2];                 /* 0x7eb80 */
-extern char *faceimgs[];                 /* 0x7c0a4 */
+extern short view_on[2];                 /* 0x7eb80: for each player: this computer draws that player's view */
+extern char *weapon_icons[];                 /* 0x7c0a4 */
 extern char *sprptr;                     /* 0x7d704 */
 extern int p2offset;                     /* 0x7ed30 */
 
@@ -79,22 +78,22 @@ extern unsigned short page_draw;         /* 0x88b24 */
 extern unsigned short page_from;         /* 0x88b1c */
 extern unsigned short page_to;           /* 0x88b1a */
 extern unsigned short page_shown;        /* 0x88b18 */
-extern unsigned short save_a;            /* 0x88b04 */
-extern unsigned short save_b;            /* 0x88b12 */
-extern unsigned short save_c;            /* 0x88b06 */
+extern unsigned short page_draw_kept;            /* 0x88b04 */
+extern unsigned short page_from_kept;            /* 0x88b12 */
+extern unsigned short page_to_kept;            /* 0x88b06 */
 extern int connected;                    /* 0x7ebc0 */
 extern int ticks2;                       /* 0x7ec64 */
 extern char modeminit[];                 /* 0x7717c */
 extern char modemhangup[];               /* 0x771fc */
 extern short netgame;                    /* 0x88c0c */
-extern short net88c22;                   /* 0x88c22 */
+extern short link_game;                   /* 0x88c22 */
 extern short net_error;                  /* 0x88c14: what net_key and the waits on the line give back: 1 too many errors, 2 stopped with Esc */
 extern short musicon;                    /* 0x7ee46 */
 extern int musicpaused;                  /* 0x7ec8c */
 extern int linktype;                     /* 0x7ecd4 */
 extern int linked;                       /* 0x7ed78: two computers are linked (net_sync sets it) */
-extern int net7ed64;                     /* 0x7ed64 */
-extern int net7ed68;                     /* 0x7ed68 */
+extern int powers_kept0;                     /* 0x7ed64 */
+extern int powers_kept1;                     /* 0x7ed68 */
 extern char netstats[5][60];             /* 0x7c818 */
 extern int badcrc;                       /* 0x7ed84 */
 extern int timeouts;                     /* 0x7ed7c */
@@ -103,7 +102,7 @@ extern int noise;                        /* 0x7ed80 */
 /* ---- screen.c */
 
 extern int clipy;                        /* 0x7d878 */
-extern volatile char shotkey;            /* 0x88ccd */
+extern volatile char key_f10;            /* 0x88ccd */
 extern unsigned char *palptr;            /* 0x7d760 */
 
 /* ---- sound.c */
@@ -215,7 +214,6 @@ extern int laptimes[];                   /* 0x7d358 */
 extern char driver_names[][12];          /* 0x7d228: the names of the eight drivers */
 extern short v88ca0;                     /* 0x88ca0 */
 extern short v88bde;                     /* 0x88bde */
-extern short v7eb80;                     /* 0x7eb80 */
 extern int v7ec7c;                       /* 0x7ec7c */
 extern char *img7eb5c;                   /* 0x7eb5c */
 extern char *img7eb3c;                   /* 0x7eb3c */
@@ -315,7 +313,6 @@ extern struct ent ents[9];               /* 0x73938 */
 extern short nents;                      /* 0x88b8e */
 extern short *p7d838;                    /* 0x7d838 */
 extern short *p7d764;                    /* 0x7d764 */
-extern int v7d878;                       /* 0x7d878 */
 extern short *tab6e470[];                /* 0x6e470 */
 extern short *tab6e560[];                /* 0x6e560 */
 extern int v7d338[];                     /* 0x7d338 */
@@ -457,8 +454,6 @@ extern short v88c58;                     /* 0x88c58 */
 extern char v88cec;                      /* 0x88cec */
 extern char *pal7d84c;                   /* 0x7d84c */
 extern char p6aaae[];                    /* 0x6aaae */
-extern int v684e0;                       /* 0x684e0 */
-extern int v685e4;                       /* 0x685e4 */
 extern char str7c854[];                  /* 0x7c854 */
 extern char str7c890[];                  /* 0x7c890 */
 extern char str7c8cc[];                  /* 0x7c8cc */
@@ -495,7 +490,7 @@ extern int v7ed5c;                       /* 0x7ed5c */
 /* ---- link.c */
 
 extern struct comport comports[];        /* 0x77240 */
-extern int v7ec50;                       /* 0x7ec50 */
+extern int com_port;                       /* 0x7ec50 */
 extern char modemdial[];                 /* 0x771bc */
 extern char phone[];                     /* 0x7ebdc */
 extern short w88c98;                     /* 0x88c98 */
@@ -778,8 +773,6 @@ extern char *font7d618[];                /* 0x7d618 */
 #pragma aux font7d618 "_arr7d618"
 extern struct gigpt gig7b548[];          /* 0x7b548 */
 #pragma aux gig7b548 "_arr7b548"
-extern short viewer7eb80[];              /* 0x7eb80 */
-#pragma aux viewer7eb80 "_v7eb80"
 extern int v7eccc;                       /* 0x7eccc */
 extern int v7ec88;                       /* 0x7ec88 */
 extern int v7ec84;                       /* 0x7ec84 */
@@ -889,8 +882,6 @@ extern char v7b6eb;                      /* 0x7b6eb */
 extern char v7b6ed;                      /* 0x7b6ed */
 extern char v7b6ef;                      /* 0x7b6ef */
 extern short v88c56;                     /* 0x88c56 */
-extern short av7eb80[];                  /* 0x7eb80 */
-#pragma aux av7eb80 "_v7eb80"
 extern struct rsave rsave774e8[2];       /* 0x774e8 */
 #pragma aux rsave774e8 "_arr774e8"
 extern int iv7ecb0;                      /* 0x7ecb0 */

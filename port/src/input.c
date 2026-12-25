@@ -8,7 +8,7 @@
 /* the game's variables: the state of a key, 1 while it is down */
 extern volatile uint16_t kbd_busy;
 extern volatile uint8_t (*keytab)[2];   /* 12 pairs of a scancode (the player's choice) and its state */
-extern volatile uint8_t key_select, shotkey, key_up, key_down, last_scan;
+extern volatile uint8_t key_select, key_f10, key_up, key_down, last_scan;
 extern volatile uint8_t ctl_left, ctl_right, ctl_up, ctl_down;        /* left, right, up, down */
 extern uint16_t joyfound, joy_skip, btn_go, btn_fire, btn_brake, btn_hop;
 extern uint8_t *player_keys;
@@ -117,7 +117,7 @@ void kbd_isr(void)                      /* 0x40907 */
         code -= 0x80;
     }
     if (code == 0x44)
-        shotkey = down;                 /* F10: a screenshot, and not a key of the player's */
+        key_f10 = down;                 /* F10: a screenshot, and not a key of the player's */
     else {
         if (code == 0x1c || code == 0x39)
             key_select = down;

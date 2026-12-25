@@ -41,7 +41,7 @@ void draw_status(void)
         if (!shoot_out) {
             spr_x = 4;
             spr_y = 0x32;
-            if (v7eb80)
+            if (view_on[0])
                 strcpy(buf, driver_names[myplayer]);
             else
                 strcpy(buf, driver_names[v88c6a]);
@@ -158,7 +158,7 @@ void frame_draw(void)
         page_copy();
     }
     view_box();
-    if (v7eb80)
+    if (view_on[0])
         floor_draw();
     v88bf4 = 0;
     v88b78 = 0;
@@ -175,7 +175,7 @@ void frame_draw(void)
     if (shoot_out || two_race) {
         view2_in();
         view_box();
-        if (v7eb82) {
+        if (view_on[1]) {
             if (v88bde)
                 floor_draw_upper();
             else
@@ -201,7 +201,7 @@ void frame_draw(void)
     overlay_draw();
     hud_draw();
     anim_tick();
-    draw_faces();
+    weapons_draw();
     page_show();
     if (key88ccd) {
         screenshot();

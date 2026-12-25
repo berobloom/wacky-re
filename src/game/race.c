@@ -105,13 +105,13 @@ void net_input(void)
         v88cec = keys_in & 0x40;
 }
 
-/* ---- 0x2f720, 114 bytes (no caller found): view_box, the star field when v7eb80, then the
+/* ---- 0x2f720, 114 bytes (no caller found): view_box, the star field when view_on[0], then the
  * sprite list as in sprites_build; v7ed6c = 1. */
 void view_sprites(void)
 {
     v7ed6c = 1;
     view_box();
-    if (v7eb80)
+    if (view_on[0])
         floor_draw();
     v88bf4 = 0;
     v88b78 = 0;
@@ -242,7 +242,7 @@ void race_frame2(void)
             if (v88b72 == 1)
                 spr_y -= p2offset * 0x50;
             if (karts[v88b72].reversed) {
-                if (av7eb80[v88b72] && v88bde)
+                if (view_on[v88b72] && v88bde)
                     band_mirror();
                 u = *(int *)((char *)&karts[v88b72] + 0x8a);
                 if (ticks2 - u >= 0x12c)
@@ -250,7 +250,7 @@ void race_frame2(void)
             }
         }
     }
-    draw_faces();
+    weapons_draw();
     if (anikick)
         ani_draw();
     if (v88c42 > 1) {
@@ -261,9 +261,9 @@ void race_frame2(void)
         crack_draw();
     }
     if (!netgame && !v7d998 && last_scan_u == 0xc5) {
-        save_a = page_draw;
-        save_b = page_from;
-        save_c = page_to;
+        page_draw_kept = page_draw;
+        page_from_kept = page_from;
+        page_to_kept = page_to;
         page_to = 0xbb80;
         page_draw = page_shown;
         page_from = page_shown;
@@ -283,9 +283,9 @@ void race_frame2(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
         if (musicon)
             music_resume();
         engine_start();
@@ -614,7 +614,7 @@ probe_x = v88ca2 + vec_kx;
                 cycles_step();
                 overlay_draw();
                 anim_tick();
-                draw_faces();
+                weapons_draw();
                 page_show();
                 if (key88ccd) {
                     screenshot();
@@ -793,7 +793,7 @@ loop:
     if (!v7ed6c) {
         v7ed6c = 1;
         view_box();
-        if (v7eb80)
+        if (view_on[0])
             floor_draw();
         sprites_build_x();
     }

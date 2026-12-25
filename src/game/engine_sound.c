@@ -1,16 +1,18 @@
+/* engine_sound.c: a tick counter, the engines, other sounds of the drivers, and the weapons in the corner of the screen */
+
+/* 0x10be8: a task of the sound system: counts in the int that it was given */
 void tick_task(struct task *t)
 {
     ++*(int *)t->data;
 }
 
-/* ---- sound effects (Apogee Sound System FX_ calls) */
-
-/* 0x104-byte records; the base 0x68420 is a guess (lowest field seen so far: 0x68426) */
+/* ---- sounds (FX_ is the Apogee Sound System) */
 
 int FX_SoundActive(int handle);
 int FX_StopSound(int handle);
 int FX_PlayVOC(char *ptr, int pitchoffset, int vol, int left, int right, int priority, unsigned long callbackval);
 
+/* 0x10bf0 */
 void engine_stop(int i)
 {
     if (soundon) {
@@ -19,12 +21,14 @@ void engine_stop(int i)
     }
 }
 
+/* 0x10c20 */
 void sfx_play2(void)
 {
     if (soundon)
         FX_PlayVOC(sfx2data, 0, sfxvol, sfxvol, sfxvol, 0x20, 0);
 }
 
+/* 0x10c50: sfx: a second set of sounds, one for each driver (sfxchans) */
 int sfx_busy(int ch)
 {
     if (!soundon)
@@ -37,6 +41,7 @@ int sfx_busy(int ch)
     return 0;
 }
 
+/* 0x10c90 */
 void sfx_play(int ch)
 {
     if (soundon && sfx_busy(ch) == 0) {
@@ -48,12 +53,14 @@ void sfx_play(int ch)
     }
 }
 
+/* 0x10cec */
 void engine_clear(void)
 {
     karts[0].engine_sound = -1;
     karts[1].engine_sound = -1;
 }
 
+/* 0x10d04: starts the engine of each player on this computer; its pitch follows the speed (hud.c) */
 void engine_start(void)
 {
     int n;
@@ -70,17 +77,17 @@ void engine_start(void)
     }
 }
 
+/* 0x10d80: a file name with the extension of the shared pathext */
 void makepath(char *dst, char *src)
 {
     strcpy(dst, src);
     strcat(dst, pathext);
 }
 
-/* ---- HUD and modem dialogue */
-
 void spr_draw(void);
 
-void draw_faces(void)
+/* 0x10dd8: the weapon that each player holds, in the lower right corner of the view */
+void weapons_draw(void)
 {
     int i;
 
@@ -89,8 +96,8 @@ void draw_faces(void)
     spr_x = 293;
     spr_y = 178;
     for (i = 0; i <= 1; i++) {
-        if (playing[i] && karts[i].weapon) {
-            sprptr = faceimgs[karts[i].weapon];
+        if (view_on[i] && karts[i].weapon) {
+            sprptr = weapon_icons[karts[i].weapon];
             if (i == 1)
                 spr_y -= p2offset;
             spr_draw();

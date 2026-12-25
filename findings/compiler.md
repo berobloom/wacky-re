@@ -972,7 +972,7 @@ single spellings.
   4. the frame: slotsearch.py `--size 4,80,28,12` (scalars, buffers and structs in one search: moving a buffer moves scalars
      too), `--free t_` for a dead variable without a slot, `--heat 1` (annealing). Climbing with restarts stopped at 298 of 300
      pairs in a minute; annealing found all 300 in seconds.
-  - Masked rows do not see names: four references were wrong (save_b/save_c and spr_h/spr_w stored in the other order) until
+  - Masked rows do not see names: four references were wrong (page_from_kept/page_to_kept and spr_h/spr_w stored in the other order) until
     check.sh's fixup check could run. 0 masked rows is not a match.
 - On trial_book annealing stops at 211 of 231 for three groupings, like the climb: those groupings cannot give the frame
   (STRONGLY SUPPORTED), the search is not what is missing.

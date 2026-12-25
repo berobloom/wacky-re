@@ -14,7 +14,7 @@ void fn_1dac0(void)
 /* The game calls com_getc at 0x1dc7f (not inlined): com_getc_x. */
 /* ---- 0x1dae8, 437 bytes: opens the serial link (caller 0x20943 in fn_1f858). Pauses the music with
  * a "MUSIC PAUSED" box, shows "INTERBYTE DELAY IS SET TO n" when comdelay is set (then
- * TS_SetTaskRate(comtask, 1000)), opens COM v7ec50 with the port/IRQ of its comports[] record and the
+ * TS_SetTaskRate(comtask, 1000)), opens COM com_port with the port/IRQ of its comports[] record and the
  * baud link_baud, waits 0x88 ticks (wait_or_key, inlined), drains the receiver and sets comopen. */
 
 void link_open(void)
@@ -35,9 +35,9 @@ void link_open(void)
             ;
         screen_back();
     }
-    port = comports[v7ec50].port;     /* 0x1db4b-0x1db69 */
-    irq = comports[v7ec50].irq;
-    itoa(v7ec50, num, 10);            /* 0x1db72, overwritten below when comdelay is set */
+    port = comports[com_port].port;     /* 0x1db4b-0x1db69 */
+    irq = comports[com_port].irq;
+    itoa(com_port, num, 10);            /* 0x1db72, overwritten below when comdelay is set */
     if (comdelay) {                   /* 0x1db77 */
         itoa(comdelay, num, 10);
         strcpy(msg, "INTERBYTE DELAY IS SET TO ");
@@ -51,7 +51,7 @@ void link_open(void)
         screen_back();
         TS_SetTaskRate(comtask, 1000);     /* 0x1dc1f */
     }
-    com_open(port, irq, link_baud, v7ec50);   /* 0x1dc3c: WCC passes arg3 in EBX (baud = link_baud) and arg4 in ECX (0x1dc2e/0x1dc35) */
+    com_open(port, irq, link_baud, com_port);   /* 0x1dc3c: WCC passes arg3 in EBX (baud = link_baud) and arg4 in ECX (0x1dc2e/0x1dc35) */
     wait_or_key(0x88);                /* 0x1dc41-0x1dc7d, inlined */
     while (com_getc_x() != -1)        /* 0x1dc7f */
         ;
@@ -66,9 +66,9 @@ int wait_connect(void)
 {
     int ok;
 
-    save_a = page_draw;                   /* screen_keep, inline */
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 48000;
     page_draw = page_shown;
     page_from = page_shown;
@@ -80,12 +80,12 @@ int wait_connect(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
-        save_a = page_draw;               /* screen_keep, inline */
-        save_b = page_from;
-        save_c = page_to;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
+        page_draw_kept = page_draw;               /* screen_keep, inline */
+        page_from_kept = page_from;
+        page_to_kept = page_to;
         page_to = 48000;
         page_draw = page_shown;
         page_from = page_shown;
@@ -94,7 +94,7 @@ int wait_connect(void)
         ticks = 0;
         ticks2 = 0;
         do {
-            if (aborted == 1 && connected) {
+            if (last_scan == KEY_ESC && connected) {
                 sendfail = 1;
                 break;
             }
@@ -103,9 +103,9 @@ int wait_connect(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
         return 1;
     }
     if (sendfail || !ok) {            /* 0x1de14-0x1de1f */
@@ -113,9 +113,9 @@ int wait_connect(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
         screen_keep();
         msgbox("ESCAPE CANCELLED WAIT", 0);
         ticks = 0;
@@ -152,9 +152,9 @@ int dial(void)
             strcat(cmd, c);
         }
     }
-    save_a = page_draw;                   /* screen_keep, inline */
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 48000;
     page_draw = page_shown;
     page_from = page_shown;
@@ -169,9 +169,9 @@ int dial(void)
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
     if (sendfail) {                   /* 0x1e096 */
         screen_keep();
         msgbox("CANCELLED", 0);
@@ -190,9 +190,9 @@ int dial(void)
  * on RING "ANSWERING CALL...", sends "ATA" and returns wait_connect(). */
 int answer_call(void)
 {
-    save_a = page_draw;                   /* screen_keep, inline */
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;                   /* screen_keep, inline */
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 48000;
     page_draw = page_shown;
     page_from = page_shown;
@@ -204,12 +204,12 @@ int answer_call(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
-        save_a = page_draw;                   /* screen_keep, inline */
-        save_b = page_from;
-        save_c = page_to;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
+        page_draw_kept = page_draw;                   /* screen_keep, inline */
+        page_from_kept = page_from;
+        page_to_kept = page_to;
         page_to = 48000;
         page_draw = page_shown;
         page_from = page_shown;
@@ -220,9 +220,9 @@ int answer_call(void)
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
         return wait_connect();
         }
         if (sendfail != 0)            /* 0x1e234 */
@@ -232,9 +232,9 @@ int answer_call(void)
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
     screen_keep();
     msgbox("CANCELLED", 0);
     ticks = 0;
@@ -245,12 +245,12 @@ int answer_call(void)
     return 0;
 }
 
-/* ---- 0x1e2cc, 21 bytes: clears v684e0 and v685e4 (the pair classes_menu and fn_1832c clear inline).
+/* ---- 0x1e2cc, 21 bytes: clears karts[0].wins and karts[1].wins (the pair classes_menu and fn_1832c clear inline).
  * No caller in the image: dead code kept by the linker. */
 void fn_1e2cc(void)
 {
-    v684e0 = 0;
-    v685e4 = 0;
+    karts[0].wins = 0;
+    karts[1].wins = 0;
 }
 
 /* MATCH (2026-12-23): 8 rows were instruction order in the store run at 0x1e4d2; a block cut on each
@@ -321,7 +321,7 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
     for (;;) {
         duck_shoot = 0;                /* 0x1e4d2 */
         v7ec90 = 0;
-        net88c22 = 0;
+        link_game = 0;
         myplayer = v7ec60;
         if (mode)
             ;                         /* no code; ends the block, see the note */
@@ -336,8 +336,8 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         escaped = 0;
         v7ec68 = 0;
         race_class = 1;
-        v684e0 = 0;
-        v685e4 = 0;
+        karts[0].wins = 0;
+        karts[1].wins = 0;
         players[0].points = 0;           /* 0x1e545-0x1e582: eight stores, no loop */
         players[1].points = 0;
         players[2].points = 0;

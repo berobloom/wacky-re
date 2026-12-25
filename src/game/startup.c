@@ -352,7 +352,7 @@ void waitkey(void)
  * of the camera (no turn, no side offset: spr_x centred on 0xa0) with the 4th face frame
  * (img[4]) at the scale of its distance |view_y - y|; a player more than 1000 away gets f00 = 2.
  * A cut-down players_project; LIKELY the start-line view of the karts in front.
- * v7d878 = the rows cut off the bottom * 4, from the n computed before spr_h is shortened (0x34332-0x3435f).
+ * clipy = the rows cut off the bottom * 4, from the n computed before spr_h is shortened (0x34332-0x3435f).
  * MATCH (2026-12-23), no stand-ins: every skip steps the global itself (`v7d800++; continue;`) and so does the end of the
  * body; 9.5b merges the tails (0x3437c), only the far skip keeps its own (0x3425b). With one shared step the pointer has
  * too few uses for a register and stays in memory: that was the "promotion" this function was thought to miss. */
@@ -391,7 +391,7 @@ void players_ahead(void)
             continue;
         }
         c -= spr_w >> 1;
-        v7d878 = 0;
+        clipy = 0;
         if (spr_h - 1 + spr_y > 0xc7) {
             n = spr_h - 1 + spr_y - 0xc7;
             spr_h -= n;
@@ -399,7 +399,7 @@ void players_ahead(void)
                 v7d800++;
                 continue;
             }
-            v7d878 = 4 * n;
+            clipy = 4 * n;
         }
         spr_x = c;
         spr_draw_scaled();
@@ -430,7 +430,7 @@ void pic_at(int d, int lift, short x)
     if (k) ;
     p7d838 = tab6e470[k];
     sprptr = screen2;
-    v7d878 = 0;
+    clipy = 0;
     p7d764 = p7d838;
     p7d838 += 2;
     spr_w = *p7d764++;
@@ -1286,8 +1286,8 @@ int main(int argc, char **argv)
         }
     }
     kfe0_685f4 = kfe0_684f0;
-    net7ed64 = kfe0_684f0;
-    net7ed68 = kfe0_684f0;
+    powers_kept0 = kfe0_684f0;
+    powers_kept1 = kfe0_684f0;
     setvmode_x(3);
     r.w.ax = 0x1a00;
     int386(0x10, &r, &r);

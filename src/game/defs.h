@@ -54,9 +54,31 @@
 #define PAGE_ONE 0
 #define PAGE_TWO 16000
 #define PAGE_BACK 32000
+#define PAGE_KEEP 48000         /* what is behind a box */
 
 #define SCREEN_W 320
 #define SCREEN_H 200
+#define PALETTE 768             /* bytes: 256 colours of red, green and blue */
+
+/* linktype */
+#define LINK_MODEM 1
+
+/* the serial port's registers, from comport: interrupts on, which interrupt (read) or the FIFO (write), line, modem, errors */
+#define UART_IER 1
+#define UART_IIR 2
+#define UART_FCR 2
+#define UART_LCR 3
+#define UART_MCR 4
+#define UART_LSR 5
+/* which interrupt */
+#define UART_CAN_SEND 2
+#define UART_RECEIVED 4
+#define UART_LINE 6
+
+#define PIC_COMMAND 0x20        /* the interrupt controller */
+#define PIC_MASK 0x21
+
+#define COM_BUF 0x4000          /* bytes in rxbuf and txbuf */
 
 #define ROW_SIZE 0x3c
 #define ROW(n) (&menu_text[((n) - 1) * ROW_SIZE])       /* the text of a menu's row, from 1 */

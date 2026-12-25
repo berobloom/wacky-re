@@ -482,7 +482,7 @@ void credits_screen(void)
 }
 
 /* ---- 0x1f43c, 803 bytes: the link game menu (caller 0x1f9d9 in fn_1f858). Mode: RACE HEAD TO HEAD
- * (v7ed9c 1), RACE WITH ALL CARS (2), SHOOT OUT GAME (net88c22 3) or TERMINATE LINK (net88c22 4);
+ * (v7ed9c 1), RACE WITH ALL CARS (2), SHOOT OUT GAME (link_game 3) or TERMINATE LINK (link_game 4);
  * then SPLIT SCREEN or FULL SCREEN (v88bd0). Each side sends its detail level (detail_split split, detail_full
  * full) with net_key, keeps the lower detail of the two (the higher number) in w88cb8 and says which. */
 
@@ -506,19 +506,19 @@ void link_menu(void)
         if (net_error)
             return;
         if (menu_choice == 4) {
-            net88c22 = 4;
+            link_game = 4;
             return;
         }
         if (menu_choice == 1) {
             v7ed9c = 1;
-            net88c22 = 2;
+            link_game = 2;
         }
         if (menu_choice == 2) {
             v7ed9c = 2;
-            net88c22 = 2;
+            link_game = 2;
         }
         if (menu_choice == 3)
-            net88c22 = 3;
+            link_game = 3;
         v88bd0 = 1;
         strcpy(&menu_text[0], " SPLIT SCREEN MODE ");     /* 0x1f559 */
         menu_kind = 0xd;
@@ -621,8 +621,8 @@ short net_sync(void);
 
 #define FADE(v) { pcx_src = screen0; v = page_draw; page_draw = 0x7d00; pcx_blit(); page_draw = v; }
 #define WAIT300() { ticks = 0; ticks2 = 0; while (ticks <= 0x12c) ; }
-#define PALSAVE() { save_a = page_draw; save_b = page_from; save_c = page_to; page_to = 48000; page_draw = page_shown; page_from = page_shown; page_copy(); }
-#define PALREST() { page_from = 48000; page_draw = page_shown; page_to = page_shown; page_copy(); page_from = save_b; page_to = save_c; page_draw = save_a; }
+#define PALSAVE() { page_draw_kept = page_draw; page_from_kept = page_from; page_to_kept = page_to; page_to = 48000; page_draw = page_shown; page_from = page_shown; page_copy(); }
+#define PALREST() { page_from = 48000; page_draw = page_shown; page_to = page_shown; page_copy(); page_from = page_from_kept; page_to = page_to_kept; page_draw = page_draw_kept; }
 
 void main_menu(void)
 {
@@ -643,7 +643,7 @@ void main_menu(void)
     short j;
 
     menu_fade = 0;
-    net88c22 = 0;
+    link_game = 0;
     for (;;) {
         kid_mode = 0;
         v7ec60 = 0;
@@ -670,7 +670,7 @@ void main_menu(void)
         if (v88bd4 == 0) {
             if (netgame) {
                 for (;;) {
-                    if (net_error != 0 || net88c22 == 4) {
+                    if (net_error != 0 || link_game == 4) {
                         main_menu_names();
                         sel = menu(m, menu_fade, 2, 0);
                         idle_frames = 0;
@@ -681,8 +681,8 @@ void main_menu(void)
                     idle_frames = 0;
                     if (menu_fade)
                         menu_fade = 0;
-                    if (net_error == 0 && net88c22 != 4) {
-                        sel = net88c22;
+                    if (net_error == 0 && link_game != 4) {
+                        sel = link_game;
                         break;
                     }
                 }
@@ -720,7 +720,7 @@ void main_menu(void)
         }
         switch (sel) {
         case 1:
-            net88c22 = 0;
+            link_game = 0;
             w88bce = 0;
             shoot_out = 0;
             duck_shoot = 0;
@@ -799,10 +799,10 @@ void main_menu(void)
                 }
                 karts[0].ammo = cfgs[escaped].f5c;
                 karts[0].weapon = cfgs[escaped].f60;
-                v684e0 = cfgs[escaped].f64;
+                karts[0].wins = cfgs[escaped].f64;
                 karts[1].ammo = cfgs[escaped].f68;
                 karts[1].weapon = cfgs[escaped].f6c;
-                v685e4 = cfgs[escaped].f70;
+                karts[1].wins = cfgs[escaped].f70;
                 escaped = 0;
                 engines_menu(FOR_SAVED);
             }
@@ -876,7 +876,7 @@ void main_menu(void)
             break;
         case 3:
             race_engine = 2;
-            net88c22 = 0;
+            link_game = 0;
             engine_kept = engine;
             engine = 2;
             if (k) ;
@@ -886,8 +886,8 @@ void main_menu(void)
             escaped = 0;
             pcx_skip = 0;
             FADE(d5);
-            v684e0 = 0;
-            v685e4 = 0;
+            karts[0].wins = 0;
+            karts[1].wins = 0;
             shoot_out = 1;
             v88c1e = detail_lvl;
             if (netgame)
@@ -948,7 +948,7 @@ void main_menu(void)
             shoot_out = 0;
             two_race = 0;
             race_engine = 2;
-            net88c22 = 0;
+            link_game = 0;
             detail_lvl = detail_full;
             engine_kept = engine;
             engine = 2;
@@ -959,8 +959,8 @@ void main_menu(void)
             escaped = 0;
             pcx_skip = 0;
             FADE(d6);
-            v684e0 = 0;
-            v685e4 = 0;
+            karts[0].wins = 0;
+            karts[1].wins = 0;
             duck_shoot = 1;
             v7ec90 = 1;
             if (escaped == 0) {
@@ -1010,7 +1010,7 @@ void main_menu(void)
             break;
         case 5:
             musicpaused = 0;
-            net88c22 = 0;
+            link_game = 0;
             v7ebd0 = 0;
             strcpy(&menu_text[0], " MODEM           ");
             v7ebd8 = 0;
@@ -1045,7 +1045,7 @@ void main_menu(void)
                 k = 0;
                 net_error = 0;
                 if (linktype == 1) {
-                    v7ec50 = cfg77178;
+                    com_port = cfg77178;
                     if (netgame == 1) {
                         for (;;) {
                             for (j = 1; j <= 6; j++) {
@@ -1074,7 +1074,7 @@ void main_menu(void)
                         }
                     }
                 } else
-                    v7ec50 = cfg77174;
+                    com_port = cfg77174;
                 if ((sendfail = baud_menu()) == 0)
                     goto out;
                 sendfail = 0;
@@ -1134,7 +1134,7 @@ void main_menu(void)
                         music_resume();
                         musicpaused = 0;
                     }
-                    net88c22 = 0;
+                    link_game = 0;
                     netgame = 0;
                     linked = 0;
                     break;
@@ -1160,7 +1160,7 @@ void main_menu(void)
                         com_close();
                         comopen = 0;
                     }
-                    net88c22 = 0;
+                    link_game = 0;
                     netgame = 0;
                     linked = 0;
                     break;
@@ -1184,7 +1184,7 @@ void main_menu(void)
                         strcpy(str7c944, " A REGISTERED AND UPGRADED     ");
                     showlines(5, 0, 0x198);
                 }
-                net88c22 = 0;
+                link_game = 0;
                 net_error = 0;
                 break;
             }

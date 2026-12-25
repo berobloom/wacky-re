@@ -73,8 +73,8 @@ void classes_menu(void)
     } else
         race_class = 4;
     if (shoot_out || two_race || duck_shoot) {
-        v684e0 = 0;
-        v685e4 = 0;
+        karts[0].wins = 0;
+        karts[1].wins = 0;
     }
 }
 
@@ -401,7 +401,7 @@ nameframe:
     page_copy();
     if (longwait == 0) {
         p7d838 = tab6e5b0[cd];
-        v7d878 = 0;
+        clipy = 0;
         p7d764 = p7d838;
         v88c2e = *p7d764++;
         v88c10 = *p7d764;
@@ -628,9 +628,9 @@ input:
         if (cur_player == 1 && netgame == 2)
             ok = 1;
         if (ok == 0) {                          /* 0x1b05b: the other side reads the help: go quiet */
-            save_a = page_draw;
-            save_b = page_from;
-            save_c = page_to;
+            page_draw_kept = page_draw;
+            page_from_kept = page_from;
+            page_to_kept = page_to;
             page_to = 0xbb80;
             page_draw = page_shown;
             page_from = page_shown;
@@ -663,9 +663,9 @@ input_clear1();
             page_draw = page_shown;
             page_to = page_shown;
             page_copy();
-            page_from = save_b;
-            page_to = save_c;
-            page_draw = save_a;
+            page_from = page_from_kept;
+            page_to = page_to_kept;
+            page_draw = page_draw_kept;
             byte_timeout = sv;
         } else {
             fn_1c0f4(buf0);                     /* 0x1b2dd: this side reads the help */
@@ -1375,9 +1375,9 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
 void fn_1c88c(char *s, int flag)        /* arg1 = eax, arg2 = edx */
 {
     if (flag) {                                         /* 0x1c892 */
-        save_a = page_draw;                                 /* 0x1c896 */
-        save_b = page_from;
-        save_c = page_to;
+        page_draw_kept = page_draw;                                 /* 0x1c896 */
+        page_from_kept = page_from;
+        page_to_kept = page_to;
         page_to = 0xbb80;
         page_draw = page_shown;                                  /* 0x1c8c9 */
         page_from = page_shown;
@@ -1393,9 +1393,9 @@ void fn_1c88c(char *s, int flag)        /* arg1 = eax, arg2 = edx */
         page_draw = page_shown;
         page_to = page_shown;
         page_copy();                                   /* 0x1c935 */
-        page_from = save_b;
-        page_to = save_c;
-        page_draw = save_a;
+        page_from = page_from_kept;
+        page_to = page_to_kept;
+        page_draw = page_draw_kept;
     }
 }
 

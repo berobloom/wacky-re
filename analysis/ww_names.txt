@@ -87,22 +87,22 @@
 0x07ee5a engine           # CONFIRMED: the engines chosen: 1 fast 12 HP, 2 slow 6 HP; the high scores have a file for each; was v7ee5a | CONFIRMED: the save slot = the engine choice (1 " FAST 12 HP ENGINES ", 2 " SLOW 6 HP ENGINES "); keys <savedir>WACKY<n>.HI/.TIM (records_load 0x1691d, scores_write 0x1d0d0, trial_write 0x2f01b)
 0x07eca8 engine_kept      # CONFIRMED: engine, kept during a shoot-out or a demo; was v7eca8
 0x07ea58 race_engine      # CONFIRMED: the engines of the race that is set up; shoot-outs always have 2; was v7ea58
-0x010dd8 draw_faces   # SPECULATIVE: per player, sprite 0x7C0A4[car.face] at (293,178) through drawsprite
+0x010dd8 weapons_draw     # CONFIRMED: the weapon that each player holds, in the corner of the view; was draw_faces | SPECULATIVE: per player, sprite 0x7C0A4[car.face] at (293,178) through drawsprite
 0x010e58 modem        # LIKELY: init (modeminit, wait "OK") or hang up (DTR, "+++", modemhangup); message box
 0x01c068 screen_keep      # CONFIRMED: copies the page shown away, for a box on it; was fn_1c068
 0x01c0ac screen_back      # CONFIRMED: puts back what screen_keep kept; was fn_1c0ac
 0x02a414 msgbox       # LIKELY: draws a message box (string, arg2); fn_1d704 0x1d865 titles the record table with it, arg2 = 0x32
-0x07c0a4 faceimgs     # SPECULATIVE: pointer table indexed by car.face
+0x07c0a4 weapon_icons     # CONFIRMED: the picture of each weapon, for the corner of the screen; was faceimgs | SPECULATIVE: pointer table indexed by car.face
 0x07d704 sprptr       # SPECULATIVE: image pointer for drawsprite; original name `bsp` (CONFIRMED: the author's posted load_dope/plot_dope, findings/sources.md)
-0x07eb80 playing      # SPECULATIVE: short per player
+0x07eb80 view_on          # CONFIRMED: for each player: this computer draws that player's view; was playing, v7eb80, av7eb80, viewer7eb80
 0x07ebc0 connected    # LIKELY: set by modem() on success
 0x07ec64 ticks2       # SPECULATIVE: zeroed with ticks; original name `tickframes` (CONFIRMED: the author's posted load_dope/plot_dope, findings/sources.md)
 0x07ed30 p2offset     # SPECULATIVE: subtracted from spr_y for player 2
 0x07717c modeminit    # LIKELY: string sent by modem() before waiting for OK
 0x0771fc modemhangup  # LIKELY: string sent after "+++"
-0x088b04 save_a
-0x088b06 save_c
-0x088b12 save_b
+0x088b04 page_draw_kept   # CONFIRMED: page_draw, during a box on the screen; was save_a
+0x088b06 page_to_kept     # CONFIRMED: page_to, during a box on the screen; was save_c
+0x088b12 page_from_kept   # CONFIRMED: page_from, during a box on the screen; was save_b
 0x088b18 page_shown  
 0x088b1a page_to     
 0x088b1c page_from   
@@ -117,8 +117,8 @@
 0x07c818 netstats     # LIKELY: 5 lines of 60 chars
 0x07ec8c musicpaused  # LIKELY: set after "MUSIC PAUSED"
 0x07ecd4 linktype     # SPECULATIVE: 1 = modem (net_end hangs up)
-0x07ed64 net7ed64
-0x07ed68 net7ed68
+0x07ed64 powers_kept0     # CONFIRMED: karts[0].powers, kept during a link: linked games have no powers; was net7ed64
+0x07ed68 powers_kept1     # CONFIRMED: karts[1].powers, kept during a link; was net7ed68
 0x07ed78 linked           # CONFIRMED: two computers are linked (net_sync sets it); was net7ed78
 0x07ed7c timeouts     # LIKELY: printed after "TIMEOUTS ="
 0x07ed80 noise        # LIKELY: printed after "NOISE    ="
@@ -126,13 +126,13 @@
 0x07ee46 musicon      # SPECULATIVE: short; music is paused only when set
 0x088c0c netgame      # LIKELY: short; net_end does nothing when 0
 0x088c14 net_error        # CONFIRMED: what net_key and the waits on the line give back: 1 too many errors, 2 stopped with Esc; was net88c14
-0x088c22 net88c22
+0x088c22 link_game        # CONFIRMED: what the host chose in link_menu: 2 a race, 3 the shoot-out, 4 TERMINATE LINK; was net88c22
 0x011404 drawsprite_clip # SPECULATIVE: clips spr_w rows at line 199 into clipy, then drawsprite2; original name `plotclip` (CONFIRMED: the author's posted load_dope/plot_dope, findings/sources.md)
 0x011480 frame_wait   # SPECULATIVE: waitretrace, then pausemenu while 'paused'
 0x0114a8 pal_shift    # CONFIRMED (rebuild src/ww.c byte-identical, src/check.sh): 768 palette bytes << 2 in place; no caller found (QUESTIONS 15)
 0x0114c8 screenshot   # LIKELY: writes WACKnnn.PCX (first free number); frame_wait calls it while 0x88CCD is set
 0x07d878 clipy        # SPECULATIVE: rows clipped at the bottom
-0x088ccd shotkey      # SPECULATIVE: char; frame_wait takes a screenshot, then waits until it clears
+0x088ccd key_f10          # CONFIRMED: F10 is pressed: saves the screen as a picture; was shotkey | SPECULATIVE: char; frame_wait takes a screenshot, then waits until it clears
 0x07d760 palptr       # SPECULATIVE: buffer pointer for getpalette
 0x042614 sound        # CONFIRMED: clib sound module
 0x042672 nosound      # LIKELY: in the clib sound module
@@ -704,7 +704,7 @@
 0x01d704 fn_1d704       # CONFIRMED (rebuild src/ww.c, near miss): the record table screen for (short which = class 1-3, int row = tbl77758 group); LEAD.PCX, msgbox "<CLASS> 12 HP"/"6 HP" (v7ecb8 == 1), four records of tbl77758[row] + (which-1)*0x170: name, face sprite, stamp, metal sprite sp7c800[(row-v7ecb4-1)*2], two-digit score; callers scores_screen 0x1d12d, race_records_menu 0x1d321
 0x01dae8 link_open    # CONFIRMED (rebuild src/ww.c): opens the serial link - MUSIC PAUSED box, "INTERBYTE DELAY IS SET TO n" when comdelay, com_open(comports[v7ec50].port, .irq, v7ebd4, v7ec50), wait_or_key(0x88), drain com_getc, comopen = 1; caller 0x20943
 0x077240 comports     # LIKELY: struct {int port; int irq; int f08;} per COM number, indexed by v7ec50 (link_open 0x1db4b)
-0x07ec50 v7ec50       # LIKELY: COM port number, comports index and com_open 4th arg (link_open 0x1dc2e)
+0x07ec50 com_port         # CONFIRMED: the serial port used, an index of comports; was v7ec50 | LIKELY: COM port number, comports index and com_open 4th arg (link_open 0x1dc2e)
 0x01dca0 wait_connect # CONFIRMED (rebuild src/ww.c): "WAITING FOR CONNECT", com_waitfor("CONNECT"); 1 after "CONNECTED" + wait_or_key(0x88), 0 after "ESCAPE CANCELLED WAIT"; callers 0x1e0e5, 0x1e22d
 0x01deb0 dial         # CONFIRMED (rebuild src/ww.c, near miss: com_getc call): "DIALING <phone>", sends modemdial + phone digits, returns wait_connect() or 0 ("CANCELLED"); caller 0x209f1
 0x0771bc modemdial    # LIKELY: dial command prefix; dial 0x1def6 copies it, then appends the digits of phone

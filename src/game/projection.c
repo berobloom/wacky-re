@@ -180,7 +180,7 @@ void kart_draw(void)
     sprptr = (char *)CR->pic;
     if (cur_player && two)
         spr_y -= p2offset;
-    v7d878 = CR->clip;
+    clipy = CR->clip;
     if (curkart->jump != 0) {
         if (curkart->jump == 1) {
             curkart->height += 8;
@@ -366,7 +366,7 @@ void kart_draw(void)
 }
 
 /* ---- 0x253d8, 506 bytes: draws the scene's sprite records (callers 0x1350e, 0x13617 in frame_draw;
- * 0x289e4 jumps here): v88be0 = draw flag of player cur_player (v7eb80/v7eb82), bubble sort of records
+ * 0x289e4 jumps here): v88be0 = draw flag of player cur_player (view_on[0]/view_on[1]), bubble sort of records
  * 1..v88b78 by f10 through rec_swap (swaps *swap_a and *swap_b), kart_bump, then each record: record
  * v88c12 is curkart (kart_draw); the others drawn plainly, except that with duck_shoot a kart record's
  * player f66 toggles and a set f66 hides it. Then the spark animation f46/f48/f4a of curkart. */
@@ -376,7 +376,7 @@ void sprites_draw(void)
 {
     short two, i, j, hide;
 
-    v88be0 = (&v7eb80)[cur_player];
+    v88be0 = view_on[cur_player];
     swap_n = 10;
     if (shoot_out || two_race)
         two = 1;
@@ -415,7 +415,7 @@ void sprites_draw(void)
                 spr_y -= p2offset;
             p7d838 = CR->scaling;
             sprptr = (char *)CR->pic;
-            v7d878 = CR->clip;
+            clipy = CR->clip;
             if (hide == 0)
                 spr_draw_scaled();
         }
@@ -524,7 +524,7 @@ void players_project(void)
         if (spr_y > 0xc7)
             {v7d800++; continue; }
         c -= spr_w >> 1;
-        v7d878 = 0;
+        clipy = 0;
         if (c < 0) {
             c = -c;
             spr_w -= c;
@@ -545,7 +545,7 @@ void players_project(void)
             spr_h -= n;
             if (spr_h <= 0)
                 {v7d800++; continue; }
-            v7d878 = 4 * n;
+            clipy = 4 * n;
         }
         p7d86c += 0x28;
         CR->kind = 1;
@@ -559,7 +559,7 @@ void players_project(void)
         CR->scaling = p7d838;
         CR->pic = (int)sprptr;
         v88b78++;
-        CR->clip = v7d878;
+        CR->clip = clipy;
         CR->size = k;
     next:
         v7d800++;
@@ -642,7 +642,7 @@ void ents_project(void)
             continue;
         }
         c -= spr_w >> 1;
-        v7d878 = 0;
+        clipy = 0;
         if (c < 0) {
             c = -c;
             spr_w -= c;
@@ -669,7 +669,7 @@ void ents_project(void)
                 v7d7f4++;
                 continue;
             }
-            { int skip = n * 4; v7d878 = skip; }
+            { int skip = n * 4; clipy = skip; }
         }
         p7d86c += 0x28;
         CR->touched = v7d7f4->touched;
@@ -684,7 +684,7 @@ void ents_project(void)
         CR->scaling = p7d838;
         CR->pic = (int)sprptr;
         v88b78++;
-        CR->clip = v7d878;
+        CR->clip = clipy;
         CR->thing = i;
     next:
         v7d7f4++;
@@ -949,7 +949,7 @@ void shots_project(void)
             continue;
         }
         c -= spr_w >> 1;
-        v7d878 = 0;
+        clipy = 0;
         if (c < 0) {
             { short v_ = -c; c = v_; }
             spr_w -= c;
@@ -976,7 +976,7 @@ void shots_project(void)
                 v7d874++;
                 continue;
             }
-            v7d878 = n * 4;
+            clipy = n * 4;
         }
         p7d86c += 0x28;
         CR->touched = 0;
@@ -991,7 +991,7 @@ void shots_project(void)
         CR->h = spr_h;
         CR->y = spr_y;
         CR->scaling = p7d838;
-        CR->clip = v7d878;
+        CR->clip = clipy;
         v88b78++;
         CR->pic = (int)(v7d874->spr + v7d874->fsize * v7d874->frame);
     next:
@@ -1075,7 +1075,7 @@ void lights_project(void)
     if (spr_y > 0xc7)
         return;
     c -= spr_w >> 1;
-    v7d878 = 0;
+    clipy = 0;
     if (c < 0) {
         c = -c;
         spr_w -= c;
@@ -1096,7 +1096,7 @@ void lights_project(void)
         spr_h -= n;
         if (spr_h <= 0)
             return;
-        v7d878 = n * 4;
+        clipy = n * 4;
     }
     p7d86c += 0x28;
     CR->touched = 0;
@@ -1109,7 +1109,7 @@ void lights_project(void)
     CR->h = spr_h;
     CR->y = spr_y;
     CR->scaling = p7d838;
-    CR->clip = v7d878;
+    CR->clip = clipy;
     v88c38 = 1;
     v88b78++;
     CR->pic = (int)lights[v88c5e];
@@ -1149,7 +1149,7 @@ void self_project(void)
         players[cur_player].fall_frame++;
         return;
     }
-    v7d878 = 0;
+    clipy = 0;
     x = 0xa0;
     if (curkart->in_water) {
         voice_check(0xe);
@@ -1236,10 +1236,10 @@ void self_project(void)
                 n = spr_h - 1 + spr_y - 0xc7;
                 spr_h -= n;
                 skip = n * 4;
-                v7d878 = skip;
+                clipy = skip;
             }
         } else if (curkart->speed == 0 && curkart->surface == 5) {
-            v7d878 = 0x10;
+            clipy = 0x10;
             spr_h -= 4;
             spr_y += 4;
         }
@@ -1256,6 +1256,6 @@ void self_project(void)
     CR->scaling = p7d838;
     CR->pic = (int)sprptr;
     v88b78++;
-    CR->clip = v7d878;
+    CR->clip = clipy;
 }
 

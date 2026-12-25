@@ -14,12 +14,9 @@
 #include "structs.h"
 #include "globals.h"
 
-/* Game globals the source addresses by number (the game has an LE fixup at each use, so they
- * must be symbols: a bare constant is not relocated by DOS/4GW and writes to low memory -
- * found by the hybrid link, fn_17928 hung the race load). tools/link/symmap.py maps litNNNNN. */
+/* ---- the checksum of a message: the public-domain CRC with a table */
 
-/* ---- serial link: CRC (the public-domain table CRC: crchware / mk_crctbl / crcupdate) */
-
+/* 0x10260 */
 unsigned short crchware(unsigned short data, unsigned short genpoly, unsigned short accum)
 {
     static short i;
@@ -35,6 +32,7 @@ unsigned short crchware(unsigned short data, unsigned short genpoly, unsigned sh
     return accum;
 }
 
+/* 0x10298 */
 void mk_crctbl(unsigned short poly)
 {
     unsigned short i;
@@ -43,12 +41,10 @@ void mk_crctbl(unsigned short poly)
         crctbl[i] = crchware(i, poly, 0);
 }
 
+/* 0x102cc */
 unsigned short crcupdate(unsigned short accum, unsigned short data)
 {
-    /* comb_val must stay a `static`: -oe inlines crcupdate into net_send only while the body
-     * holds an internal store (the game's net_send 0x2dc38 CALLS it, 248 bytes; the external
-     * 0x88cfa alias of iter 110 made our net_send 308 bytes). In the hybrid the static gets its
-     * own storage above the game's data object and difffn compares only the common length. */
+    /* stays static: findings/matching-notes.md */
     static short comb_val;
 
     comb_val = (accum >> 8) ^ data;
@@ -56,7 +52,7 @@ unsigned short crcupdate(unsigned short accum, unsigned short data)
     return accum;
 }
 
-/* ---- serial link: the UART */
+/* ---- the port */
 
 extern void (__interrupt __far *oldcomvec)();
 
@@ -66,9 +62,7 @@ void disable_ints(void);
 void enable_ints(void);
 void TS_SetTaskRate(int, int);
 
-/* MATCH (2026-12-23): 10 rows closed by five things at once: the divisor byte and the IRQ mask as block
- * locals, `mcr &= ~0x1b` on an unsigned short (the `cwde` 0x1045d), `iir` reused for mcr | 0x0b, and an
- * if/else for the two _dos_setvect calls (the vector's load comes after the isr choice, 0x104ae). */
+/* 0x102f4: sets up the port: `baud` with 8 bits and no parity, the interrupts, and the FIFO of a 16550. 14400 becomes 19200 */
 void com_open(short port, short irq, short baud, short comnum)
 {
     unsigned rate;
@@ -91,31 +85,31 @@ void com_open(short port, short irq, short baud, short comnum)
     if (rate == 14400)
         rate = 19200;
     rate = 1843200UL / (rate * 16);
-    outp(comport + 3, 0x80);
-    outp(comport + 1, 0);
+    outp(comport + UART_LCR, 0x80);
+    outp(comport + UART_IER, 0);
     {
         int divisor = (unsigned char)rate;
 
         outp(comport, divisor);
     }
-    outp(comport + 3, 3);
-    outp(comport + 2, 0x41);
-    iir = inp(comport + 2) & 0xf8;
+    outp(comport + UART_LCR, 3);
+    outp(comport + UART_FCR, 0x41);
+    iir = inp(comport + UART_IIR) & 0xf8;
     if (iir == 0xc0) {
         uarttype = 1;
         hasfifo = 1;
     } else {
         uarttype = 2;
         hasfifo = 0;
-        outp(comport + 2, 0);
+        outp(comport + UART_FCR, 0);
     }
-    outp(comport + 1, 0);
-    mcr = inp(comport + 4);
+    outp(comport + UART_IER, 0);
+    mcr = inp(comport + UART_MCR);
     mcr &= ~0x1b;
     iir = mcr | 0x0b;
-    outp(comport + 4, iir);
+    outp(comport + UART_MCR, iir);
     inp(comport);
-    inp(comport + 2);
+    inp(comport + UART_IIR);
     comvec = comirq + 8;
     oldcomvec = _dos_getvect(comvec);
     if (!hasfifo)
@@ -125,35 +119,39 @@ void com_open(short port, short irq, short baud, short comnum)
     {
         int mask = ~(1 << comirq);
 
-        outp(0x21, inp(0x21) & mask);
+        outp(PIC_MASK, inp(PIC_MASK) & mask);
     }
     disable_ints();
-    outp(comport + 1, 7);
-    outp(0x20, 0xc2);
+    outp(comport + UART_IER, 7);
+    outp(PIC_COMMAND, 0xc2);
     enable_ints();
 }
 
+/* 0x104fc: the "terminal ready" line: off makes a modem hang up */
 void com_dtr_off(void)
 {
-    outp(comport + 4, inp(comport + 4) & ~1);
+    outp(comport + UART_MCR, inp(comport + UART_MCR) & ~1);
 }
 
+/* 0x1051c */
 void com_dtr_on(void)
 {
-    outp(comport + 4, inp(comport + 4) | 1);
+    outp(comport + UART_MCR, inp(comport + UART_MCR) | 1);
 }
 
+/* 0x1053c */
 void com_close(void)
 {
-    outp(comport + 1, 0);
-    outp(comport + 4, 0);
-    outp(comport + 2, 0);
-    outp(0x21, inp(0x21) | (1 << comirq));
+    outp(comport + UART_IER, 0);
+    outp(comport + UART_MCR, 0);
+    outp(comport + UART_FCR, 0);
+    outp(PIC_MASK, inp(PIC_MASK) | (1 << comirq));
     _dos_setvect(comvec, oldcomvec);
     if (comdelay)
         TS_SetTaskRate(comtask, 1);
 }
 
+/* 0x105b0: a byte that came in, or -1 */
 short com_getc(void)
 {
     short c;
@@ -162,27 +160,27 @@ short com_getc(void)
         return -1;
     c = rxbuf[rxtail++];
     rxcount--;
-    if (rxtail >= 0x4000)
+    if (rxtail >= COM_BUF)
         rxtail = 0;
     return c;
 }
 
-short com_getc_x(void);               /* com_getc under another name, for the call sites the game does not
-                                       * inline: -oe cannot inline a body it does not see */
+short com_getc_x(void);               /* the same function, for the calls of it */
 #pragma aux com_getc_x "com_getc_"
 
+/* 0x105fc: sends a byte, or puts it in the queue; comdelay: waits so many ticks after each */
 void com_putc(char c)
 {
     short out;
 
     txbuf[txhead++] = c;
     txcount++;
-    if (txhead >= 0x4000)
+    if (txhead >= COM_BUF)
         txhead = 0;
-    if ((inp(comport + 5) & 0x40) && txcount != 0) {
+    if ((inp(comport + UART_LSR) & 0x40) && txcount != 0) {
         out = txbuf[txtail++];
         txcount--;
-        if (txtail >= 0x4000)
+        if (txtail >= COM_BUF)
             txtail = 0;
         outp(comport, out);
     }
@@ -193,32 +191,33 @@ void com_putc(char c)
     }
 }
 
+/* 0x106c8: the interrupt: a byte came in, one can go out, or the line has an error */
 void __interrupt __far com_isr(void)
 {
     short b;
 
     for (;;) {
-        switch (inp(comport + 2) & 7) {
-        case 4:
+        switch (inp(comport + UART_IIR) & 7) {
+        case UART_RECEIVED:
             rxints++;
             b = inp(comport);
             rxbuf[rxhead++] = b;
             rxcount++;
-            if (rxhead >= 0x4000)
+            if (rxhead >= COM_BUF)
                 rxhead = 0;
             break;
-        case 2:
+        case UART_CAN_SEND:
             txints++;
             if (txcount != 0) {
                 b = txbuf[txtail++];
                 txcount--;
-                if (txtail >= 0x4000)
+                if (txtail >= COM_BUF)
                     txtail = 0;
                 outp(comport, b);
             }
             break;
-        case 6:
-            lsr = inp(comport + 5);
+        case UART_LINE:
+            lsr = inp(comport + UART_LSR);
             if (lsr & 2)
                 overruns++;
             if (lsr & 4)
@@ -233,34 +232,35 @@ void __interrupt __far com_isr(void)
         }
     }
 done:
-    outp(0x20, 0x20);
+    outp(PIC_COMMAND, 0x20);
 }
 
+/* 0x10810: the same for a port with a FIFO: more bytes at a time */
 void __interrupt __far com_isr_fifo(void)
 {
     short b;
     short n;
 
     for (;;) {
-        switch (inp(comport + 2) & 7) {
-        case 4:
+        switch (inp(comport + UART_IIR) & 7) {
+        case UART_RECEIVED:
             rxints++;
             do {
                 b = inp(comport);
                 rxbuf[rxhead++] = b;
                 rxcount++;
-                if (rxhead >= 0x4000)
+                if (rxhead >= COM_BUF)
                     rxhead = 0;
-            } while (inp(comport + 5) & 1);
+            } while (inp(comport + UART_LSR) & 1);
             break;
-        case 2:
+        case UART_CAN_SEND:
             txints++;
             if (txcount != 0) {
                 n = 16;
                 do {
                     b = txbuf[txtail++];
                     txcount--;
-                    if (txtail >= 0x4000)
+                    if (txtail >= COM_BUF)
                         txtail = 0;
                     outp(comport, b);
                     if (--n == 0)
@@ -268,8 +268,8 @@ void __interrupt __far com_isr_fifo(void)
                 } while (txcount != 0);
             }
             break;
-        case 6:
-            lsr = inp(comport + 5);
+        case UART_LINE:
+            lsr = inp(comport + UART_LSR);
             if (lsr & 2)
                 overruns++;
             if (lsr & 4)
@@ -280,12 +280,13 @@ void __interrupt __far com_isr_fifo(void)
                 breaks++;
             break;
         default:
-            outp(0x20, 0x20);
+            outp(PIC_COMMAND, 0x20);
             return;
         }
     }
 }
 
+/* 0x10988: sends the next byte of the queue */
 void com_kick(void)
 {
     short out;
@@ -293,19 +294,20 @@ void com_kick(void)
     if (txcount != 0) {
         out = txbuf[txtail++];
         txcount--;
-        if (txtail >= 0x4000)
+        if (txtail >= COM_BUF)
             txtail = 0;
         outp(comport, out);
     }
 }
 
+/* 0x109d8: a command for the modem, with the end of a line. Esc: sendfail */
 void sendstr(char *s)
 {
     unsigned i;
 
     sendfail = 0;
     for (i = 0; i < strlen(s); i++) {
-        if (aborted == 1) {
+        if (last_scan == KEY_ESC) {
             sendfail = 1;
             return;
         }
@@ -324,6 +326,7 @@ void sendstr(char *s)
         ;
 }
 
+/* 0x10a94: reads lines from the modem until one starts with s: 1. Esc: 0 and sendfail */
 int com_waitfor(char *s)
 {
     char line[80];
@@ -334,7 +337,7 @@ int com_waitfor(char *s)
     for (;;) {
         n = 0;
         for (;;) {
-            if (aborted == 1) {
+            if (last_scan == KEY_ESC) {
                 sendfail = 1;
                 return 0;
             }
@@ -352,6 +355,7 @@ int com_waitfor(char *s)
     }
 }
 
+/* ---- 0x10b74: memory; engines; the end of a link */
 int xalloc(void **p, int size)
 {
     void *r;
@@ -363,6 +367,7 @@ int xalloc(void **p, int size)
     return 0;
 }
 
+/* 0x10b90 */
 int xfree(void *p)
 {
     if (p == NULL)
@@ -371,17 +376,20 @@ int xfree(void *p)
     return 0;
 }
 
+/* 0x10ba4 */
 void engine_keep(void)
 {
     engine_kept = engine;
 }
 
+/* 0x10bb4 */
 void engine_back(void)
 {
     engine = engine_kept;
     race_engine = engine_kept;
 }
 
+/* 0x10bcc */
 void com_shutdown(void)
 {
     if (comopen) {

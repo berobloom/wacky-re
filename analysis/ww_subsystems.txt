@@ -38,7 +38,7 @@ fn_19db8 fn_1c0f4 fn_1c88c fn_1c968 credits_page credits_screen main_menu_names 
 showlines msgbox rows_pad cursor_at
 
 ## Car select and classes
-draw_faces fn_17888 fn_173c4 fn_16f90 fn_16d68 fn_16eac fn_16f24 fn_17928 classes_menu laps_menu
+weapons_draw fn_17888 fn_173c4 fn_16f90 fn_16d68 fn_16eac fn_16f24 fn_17928 classes_menu laps_menu
 fn_1a2f8 cars_menu fn_1be3c fn_1bf00 faces_reset
 
 ## Scores and records

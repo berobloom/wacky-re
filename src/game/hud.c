@@ -1,6 +1,6 @@
 /* ---- 0x29e0c, 1114 bytes: the race HUD (callers 0x13684, 0x314f2, 0x3195d), not in split
  * screen without v88bde, a v7d998 mode other than 0/3, or a net game. One player: the lives
- * digit karts[v7eb80 ? 0 : 1].f6c at (0x76, 0xb); two players: both scores (v684e0/v685e4, the own
+ * digit karts[view_on[0] ? 0 : 1].f6c at (0x76, 0xb); two players: both scores (karts[0].wins/karts[1].wins, the own
  * one first by netgame) as two zero-padded digits from the font at 0x6e380 by character. With
  * v88bde: the two 'SCORE' panels (box_draw) and in the full screen both scores at (0x107, 0x64)
  * and (0x107, 0). Then, in a one-player race with no lives left (curkart->f6c), GAME OVER and
@@ -28,14 +28,14 @@ void hud_draw(void)
         if (shoot_out == 0) {
             spr_x = 0x76;
             spr_y = 0xb;
-            sprptr = sp6e440[v7eb80 ? (int)karts[0].lives : (int)karts[1].lives];
+            sprptr = sp6e440[view_on[0] ? (int)karts[0].lives : (int)karts[1].lives];
             spr_draw_opaque();
         } else {
             ink = '.';
             if (netgame == 1)
-                itoa(v684e0, buf, 10);
+                itoa(karts[0].wins, buf, 10);
             else
-                itoa(v685e4, buf, 10);
+                itoa(karts[1].wins, buf, 10);
             spr_x = 0x76;
             spr_y = 0xb;
             PAD2(buf)
@@ -47,9 +47,9 @@ void hud_draw(void)
             sprptr = font6e380[(unsigned char)buf[1]];
             spr_draw_key();
             if (netgame == 1)
-                itoa(v685e4, buf, 10);
+                itoa(karts[1].wins, buf, 10);
             else
-                itoa(v684e0, buf, 10);
+                itoa(karts[0].wins, buf, 10);
             spr_x = 0x76;
             spr_y = v7ec7c;
             PAD2(buf)
@@ -85,7 +85,7 @@ void hud_draw(void)
         spr_y = 1;
         box_draw();
         print_at(spr_x, spr_y, "SCORE", 0);
-        itoa(v684e0, buf, 10);
+        itoa(karts[0].wins, buf, 10);
         PAD2(buf)
         spr_w = 0xa;
         spr_h = 9;
@@ -98,7 +98,7 @@ void hud_draw(void)
         spr_draw_opaque();
         spr_x -= 0xa;
         spr_y -= 0x64;
-        itoa(v685e4, buf, 10);
+        itoa(karts[1].wins, buf, 10);
         PAD2(buf)
         sprptr = font6e380[(unsigned char)buf[0]];
         spr_draw_opaque();
@@ -157,9 +157,9 @@ void showlines_def(int n, int wait, int t)
     }
 #endif
 
-    save_a = page_draw;
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 0xbb80;
     page_from = page_draw = page_shown;
     page_copy();
@@ -188,9 +188,9 @@ void showlines_def(int n, int wait, int t)
     page_from = 0xbb80;
     page_to = page_draw = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
 }
 
 /* ---- 0x2a414, 152 bytes: one line in a centred box, 0x10 high, at row y (0x5c when 0). */
@@ -327,7 +327,7 @@ void time_draw(short x, short y, char *s)
  * 0x2a92c), outside v7d998 modes. While karts[i].fe4 (the banner, 1-based into sp7b210) runs: the
  * frame fe4 (0..3) of sp7b210[fd4 - 1] (0x688 bytes each), or with fe0 (finished) sp6a538[3 - fe4]
  * moved down 8; shown for split-screen players (the second one p2offset higher) or the viewers in
- * v7eb80; offset by the GIG.MOV path entry fe8 (0x7b548: x + 0xfa, y), which advances until fe0
+ * view_on[0]; offset by the GIG.MOV path entry fe8 (0x7b548: x + 0xfa, y), which advances until fe0
  * is 1 and after v88b80 restarts with fe0 = 1. n is reused for the 3 - f index and the show flag
  * (one register in the game); 3 - f is written f + 3 - (f + f) for the game's lea/lea/sub. After frame 3 a finished banner ends (fd4/fdc 0, its sound stopped);
  * an ended sound (FX_SoundActive) calls car_finished first. */
@@ -362,7 +362,7 @@ void lap_banner(void)
                 spr_y = 0x78 - (short)p2offset;
         } else {
             spr_y = 0x78;
-            if (viewer7eb80[i])
+            if (view_on[i])
                 n = 1;
             else
                 n = 0;
@@ -403,7 +403,7 @@ void lap_banner(void)
  * one-player race the clock (racetime, v7eccc while v88c3c; reset unless v88c44 is 2) when
  * optclock or race_class 4; in a net game the countdown v7ec88 - racetime (v7ec84 set at 0) and the
  * count v7edb4; the v88c48 message; in two-player / split screen the second banner (karts[].fc0,
- * like lap_banner at x 0x8d, but shown where v7eb80 is clear); per player the engine pitch from the speed karts[].f26 and the
+ * like lap_banner at x 0x8d, but shown where view_on[0] is clear); per player the engine pitch from the speed karts[].f26 and the
  * speedometer needle f28 (shown with optspeed: icon ic7ea84 and two digits of 0x7c118) easing
  * toward 2 * f26; the place icons (0x6e6ec); the pickup counts karts[].f6a; the blinking light
  * f96/f98 (lp6e720/lp6e724); in v7d998 modes 2/3 the ofont2 panel instead of the rest; else
@@ -503,7 +503,7 @@ void overlay_draw(void)
                     spr_y = 0x78;
             } else {
                 spr_y = 0x78;
-                if (!viewer7eb80[i])
+                if (!view_on[i])
                     n = 1;
                 else
                     n = 0;
@@ -553,7 +553,7 @@ void overlay_draw(void)
         }
         if (soundon)
             FX_SetPitch(karts[i].engine_sound, karts[i].speed * 0x14 - 0x708);
-        if (viewer7eb80[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
+        if (view_on[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
             v = karts[i].rev_speed;
             if (v > 0x63)
                 v = 0x63;
@@ -605,7 +605,7 @@ void overlay_draw(void)
         else
             spr_y = 0xc;
         for (i = 0; i <= 1; i++) {
-            if (viewer7eb80[i]) {
+            if (view_on[i]) {
                 sprptr = sp6e6ec[karts[i].place];
                 if (i == 1)
                     spr_y -= p2offset;
@@ -627,7 +627,7 @@ void overlay_draw(void)
     spr_w = 0xa;
     spr_h = 9;
     for (i = 0; i <= 1; i++) {
-        if (viewer7eb80[i]) {
+        if (view_on[i]) {
             itoa(karts[i].ammo, buf, 10);
             if (buf[1] == 0) {
                 buf[1] = buf[0];
@@ -661,7 +661,7 @@ void overlay_draw(void)
                 sprptr = lp6e720;
                 karts[i].wrong_blink = 1;
             }
-            if (viewer7eb80[i]) {
+            if (view_on[i]) {
                 if (i == 1)
                     spr_y -= p2offset;
                 if (v7d998 == 0)
@@ -693,7 +693,7 @@ void overlay_draw(void)
             itoa(karts[t].lap, buf, 10);
             strcat(str, buf);
         }
-        if (viewer7eb80[t]) {
+        if (view_on[t]) {
             spr_x = 4;
             if (1 == t)
                 spr_y -= p2offset;

@@ -21,7 +21,7 @@ ret
 ```
 
 So `page_draw`/`page_from`/`page_to`/`page_shown` (0x88b24/0x88b1c/0x88b1a/0x88b18) and
-`save_a`/`save_b`/`save_c` (0x88b04/0x88b12/0x88b06) are **page offsets into A000:0000**, not
+`page_draw_kept`/`page_from_kept`/`page_to_kept` (0x88b04/0x88b12/0x88b06) are **page offsets into A000:0000**, not
 palette values: the name in the old notes is wrong. `48000 = 3 * 0x3e80` is the fourth page.
 `page_draw` is not used by this routine but the menus set it with `page_from`/`page_to` (0x1c09b-0x1c0a1),
 and `fn_17888` sets it to 0 and 0x3e80 (names line 546) — LIKELY the offset the *display* reads
@@ -29,10 +29,10 @@ and `fn_17888` sets it to 0 and 0x3e80 (names line 546) — LIKELY the offset th
 
 Two helpers wrap the copy and are called at 11 sites each (menus, `cars_menu`, `modem`):
 
-- `screen_keep` (0x1c068): saves `page_draw/b/c` into `save_a/b/c`, sets `page_to = 48000` and
+- `screen_keep` (0x1c068): saves `page_draw/b/c` into `page_draw_kept/b/c`, sets `page_to = 48000` and
   `page_draw = page_from = page_shown`, then a tail `jmp page_copy` (0x1c0a7). CONFIRMED (bytes).
 - `screen_back` (0x1c0ac): the reverse — `page_from = 48000`, `page_draw = page_to = page_shown`, `call
-  page_copy` (0x1c0c7), then `page_from/c/a = save_b/c/a`. CONFIRMED (bytes).
+  page_copy` (0x1c0c7), then `page_from/c/a = page_from_kept/c/a`. CONFIRMED (bytes).
 
 Both were rebuilt byte-identical, then taken out of `src/ww.c` again: defining them there lets
 `-oe` inline them into every caller and `net_end` (0x110d4, byte-identical) stops matching —
@@ -346,7 +346,7 @@ fixup sites) follow the same `.kind_<address>` scheme. CONFIRMED by reading each
 | `.poll_`, `.axes_busy_`, `.axes_flag_`, `.no_timeout_`, `.timeout_flag_`, `.found_`, `.left_done_`, `.right_`, `.y_axis_`, `.up_done_`, `.down_` | `joy_poll` | the sampling loop's two exit flags (axis bits low, `si` sign = timeout) and the four direction tests against `joy_cx`/`joy_cy` and the `joy_lim_*` dead zones |
 | `.y_hi_ok_`..`.x_lo_ok_`, `.class_b_` | `surface_at` | probe_x/probe_y clamped to 0..0xFFF; a non-zero map pixel takes the second class word (`ecx`), zero the first |
 | `.lo_`, `.bg_done_`, `.bg_rows_`, `.pos_ok_`, `.wrap_ok_`, `.next_col_` | `floor_draw`, `floor_draw_upper` | the detail-level dispatch; the horizon band copy skipped when `v7d998` is 1 (hi) / copied whole from 0xA7D00 when 2 (med); `curpos - 0xA0` wrapped by +0x780; the `[ebx]` pointer wrapped from `v7d698` to `v7d6a0`; `loop` cannot reach the column head, so it lands on a `jmp near` |
-| `.enter_`, `.not_e0_`, `.scan_`, `.not_enter_`..`.not_up_`, `.keytab_`, `.next_key_`, `.last_scan_`, `.leave_` | `kbd_isr` | re-entry guard (`kbd_busy`); an 0xE0 prefix replaced by `last_scan`; a scan code above 0x52 is a release (`bl` 0, -0x80); Enter and Space set `key_select`, F10 `shotkey` (and skips the table), Up/Down `key_up`/`key_down`, then the 12-pair `keytab` |
+| `.enter_`, `.not_e0_`, `.scan_`, `.not_enter_`..`.not_up_`, `.keytab_`, `.next_key_`, `.last_scan_`, `.leave_` | `kbd_isr` | re-entry guard (`kbd_busy`); an 0xE0 prefix replaced by `last_scan`; a scan code above 0x52 is a release (`bl` 0, -0x80); Enter and Space set `key_select`, F10 `key_f10` (and skips the table), Up/Down `key_up`/`key_down`, then the 12-pair `keytab` |
 
 - New while naming (CONFIRMED, bytes): the DAC palette routines wait on **0x3DA bit 0** around every
   DAC data access, `getpalette` reading 0x3c9 (0x36d01 `in al,dx`, 0x36d02 `stosb`) and `dac_load`

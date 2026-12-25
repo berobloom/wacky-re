@@ -426,22 +426,22 @@ void fn_17928(void)
             v88bde = v88bd0;
         if (v88bde) {
             p2offset = 0x64;
-            v7eb80 = 1;
-            v7eb82 = 1;
+            view_on[0] = 1;
+            view_on[1] = 1;
             goto setdone;
         }
         p2offset = 0;
         if (netgame != 1) {
-            v7eb80 = 0;
-            v7eb82 = 1;
+            view_on[0] = 0;
+            view_on[1] = 1;
             goto setdone;
         }
     } else {
         p2offset = 0;
         v88bde = 0;
     }
-    v7eb80 = 1;      /* shared tail: 0x179f5 */
-    v7eb82 = 0;
+    view_on[0] = 1;      /* shared tail: 0x179f5 */
+    view_on[1] = 0;
 setdone:;
     if (shoot_out == 0 && duck_shoot == 0) {
         eax = v88bde ? (int)(size_t)lapdata + 0x166e : (int)(size_t)lapdata;
@@ -582,9 +582,9 @@ setdone:;
             return;
         goto music;
     }
-    save_a = page_draw;
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 0xbb80;
     page_draw = page_shown;
     page_from = page_shown;
@@ -617,9 +617,9 @@ setdone:;
             page_draw = page_shown;
             page_to = page_shown;
             page_copy();
-            page_from = save_b;
-            page_to = save_c;
-            page_draw = save_a;
+            page_from = page_from_kept;
+            page_to = page_to_kept;
+            page_draw = page_draw_kept;
             screen_keep();
             msgbox("REMOTE PRESSED ESCAPE", 0);
             ticks = 0;
@@ -635,9 +635,9 @@ setdone:;
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
     if (net_error == 0)
         goto music;
     screen_keep();

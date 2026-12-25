@@ -344,7 +344,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             else
                 p7d838 = tab6e560[sel];
             p7d764 = p7d838;
-            v7d878 = 0;
+            clipy = 0;
             p7d838 += 2;
             spr_w = *p7d764++;
             spr_h = *p7d764;

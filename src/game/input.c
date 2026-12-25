@@ -110,9 +110,9 @@ void chat(void)
     int x1, sx;
     char mine[80];
 
-    save_a = page_draw;
-    save_b = page_from;
-    save_c = page_to;
+    page_draw_kept = page_draw;
+    page_from_kept = page_from;
+    page_to_kept = page_to;
     page_to = 48000;
     page_draw = page_shown;
     page_from = page_shown;
@@ -256,8 +256,8 @@ void chat(void)
     page_draw = page_shown;
     page_to = page_shown;
     page_copy();
-    page_from = save_b;
-    page_to = save_c;
-    page_draw = save_a;
+    page_from = page_from_kept;
+    page_to = page_to_kept;
+    page_draw = page_draw_kept;
 }
 

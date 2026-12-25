@@ -82,8 +82,8 @@ void fn_1832c(void)
 retry:
     v7ec80 = 0;
     s350 = 0;
-    v684e0 = 0;
-    v685e4 = 0;
+    karts[0].wins = 0;
+    karts[1].wins = 0;
     for (i = 0; i <= 7; i += 1)
         *(short *)(p6aaae + i * 0x68) = 0;
     for (i = 0; i <= 1; ++i) {

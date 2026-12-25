@@ -225,7 +225,7 @@ short net_key(unsigned char key, unsigned char flag, int x)
             if (!v7ed6c) {
                 v7ed6c = 1;
                 view_box_x();
-                if (v7eb80)
+                if (view_on[0])
                     floor_draw();
                 sprites_build_x();
             }

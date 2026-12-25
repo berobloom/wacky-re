@@ -6,7 +6,7 @@ are read; SETUP's limit arithmetic and what each C reader of these bytes does ar
 ## Summary
 
 Keyboard input is one interrupt handler in the assembler module, `kbd_isr` 0x40907 (src/wwasm.asm).
-It keeps a few named key bytes (`key_select`, `key_up`, `key_down`, `shotkey`), a 12-entry
+It keeps a few named key bytes (`key_select`, `key_up`, `key_down`, `key_f10`), a 12-entry
 (scancode, state) table at `[keytab]`, and the last raw scancode in 0x88cd0 (`last_scan`; the C
 calls it `aborted` / `last_scan`). The joystick is polled, not interrupt-driven: `joy_poll` 0x3784b
 (axes to direction keys) and `buttons_poll` 0x377ae (findings/video.md table, analysis/ww_names.txt).
@@ -24,7 +24,7 @@ calls it `aborted` / `last_scan`). The joystick is polled, not interrupt-driven:
     release (state 0, scancode - 0x80). Keys whose press code is above 0x52 (F11 0x57, F12 0x58) are
     therefore read as the release of key code - 0x80;
   - Enter 0x1c or Space 0x39 -> `key_select` 0x88cce; Up 0x48 -> `key_up` 0x88cdb; Down 0x50 ->
-    `key_down` 0x88cd2; each then also goes through the table. F10 0x44 -> `shotkey` 0x88ccd and
+    `key_down` 0x88cd2; each then also goes through the table. F10 0x44 -> `key_f10` 0x88ccd and
     skips the table;
   - the table: 12 byte pairs at `[keytab]` (0x7d990 holds the pointer); for every pair whose first
     byte is the scancode, the second byte = the state. `main` sets `keytab = cfg7b6d8` (0x35d4d):
