@@ -190,7 +190,7 @@ void sprites_build(void)
 {
     v88bf4 = 0;
     v88b78 = 0;
-    p7d86c = arr79a28;
+    p7d86c = ((char *)crecs);
     players_frames();
     players_project();
     ents_project();

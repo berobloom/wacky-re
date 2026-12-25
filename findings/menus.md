@@ -61,7 +61,7 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   consumer is fn_1f858 (call sites 0x20286, 0x2049e), not yet read.
 - CONFIRMED (code 0x196c6-0x1972e, 0x19781-0x197e5, 0x1992a-0x199a2): the two
   menus navigate differently. The races menu uses ctl_down/ctl_up; the zones
-  menu uses ctl_left/ctl_right, also set from cfg7b6d8[1]/cfg7b6d8[3]
+  menu uses ctl_left/ctl_right, also set from ctl_keys[1]/ctl_keys[3]
   (v7b6d9/v7b6db, 0x196d8/0x196e8) and from the peer's key byte when
   netgame == 2 (keys_in bits 1, 2, 4, 8, 0x10, 0x20, 0x40 -> ctl_left,
   ctl_right, btn_go, btn_fire, btn_brake, btn_hop, v88cec).

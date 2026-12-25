@@ -14,39 +14,39 @@ int mem_alloc(void)
     v7ebb8 = 0;
     if (fxcard != -1 && fxcard != 7 && fxcard != 2) {
         v7ebb8 += 0x29810;
-        A_voicedata = malloc(0x29810);
-        if (A_voicedata == NULL) {
+        voicedata = malloc(0x29810);
+        if (voicedata == NULL) {
             if (v88bea)
                 logerr("VOC buffer failed");
             v7eb88 = 0x29810;
             return 0;
         }
         v7ebb8 += 0x942;
-        A_enginedata = malloc(0x942);
-        if (A_enginedata == NULL) {
+        enginedata = malloc(0x942);
+        if (enginedata == NULL) {
             if (v88bea)
                 logerr("Engine VOC failed");
             v7eb88 = 0x942;
             return 0;
         }
         v7ebb8 += 0xe3a;
-        A_sfx2data = malloc(0xe3a);
-        if (A_sfx2data == NULL) {
+        sfx2data = malloc(0xe3a);
+        if (sfx2data == NULL) {
             if (v88bea)
                 logerr("My VOC failed");
             v7eb88 = 0xe3a;
             return 0;
         }
         v7ebb8 += 0xa410;
-        A_gigdata = malloc(0xa410);
-        if (A_gigdata == NULL) {
+        gigdata = malloc(0xa410);
+        if (gigdata == NULL) {
             if (v88bea)
                 logerr("Devil Voices Failed");
             v7eb88 = 0xa410;
             return 0;
         }
-        A_sfxdata = malloc(0xfe5);
-        if (A_sfxdata == NULL) {
+        sfxdata = malloc(0xfe5);
+        if (sfxdata == NULL) {
             if (v88bea)
                 logerr("Horn voice failed");
             v7eb88 = 0xfe5;
@@ -83,250 +83,250 @@ int mem_alloc(void)
         return 0;
     }
     v7ebb8 += 0x1f2c0;
-    A_v7d708 = malloc(0x1f2c0);
-    if (A_v7d708 == NULL) {
+    v7d708 = malloc(0x1f2c0);
+    if (v7d708 == NULL) {
         if (v88bea)
             logerr("Car_pool failed");
         v7eb88 = 0x1f2c0;
         return 0;
     }
     v7ebb8 += v7d62c;
-    A_map = malloc(v7d62c);
-    if (A_map == NULL) {
+    map = malloc(v7d62c);
+    if (map == NULL) {
         if (v88bea)
             logerr("posmap failed");
         v7eb88 = v7d62c;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_pal7d848 = malloc(0x300);
-    if (A_pal7d848 == NULL) {
+    pal7d848 = malloc(0x300);
+    if (pal7d848 == NULL) {
         if (v88bea)
             logerr("sel_combat_pal failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_pal7d84c = malloc(0x300);
-    if (A_pal7d84c == NULL) {
+    pal7d84c = malloc(0x300);
+    if (pal7d84c == NULL) {
         if (v88bea)
             logerr("sel_pal failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_pal7d850 = malloc(0x300);
-    if (A_pal7d850 == NULL) {
+    pal7d850 = malloc(0x300);
+    if (pal7d850 == NULL) {
         if (v88bea)
             logerr("spare_pal failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_v7d858 = malloc(0x300);
-    if (A_v7d858 == NULL) {
+    v7d858 = malloc(0x300);
+    if (v7d858 == NULL) {
         if (v88bea)
             logerr("dum_pal failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0xfa00;
-    A_screen0 = malloc(0xfa00);
-    if (A_screen0 == NULL) {
+    screen0 = malloc(0xfa00);
+    if (screen0 == NULL) {
         if (v88bea)
             logerr("Picbufs[0] Failed");
         v7eb88 = 0xfa00;
         return 0;
     }
-    A_v7ed14 = A_screen0;
-    A_v7ec98 = A_screen0;
+    A_v7ed14 = screen0;
+    v7ec98 = screen0;
     v7ebb8 += 0xabe0;
-    A_p6a97c = malloc(0xabe0);
-    if (A_p6a97c == NULL) {
+    p6a97c = malloc(0xabe0);
+    if (p6a97c == NULL) {
         if (v88bea)
             logerr("picbufs[1] failed");
         v7eb88 = 0xabe0;
         return 0;
     }
     v7ebb8 += 0x13880;
-    A_p6a980 = malloc(0x13880);
-    if (A_p6a980 == NULL) {
+    screen2 = malloc(0x13880);
+    if (screen2 == NULL) {
         if (v88bea)
             logerr("Picbufs[2] Failed");
         v7eb88 = 0x13880;
         return 0;
     }
     v7ebb8 += 0x15c6;
-    A_icons = malloc(0x15c6);
-    if (A_icons == NULL) {
+    icons = malloc(0x15c6);
+    if (icons == NULL) {
         if (v88bea)
             logerr("Icons sp Failed");
         v7eb88 = 0x15c6;
         return 0;
     }
     v7ebb8 += 0x1900;
-    A_hogdata = malloc(0x1900);
-    if (A_hogdata == NULL) {
+    hogdata = malloc(0x1900);
+    if (hogdata == NULL) {
         if (v88bea)
             logerr("Weapons sp Failed");
         v7eb88 = 0x1900;
         return 0;
     }
     v7ebb8 += 0x1458;
-    A_crackdata = malloc(0x1458);
-    if (A_crackdata == NULL) {
+    crackdata = malloc(0x1458);
+    if (crackdata == NULL) {
         if (v88bea)
             logerr("crack sp Failed");
         v7eb88 = 0x1458;
         return 0;
     }
     v7ebb8 += v7eba4;
-    A_v7eb20 = malloc(v7eba4);
-    if (A_v7eb20 == NULL) {
+    v7eb20 = malloc(v7eba4);
+    if (v7eb20 == NULL) {
         if (v88bea)
             logerr("ingame sprites failed");
         v7eb88 = v7eba4;
         return 0;
     }
     v7ebb8 += v7eba0;
-    A_v7d820 = malloc(v7eba0);
-    if (A_v7d820 == NULL) {
+    v7d820 = malloc(v7eba0);
+    if (v7d820 == NULL) {
         if (v88bea)
             logerr("effects Failed");
         v7eb88 = v7eba0;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_v7d710 = malloc(0x300);
-    if (A_v7d710 == NULL) {
+    v7d710 = malloc(0x300);
+    if (v7d710 == NULL) {
         if (v88bea)
             logerr("tmp_pal Failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_p7d718 = malloc(0x300);
-    if (A_p7d718 == NULL) {
+    p7d718 = malloc(0x300);
+    if (p7d718 == NULL) {
         if (v88bea)
             logerr("pp Failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_v7d758 = malloc(0x300);
-    if (A_v7d758 == NULL) {
+    v7d758 = malloc(0x300);
+    if (v7d758 == NULL) {
         if (v88bea)
             logerr("cpl Failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x300;
-    A_v7d85c = malloc(0x300);
-    if (A_v7d85c == NULL) {
+    main_pal = malloc(0x300);
+    if (main_pal == NULL) {
         if (v88bea)
             logerr("menu_pal Failed");
         v7eb88 = 0x300;
         return 0;
     }
     v7ebb8 += 0x1ffe;
-    A_wfont = malloc(0x1ffe);
-    if (A_wfont == NULL) {
+    wfont = malloc(0x1ffe);
+    if (wfont == NULL) {
         if (v88bea)
             logerr("font1_ptr Failed");
         v7eb88 = 0x1ffe;
         return 0;
     }
     v7ebb8 += 0xf40;
-    A_ofont = malloc(0xf40);
-    if (A_ofont == NULL) {
+    ofont = malloc(0xf40);
+    if (ofont == NULL) {
         if (v88bea)
             logerr("font2_ptr Failed");
         v7eb88 = 0xf40;
         return 0;
     }
     v7ebb8 += 0x2240;
-    A_ofont3 = malloc(0x2240);
-    if (A_ofont3 == NULL) {
+    ofont3 = malloc(0x2240);
+    if (ofont3 == NULL) {
         if (v88bea)
             logerr("s_font Failed");
         v7eb88 = 0x2240;
         return 0;
     }
     v7ebb8 += 0xb6e0;
-    A_anidata = malloc(0xb6e0);
-    if (A_anidata == NULL) {
+    anidata = malloc(0xb6e0);
+    if (anidata == NULL) {
         if (v88bea)
             logerr("gigdat failed");
         v7eb88 = 0xb6e0;
         return 0;
     }
     v7ebb8 += 0xebc;
-    A_ofont2 = malloc(0xebc);
-    if (A_ofont2 == NULL) {
+    ofont2 = malloc(0xebc);
+    if (ofont2 == NULL) {
         if (v88bea)
             logerr("Logo failed");
         v7eb88 = 0xebc;
         return 0;
     }
     v7ebb8 += 0x10a0;
-    A_ajdata = malloc(0x10a0);
-    if (A_ajdata == NULL) {
+    ajdata = malloc(0x10a0);
+    if (ajdata == NULL) {
         if (v88bea)
             logerr("aj Failed");
         v7eb88 = 0x10a0;
         return 0;
     }
     v7ebb8 += 0x10a0;
-    A_pufdata = malloc(0x10a0);
-    if (A_pufdata == NULL) {
+    pufdata = malloc(0x10a0);
+    if (pufdata == NULL) {
         if (v88bea)
             logerr("puf Failed");
         v7eb88 = 0x10a0;
         return 0;
     }
     v7ebb8 += 0xe60;
-    A_handledata = malloc(0xe60);
-    if (A_handledata == NULL) {
+    handledata = malloc(0xe60);
+    if (handledata == NULL) {
         if (v88bea)
             logerr("handle Failed");
         v7eb88 = 0xe60;
         return 0;
     }
     v7ebb8 += 0x4c56;
-    A_lapdata = malloc(0x4c56);
-    if (A_lapdata == NULL) {
+    lapdata = malloc(0x4c56);
+    if (lapdata == NULL) {
         if (v88bea)
             logerr("lap_sp Failed");
         v7eb88 = 0x4c56;
         return 0;
     }
     v7ebb8 += 0x168;
-    A_sparkdata = malloc(0x168);
-    if (A_sparkdata == NULL) {
+    sparkdata = malloc(0x168);
+    if (sparkdata == NULL) {
         if (v88bea)
             logerr("orig_spark Failed");
         v7eb88 = 0x168;
         return 0;
     }
     v7ebb8 += 0x3964;
-    A_genef = malloc(0x3964);
-    if (A_genef == NULL) {
+    genef = malloc(0x3964);
+    if (genef == NULL) {
         if (v88bea)
             logerr("genef Failed");
         v7eb88 = 0x3964;
         return 0;
     }
-    A_img7eb5c = malloc(0xf3c);
+    img7eb5c = malloc(0xf3c);
     v7ebb8 += 0xf3c;
-    if (A_img7eb5c == NULL) {
+    if (img7eb5c == NULL) {
         if (v88bea)
             logerr("Little maps failed");
         v7eb88 = 0xf3c;
         return 0;
     }
-    A_img7eb3c = malloc(0xf3c);
+    img7eb3c = malloc(0xf3c);
     v7ebb8 += 0xf3c;
-    if (A_img7eb3c == NULL) {
+    if (img7eb3c == NULL) {
         if (v88bea)
             logerr("Little maps save SP failed");
         v7eb88 = 0xf3c;
@@ -508,10 +508,10 @@ void release_check(void)
     print_at(center_x(strlen(lines[1]) * 8), 0xa0, lines[1], 0);
     print_at(center_x(strlen("PRESS FIRE") * 8), 0xb8, "PRESS FIRE", 0);
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     if (!v7ecbc) {
@@ -627,10 +627,10 @@ void intro(void)
         pcx_blit();
         page_draw = 0x3e80;
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
         fade_in((unsigned char *)v7d858);
@@ -665,10 +665,10 @@ void intro(void)
     pcx_blit();
     page_draw = i;
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     tiles_setup();
@@ -695,10 +695,10 @@ void intro(void)
         if (fly)
             pic_at(dist, lift, 0x82);
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
         if (!page_draw)
@@ -788,10 +788,10 @@ void intro(void)
     pcx_blit();
     page_draw = 0x3e80;
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     fade_in((unsigned char *)v7d858);
@@ -821,10 +821,10 @@ void intro(void)
     page_to = 0x7d00;
     page_copy();
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     fade_in((unsigned char *)main_pal);
@@ -852,10 +852,10 @@ void intro(void)
         page_copy();
         players_ahead();
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
         if (!page_draw)
@@ -1169,10 +1169,10 @@ int main(int argc, char **argv)
     v88ca0 = 0;
     musicpaused = 0;
     v7ec78 = 0;
-    keys_one = (int)cfg7b6d8;
-    keys_two = (int)cfg7b6d8 + 0xc;
-    keytab = (int)cfg7b6d8;
-    player_keys = (int)cfg7b6d8;
+    keys_one = (int)ctl_keys;
+    keys_two = (int)ctl_keys + 0xc;
+    keytab = (int)ctl_keys;
+    player_keys = (int)ctl_keys;
     duck_shoot = 0;
     v7d998 = 0;
     v7ea68 = 0;
@@ -1229,7 +1229,7 @@ int main(int argc, char **argv)
     { char c = flength(f) != 0xada; bad = c; }
     if (!bad) {
         fread(cfg7ee1c, 0x492, 1, f);
-        fread(cfg7b6d8, 0x18, 1, f);
+        fread(ctl_keys, 0x18, 1, f);
         fread(cfg77128, 0x630, 1, f);
         if (w77430 != 0xfa)
             bad = 1;

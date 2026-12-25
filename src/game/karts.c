@@ -43,12 +43,12 @@ void ents_flags(void)
     for (i = 0; i < nents; v7d7f4++, i++) {
         f = 0;
         if (shoot_out == 0 && v7d998 == 0 && duck_shoot == 0 && race_class == 4) {
-            k = ((struct attr *)sprattr)[v7d7f4->id].kind;
+            k = ((struct attr *)((char *)attrs))[v7d7f4->id].kind;
             if (k >= 2)
                 f = -1;
         }
         if (duck_shoot != 0) {
-            k = ((struct attr *)sprattr)[v7d7f4->id].kind;
+            k = ((struct attr *)((char *)attrs))[v7d7f4->id].kind;
             if (k > 2)
                 v7d7f4->id = v7eda4;
         }
@@ -932,7 +932,7 @@ void kart_bump(void)
     int a;
     short oy;                       /* first the counter of the first loop, last that of the loop over the two karts */
 
-    p7d86c = arr79a28 + 0x28;
+    p7d86c = ((char *)crecs) + 0x28;
     v88bf6 = 0;
     v88c12 = 0;
     for (oy = 1; oy <= v88b78; oy++) {
@@ -946,7 +946,7 @@ void kart_bump(void)
     }
     if (curkart->crashed != 0 || v88c3c != 0)
         return;
-    p7d86c = arr79a28 + 0x28;
+    p7d86c = ((char *)crecs) + 0x28;
     for (n = 1; n <= v88b78; n++, p7d86c += 0x28) {
         if (n == v88c12)
             continue;
@@ -1069,7 +1069,7 @@ void kart_bump(void)
         hit = 1;
         if (CR->kind == -1) {
             v7d7f4 = &ents[CR->thing];
-            k = ((struct attr *)sprattr)[v7d7f4->id].kind;
+            k = ((struct attr *)((char *)attrs))[v7d7f4->id].kind;
             /* these six emit nothing; they stand in for uses that set the order of the stack slots */
             { short k_ = sy; sy = k_; }
             { short k_ = sy; sy = k_; }

@@ -144,7 +144,7 @@ shows neither is an allocation-order tie.
   `MATCH_` macros); `menu.c` completely. The user approved `menu.c` as the example (2026-12-25).
 - Done: one structure for the kart records, and names for the fields of karts, players, shots, surfaces and screen objects.
 - Done files: `menu.c`, `serial.c`, `engine_sound.c`, `modem.c`, `screen.c`. Next: `sound.c`, then `files.txt`'s order.
-- Second names of one address: try one name (`src/check.sh` compares the address); most give the same code.
+- Second names of one address: `tools/onename.py LIST` gives them one name where the bytes stay the same (81 declarations gone); the rest need theirs.
 - How: `tools/rename.py LIST` changes names everywhere at once, `tools/fields.py -r LIST` those of fields; notes on matching go to `findings/matching-notes.md`.
 - Rule: **the source must stay byte-identical**; every step ends with `src/check.sh`: 285 of 285 and `REFERENCE SAME`. The port's
   tests after each file.

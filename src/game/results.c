@@ -205,9 +205,9 @@ void duck_screen(int after)
     w = (0x140 - (int)strlen(buf) * 8) / 2;
     print_at(w, 0xb4, buf, 0);
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        while (key88ccd)
+        while (key_f10)
             ;
     }
     fade_in((unsigned char *)v7d854 = main_pal);
@@ -282,9 +282,9 @@ void overall_winner(void)
         strcpy(buf, "WAITING FOR PLAYER ONE TO PRESS FIRE");
     print_at((short)((0x140 - (int)strlen(buf) * 8) / 2), 0xb4, buf, 0);
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        while (key88ccd)
+        while (key_f10)
             ;
     }
     fade_in((unsigned char *)v7d854 = main_pal);
@@ -602,9 +602,9 @@ void race_results(void)
         pods[5].pl[1] = v88c6a;
     }
     if (mypod && v7ec80 != 2 && race_class == 3 && v7ed98 && !two_race) {
-        strcpy(str7c854, " YOU HAVE WON THE RIGHT TO ENTER ");
-        strcpy(str7c890, " THE BONUS TRACK! THIS GIVES YOU ");
-        strcpy(str7c8cc, " THE CHANCE TO GET MORE POINTS!! ");
+        strcpy(netstats[1], " YOU HAVE WON THE RIGHT TO ENTER ");
+        strcpy(netstats[2], " THE BONUS TRACK! THIS GIVES YOU ");
+        strcpy(netstats[3], " THE CHANCE TO GET MORE POINTS!! ");
         showlines(3, 0, 0x220);
         v7ec80 = 1;
         goto done;

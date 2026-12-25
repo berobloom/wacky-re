@@ -278,9 +278,9 @@ void fn_1d704(short which, int row)
     page_from = page_draw;
     page_copy();                             /* 0x1d766 */
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        while (key88ccd)
+        while (key_f10)
             ;
     }
     if (page_draw == 0)                           /* 0x1d790 */
@@ -343,9 +343,9 @@ void fn_1d704(short which, int row)
         v7d8a8 += 0x2e;                       /* 0x1da3c */
     }
     page_show();                                 /* 0x1da4d */
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        while (key88ccd)
+        while (key_f10)
             ;
     }
     wait_input(1);                             /* 0x1da77 */

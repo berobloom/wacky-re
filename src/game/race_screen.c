@@ -162,7 +162,7 @@ void frame_draw(void)
         floor_draw();
     v88bf4 = 0;
     v88b78 = 0;
-    p7d86c = arr79a28;
+    p7d86c = ((char *)crecs);
     players_frames();
     players_project();
     ents_project();
@@ -183,7 +183,7 @@ void frame_draw(void)
         }
         v88bf4 = 0;
         v88b78 = 0;
-        p7d86c = arr79a28;
+        p7d86c = ((char *)crecs);
         players_frames();
         players_project();
         ents_project();
@@ -203,9 +203,9 @@ void frame_draw(void)
     anim_tick();
     weapons_draw();
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        while (key88ccd)
+        while (key_f10)
             ;
     }
     if (!v7d998)

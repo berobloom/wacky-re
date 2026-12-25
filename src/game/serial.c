@@ -185,8 +185,8 @@ void com_putc(char c)
         outp(comport, out);
     }
     if (comdelay) {
-        comticks = 0;
-        while (comticks < comdelay)
+        ticks3 = 0;
+        while (ticks3 < comdelay)
             ;
     }
 }

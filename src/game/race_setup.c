@@ -18,14 +18,14 @@ void fn_16ca0(void)
     if (shoot_out != 0 || duck_shoot != 0)
         v88c7c = 0x24;
     v88c54 = 0x78;
-    i = race_engine_s;
+    i = race_engine;
     v88c7a = v88c7c >> 1;
     if (i == 2) {
         for (i = 0; i <= 199; i++)
-            w7e730[i] = w7e584[i];
+            tbl7e730[i] = vel2_7e584[i];
     } else {
         for (i = 0; i <= 199; i++)
-            w7e730[i] = w7e8c4[i];
+            tbl7e730[i] = vel7e8c4[i];
     }
     v7ea5c = v7ed08;
 }
@@ -108,7 +108,7 @@ void fn_16f24(void)
 {
     int r, m, i, c;
 
-    nplayers = v7ecb0;
+    nplayers = iv7ecb0;
     c = 0x104;                  /* EDI across the rand loop: `mov edx,edi` 0x16f72 */
     m = racetime;
     if (m)
@@ -154,7 +154,7 @@ void fn_16f90(void)
                 players[v88b72].line_part = 0;
                 players[v88b72].x = order_a[v88b72];
                 players[v88b72].y = order_b[v88b72];
-                players[v88b72].direction = *(short *)lit72356;
+                players[v88b72].direction = trklines[0].f06;
             }
             for (j = 0; j <= 1; j++) {
                 players[v88b72].glance[j] = 0;
@@ -196,12 +196,12 @@ void fn_16f90(void)
             }
             players[v88b72].x = order_a[v88b72];
             players[v88b72].y = order_b[v88b72];
-            players[v88b72].direction = *(short *)lit72356;
+            players[v88b72].direction = trklines[0].f06;
             players[v88b72].line_part = 0;
             dy = abs(v88c06 - players[v88b72].y);
             dx = abs(v88c04 - players[v88b72].x);
-            players[v88b72].line_left = *(short *)lit72354 - dy;
-            players[v88b72].line_at = (int)(*(short **)lit72350 + dy * 2);
+            players[v88b72].line_left = trklines[0].n - dy;
+            players[v88b72].line_at = (int)(trklines[0].pts + dy * 2);
             if (players[v88b72].x < v88c04)
                 players[v88b72].to_line = 3;
             if (players[v88b72].x > v88c04)
@@ -331,38 +331,38 @@ void fn_173c4(void)
         PTRS(sp7b374b + 4)[n++] = faces[myplayer].img[i];
     for (i = 1; i <= v88c52; i++)
         PTRS(sp7b374b + 4)[n++] = faces[myplayer].img[27 + i];
-    BY_VIEW(sp7b518b)[0][cur_player] = faces[myplayer].img[12];
-    BY_VIEW(sp7b518b)[1][cur_player] = faces[myplayer].img[13];
-    BY_VIEW(sp7b518b)[2][cur_player] = faces[myplayer].img[4];
-    BY_VIEW(sp7b518b)[3][cur_player] = faces[myplayer].img[14];
-    BY_VIEW(sp7b518b)[4][cur_player] = faces[myplayer].img[15];
-    BY_VIEW(sp7b4d8b)[0][cur_player] = faces[myplayer].img[3];
-    BY_VIEW(sp7b4d8b)[1][cur_player] = faces[myplayer].img[12];
-    BY_VIEW(sp7b4d8b)[2][cur_player] = faces[myplayer].img[13];
-    BY_VIEW(sp7b4d8b)[3][cur_player] = faces[myplayer].img[4];
-    BY_VIEW(sp7b4d8b)[4][cur_player] = faces[myplayer].img[14];
-    BY_VIEW(sp7b4d8b)[5][cur_player] = faces[myplayer].img[15];
-    BY_VIEW(sp7b4d8b)[6][cur_player] = faces[myplayer].img[5];
+    BY_VIEW(((char *)tb7b518))[0][cur_player] = faces[myplayer].img[12];
+    BY_VIEW(((char *)tb7b518))[1][cur_player] = faces[myplayer].img[13];
+    BY_VIEW(((char *)tb7b518))[2][cur_player] = faces[myplayer].img[4];
+    BY_VIEW(((char *)tb7b518))[3][cur_player] = faces[myplayer].img[14];
+    BY_VIEW(((char *)tb7b518))[4][cur_player] = faces[myplayer].img[15];
+    BY_VIEW(((char *)kd7b4d8))[0][cur_player] = faces[myplayer].img[3];
+    BY_VIEW(((char *)kd7b4d8))[1][cur_player] = faces[myplayer].img[12];
+    BY_VIEW(((char *)kd7b4d8))[2][cur_player] = faces[myplayer].img[13];
+    BY_VIEW(((char *)kd7b4d8))[3][cur_player] = faces[myplayer].img[4];
+    BY_VIEW(((char *)kd7b4d8))[4][cur_player] = faces[myplayer].img[14];
+    BY_VIEW(((char *)kd7b4d8))[5][cur_player] = faces[myplayer].img[15];
+    BY_VIEW(((char *)kd7b4d8))[6][cur_player] = faces[myplayer].img[5];
     v88c52 += 5;
     m = 4;
     for (i = 0; i <= 16; i++) {
-        BY_VIEW(sp7b448b)[i][cur_player] = faces[myplayer].img[m];
+        BY_VIEW(((char *)tb7b448))[i][cur_player] = faces[myplayer].img[m];
         if (++m > 7)
             m = 0;
     }
-    BY_VIEW(sp7b418b)[0][cur_player] = faces[myplayer].img[9];
-    BY_VIEW(sp7b418b)[1][cur_player] = faces[myplayer].img[8];
-    BY_VIEW(sp7b418b)[2][cur_player] = faces[myplayer].img[4];
-    BY_VIEW(sp7b418b)[3][cur_player] = faces[myplayer].img[10];
-    BY_VIEW(sp7b418b)[4][cur_player] = faces[myplayer].img[11];
-    BY_VIEW(lit7b238)[0][cur_player] = faces[myplayer].img[8];
-    BY_VIEW(lit7b238)[1][cur_player] = faces[myplayer].img[9];
-    BY_VIEW(lit7b238)[2][cur_player] = faces[myplayer].img[8];
-    BY_VIEW(lit7b238)[3][cur_player] = faces[myplayer].img[4];
-    BY_VIEW(lit7b238)[4][cur_player] = faces[myplayer].img[10];
-    BY_VIEW(lit7b238)[5][cur_player] = faces[myplayer].img[11];
-    BY_VIEW(lit7b238)[6][cur_player] = faces[myplayer].img[10];
-    BY_VIEW(lit7b238)[7][cur_player] = faces[myplayer].img[4];
+    BY_VIEW(((char *)tb7b418))[0][cur_player] = faces[myplayer].img[9];
+    BY_VIEW(((char *)tb7b418))[1][cur_player] = faces[myplayer].img[8];
+    BY_VIEW(((char *)tb7b418))[2][cur_player] = faces[myplayer].img[4];
+    BY_VIEW(((char *)tb7b418))[3][cur_player] = faces[myplayer].img[10];
+    BY_VIEW(((char *)tb7b418))[4][cur_player] = faces[myplayer].img[11];
+    BY_VIEW(((char *)kd7b238))[0][cur_player] = faces[myplayer].img[8];
+    BY_VIEW(((char *)kd7b238))[1][cur_player] = faces[myplayer].img[9];
+    BY_VIEW(((char *)kd7b238))[2][cur_player] = faces[myplayer].img[8];
+    BY_VIEW(((char *)kd7b238))[3][cur_player] = faces[myplayer].img[4];
+    BY_VIEW(((char *)kd7b238))[4][cur_player] = faces[myplayer].img[10];
+    BY_VIEW(((char *)kd7b238))[5][cur_player] = faces[myplayer].img[11];
+    BY_VIEW(((char *)kd7b238))[6][cur_player] = faces[myplayer].img[10];
+    BY_VIEW(((char *)kd7b238))[7][cur_player] = faces[myplayer].img[4];
     v88c50 = 8;
     if (cur_player != 0)
         for (i = 0; i <= 1; i++) {
@@ -497,15 +497,15 @@ setdone:;
             if (v88b88 == 5) {
                 if (v7ec80) {
                     strcat(msg, " BONUS! ");
-                    strcpy((char *)lit6aa68, "BONUS");
+                    strcpy((char *)racename, "BONUS");
                 } else {
                     strcat(msg, " FINAL ");
-                    strcpy((char *)lit6aa68, "FINAL");
+                    strcpy((char *)racename, "FINAL");
                 }
             } else {
                 itoa(v88b88, numbuf, 10);
-                strcpy((char *)lit6aa68, "RACE ");
-                strcat((char *)lit6aa68, numbuf);
+                strcpy((char *)racename, "RACE ");
+                strcat((char *)racename, numbuf);
                 strcat(msg, " RACE ");
                 strcat(msg, numbuf);
                 strcat(msg, (char *)lit600a0);
@@ -514,10 +514,10 @@ setdone:;
     } else
         strcpy(msg, "LOADING ZONE");
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     msgbox(msg, 0);
@@ -538,7 +538,7 @@ setdone:;
     }
     if (v7d998 == 0 || v7d998 == 3) {
         if (duck_shoot == 0) {
-            pcx_load((char *)lit7eb6c, 2);
+            pcx_load((char *)str7eb6c, 2);
             palptr = pal7d850;
             getpalette();
             fade_out(pal7d850);
@@ -550,7 +550,7 @@ setdone:;
         }
         if (duck_shoot)
             duck_screen(0);
-        v88bd6 = datfind((char *)lit6a4b8);
+        v88bd6 = datfind((char *)str6a4b8);
         fread(screen2, 0x6400, 1, datfile);
         if (v7d998 == 0 || v7d998 == 3) {
             v7eb54 = screen2;
@@ -561,10 +561,10 @@ setdone:;
         page_copy();
         page_draw = 0;
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
         if (v7d998 != 3 && v7ec80 == 0)
@@ -651,11 +651,11 @@ setdone:;
     return;
 demo:
     if (v7d998 == 2 || v7d998 == 3) {
-        strcpy((char *)lit7d7b8, (char *)lit7d770);
-        strcat((char *)lit7d7b8, ".BMC");
-        datfind((char *)lit7d7b8);
+        strcpy((char *)str7d7b8, (char *)str7d770);
+        strcat((char *)str7d7b8, ".BMC");
+        datfind((char *)str7d7b8);
         readdat(&bmcn, 2);
-        readdat((char *)lit7d9a0, bmcn * 3);
+        readdat((char *)((char *)demo7d9a0), bmcn * 3);
     }
 music:
     if (musicon && v7d998 != 2) {
@@ -664,8 +664,8 @@ music:
         else {
             r = v88b88 - 1;
         }
-        datfind(songs_c + r * 0xe);
-        edx = WI(datdir_c + 0xe + datidx * 0x16);
+        datfind(((char *)songs7c530) + r * 0xe);
+        edx = WI(((char *)datdir) + 0xe + datidx * 0x16);
         if (cursong == v7eb00) {
             if (MUSIC_SongPlaying())
                 MUSIC_StopSong();

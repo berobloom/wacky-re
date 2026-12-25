@@ -260,12 +260,23 @@ struct comport { int port; int irq; int f08; };   /* 12 bytes, 0x77240 (0x1db4b-
 
 struct cbox { short x, y, x2; };     /* 6 bytes */
 
-struct cfgp {                       /* 0x774e4, 0x74 bytes, [0] one-player and [1] split-screen saved game */
-    int on;
-    int myplayer, f08, laps, f10, f14, f18;
-    int f1c[8];                     /* -> players[i].f1e */
-    int f3c[8];                     /* -> v70720[i] */
-    int f5c, f60, f64, f68, f6c, f70;
+/* 0x774e4, 0x74 bytes, [0] one-player and [1] split-screen saved game */
+struct saved_game {
+    int on;                     /* 0x00 */
+    int myplayer;               /* 0x04 */
+    int other;                  /* 0x08: the animal of player two */
+    int laps;                   /* 0x0c */
+    int cls;                    /* 0x10: race_class */
+    int cup;                    /* 0x14: race_cup */
+    int track;                  /* 0x18: which race of the cup, 1..5 */
+    int points[8];              /* 0x1c: of each driver */
+    int seats[8];               /* 0x3c: the animals in the order of the start */
+    int ammo0;                  /* 0x5c: of player one */
+    int weapon0;                /* 0x60 */
+    int wins0;                  /* 0x64 */
+    int ammo1;                  /* 0x68: of player two */
+    int weapon1;                /* 0x6c */
+    int wins1;                  /* 0x70 */
 };
 
 struct pbook { int f00; char name[0x16]; char number[0x16]; };   /* 0x77284, 0x30 bytes, [1..6] */
@@ -336,10 +347,4 @@ struct trialrec {
     int race;
 };
 
-struct rsave {
-    int myplayer, other, laps, cls, metal, track;
-    int f1e[8];
-    int seat[8];
-    int f5a0, face0, hits0, f5a1, face1, hits1;
-    int pad;
-};
+struct ctl_key { char key, down; };       /* a scancode, and whether it is pressed */

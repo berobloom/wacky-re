@@ -85,18 +85,18 @@ retry:
     karts[0].wins = 0;
     karts[1].wins = 0;
     for (i = 0; i <= 7; i += 1)
-        *(short *)(p6aaae + i * 0x68) = 0;
+        players[i].points = 0;
     for (i = 0; i <= 1; ++i) {
         karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
         karts[i].weapon = 0;
     }
     if (cursong != v7c658)
         music_start(v7c658, 1);
-    strcpy(str7c854, " PLEASE SEE MAIN MENU TO ");
-    strcpy(str7c890, " FIND OUT HOW TO ORDER   ");
+    strcpy(netstats[1], " PLEASE SEE MAIN MENU TO ");
+    strcpy(netstats[2], " FIND OUT HOW TO ORDER   ");
     v88c58 = 1;
     palptr = pal7d850;
-    strcpy(str7c8cc, " THESE EXTRA RACES.      ");
+    strcpy(netstats[3], " THESE EXTRA RACES.      ");
     getpalette();
     fade_out(pal7d850);
     v88b88 = 1;
@@ -381,9 +381,9 @@ joyloop:
                 up = 1;
             if (ctl_up || key_up)
                 down = 1;
-            if (ctl_left || v7b6d9)
+            if (ctl_left || ctl_keys[0][K_LEFT].down)
                 down = 1;
-            if (ctl_right || v7b6db)
+            if (ctl_right || ctl_keys[0][K_RIGHT].down)
                 up = 1;
             { short c = up; up = c; }
             if (down || up)
@@ -497,11 +497,11 @@ void fn_193a8(void)
     noise_timeout = 0x2a8;
     if (cursong != v7c658)
         music_start(v7c658, 1);
-    strcpy(str7c854, " PLEASE SEE MAIN MENU TO ");
-    strcpy(str7c890, " FIND OUT HOW TO ORDER   ");
+    strcpy(netstats[1], " PLEASE SEE MAIN MENU TO ");
+    strcpy(netstats[2], " FIND OUT HOW TO ORDER   ");
     v88c58 = 1;
     palptr = pal7d850;
-    strcpy(str7c8cc, " THESE EXTRA ZONES.      ");
+    strcpy(netstats[3], " THESE EXTRA ZONES.      ");
     getpalette();
     fade_out(pal7d850);
     page_draw = 0;
@@ -524,10 +524,10 @@ void fn_193a8(void)
         page_draw = fs;
     }
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
     for (i = 0; i <= 0x2ff; i++)
@@ -564,13 +564,13 @@ mainloop:
     player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
-    if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
+    if (ctl_keys[0][K_GO].down && (ctl_keys[0][K_GO].key == 0x48 || ctl_keys[0][K_GO].key == 0x50))
         btn_go = 0;
         if (key_select)
             btn_go = 1;
-        if (v7b6d9)
+        if (ctl_keys[0][K_LEFT].down)
             ctl_left = 1;
-        if (v7b6db)
+        if (ctl_keys[0][K_RIGHT].down)
             ctl_right = 1;
         if (ctl_down || key_down)
             ctl_right = 1;
@@ -581,14 +581,14 @@ mainloop:
     player_keys = keys_one;
     ctl_setup(0);
     buttons_poll();
-    if (v7b6dd && (v7b6dc == 0x48 || v7b6dc == 0x50))
+    if (ctl_keys[0][K_GO].down && (ctl_keys[0][K_GO].key == 0x48 || ctl_keys[0][K_GO].key == 0x50))
         btn_go = 0;
     if (netgame == 1) {
         if (key_select)
             btn_go = 1;
-        if (v7b6d9)
+        if (ctl_keys[0][K_LEFT].down)
             ctl_left = 1;
-        if (v7b6db)
+        if (ctl_keys[0][K_RIGHT].down)
             ctl_right = 1;
         if (ctl_down || key_down)
             ctl_right = 1;
@@ -644,8 +644,8 @@ joined:
         ticks = 0;
         ticks2 = 0;
         do {
-            if (last_scan == 1 && v7ebc0) {
-                v7ebb0 = 1;
+            if (last_scan == 1 && connected) {
+                sendfail = 1;
                 break;
             }
         } while (ticks < 20);

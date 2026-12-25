@@ -115,7 +115,7 @@ void view_sprites(void)
         floor_draw();
     v88bf4 = 0;
     v88b78 = 0;
-    p7d86c = arr79a28;
+    p7d86c = ((char *)crecs);
     players_frames();
     players_project();
     ents_project();
@@ -192,7 +192,7 @@ void race_frame2(void)
         }
         v88bf4 = 0;
         v88b78 = 0;
-        p7d86c = arr79a28;
+        p7d86c = ((char *)crecs);
         players_frames();
         players_project();
         ents_project();
@@ -215,21 +215,21 @@ void race_frame2(void)
             v7ed88 = (unsigned char)ctl_up;
             key88cc3 = ctl_left;
             key88ccc = ctl_right;
-            if (v7b6e5)
+            if (ctl_keys[1][K_LEFT].down)
                 key88cc3 = 1;
-            if (v7b6e7)
+            if (ctl_keys[1][K_RIGHT].down)
                 key88ccc = 1;
-            v7ed90 = last_scan_u;
+            v7ed90 = last_scan;
             if (v7ed90 >= 2 && v7ed90 <= 7)
                 v88cdf = v7ed90 - 1;
             else
                 v88cdf = 0;
-            if (cfg7712c) {
-                key88cc4 = v7b6e9;
-                key88cc5 = v7b6eb;
+            if (((short *)cfg77128)[2]) {
+                key88cc4 = ctl_keys[1][K_GO].down;
+                key88cc5 = ctl_keys[1][K_FIRE].down;
             }
-            key88cc6 = v7b6ed;
-            key88cc7 = v7b6ef;
+            key88cc6 = ctl_keys[1][K_BRAKE].down;
+            key88cc7 = ctl_keys[1][K_HOP].down;
         }
     }
     overlay_draw();
@@ -260,7 +260,7 @@ void race_frame2(void)
         }
         crack_draw();
     }
-    if (!netgame && !v7d998 && last_scan_u == 0xc5) {
+    if (!netgame && !v7d998 && last_scan == 0xc5) {
         page_draw_kept = page_draw;
         page_from_kept = page_from;
         page_to_kept = page_to;
@@ -272,12 +272,12 @@ void race_frame2(void)
             music_pause();
         voices_reset();
         msgbox("PAUSED", 0);
-        if (last_scan_u == 0xc5)
-            while (last_scan_u == 0xc5)
+        if (last_scan == 0xc5)
+            while (last_scan == 0xc5)
                 ;
-        last_scan_u = 0;
-        if (last_scan_u == 0)
-            while (last_scan_u == 0)
+        last_scan = 0;
+        if (last_scan == 0)
+            while (last_scan == 0)
                 ;
         page_from = 0xbb80;
         page_draw = page_shown;
@@ -368,22 +368,22 @@ void race_run(void)
         music_start(v7eb00, 1);
     if (!shoot_out && !duck_shoot && !netgame && race_class != 4) {
         k = two_race != 0;
-        rsave774e8[k].myplayer = myplayer;
-        rsave774e8[k].other = v88c6a;
-        rsave774e8[k].laps = nlaps;
-        rsave774e8[k].cls = race_class;
-        rsave774e8[k].metal = race_cup;
-        rsave774e8[k].track = v88b88;
+        saved_games[k].myplayer = myplayer;
+        saved_games[k].other = v88c6a;
+        saved_games[k].laps = nlaps;
+        saved_games[k].cls = race_class;
+        saved_games[k].cup = race_cup;
+        saved_games[k].track = v88b88;
         for (j = 0; j < 8; j++) {
-            rsave774e8[k].f1e[j] = players[j].points;
-            rsave774e8[k].seat[j] = v70720[j];
+            saved_games[k].points[j] = players[j].points;
+            saved_games[k].seats[j] = v70720[j];
         }
-        rsave774e8[k].f5a0 = karts[0].ammo;
-        rsave774e8[k].face0 = karts[0].weapon;
-        rsave774e8[k].hits0 = karts[0].wins;
-        rsave774e8[k].f5a1 = karts[1].ammo;
-        rsave774e8[k].face1 = karts[1].weapon;
-        rsave774e8[k].hits1 = karts[1].wins;
+        saved_games[k].ammo0 = karts[0].ammo;
+        saved_games[k].weapon0 = karts[0].weapon;
+        saved_games[k].wins0 = karts[0].wins;
+        saved_games[k].ammo1 = karts[1].ammo;
+        saved_games[k].weapon1 = karts[1].weapon;
+        saved_games[k].wins1 = karts[1].wins;
     }
 restart:
     if (v7d998) {
@@ -566,10 +566,10 @@ probe_x = v88ca2 + vec_kx;
         fade_out(pal7d850);
         page_draw = 0;
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
     }
@@ -599,7 +599,7 @@ probe_x = v88ca2 + vec_kx;
                 v7eba8 = 0;
                 view_box();
                 floor_draw();
-                p7d86c = arr79a28;
+                p7d86c = ((char *)crecs);
                 v88bf4 = 0;
                 v88b78 = 0;
                 players_frames();
@@ -616,10 +616,10 @@ probe_x = v88ca2 + vec_kx;
                 anim_tick();
                 weapons_draw();
                 page_show();
-                if (key88ccd) {
+                if (key_f10) {
                     screenshot();
-                    if (key88ccd)
-                        while (key88ccd)
+                    if (key_f10)
+                        while (key_f10)
                             ;
                 }
                 if (page_draw)

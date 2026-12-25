@@ -194,7 +194,7 @@ short net_key(unsigned char key, unsigned char flag, int x)
 {
     int state, send, wait, resend, r, seq, t;
 
-    v88cae = w7ed8c & 0xff;
+    v88cae = v7ed8c & 0xff;
     wait = 0;
     resend = 0;
     if (v7ed94) {

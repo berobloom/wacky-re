@@ -196,7 +196,7 @@
 0x0775dc ctl775dc    # CONFIRMED (xref iter 53; save_ctl MATCH): = cfg77128 + 0x4b4; the split-screen saved track group = v7ecb4 (0 or 3) at the last save_ctl (0x119d8 and its two inlined copies 0x31b42/0x324f9 in race_run); main_menu restores it into v7ecb4 at 0x1fde5 when splitscreen
 0x077128 cfg77128     # SPECULATIVE: 0x630 bytes saved by save_config
 0x07a9c8 voices       # LIKELY: 0x18-byte records {data, ?, pitch, priority, handle, plays}: voice_play passes them to FX_PlayVOC
-0x07b6d8 cfg7b6d8     # SPECULATIVE: 0x18 bytes saved by save_config
+0x07b6d8 ctl_keys         # CONFIRMED: the keys of both players: scancode and pressed, for K_LEFT to K_HOP in src/game/defs.h; was cfg7b6d8 | SPECULATIVE: 0x18 bytes saved by save_config
 0x07c0d8 cfgname      # LIKELY: the configuration file name
 0x07ecb4 cup_offset       # CONFIRMED: 0 for the regular cups, 3 for those of the bonus pack; added to race_cup; was v7ecb4 | CONFIRMED (xref iter 53): track-group offset in fn_17928's switch: 0 (0x16669 zones_menu, 0x1e4a8 demo_mode, 0x1f8a0/0x1fbf0 main_menu) or 3 (0x167c8 zones_menu 'BONUS PACK ZONES'); 0x1fdec copies ctl775dc
 0x07ee1c cfg7ee1c     # SPECULATIVE: 0x492 bytes saved by save_config
@@ -1562,3 +1562,4 @@
 0x088cd0 last_scan_u      # CONFIRMED: last_scan as an unsigned; was ukey88cd0
 0x07bc00 menu_rows_v      # CONFIRMED: menu_rows under another type; was mrows_
 0x07ec74 duck_shoot_s     # CONFIRMED: duck_shoot as a short; was snetvoices
+0x0774e4 saved_games      # CONFIRMED: the saved game: [0] of one player, [1] of two; was cfgs

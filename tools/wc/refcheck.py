@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """refcheck.py: has a change of names, files or declarations left the compiled game as it was?
 
-usage: refcheck.py [--save] [FILE.OBJ]          (.work/src/WW.OBJ, which src/check.sh makes)
+usage: refcheck.py [--save] [--all] [FILE.OBJ]        (.work/src/WW.OBJ, which src/check.sh makes)
 
 src/check.sh compares the functions with WW.EXE, but a reference to a variable that analysis/ww_names.txt does not have
 passes there. This compares the whole object with src/match.ref, made (--save) when all functions matched:
@@ -43,7 +43,7 @@ def addresses():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != '--save']
+    args = [a for a in sys.argv[1:] if a not in ('--save', '--all')]
     (_, recs), = L.modules(open(args[0] if args else os.path.join(L.ROOT, '.work/src/WW.OBJ'), 'rb').read())
     (known, clash), wrong = addresses(), []
     segs = L.code_of(recs, False)
@@ -98,7 +98,7 @@ def main():
                 wrong.append('differs: %s   %s' % (b.rsplit(' ', 1)[0], names.get(b[:5], '')))
         if len(was) != len(now):
             wrong.append('%d functions, not %d' % (len(now) - 3, len(was) - 3))
-    for w in wrong[:20]:
+    for w in wrong if '--all' in sys.argv else wrong[:20]:
         print('  ' + w)
     print('REFERENCE ' + ('DIFFERS (%d)' % len(wrong) if wrong else 'SAME: %s' % ', '.join(x.rsplit(' ', 1)[0] for x in now[:3])))
     return bool(wrong)

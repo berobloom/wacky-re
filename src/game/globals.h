@@ -4,17 +4,11 @@
 /* ---- serial.c */
 
 extern char lit600a0[];                  /* 0x600a0 */
-extern char lit6a4b8[];                  /* 0x6a4b8 */
-extern char lit6aa68[];                  /* 0x6aa68 */
 extern char lit72350[];                  /* 0x72350 */
 extern char lit72354[];                  /* 0x72354 */
 extern char lit72356[];                  /* 0x72356 */
 extern char lit7b238[];                  /* 0x7b238 */
 extern char lit7b378[];                  /* 0x7b378 */
-extern char lit7d770[];                  /* 0x7d770 */
-extern char lit7d7b8[];                  /* 0x7d7b8 */
-extern char lit7d9a0[];                  /* 0x7d9a0 */
-extern char lit7eb6c[];                  /* 0x7eb6c */
 extern char lit80ace[];                  /* 0x80ace */
 extern char lit6e728[];                  /* 0x6e728 */
 extern char lit70660[];                  /* 0x70660 */
@@ -34,7 +28,6 @@ extern volatile short rxcount;           /* 0x84afe */
 extern unsigned char rxbuf[0x4000];      /* 0x84b00 */
 extern int comdelay;                     /* 0x7edbc */
 extern int comtask;                      /* 0x7ee08 */
-extern volatile int comticks;            /* 0x7ea74 */
 extern unsigned char txbuf[0x4000];      /* 0x80afa */
 extern int rxints;                       /* 0x7edc0 */
 extern int txints;                       /* 0x7edc4 */
@@ -135,7 +128,9 @@ extern int cup_offset;                   /* 0x7ecb4: 0 for the regular cups, 3 f
 extern char cfgname[];                   /* 0x7c0d8 */
 extern char cfg7ee1c[0x492];             /* 0x7ee1c */
 extern short cfg7ee2a;                   /* 0x7ee2a */
-extern char cfg7b6d8[0x18];              /* 0x7b6d8 */
+extern struct ctl_key ctl_keys[2][6];              /* 0x7b6d8 */
+extern char v7b6dc;                      /* 0x7b6dc */
+extern char v7b6dd;                      /* 0x7b6dd */
 extern char cfg77128[0x630];             /* 0x77128 */
 #pragma aux cfg77128 "_cfg77128w"
 extern short sfxon;                      /* 0x7ee4e */
@@ -234,7 +229,6 @@ extern char *pal7d850;                   /* 0x7d850 */
 extern char *p6a97c;                     /* 0x6a97c */
 extern char *pcx_src;                    /* 0x7d714: the packed picture that pcx_blit and pcx_tiles read */
 extern char *p7d718;                     /* 0x7d718 */
-extern char arr79a28[];                  /* 0x79a28 */
 extern char *p7d86c;                     /* 0x7d86c */
 extern char *anidata;                    /* 0x7ea90 */
 extern int anidope;                      /* 0x7ead8 */
@@ -293,13 +287,10 @@ extern char *hm7d728;                    /* 0x7d728 */
 extern char *lp6e720;                    /* 0x6e720 */
 extern char *lp6e724;                    /* 0x6e724 */
 extern char *lp7d804;                    /* 0x7d804 */
-extern char *gn7eb24;                    /* 0x7eb24 */
 extern char *gn7eb28;                    /* 0x7eb28 */
 extern char *gn7eb2c;                    /* 0x7eb2c */
-extern char *gn7eb40;                    /* 0x7eb40 */
 extern char *gn7eb44;                    /* 0x7eb44 */
 extern char *gn7eb48;                    /* 0x7eb48 */
-extern char *gn7c7f0;                    /* 0x7c7f0 */
 extern char *gn7c7f4;                    /* 0x7c7f4 */
 extern char *gn7c7f8;                    /* 0x7c7f8 */
 extern char *gn7c7fc;                    /* 0x7c7fc */
@@ -308,7 +299,6 @@ extern char *gn7c528;                    /* 0x7c528 */
 extern char *gn7c52c;                    /* 0x7c52c */
 extern char *gn7eae4;                    /* 0x7eae4 */
 extern short nsprattr;                   /* 0x88b82 */
-extern char sprattr[];                   /* 0x72998 */
 extern struct ent ents[9];               /* 0x73938 */
 extern short nents;                      /* 0x88b8e */
 extern short *p7d838;                    /* 0x7d838 */
@@ -334,10 +324,6 @@ extern short joy_lim_d;                  /* 0x88b48 */
 extern volatile int ticks3;              /* 0x7ea74 */
 extern int v7edbc;                       /* 0x7edbc */
 extern volatile char last_scan;          /* 0x88cd0: the last scancode of the keyboard, 0x80 added when released */
-extern int v7ebc0;                       /* 0x7ebc0 */
-extern int v7ebb0;                       /* 0x7ebb0 */
-extern char v7b6dc;                      /* 0x7b6dc */
-extern char v7b6dd;                      /* 0x7b6dd */
 extern int v7ed34;                       /* 0x7ed34 */
 extern int byte_timeout;                 /* 0x7ed20: ticks that net_recv waits for a byte */
 extern int noise_timeout;                /* 0x7ed1c: ticks of noise after which net_recv gives up */
@@ -382,13 +368,8 @@ extern short v88c7a;                     /* 0x88c7a */
 extern short v88c54;                     /* 0x88c54 */
 extern short v7e794;                     /* 0x7e794 */
 extern short v88b84;                     /* 0x88b84 */
-extern short w7e730[];                   /* 0x7e730 */
-extern short w7e584[];                   /* 0x7e584 */
-extern short w7e8c4[];                   /* 0x7e8c4 */
 extern int v7ed08;                       /* 0x7ed08 */
 extern int v7ea5c;                       /* 0x7ea5c */
-extern short race_engine_s;              /* 0x7ea58: race_engine as a short */
-extern short v7ecb0;                     /* 0x7ecb0 */
 extern short v88c04;                     /* 0x88c04 */
 extern short v88c06;                     /* 0x88c06 */
 extern short v88b7a;                     /* 0x88b7a */
@@ -396,7 +377,7 @@ extern int v7eca4;                       /* 0x7eca4 */
 extern char menu_rows[][0x3c];           /* 0x7bc00: the same rows as an array that starts at row 0 */
 extern short detail_full;                /* 0x7ee58: the detail level for a whole screen: 1 high, 2 medium, 3 low */
 extern short detail_split;               /* 0x774de: the detail level for a split screen: 1 high, 2 medium, 3 low */
-extern short escaped;                    /* 0x88b9e: a menu was left with Esc; main_menu also uses it as an index of cfgs */
+extern short escaped;                    /* 0x88b9e: a menu was left with Esc; main_menu also uses it as an index of saved_games */
 extern short detail_lvl;                 /* 0x88c20 */
 extern int link_baud;                    /* 0x7ebd4: the speed of the serial port, 9600 to 57600 */
 extern int link_edition;                 /* 0x7ec9c: the lower edition of two linked computers */
@@ -424,10 +405,6 @@ extern char arr7bba0[];                  /* 0x7bba0 */
 extern char sp7b2d0b[];                  /* 0x7b2d0 */
 extern char sp7b324b[];                  /* 0x7b324 */
 extern char sp7b374b[];                  /* 0x7b374 */
-extern char sp7b418b[];                  /* 0x7b418 */
-extern char sp7b448b[];                  /* 0x7b448 */
-extern char sp7b4d8b[];                  /* 0x7b4d8 */
-extern char sp7b518b[];                  /* 0x7b518 */
 extern short v88bd0;                     /* 0x88bd0 */
 extern short v88b88;                     /* 0x88b88 */
 extern short v88bd6;                     /* 0x88bd6 */
@@ -438,10 +415,6 @@ extern int v7eb00;                       /* 0x7eb00 */
 extern char *v7eb54;                     /* 0x7eb54 */
 extern char placeic_c[];                 /* 0x6e6ec */
 #pragma aux placeic_c "_arr6e6ec"
-extern char datdir_c[];                  /* 0x65080 */
-#pragma aux datdir_c "_datdir"
-extern char songs_c[];                   /* 0x7c530 */
-#pragma aux songs_c "_arr7c530"
 
 /* ---- race_menus.c */
 
@@ -470,10 +443,6 @@ extern int hits_target;                  /* 0x7eda0 */
 extern char v7b6df[];                    /* 0x7b6df */
 extern short cfg7712c;                   /* 0x7712c */
 extern char *v7d854;                     /* 0x7d854 */
-extern char menu_rows_v[][0x3c];         /* 0x7bc00: menu_rows under another type */
-#pragma aux menu_rows_v "_menu_rows"
-extern short duck_shoot_s;               /* 0x7ec74: duck_shoot as a short */
-#pragma aux duck_shoot_s "_duck_shoot"
 extern short v7ec6c;                     /* 0x7ec6c */
 extern short v7ec70;                     /* 0x7ec70 */
 extern char tbl77758[];                  /* 0x77758 */
@@ -513,8 +482,8 @@ extern char credits[][0x2c];             /* 0x632f0 */
 extern struct cbox cboxes[];             /* 0x7b198 */
 extern int v7ed9c;                       /* 0x7ed9c */
 extern short w88cb8;                     /* 0x88cb8 */
-extern struct cfgp cfgs[];               /* 0x774e4 */
-#pragma aux cfgs "_ctl774e4"
+extern struct saved_game saved_games[];               /* 0x774e4 */
+#pragma aux saved_games "_ctl774e4"
 extern struct pbook pbook[];             /* 0x77284 */
 extern int cfg77174;                     /* 0x77174 */
 extern int cfg77178;                     /* 0x77178 */
@@ -527,7 +496,6 @@ extern short optmap;                     /* 0x775d0 */
 extern short optclock;                   /* 0x775d2 */
 extern short optspeed;                   /* 0x775d4 */
 extern char *v7d708;                     /* 0x7d708 */
-extern char str7c908[];                  /* 0x7c908 */
 extern char str7c944[];                  /* 0x7c944 */
 
 /* ---- karts.c */
@@ -702,8 +670,6 @@ extern char arr802cc[];                  /* 0x802cc */
 #pragma aux arr802cc "_arr802cc"
 extern char arr7faca[];                  /* 0x7faca */
 #pragma aux arr7faca "_arr7faca"
-extern char arr7b548[];                  /* 0x7b548 */
-#pragma aux arr7b548 "_arr7b548"
 extern char *v7d660;                     /* 0x7d660 */
 extern int v7d640;                       /* 0x7d640 */
 extern int v7d658;                       /* 0x7d658 */
@@ -834,8 +800,6 @@ extern int v7edac;                       /* 0x7edac */
 extern int v7edb8;                       /* 0x7edb8 */
 extern int v7ed94;                       /* 0x7ed94 */
 extern short v88cae;                     /* 0x88cae */
-extern short w7ed8c;                     /* 0x7ed8c */
-#pragma aux w7ed8c "_v7ed8c"
 extern unsigned char v88cf1;             /* 0x88cf1 */
 extern unsigned char v88cf4;             /* 0x88cf4 */
 extern unsigned char chat_in_b;          /* 0x88cf2: chat_in as a byte */
@@ -875,15 +839,7 @@ extern int keys_two;                     /* 0x7d8b0: player two's key table on t
 extern int v7ed70;                       /* 0x7ed70 */
 extern int v7ed88;                       /* 0x7ed88 */
 extern int v7d5dc;                       /* 0x7d5dc */
-extern char v7b6e5;                      /* 0x7b6e5 */
-extern char v7b6e7;                      /* 0x7b6e7 */
-extern char v7b6e9;                      /* 0x7b6e9 */
-extern char v7b6eb;                      /* 0x7b6eb */
-extern char v7b6ed;                      /* 0x7b6ed */
-extern char v7b6ef;                      /* 0x7b6ef */
 extern short v88c56;                     /* 0x88c56 */
-extern struct rsave rsave774e8[2];       /* 0x774e8 */
-#pragma aux rsave774e8 "_arr774e8"
 extern int iv7ecb0;                      /* 0x7ecb0 */
 #pragma aux iv7ecb0 "_v7ecb0"
 extern short v88b62;                     /* 0x88b62 */
@@ -911,10 +867,6 @@ extern unsigned char v7b6e3;             /* 0x7b6e3 */
 extern int v7d644;                       /* 0x7d644 */
 extern int v7d664;                       /* 0x7d664 */
 extern int v7d634;                       /* 0x7d634 */
-extern int iv7ec70;                      /* 0x7ec70 */
-#pragma aux iv7ec70 "_v7ec70"
-extern int iv7ec6c;                      /* 0x7ec6c */
-#pragma aux iv7ec6c "_v7ec6c"
 extern int ioldkbd_seg;                  /* 0x7d5a4 */
 #pragma aux ioldkbd_seg "_oldkbd_seg"
 extern char v88cd9;                      /* 0x88cd9 */
@@ -923,12 +875,6 @@ extern char v88cd7;                      /* 0x88cd7 */
 extern char v88cda;                      /* 0x88cda */
 extern char v88cd4;                      /* 0x88cd4 */
 extern char v88cdc;                      /* 0x88cdc */
-extern char kv7b6df;                     /* 0x7b6df */
-#pragma aux kv7b6df "_v7b6df"
-extern char kv7b6e1;                     /* 0x7b6e1 */
-#pragma aux kv7b6e1 "_v7b6e1"
-extern char kv7b6e3;                     /* 0x7b6e3 */
-#pragma aux kv7b6e3 "_v7b6e3"
 extern short w88c46;                     /* 0x88c46 */
 #pragma aux w88c46 "_v88c46"
 extern short v88caa;                     /* 0x88caa */
@@ -941,84 +887,12 @@ extern char *menusongs[];                /* 0x7c648 */
 
 /* ---- startup.c */
 
-extern char *A_voicedata;                /* 0x7eb14 */
-#pragma aux A_voicedata "_voicedata"
-extern char *A_enginedata;               /* 0x7eb10 */
-#pragma aux A_enginedata "_enginedata"
-extern char *A_sfx2data;                 /* 0x7eaec */
-#pragma aux A_sfx2data "_sfx2data"
-extern char *A_gigdata;                  /* 0x7d5c4 */
-#pragma aux A_gigdata "_gigdata"
-extern char *A_sfxdata;                  /* 0x7eae0 */
-#pragma aux A_sfxdata "_sfxdata"
 extern char *A_v7d750;                   /* 0x7d750 */
 #pragma aux A_v7d750 "_v7d750"
-extern char *A_v7d708;                   /* 0x7d708 */
-#pragma aux A_v7d708 "_v7d708"
-extern char *A_map;                      /* 0x7d5fc */
-#pragma aux A_map "_map"
-extern char *A_pal7d848;                 /* 0x7d848 */
-#pragma aux A_pal7d848 "_pal7d848"
-extern char *A_pal7d84c;                 /* 0x7d84c */
-#pragma aux A_pal7d84c "_pal7d84c"
-extern char *A_pal7d850;                 /* 0x7d850 */
-#pragma aux A_pal7d850 "_pal7d850"
-extern char *A_v7d858;                   /* 0x7d858 */
-#pragma aux A_v7d858 "_v7d858"
-extern char *A_screen0;                  /* 0x6a978: screen0, as mem_alloc writes it */
-#pragma aux A_screen0 "_screen0"
-extern char *A_p6a97c;                   /* 0x6a97c */
-#pragma aux A_p6a97c "_p6a97c"
-extern char *A_p6a980;                   /* 0x6a980 */
-#pragma aux A_p6a980 "_screen2"
-extern char *A_icons;                    /* 0x7ea88 */
-#pragma aux A_icons "_icons"
-extern char *A_hogdata;                  /* 0x7d748 */
-#pragma aux A_hogdata "_hogdata"
-extern char *A_crackdata;                /* 0x7eb1c */
-#pragma aux A_crackdata "_crackdata"
-extern char *A_v7eb20;                   /* 0x7eb20 */
-#pragma aux A_v7eb20 "_v7eb20"
-extern char *A_v7d820;                   /* 0x7d820 */
-#pragma aux A_v7d820 "_v7d820"
-extern char *A_v7d710;                   /* 0x7d710 */
-#pragma aux A_v7d710 "_v7d710"
-extern char *A_p7d718;                   /* 0x7d718 */
-#pragma aux A_p7d718 "_p7d718"
-extern char *A_v7d758;                   /* 0x7d758 */
-#pragma aux A_v7d758 "_v7d758"
-extern char *A_v7d85c;                   /* 0x7d85c */
-#pragma aux A_v7d85c "_main_pal"
-extern char *A_wfont;                    /* 0x7d6c0 */
-#pragma aux A_wfont "_wfont"
-extern char *A_ofont;                    /* 0x7d6bc */
-#pragma aux A_ofont "_ofont"
-extern char *A_ofont3;                   /* 0x7d6d4 */
-#pragma aux A_ofont3 "_ofont3"
-extern char *A_anidata;                  /* 0x7ea90 */
-#pragma aux A_anidata "_anidata"
-extern char *A_ofont2;                   /* 0x7ea7c */
-#pragma aux A_ofont2 "_ofont2"
-extern char *A_ajdata;                   /* 0x7d70c */
-#pragma aux A_ajdata "_ajdata"
-extern char *A_pufdata;                  /* 0x7d6c4 */
-#pragma aux A_pufdata "_pufdata"
-extern char *A_handledata;               /* 0x7d6cc */
-#pragma aux A_handledata "_handledata"
-extern char *A_lapdata;                  /* 0x7d834 */
-#pragma aux A_lapdata "_lapdata"
-extern char *A_sparkdata;                /* 0x7eb38 */
-#pragma aux A_sparkdata "_sparkdata"
-extern char *A_genef;                    /* 0x7eb50 */
-#pragma aux A_genef "_genef"
-extern char *A_img7eb5c;                 /* 0x7eb5c */
-#pragma aux A_img7eb5c "_img7eb5c"
-extern char *A_img7eb3c;                 /* 0x7eb3c */
-#pragma aux A_img7eb3c "_img7eb3c"
+extern char *v7d710;                   /* 0x7d710 */
 extern char *A_v7ed14;                   /* 0x7ed14 */
 #pragma aux A_v7ed14 "_v7ed14"
-extern char *A_v7ec98;                   /* 0x7ec98 */
-#pragma aux A_v7ec98 "_v7ec98"
+extern char *v7ec98;                   /* 0x7ec98 */
 extern int v7eb88;                       /* 0x7eb88 */
 extern int v7d62c;                       /* 0x7d62c */
 extern int v7eba4;                       /* 0x7eba4 */

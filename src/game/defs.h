@@ -4,6 +4,14 @@
 #define KEY_ESC 1
 #define KEY_C 0x2e
 
+/* ctl_keys[player][...] */
+#define K_LEFT 0
+#define K_RIGHT 1
+#define K_GO 2
+#define K_FIRE 3
+#define K_BRAKE 4
+#define K_HOP 5
+
 /* keys_out, keys_in: the keys that two linked computers send each other. In a menu */
 #define KEYS_UP 1
 #define KEYS_DOWN 2

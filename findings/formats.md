@@ -413,7 +413,7 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
 `main` 0x35ca4 (0x35e15: `mov eax, 0x6201c`, the literal at 0x6201c) does
 `datfind("WACKY.ING")` + `fread(cfg7ee1c 0x7ee1c, 0x492, 1, datfile)` (0x35e29);
 then it requires `WACKY.CFG` to be exactly **0xada** bytes (`cmp edi, 0xada`
-0x36020) and reads it as `cfg7ee1c` 0x492 + `cfg7b6d8` 0x18 + `cfg77128` 0x630
+0x36020) and reads it as `cfg7ee1c` 0x492 + `ctl_keys` 0x18 + `cfg77128` 0x630
 (freads 0x36041 / 0x36057 / 0x3606d), and requires `word [0x77430] == 0xfa`
 (0x36072; `w77430`, and the shipped `original/WACKY.CFG` has 0xfa there).
 0x492 + 0x18 + 0x630 = 0xada = 2778 = that file's size, and the writer does the
@@ -479,7 +479,7 @@ it creates carries the zeros of its uninitialised data there.
 
 ### the other two config blocks (bytes CONFIRMED, meaning OPEN)
 
-- `cfg7b6d8` 0x18 = 12 words; in the shipped CFG they are BIOS scancodes
+- `ctl_keys` 0x18 = 12 words; in the shipped CFG they are BIOS scancodes
   `4b 4d 38 1d 50 39 20 21 1e 1f 22 23` (Left/Right/Down cursor, Alt, Ctrl,
   space, then D F A S G H). `main` stores its address into `player_keys` (0x35d57),
   `keys_one` (0x35d39), `keytab` (0x35d4d) and `keys_two = 0x7b6e4` = base+0xc
@@ -515,7 +515,7 @@ it creates carries the zeros of its uninitialised data there.
 (LE header at 0x290FC, the same stub), Watcom C/C++32 run-time, "WACKY WHEELS VER
 1.1 setup. Copyright BEAVIS-SOFT 1994". Load it with `tools/le/leparse.py
 original/SETUP.EXE .work/le/setup`; addresses below are its own image's (its
-copies of the three blocks: 0x61708 = `cfg7ee1c`, 0x5e230 = `cfg7b6d8`,
+copies of the three blocks: 0x61708 = `cfg7ee1c`, 0x5e230 = `ctl_keys`,
 0x48100 = `cfg77128`).
 
 - Start (0x196cc): requires WACKY.DAT, honours `APOGEECD` like the game, opens
@@ -542,7 +542,7 @@ copies of the three blocks: 0x61708 = `cfg7ee1c`, 0x5e230 = `cfg7b6d8`,
 | File | Size | What is known |
 |---|---|---|
 | `WACKY.DTT` | 96 | Duck Shoot hall of fame: 4 records of 0x18 = `char name[12]` (space padded), a zero dword, a dword score. Bytes read: SHAUN 16, ANDY 12, NUGGET 8, RUEBEN 6 - exactly the defaults `duckfame_load` 0x35534 writes when the file is missing, and `duckfame_write` 0x35718 writes the same shape (CONFIRMED, both byte-identical rebuilds; literal `WACKY.DTT` at 0x61fb0, used at 0x355a6 and 0x3574a). |
-| `WACKY.CFG` | 2778 | 0xada = the config block `cfg7ee1c` 0x492 + `cfg7b6d8` 0x18 + `cfg77128` 0x630, read at 0x36041/0x36057/0x3606d and written by `save_config` 0x11a38 (MATCH); a wrong size or `w77430 != 0xfa` means "Incorrect Wacky Wheels Config File!" (`src/ww.c:19288-19316`, `main` is a near miss but this block is straight-line). The `WACKY.CFG` literal 0x6208a, the "WACKY.CFG will be written here." text 0x62065. This copy's date is 2018, so it is a runtime artifact of an earlier run, not shipped data (LIKELY, from the mtime alone); its 0x492 block differs from the shipped `WACKY.ING` in 560 bytes - version, sizes and all 24 default records zeroed, save slot 1 (see above). |
+| `WACKY.CFG` | 2778 | 0xada = the config block `cfg7ee1c` 0x492 + `ctl_keys` 0x18 + `cfg77128` 0x630, read at 0x36041/0x36057/0x3606d and written by `save_config` 0x11a38 (MATCH); a wrong size or `w77430 != 0xfa` means "Incorrect Wacky Wheels Config File!" (`src/ww.c:19288-19316`, `main` is a near miss but this block is straight-line). The `WACKY.CFG` literal 0x6208a, the "WACKY.CFG will be written here." text 0x62065. This copy's date is 2018, so it is a runtime artifact of an earlier run, not shipped data (LIKELY, from the mtime alone); its 0x492 block differs from the shipped `WACKY.ING` in 560 bytes - version, sizes and all 24 default records zeroed, save slot 1 (see above). |
 | `WACKY1.HI` | 6624 | Score book of save slot n = `engine`: **six rows of 0x450**, loaded at `tbl77758 + 0x450` (0x35b4d) by `records_load` 0x357ac and rewritten by `scores_write` 0x3542c (0x35512) - both byte-identical rebuilds, so the name construction is pinned: `savedir` 0x7c158 (0x357bc) + `"WACKY"` 0x61f9c + `itoa(n,10)` + `".HI"` 0x61fac, which is the tail of the pooled literal `"UPG.HI"` 0x61fa9 (byte dump of the pool 0x61f90-0x61fcf: `"WACKY"`, `".TIM"` 0x61fa4, `"UPG.HI"`, `"WACKY.DTT"` 0x61fb0, `" YWAC"`, `".OTT"` 0x61fbf, `"T P.HTT"` 0x61fc4). The shipped copy is byte-identical to the DAT entry `WAC1.HTT` (6624 bytes at file offset 7750632; `WAC2.HTT` 7757256 equals it too), 144 filler records - name "KNOCK ME OFF!", stamp "01 SEP 1994" (findings/scores.md). |
 | `WACKY1.TIM` | 3600 | The same slot's time-trial book: `trial70730` = 30 * 0x78 (`struct trialrec`, 0xe10) via `records_load` (`.TIM` 0x61fa4, the DAT fallback `WAC<n>.OTT` at 7743432/7747032) and `trial_write` 0x35324; 0xe10 = 30 * 0x78 and the shipped bytes are `struct trialrec` field for
 field (`src/ww.c:15797`: four 20-byte lap names at +0/+0x14/+0x28/+0x3c, the four lap times as

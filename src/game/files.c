@@ -354,9 +354,9 @@ int wait_input(short mode)
             return 1;
         if (key_select)
             return 0;
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            while (key88ccd)
+            while (key_f10)
                 ;
         }
         if (btn_go || btn_fire || btn_brake || btn_hop)
@@ -590,7 +590,7 @@ void data_load(void)
     readdat_in(v7d708, 0x18f00);
     datfind("GIG.MOV");
     fread(&v88b80, 2, 1, datfile);
-    fread(arr7b548, v88b80 * 4 + 4, 1, datfile);
+    fread(((char *)gig7b548), v88b80 * 4 + 4, 1, datfile);
     kartsets_load(1);
 }
 

@@ -38,14 +38,14 @@ void classes_menu(void)
             if (escaped)
                 return;
             if (race_class == 5) {           /* KID MODE: what the mode does, then drive as AMATEUR */
-                strcpy(&str7c854[0], " THIS MODE IS FOR YOUNG CHILDREN ");
-                strcpy(&str7c854[0x3c], " WHO MAY EXPERIENCE DIFFICULTY   ");
-                strcpy(&str7c854[0x78], " CONTROLLING THE CARS.           ");
-                strcpy(&str7c854[0xb4], "                                 ");
-                strcpy(&str7c854[0xf0], " THE CHILD ONLY HAS TO STEER THE ");
-                strcpy(&str7c854[0x12c], " VEHICLE IN THIS MODE AND DOES   ");
-                strcpy(&str7c854[0x168], " NOT NEED TO ACCELERATE AS THE   ");
-                strcpy(&str7c854[0x1a4], " COMPUTER FIXES THE SPEED OF THE ");
+                strcpy(&netstats[1][0], " THIS MODE IS FOR YOUNG CHILDREN ");
+                strcpy(&netstats[1][0x3c], " WHO MAY EXPERIENCE DIFFICULTY   ");
+                strcpy(&netstats[1][0x78], " CONTROLLING THE CARS.           ");
+                strcpy(&netstats[1][0xb4], "                                 ");
+                strcpy(&netstats[1][0xf0], " THE CHILD ONLY HAS TO STEER THE ");
+                strcpy(&netstats[1][0x12c], " VEHICLE IN THIS MODE AND DOES   ");
+                strcpy(&netstats[1][0x168], " NOT NEED TO ACCELERATE AS THE   ");
+                strcpy(&netstats[1][0x1a4], " COMPUTER FIXES THE SPEED OF THE ");
                 race_class = 1;
                 kid_mode = 1;
                 if (nrows)
@@ -53,7 +53,7 @@ void classes_menu(void)
                 two = 9;
                 if (nrows)
                     ;
-                strcpy(&str7c854[0x1e0], " CAR.                            ");
+                strcpy(&netstats[1][0x1e0], " CAR.                            ");
                 showlines(two, 1, 0);
                 if (escaped)
                     return;
@@ -411,7 +411,7 @@ nameframe:
             short ry = yrow134;
 
             for (j = 1; j <= 2; j++) {
-                wtext(col0x - 1, ry, menu_rows_v[j], 1);
+                wtext(col0x - 1, ry, menu_rows[j], 1);
                 ry += 0xc;
             }
         }
@@ -481,9 +481,9 @@ input:
             btn_go = 1;
         if (key_select != 0)
             btn_go = 1;
-        if ((&v7b6d9)[12 * i] != 0)
+        if ((&ctl_keys[0][K_LEFT].down)[12 * i] != 0)
             ctl_left = 1;
-        if ((&v7b6db)[12 * i] != 0)
+        if ((&ctl_keys[0][K_RIGHT].down)[12 * i] != 0)
             ctl_right = 1;
         v88cec = (last_scan == 1);
         if (cur_player == 1 && car == v88c68) {     /* 0x1abf4: not this player's turn to pick */
@@ -565,7 +565,7 @@ input:
         short ry = yrow138;
 
         for (j = 1; j <= 2; j++) {
-            wtext(col0x - 1, ry, menu_rows_v[j], 0);
+            wtext(col0x - 1, ry, menu_rows[j], 0);
             ry += 0xc;
         }
     }
@@ -692,15 +692,15 @@ input_clear1();
             if (cfg7712c == 0)
                 btn_go = btn_brake;
             else
-                btn_go = v7b6df[12 * cur_player];
+                btn_go = ctl_keys[cur_player][K_FIRE].down;
         }
         if (btn_fire != 0)
             btn_go = 1;
         if (key_select != 0)
             btn_go = 1;
-        if ((&v7b6d9)[12 * i] != 0)
+        if ((&ctl_keys[0][K_LEFT].down)[12 * i] != 0)
             ctl_left = 1;
-        if ((&v7b6db)[12 * i] != 0)
+        if ((&ctl_keys[0][K_RIGHT].down)[12 * i] != 0)
             ctl_right = 1;
         v88cec = (last_scan == 1);
         btn_hop = (last_scan == 0x3b);
@@ -880,7 +880,7 @@ animframe:
         short ry = yrow13c;
 
         for (j = 1; j <= 2; j++) {
-            wtext(col0x - 1, ry, menu_rows_v[j], 0);
+            wtext(col0x - 1, ry, menu_rows[j], 0);
             ry += 0xc;
         }
     }
@@ -960,7 +960,7 @@ animframe:
             if (escaped == 0) {
                 ok = shoot_out;
                 if (ok == 0)
-                    ok = duck_shoot_s;
+                    ok = duck_shoot;
                 zones_menu(FOR_RACE, ok);
             }
         }

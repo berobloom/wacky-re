@@ -22,25 +22,25 @@ void digger_load(void)
 
     for (i = 0; i <= 7; i++)
         if (i != myplayer) {
-            iv7ec70 = i;
+            i7ec70 = i;
             break;
         }
     for (i = 0; i <= 7; i++)
-        if (i != myplayer && i != iv7ec70) {
-            iv7ec6c = i;
+        if (i != myplayer && i != i7ec70) {
+            i7ec6c = i;
             break;
         }
-    p = v7d708 + iv7ec70 * 0x31e0;
+    p = v7d708 + i7ec70 * 0x31e0;
     datfind("DIGGER.SP");
     fread(p, 0x2140, 1, datfile);
     for (i = 0; i < 8; i++) {
-        faces[iv7ec70].img[i] = p;
+        faces[i7ec70].img[i] = p;
         p += 0x428;
     }
-    p = v7d708 + iv7ec6c * 0x31e0;
+    p = v7d708 + i7ec6c * 0x31e0;
     fread(p, 0x2140, 1, datfile);
     for (i = 0; i < 8; i++) {
-        faces[iv7ec6c].img[i] = p;
+        faces[i7ec6c].img[i] = p;
         p += 0x428;
     }
 }
@@ -151,7 +151,7 @@ void kbd_on(void)
 void kbd_off(void)
 {
     key_select = 0;
-    key88ccd = 0;
+    key_f10 = 0;
     v88cd9 = 0;
     v88ce2 = 0;
     v88cd7 = 0;
@@ -162,18 +162,18 @@ void kbd_off(void)
     key_down = 0;
     key88cd1 = 0;
     v88ce1 = 0;
-    v7b6d9 = 0;
-    v7b6db = 0;
-    v7b6dd = 0;
-    kv7b6df = 0;
-    kv7b6e1 = 0;
-    kv7b6e3 = 0;
-    v7b6e5 = 0;
-    v7b6e7 = 0;
-    v7b6e9 = 0;
-    v7b6eb = 0;
-    v7b6ed = 0;
-    v7b6ef = 0;
+    ctl_keys[0][K_LEFT].down = 0;
+    ctl_keys[0][K_RIGHT].down = 0;
+    ctl_keys[0][K_GO].down = 0;
+    ctl_keys[0][K_FIRE].down = 0;
+    ctl_keys[0][K_BRAKE].down = 0;
+    ctl_keys[0][K_HOP].down = 0;
+    ctl_keys[1][K_LEFT].down = 0;
+    ctl_keys[1][K_RIGHT].down = 0;
+    ctl_keys[1][K_GO].down = 0;
+    ctl_keys[1][K_FIRE].down = 0;
+    ctl_keys[1][K_BRAKE].down = 0;
+    ctl_keys[1][K_HOP].down = 0;
 }
 
 /* ---- 0x32c50, 71 bytes (no direct caller found): gives int 9 back (DOS 0x2509 with

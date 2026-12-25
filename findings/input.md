@@ -27,14 +27,14 @@ calls it `aborted` / `last_scan`). The joystick is polled, not interrupt-driven:
     `key_down` 0x88cd2; each then also goes through the table. F10 0x44 -> `key_f10` 0x88ccd and
     skips the table;
   - the table: 12 byte pairs at `[keytab]` (0x7d990 holds the pointer); for every pair whose first
-    byte is the scancode, the second byte = the state. `main` sets `keytab = cfg7b6d8` (0x35d4d):
+    byte is the scancode, the second byte = the state. `main` sets `keytab = ctl_keys` (0x35d4d):
     the WACKY.CFG key map, six slots per player (steer left, steer right, accelerate, fire, brake,
     hand-brake), so the high byte of each slot is that control's live state (findings/formats.md);
   - installed by `kbd_on` 0x32b14 (src/ww.c, int 21h 0x3509 saves the old vector, 0x2509 sets
     `kbd_isr`); `kbd_off` clears every key byte first;
   - at the end the raw byte (with its release bit) goes to `last_scan` 0x88cd0, then `iretd`.
 - CONFIRMED (code 0x377ae, `buttons_poll`): `btn_go`/`42`/`44`/`46` = the live state bytes of
-  player one's accelerate/fire/brake/hand-brake slots (`[player_keys]` = `cfg7b6d8` too, +5/+7/+9/+11);
+  player one's accelerate/fire/brake/hand-brake slots (`[player_keys]` = `ctl_keys` too, +5/+7/+9/+11);
   when a joystick is present (`joyfound` != 1) a pressed game-port button 1-4 (0x201 bits 4-7 low)
   also sets them.
 - CONFIRMED (code 0x3784b `joy_poll` + src/ww.c `ctl_setup` 0x14b00): the joystick is timed, not

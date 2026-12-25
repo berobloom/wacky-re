@@ -95,7 +95,7 @@ void sprites_load(void)
     lp7d804 = p;
     datfind("SPRITE.ATR");
     readdat(&nsprattr, 2);
-    readdat(sprattr, nsprattr * 40);
+    readdat(((char *)attrs), nsprattr * 40);
     p = wfont;
     for (i = 0; i < 42; i++) {
         sp6a888[i] = p;
@@ -126,19 +126,19 @@ void sprites_load(void)
         sp7c800[i] = p;
         p += 0x284;
     }
-    gn7eb24 = p;
+    flags7eb24[0] = p;
     p += 0xC3;
     gn7eb28 = p;
     p += 0xC3;
     gn7eb2c = p;
     p += 0xC3;
-    gn7eb40 = p;
+    lights[0] = p;
     p += 0x428;
     gn7eb44 = p;
     p += 0x428;
     gn7eb48 = p;
     p += 0x428;
-    gn7c7f0 = p;
+    gnspr[0] = p;
     p += 0x428;
     gn7c7f4 = p;
     p += 0x428;
@@ -316,8 +316,8 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             sprptr = faces[ents[i].id].img[ents[i].frame];
         } else {
             id = ents[i].id;
-            sprptr = ((struct attr *)sprattr)[id].data
-                + ((struct attr *)sprattr)[id].w * ((struct attr *)sprattr)[id].h * ents[i].frame;
+            sprptr = ((struct attr *)((char *)attrs))[id].data
+                + ((struct attr *)((char *)attrs))[id].w * ((struct attr *)((char *)attrs))[id].h * ents[i].frame;
         }
         if (a) {
             if (++ents[i].shown > 1) {
@@ -330,7 +330,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                             ents[i].frame = 7;
                     }
                 } else {
-                    if (++ents[i].frame == ((struct attr *)sprattr)[id].nframes)
+                    if (++ents[i].frame == ((struct attr *)((char *)attrs))[id].nframes)
                         ents[i].frame = 0;
                 }
                 ents[i].shown = 0;
@@ -352,8 +352,8 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                 spr_x += 0x13;
                 spr_y += 0xE;
             } else {
-                spr_x += ((struct attr *)sprattr)[id].w >> 1;
-                spr_y += ((struct attr *)sprattr)[id].h >> 1;
+                spr_x += ((struct attr *)((char *)attrs))[id].w >> 1;
+                spr_y += ((struct attr *)((char *)attrs))[id].h >> 1;
             }
             spr_y -= spr_h >> 1;
             spr_x -= spr_w >> 1;
@@ -364,8 +364,8 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                 spr_w = 0x26;
                 spr_h = 0x1C;
             } else {
-                spr_w = ((struct attr *)sprattr)[id].w;
-                spr_h = ((struct attr *)sprattr)[id].h;
+                spr_w = ((struct attr *)((char *)attrs))[id].w;
+                spr_h = ((struct attr *)((char *)attrs))[id].h;
             }
             spr_draw();
         }

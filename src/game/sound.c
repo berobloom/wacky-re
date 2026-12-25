@@ -112,7 +112,7 @@ int save_config(short keep)
     if (keep && cfg7ee2a)
         cfg7ee2a = 0;
     fwrite(cfg7ee1c, 0x492, 1, f);
-    fwrite(cfg7b6d8, 0x18, 1, f);
+    fwrite(ctl_keys, 0x18, 1, f);
     fwrite(cfg77128, 0x630, 1, f);
     fclose(f);
     return 1;
@@ -123,11 +123,11 @@ int save_ctl(void)
     if (two_race) {
         ctl775cc = two_race;
         ctl775d8 = engine;
-        ctl77558 = 1;
+        saved_games[1].on = 1;
         ctl775dc = cup_offset;
     } else {
         ctl775d6 = engine;
-        ctl774e4 = 1;
+        saved_games[0].on = 1;
         ctl775da = cup_offset;
     }
     return save_config(0);

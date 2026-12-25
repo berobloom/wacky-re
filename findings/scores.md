@@ -105,7 +105,7 @@ car-select chain and the name entry.
   (0x1692c, after `records_load`): the engine choice -
   1 = " FAST 12 HP ENGINES " (0x60534), 2 = " SLOW 6 HP ENGINES  " (0x6054c), read from
   `menu(2, 0, 0, 0x4e)` at 0x168d2. KID MODE (`kid_mode != 0`, set by `classes_menu` 0x1a054) forces
-  2 at 0x16848 and skips the menu; `engines_menu(3)` (0x1fede, after the `cfgs[]` setup restore in
+  2 at 0x16848 and skips the menu; `engines_menu(3)` (0x1fede, after the `saved_games[]` setup restore in
   `main_menu`) takes 0x1685f's `movsx edx,[0x7ee5a]` and reloads the current slot with no menu. So
   **the save slot is the engine setting**: each setting owns one `WACKY<n>.HI` score book and one
   `WACKY<n>.TIM` trial book, and `fn_1d704`'s box title says " 12 HP" / " 6 HP" off `records_engine` for

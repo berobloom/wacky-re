@@ -167,9 +167,9 @@ void volume_menu(void)
         sprptr = gn7eae4;
         spr_draw();                 /* 0x1ec64 */
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            while (key88ccd)
+            while (key_f10)
                 ;
         }
         if (page_draw == 0)
@@ -367,9 +367,9 @@ void credits_screen(void)
             spr_x = x;
             spr_draw();             /* 0x1f121 */
             page_show();
-            if (key88ccd) {
+            if (key_f10) {
                 screenshot();
-                while (key88ccd)
+                while (key_f10)
                     ;
             }
             if (page_draw == 0)
@@ -436,9 +436,9 @@ void credits_screen(void)
             spr_h = 0x1c;
             spr_draw();
             page_show();
-            if (key88ccd) {
+            if (key_f10) {
                 screenshot();
-                while (key88ccd)
+                while (key_f10)
                     ;
             }
             while (ticks <= 12)
@@ -597,7 +597,7 @@ void main_menu_names(void)
 }
 
 /* ---- 0x1f858-0x2130c, 0x1ab5 bytes: the main menu dispatcher (no callers in the code: entered from
- * the game's main loop setup). Loops forever around menu(9): 1 one player (cfgs[] restore, cars, the
+ * the game's main loop setup). Loops forever around menu(9): 1 one player (saved_games[] restore, cars, the
  * race loop), 3 two player, 4 the shoot-out (voices on), 5 the link (modem/serial, phonebook, SYNC and
  * version check), 6 options (detail, volumes, race-screen toggles), 7 info (ordering, instructions,
  * famous drivers, credits), 8 the demo, 9 return (the jump table sends 9 to engines_menu's identical
@@ -734,9 +734,9 @@ void main_menu(void)
             w88c98 = 0;
             if (netgame == 0) {
                 if (two_race) {
-                    if (cfgs[1].on)
+                    if (saved_games[1].on)
                         w88c98 = 2;
-                } else if (cfgs[0].on)
+                } else if (saved_games[0].on)
                     w88c98 = 1;
             }
             if (w88c98) {
@@ -750,7 +750,7 @@ void main_menu(void)
                 pcx_skip = 0;
                 FADE(d2);
                 if (menu_choice == 2) {
-                    cfgs[w88c98 - 1].on = 0;
+                    saved_games[w88c98 - 1].on = 0;
                     w88c98 = 0;
                 }
             }
@@ -787,22 +787,22 @@ void main_menu(void)
                     engine = ctl775d8;
                     cup_offset = ctl775dc;
                 }
-                myplayer = cfgs[escaped].myplayer;
-                v88c6a = cfgs[escaped].f08;
-                nlaps = cfgs[escaped].laps;
-                race_class = cfgs[escaped].f10;
-                race_cup = cfgs[escaped].f14;
-                v88b88 = cfgs[escaped].f18;
+                myplayer = saved_games[escaped].myplayer;
+                v88c6a = saved_games[escaped].other;
+                nlaps = saved_games[escaped].laps;
+                race_class = saved_games[escaped].cls;
+                race_cup = saved_games[escaped].cup;
+                v88b88 = saved_games[escaped].track;
                 for (i = 0; i <= 7; i++) {
-                    players[i].points = cfgs[escaped].f1c[i];
-                    v70720[i] = cfgs[escaped].f3c[i];
+                    players[i].points = saved_games[escaped].points[i];
+                    v70720[i] = saved_games[escaped].seats[i];
                 }
-                karts[0].ammo = cfgs[escaped].f5c;
-                karts[0].weapon = cfgs[escaped].f60;
-                karts[0].wins = cfgs[escaped].f64;
-                karts[1].ammo = cfgs[escaped].f68;
-                karts[1].weapon = cfgs[escaped].f6c;
-                karts[1].wins = cfgs[escaped].f70;
+                karts[0].ammo = saved_games[escaped].ammo0;
+                karts[0].weapon = saved_games[escaped].weapon0;
+                karts[0].wins = saved_games[escaped].wins0;
+                karts[1].ammo = saved_games[escaped].ammo1;
+                karts[1].weapon = saved_games[escaped].weapon1;
+                karts[1].wins = saved_games[escaped].wins1;
                 escaped = 0;
                 engines_menu(FOR_SAVED);
             }
@@ -1172,10 +1172,10 @@ void main_menu(void)
                 if (keys_in < edition)
                     link_edition = keys_in;
                 if (a) {
-                    strcpy(str7c854, " TWO DIFFERENT VERSIONS ARE    ");
-                    strcpy(str7c890, " PLAYING. THE GAME WILL SWITCH ");
-                    strcpy(str7c8cc, " TO THE LOWER VERSION WHICH IS ");
-                    strcpy(str7c908, "                               ");
+                    strcpy(netstats[1], " TWO DIFFERENT VERSIONS ARE    ");
+                    strcpy(netstats[2], " PLAYING. THE GAME WILL SWITCH ");
+                    strcpy(netstats[3], " TO THE LOWER VERSION WHICH IS ");
+                    strcpy(netstats[4], "                               ");
                     if (link_edition == 1)
                         strcpy(str7c944, " A SHAREWARE VERSION           ");
                     if (link_edition == 2)

@@ -46,7 +46,7 @@ int center_y(int h)
 void wait_ticks3(void)
 {
     ticks3 = 0;
-    while (ticks3 < v7edbc)
+    while (ticks3 < comdelay)
         ;
 }
 
@@ -64,8 +64,8 @@ void wait_or_key(int n)
     ticks = 0;
     ticks2 = 0;
     do {
-        if (last_scan == 1 && v7ebc0) {
-            v7ebb0 = 1;
+        if (last_scan == 1 && connected) {
+            sendfail = 1;
             break;
         }
     } while (n > ticks);

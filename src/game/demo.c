@@ -8,9 +8,9 @@
 void demo_start(void)
 {
     if (v7d998 == 1) {
-        strcpy((char *)lit7d7b8, (char *)lit7d770);
-        strcat((char *)lit7d7b8, ".MAC");
-        v7eb68 = fopen((char *)lit7d7b8, "wb");
+        strcpy((char *)str7d7b8, (char *)str7d770);
+        strcat((char *)str7d7b8, ".MAC");
+        v7eb68 = fopen((char *)str7d7b8, "wb");
         return;
     }
     v7d994 = 0;
@@ -348,10 +348,10 @@ void trial_book(int a, int b, int show)
             spr_draw();
         }
         page_show();
-        if (key88ccd) {
+        if (key_f10) {
             screenshot();
-            if (key88ccd)
-                while (key88ccd)
+            if (key_f10)
+                while (key_f10)
                     ;
         }
         if (first) {
@@ -407,10 +407,10 @@ void trial_book(int a, int b, int show)
                 done = 1;
                 v88cec = 1;
             }
-            if (key88ccd) {
+            if (key_f10) {
                 screenshot();
-                if (key88ccd)
-                    while (key88ccd)
+                if (key_f10)
+                    while (key_f10)
                         ;
             }
             if (btn_go || btn_fire || btn_brake || btn_hop)
@@ -425,10 +425,10 @@ void trial_book(int a, int b, int show)
     fade_out(pal7d850);
     page_draw = 0;
     page_show();
-    if (key88ccd) {
+    if (key_f10) {
         screenshot();
-        if (key88ccd)
-            while (key88ccd)
+        if (key_f10)
+            while (key_f10)
                 ;
     }
 }
