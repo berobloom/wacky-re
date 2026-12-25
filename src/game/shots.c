@@ -31,7 +31,7 @@ void bump_turn(void)
     v88bf4 = 0;
 }
 
-/* ---- 0x2d4fc, 73 bytes: clears cars[0..1].f02/f04 and every shot's live flag f04 (caller
+/* ---- 0x2d4fc, 73 bytes: clears karts[0..1].f12/f04 and every shot's live flag f04 (caller
  * 0x300fb); v7d874 is left past the table.
  * MATCH (iter 94): the shot pointer is the global v7d874 walked in place - there is no local for it,
  * and the game's EBX is the compiler's cached global (`mov ebx,0x7f2b0` 0x2d4fe, one store
@@ -42,8 +42,8 @@ void shots_clear(void)
 
     v7d874 = shots;
     for (i = 0; i <= 1; i++) {
-        cars[i].f02 = 0;
-        cars[i].f04 = 0;
+        karts[i].f12 = 0;
+        karts[i].f14 = 0;
     }
     for (i = 0; i <= 0x3c; i++) {
         (v7d874++)->f04 = 0;
@@ -98,22 +98,22 @@ void gig_sound2(int i)
 {
     int n;
 
-    n = cars[i].fb0;
+    n = karts[i].fc0;
     n--;
-    cars[i].fc8 = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
-    if (cars[i].fc8 > 0)
-        cars[i].fcc = 1;
+    karts[i].fd8 = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
+    if (karts[i].fd8 > 0)
+        karts[i].fdc = 1;
 }
 
 void car_finished(int i)
 {
     int n;
 
-    n = cars[i].fdc;
+    n = karts[i].fec;
     n--;
-    cars[i].fec = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
-    if (cars[i].fec > 0)
-        cars[i].ff0 = 1;
+    karts[i].ffc = FX_PlayVOC(gigs[n], 0, sfxvol, sfxvol, sfxvol, 0x22, 0);
+    if (karts[i].ffc > 0)
+        karts[i].f100 = 1;
 }
 
 /* ---- 0x2d6d0, 634 bytes: the human kart's special buttons (callers in 0x30aae). Outside race

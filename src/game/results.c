@@ -219,7 +219,7 @@ void duck_screen(int after)
 }
 
 /* ---- 0x2bbd8, 1045 bytes: the two-player overall winner on ORDER.PCX (caller 0x31468 in
- * 0x30aae): the scores cars[0/1].fc0 capped at hits_target; the higher one (myplayer for car 0,
+ * 0x30aae): the scores karts[0/1].fd0 capped at hits_target; the higher one (myplayer for car 0,
  * v88c6a for car 1) IS THE OVERALL WINNER! with the face, or YOU HAVE BOTH DRAWN! with both.
  * PRESS FIRE (the net second player waits for player one); in a net game the fire is
  * exchanged with net_key (player one sends 1), EXCESSIVE ERRORS! on failure. */
@@ -243,12 +243,12 @@ void overall_winner(void)
     pcx_blit();
     page_draw = 0;
     for (i = 0; i < 2; i++) {
-        if (cars[i].fc0 > hits_target)
-            cars[i].fc0 = hits_target;
+        if (karts[i].fd0 > hits_target)
+            karts[i].fd0 = hits_target;
     }
-    if (cars[0].fc0 == cars[1].fc0)
+    if (karts[0].fd0 == karts[1].fd0)
         w = 0xff;
-    else if (cars[0].fc0 > cars[1].fc0)
+    else if (karts[0].fd0 > karts[1].fd0)
         w = myplayer;
     else
         w = v88c6a;

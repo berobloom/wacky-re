@@ -123,9 +123,9 @@ void net_end(int ok)
     net88c22 = 0;
     netgame = 0;
     linked = 0;
-    cars[0].fd0 = net7ed64;
+    karts[0].fe0 = net7ed64;
     net_error = 0;
-    cars[1].fd0 = net7ed68;
+    karts[1].fe0 = net7ed68;
     if (musicpaused) {
         musicpaused = 0;
         music_resume();

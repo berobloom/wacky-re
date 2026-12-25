@@ -241,12 +241,12 @@ void race_frame2(void)
         for (v88b72 = 0; v88b72 <= 1; v88b72++) {
             if (v88b72 == 1)
                 spr_y -= p2offset * 0x50;
-            if (cars[v88b72].f04) {
+            if (karts[v88b72].f14) {
                 if (av7eb80[v88b72] && v88bde)
                     band_mirror();
-                u = *(int *)((char *)&cars[v88b72] + 0x7a);
+                u = *(int *)((char *)&karts[v88b72] + 0x8a);
                 if (ticks2 - u >= 0x12c)
-                    cars[v88b72].f04 = 0;
+                    karts[v88b72].f14 = 0;
             }
         }
     }
@@ -378,18 +378,18 @@ void race_run(void)
             rsave774e8[k].f1e[j] = players[j].f1e;
             rsave774e8[k].seat[j] = v70720[j];
         }
-        rsave774e8[k].f5a0 = cars[0].f5a;
-        rsave774e8[k].face0 = cars[0].face;
-        rsave774e8[k].hits0 = cars[0].fc0;
-        rsave774e8[k].f5a1 = cars[1].f5a;
-        rsave774e8[k].face1 = cars[1].face;
-        rsave774e8[k].hits1 = cars[1].fc0;
+        rsave774e8[k].f5a0 = karts[0].f6a;
+        rsave774e8[k].face0 = karts[0].face;
+        rsave774e8[k].hits0 = karts[0].fd0;
+        rsave774e8[k].f5a1 = karts[1].f6a;
+        rsave774e8[k].face1 = karts[1].face;
+        rsave774e8[k].hits1 = karts[1].fd0;
     }
 restart:
     if (v7d998) {
         for (i = 0; i <= 1; i++) {
-            cars[i].f5a = 0;
-            cars[i].face = 0;
+            karts[i].f6a = 0;
+            karts[i].face = 0;
         }
     }
     if (v88ca8) {
@@ -433,25 +433,25 @@ restart:
     v88c42 = 0;
     track_setup_x();
     if (nplayers > 1) {
-        karts[0].fac = 8;
-        karts[1].fac = 8;
+        karts[0].place = 8;
+        karts[1].place = 8;
     } else {
-        karts[0].fac = 1;
-        karts[1].fac = 1;
+        karts[0].place = 1;
+        karts[1].place = 1;
     }
     for (v88b72 = 0; v88b72 <= 0x17; v88b72++) {
         if (shoot_out || two_race || duck_shoot) {
-            cars[v88b72].f5a = 0;
-            cars[v88b72].face = 0;
+            karts[v88b72].f6a = 0;
+            karts[v88b72].face = 0;
         }
         karts[v88b72].f86 = -1;
-        karts[v88b72].f2e = 0;
-        *(int *)&karts[v88b72].f2a = 0;
+        karts[v88b72].score2 = 0;
+        karts[v88b72].score = 0;
         karts[v88b72].fa2 = 0;
         karts[v88b72].fb4 = 0;
-        karts[v88b72].fb2 = 0;
+        karts[v88b72].lap = 0;
         karts[v88b72].fe4 = 0;
-        karts[v88b72].fb0 = 0;
+        karts[v88b72].backward = 0;
         karts[v88b72].fa6 = 0;
         karts[v88b72].fa8 = 0;
         karts[v88b72].fa4 = 0;
@@ -583,8 +583,8 @@ probe_x = v88ca2 + vec_kx;
             music_start(v7eb00, 1);
     }
     for (v88b72 = 0; v88b72 <= 1; v88b72++)
-        if ((karts[v88b72].fe0 & 4) || (karts[v88b72].fe0 & 0x10) || (karts[v88b72].fe0 & 8))
-            cars[v88b72].f5a = 0x63;
+        if ((*(unsigned char *)&karts[v88b72].fe0 & 4) || (*(unsigned char *)&karts[v88b72].fe0 & 0x10) || (*(unsigned char *)&karts[v88b72].fe0 & 8))
+            karts[v88b72].f6a = 0x63;
     frame_draw();
     if (v7d998 && first) {
         first = 0;
@@ -680,7 +680,7 @@ if (i) ;
         surface_at();
         v88b68 = probe_x;
         v88b6a = probe_y;
-        curkart->fae = map_at(v88b68, v88b6a);
+        curkart->lastcell = map_at(v88b68, v88b6a);
         curkart->f36 = surfs[surf_class].f120;
         curkart->f3a = surfs[surf_class].f124;
         curkart->f6e = -1;
@@ -705,7 +705,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     surface_at();
     v88b68 = probe_x;
     v88b6a = probe_y;
-    curkart->fae = map_at(v88b68, v88b6a);
+    curkart->lastcell = map_at(v88b68, v88b6a);
     curkart->f36 = surfs[surf_class].f120;
     curkart->f3a = surfs[surf_class].f124;
     curkart->f6e = -1;
@@ -729,7 +729,7 @@ players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
 }
     }
     for (v88b72 = 0; v88b72 <= 1; v88b72++)
-        karts[v88b72].fb2 = 0;
+        karts[v88b72].lap = 0;
     curkart = kart7d5c0;
     for (v88b72 = 0; v88b72 <= 1; v88b72++) {
         cur_player = v88b72;
@@ -770,7 +770,7 @@ players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
     if (netgame)
         v7ea5c = 0xc;
     for (k = 0; k < 2; k++)
-        cars[k].sndhandle = -1;
+        karts[k].sndhandle = -1;
     engine_start();
     v88ca8 = 0;
     ticks = 0;
@@ -882,16 +882,16 @@ if (i) ;
                 if (two_race)
                     goto restart;
                 if (karts[0].f7e)
-                    cars[1].fc0++;
+                    karts[1].fd0++;
                 if (karts[1].f7e)
-                    cars[0].fc0++;
-                if (cars[0].fc0 >= hits_target || cars[1].fc0 >= hits_target)
+                    karts[0].fd0++;
+                if (karts[0].fd0 >= hits_target || karts[1].fd0 >= hits_target)
                     crash = 2;
                 if (crash == 2) {
                     voices_reset();
                     overall_winner();
                     for (k = 0; k < 2; k++)
-                        cars[k].fc0 = 0;
+                        karts[k].fd0 = 0;
                     goto out;
                 }
                 karts[0].f6c = 3;
@@ -911,7 +911,7 @@ if (i) ;
             goto out;
         goto restart;
     }
-    if (two_race && (karts[0].fb2 == nlaps + 1 || karts[1].fb2 == nlaps + 1)) {
+    if (two_race && (karts[0].lap == nlaps + 1 || karts[1].lap == nlaps + 1)) {
         if (v88b88 == 5)
             w88c08 = 0;
         else
@@ -921,12 +921,12 @@ if (i) ;
         v7d854 = v7d858;
         voices_reset();
         for (v88b72 = 0; v88b72 <= nplayers; v88b72++)
-            players[v88b72].f1e +=(karts[v88b72].fac + 9) - (karts[v88b72].fac + karts[v88b72].fac);
+            players[v88b72].f1e +=(karts[v88b72].place + 9) - (karts[v88b72].place + karts[v88b72].place);
         v7ec80 = 0;
         race_results();
         return;
     }
-    if (curkart->fb2 == nlaps + 1 && !v88c3c && !v88c42 && !two_race) {
+    if (curkart->lap == nlaps + 1 && !v88c3c && !v88c42 && !two_race) {
         if (race_class == 4) {
             v7eccc = 0;
             for (v88c3c = 0; v88c3c <= 5; v88c3c++)

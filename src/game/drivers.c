@@ -262,7 +262,7 @@ void hit_timer(void)
  * single-player races only (not split screen, net voices or kid_mode). From place 4 on, while
  * v7d800->f04 is not 0 or 1: a kart more than 7 - n + v7ece0 behind karts[0] (f2e) goes to state
  * 3 with f0e 0x7d00 and speed f0a = tbl7e730[v88b84] + 0x10/0x1c/0x24/0x28 for places 4..7; a
- * close one leaves state 3 for 2. From place 5 on, curkart->fac 1..3 adds to v88c24.
+ * close one leaves state 3 for 2. From place 5 on, curkart->place 1..3 adds to v88c24.
  * Written on v88c24 directly: the game holds it in CX for the whole function (and our build does
  * the same); d is an int (movsx load).
  * differs (near-miss, 1 real block): after `f0a = d` the game reloads `mov cx,[ebx+0xa]` for
@@ -277,7 +277,7 @@ void kart_catchup(int n)
     int gap, d;
 
     if (!two_race && !duck_shoot && !kid_mode) {
-        gap = karts[0].f2e - karts[n].f2e;
+        gap = karts[0].score2 - karts[n].score2;
         if (n >= 4 && v7d800->f04 != 1 && 0 != v7d800->f04) {
             if (7 - n + v7ece0 <= gap) {
                 if (v7d800->f04 != 3) {
@@ -303,8 +303,8 @@ void kart_catchup(int n)
                 }
             } else if (v7d800->f04 == 3)
                 v7d800->f04 = 2;
-            if (n >= 5 && curkart->fac <= 3) {
-                switch (curkart->fac) {
+            if (n >= 5 && curkart->place <= 3) {
+                switch (curkart->place) {
                 case 1:
                     if (n == 7)
                         v88c24 += 5;
@@ -375,7 +375,7 @@ void cpu_drive(void)
                     kart_catchup(v88b72);
                     break;
                 case 3:
-                    gap = karts[0].f2e - karts[v88b72].f2e;
+                    gap = karts[0].score2 - karts[v88b72].score2;
                     v88c24 = v7d800->f0a;
                     if (--v7d800->f0e <= 0 || gap <= 7 - v88b72 + v7ece0)
                         v7d800->f04 = 2;

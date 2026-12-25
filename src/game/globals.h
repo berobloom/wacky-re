@@ -62,7 +62,6 @@ extern int sfxvol;                       /* 0x7d890 */
 extern int enginevol;                    /* 0x774da */
 extern short shoot_out;                  /* 0x88be2: the game is TWO PLAYER SHOOT OUT (main_menu, row 3) */
 extern short two_race;                   /* 0x88bdc: a race for two players, on one computer or two: 1 head to head, 2 with all cars */
-extern struct car cars[8];               /* 0x68420 */
 extern char *sfx2data;                   /* 0x7eaec */
 extern char pathext[];                   /* 0x80adc */
 extern short spr_w;                      /* 0x88b36: width of the sprite or box to draw; the author's `wid` */
@@ -637,8 +636,6 @@ extern int swap_n;                       /* 0x7d864 */
 extern struct crec *swap_tmp;            /* 0x7d894 */
 extern struct crec *swap_a;              /* 0x7d88c */
 extern struct crec *swap_b;              /* 0x7d880 */
-extern struct carv carv[];               /* 0x68400 */
-#pragma aux carv "_arr68400"
 extern short v88c16;                     /* 0x88c16 */
 extern short v88c18;                     /* 0x88c18 */
 extern short v88c2a;                     /* 0x88c2a */

@@ -346,8 +346,8 @@ void shot_hit(void)
                         k = i;
                         v7d800->f02 = 2;
                         if (soundon) {
-                            FX_StopSound(karts[k].fd4);
-                            karts[k].fd4 = -1;
+                            FX_StopSound(karts[k].sndhandle);
+                            karts[k].sndhandle = -1;
                         }
                         karts[i].f7e = 1;
                         karts[i].f44 = 0;
@@ -1081,14 +1081,14 @@ void kart_bump(void)
                 if (k != 1) {
                     if (curkart->f6a < 0x63) {
                         pk = 0;
-                        if (curkart->f16 == 0 || k == 2)
+                        if (curkart->face == 0 || k == 2)
                             pk = 1;
                         if (pk) {
                             voice_play(myplayer);
                             hit = 0;
                             v7d7f4->f2 = -1;
                             if (k != 2)
-                                curkart->f16 = k;
+                                curkart->face = k;
                             else {
                                 curkart->f6a += 4;
                                 if (curkart->f6a > 0x63)
@@ -1538,9 +1538,9 @@ void kart_fire(void)
             btn_fire = 0;
         if (ticks2 - (t = curkart->f8e) >= 0x14) {
             curkart->f8e = ticks2;
-            if (curkart->f16 != 8 && v7e574 == 0) {
+            if (curkart->face != 8 && v7e574 == 0) {
                 voice_play(myplayer);
-                curkart->f16 = 8;
+                curkart->face = 8;
             }
             btn_fire = 0;
         }
@@ -1549,10 +1549,10 @@ void kart_fire(void)
         return;
     a = 0;
     { int c = t; t = c; }
-    if (curkart->f16 != 0 || curkart->f6a != 0)
+    if (curkart->face != 0 || curkart->f6a != 0)
         a = 1;
     if (a != 0) {
-        k = curkart->f16;
+        k = curkart->face;
         if (k == 0) {
             if (curkart->fe0 & 4)
                 k = 0;
@@ -1645,10 +1645,10 @@ void kart_fire(void)
         voice_check(v);
         if (voicebusy == 0)
             voice_play(v);
-        if (curkart->f16 == 0)
+        if (curkart->face == 0)
             curkart->f6a--;
         else
-            curkart->f16 = 0;
+            curkart->face = 0;
     } else {
         voice_check(0x1a);
         if (voicebusy == 0)

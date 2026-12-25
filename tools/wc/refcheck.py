@@ -6,8 +6,9 @@ usage: refcheck.py [--save] [FILE.OBJ]          (.work/src/WW.OBJ, which src/che
 src/check.sh compares the functions with WW.EXE, but a reference to a variable that analysis/ww_names.txt does not have
 passes there. This compares the whole object with src/match.ref, made (--save) when all functions matched:
 
-    code        every byte of the code segment, the addends in the fixups too
-    references  for each fixup, the address that its name stands for (analysis/ww_names.txt and port/game.ld)
+    code        every byte of the code segment, but for the places that references fill in
+    references  for each fixup, the address it gives: that of its name (analysis/ww_names.txt and port/game.ld) and the
+                offset in the code, so the same place may be called another way, karts[0].score or score_one
     strings     each string constant that the code refers to
 
 A name without an address is an error, and so is one with two."""
@@ -20,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import libmatch as L  # noqa: E402
 import objmatch as M  # noqa: E402
 
+OFFSET32 = 9
 LIBRARY = ('__GETDS', 'atoi_', 'fflush_', '___iob')          # Watcom's own, by name
 REF = os.path.join(L.ROOT, 'src', 'match.ref')
 
@@ -49,6 +51,7 @@ def main():
     text = next(s for s in segs if s.endswith('_TEXT') or s == '_TEXT')
     code = bytes(segs[text][0])
     funcs = sorted((o, n) for n, (s, o) in pubs.items() if s == text)
+    data = {s: bytearray(segs[s][0]) for s in segs}
     refs, strings = [], []
     for seg, at, loc, rel, kind, name, disp in L.fixups_of(recs):
         if kind == 'ext' and name in pubs:
@@ -65,7 +68,11 @@ def main():
                     wrong.append('no address for ' + name)
                 target = '%s+%x' % (name, disp)
             else:
-                target = '%x' % (where + disp)
+                if not rel and loc == OFFSET32:         # the variable's start and the offset in it: only the sum counts
+                    part = data[seg]
+                    where += int.from_bytes(part[at:at + 4], 'little')
+                    part[at:at + 4] = bytes(4)
+                target = '%x' % ((where + disp) & 0xffffffff)
         else:
             target = '%s+%x' % (name, disp)
             if name == 'CONST' and seg == text and not rel:
@@ -73,6 +80,7 @@ def main():
                 strings.append(bytes(segs['CONST'][0][o:]).split(b'\0')[0])
         refs.append((seg, at, loc, rel, target))
     refs.sort()
+    code = bytes(data[text])                            # without the offsets that the references have now
     h = lambda x: hashlib.sha256(x).hexdigest()[:32]        # noqa: E731
     now = ['code %d %s' % (len(code), h(code)), 'references %d %s' % (len(refs), h(repr(refs).encode())),
            'strings %d %s' % (len(strings), h(repr(strings).encode()))]

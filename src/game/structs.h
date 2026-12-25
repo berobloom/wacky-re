@@ -14,39 +14,6 @@ struct sfxchan {
     int pitch;
 };
 
-struct car {
-    short f00, f02, f04;        /* 0x02/0x04 cleared per race (shots_clear 0x2d4fc) */
-    short face;
-    char f08[0x1a - 8];
-    int score;
-    int score2;
-    char f22[0x5a - 0x22];
-    short f5a;                  /* 0x5a: cleared with .face per race (fn_1dac0, fn_1832c 0x1839c) */
-    char f5c[0x82 - 0x5c];
-    int f82;
-    char f86[0x94 - 0x86];
-    short f94, f96, f98, f9a;
-    short place;
-    short lastcell;
-    short backward;
-    short lap;
-    char fa4[0xb0 - 0xa4];
-    int fb0, fb4, fb8, fbc;     /* 0xb0-0xbc: the second banner, as fd4/fe0/fe4/fe8 (overlay_draw) */
-    int fc0;                    /* 0xc0: v684e0 / v685e4 for cars 0 and 1 */
-    int sndhandle;
-    int fc8, fcc;               /* 0xc8/0xcc: that banner's sound handle and playing flag */
-    int fd0;
-    int fd4;
-    int fd8;
-    int fdc;
-    int fe0;
-    int fe4;
-    int fe8;
-    int fec;
-    int ff0;
-    char ff4[0x104 - 0xf4];
-};
-
 struct pcxhdr {
     char manufacturer;
     char version;
@@ -88,17 +55,17 @@ struct surf {                   /* 0x741f8, 0x12e bytes per surface class surf_c
     int f126, f12a;             /* -> kart f60, f64 */
 };
 
-struct kart {                   /* karts[] 0x68410, 0x104 bytes: the same records as cars[] (0x68420), seen
-                                 * 0x10 earlier (cars[].sndhandle +0xc4 = +0xd4 here); curkart points in */
+struct kart {                   /* 0x104 bytes; karts[0] and [1] are those of the players on this computer */
     short f00, f02, f04;
     short f06;                  /* 0x06: 1 or 2 = short spin, counted by f08 (kart_state) */
     short f08;
     short f0a;
     short f0c, f0e, f10;        /* 0x0C-0x10: set to 8, 0x28, 8 by kart_hit 0x216a0 */
-    short f12, f14, f16, f18, f1a, f1c, f1e, f20, f22, f24;
+    short f12, f14, face, f18, f1a, f1c, f1e, f20, f22, f24;
     short f26;                  /* 0x26: speed, decays by f36 (16.16) each call (kart_state) */
-    short f28, f2a, f2c;
-    int f2e;                    /* 0x2E: race progress, compared with karts[0] (kart_catchup) */
+    short f28;
+    int score;                  /* 0x2A */
+    int score2;                 /* 0x2E: race progress, compared with karts[0] (kart_catchup) */
     int f32;                    /* 0x32: ticks2 stamp (shot_hit) */
     int f36;
     short f3a, f3c, f3e, f40;   /* 0x3A-0x40: charge threshold, phase, doubled threshold, countdown */
@@ -124,21 +91,21 @@ struct kart {                   /* karts[] 0x68410, 0x104 bytes: the same record
     int f86;                    /* 0x86: -1 at race start (race_run) */
     int f8a;                    /* 0x8A: ticks2 stamp of f14 */
     int f8e;                    /* 0x8E: ticks2 when fire was pressed (kart_fire) */
-    char f92[0xa2 - 0x92];
+    int f92;
+    char f96[0xa2 - 0x96];
     short fa2, fa4, fa6, fa8;   /* cleared at race start (race_run) */
     short faa;                  /* 0xAA: 1 when the move hit something or f3c was set (kart_move) */
-    short fac;                  /* 0xAC: 1..3 picks the catch-up step (kart_catchup) */
-    short fae;                  /* 0xAE: map cell under the kart (race_run) */
-    short fb0, fb2;             /* 0xB2: laps done (race_run: nlaps + 1 ends the race) */
+    short place;                /* 0xAC: 1..3 picks the catch-up step (kart_catchup) */
+    short lastcell;             /* 0xAE: map cell under the kart (race_run) */
+    short backward, lap;        /* 0xB2: laps done (race_run: nlaps + 1 ends the race) */
     short fb4;
     short fb6;                  /* 0xB6: set to 0x10 with fb4 (kart_boost) */
-    int fb8, fbc, fc0, fc4, fc8, fcc, fd0;  /* 0xC0-0xCC = cars[].fb0-fbc (second banner) */
-    int fd4;                    /* 0xD4: = cars[].sndhandle */
-    int fd8, fdc;               /* = cars[].fc8 / fcc: banner sound handle, playing */
-    unsigned char fe0;          /* 0xE0: bits 0x10 / 8 pick weapon 3 / 8 when f16 is 0 (kart_fire) */
-    char fe1[0xe4 - 0xe1];
+    int fb8, fbc, fc0, fc4, fc8, fcc, fd0; /* 0xC0-0xCC: the second banner */
+    int sndhandle;              /* 0xD4: the sound of the engine */
+    int fd8, fdc;               /* 0xD8, 0xDC: banner sound handle, playing */
+    int fe0;                    /* 0xE0: bits 0x10 / 8 pick weapon 3 / 8 when f16 is 0 (kart_fire) */
     int fe4, fe8, fec;
-    char ff0[0x100 - 0xf0];
+    int ff0, ff4, ff8, ffc;
     int f100;
 };
 
@@ -229,7 +196,7 @@ struct pbook { int f00; char name[0x16]; char number[0x16]; };   /* 0x77284, 0x3
 
 struct shot {
     short owner, kind, f04, f06, f08, x, y;
-    short frame, nframes, fsize;    /* 0x0E-0x12: animation (shots_move) */
+    short frame, nframes, fsize; /* 0x0E-0x12: animation (shots_move) */
     short range;                /* 0x14: kinds 0/5 stop when dist reaches it */
     short speed;                /* 0x16: -> vec_k (shot_step) */
     short dist;                 /* 0x18 */
@@ -252,23 +219,6 @@ struct sndrec18 { int n; char f04[0x18 - 4]; };
 struct sndrec10 { int n; char f04[0x10 - 4]; };
 
 struct sprset { char *spr; short f04, f06; };
-
-struct carv {                   /* the 0x104-byte car records seen from 0x68400 */
-    char f00[0x1a];
-    short f1a;
-    char f1c[0x20 - 0x1c];
-    short f20;
-    char f22[0x54 - 0x22];
-    short f54;
-    char f56[0x6e - 0x56];
-    short f6e;
-    char f70[0x74 - 0x70];
-    char *f74;
-    char f78[0x8c - 0x78];
-    short f8c;                  /* cleared for cars 0 and 1 every tick (anim_tick) */
-    short f8e;
-    char f90[0x104 - 0x90];
-};
 
 struct rdrec { short x0, y0, x1, y1, f08, f0a, f0c; };
 

@@ -6,8 +6,8 @@ void fn_1dac0(void)
     short i;                                  /* EDX: movsx eax,dx / cmp dx,1 */
 
     for (i = 0; i <= 1; i++) {
-        cars[i].f5a = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
-        cars[i].face = 0;
+        karts[i].f6a = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
+        karts[i].face = 0;
     }
 }
 
@@ -350,8 +350,8 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         v88b88 = v7ec58;
         strcpy(cls_name, "");
         for (k = 0; k <= 1; k++) {
-            cars[k].f5a = 0;
-            cars[k].face = 0;
+            karts[k].f6a = 0;
+            karts[k].face = 0;
         }
         fn_1be3c();                   /* 0x1e5b9 */
         w88c08 = 0;

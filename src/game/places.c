@@ -184,7 +184,7 @@ void calc_places(void)
     int i, j, t, found, s, pl;
 
     for (i = 1; i <= 8; i++) {
-        score[i] = cars[i - 1].score;
+        score[i] = karts[i - 1].score;
         idx[i] = i - 1;
     }
     for (i = 1; i <= 7; i++) {
@@ -202,7 +202,7 @@ void calc_places(void)
     if (two_race && nplayers > 1) {
         for (i = 0; i <= nplayers; i++) {
             if (idx[i + 1] != 0 && idx[i + 1] != 1)
-                cars[idx[i + 1]].place = i + 1;
+                karts[idx[i + 1]].place = i + 1;
         }
     }
     for (i = 0; i <= nplayers; i++) {
@@ -212,10 +212,10 @@ void calc_places(void)
             break;
         }
     }
-    s = cars[0].score;
+    s = karts[0].score;
     found = 0;
     for (i = 0; i <= nplayers; i++) {
-        if (i != j && cars[idx[i + 1]].score == s) {
+        if (i != j && karts[idx[i + 1]].score == s) {
             found = 1;
             break;
         }
@@ -227,7 +227,7 @@ void calc_places(void)
             n = 1;
         if (n > 8)
             n = 8;
-        cars[0].place = n;
+        karts[0].place = n;
     }
     if (two_race) {
         for (i = 0; i <= nplayers; i++) {
@@ -241,10 +241,10 @@ void calc_places(void)
             n = 1;
         if (n > 8)
             n = 8;
-        s = cars[1].score;
+        s = karts[1].score;
         found = 0;
         for (i = 0; i <= nplayers; i++) {
-            if (i != j && cars[idx[i + 1]].score == s) {
+            if (i != j && karts[idx[i + 1]].score == s) {
                 found = 1;
                 break;
             }
@@ -256,7 +256,7 @@ void calc_places(void)
                 n = 1;
             if (n > 8)
                 n = 8;
-            cars[1].place = n;
+            karts[1].place = n;
         }
     } else {
         j = 0;
@@ -270,7 +270,7 @@ void calc_places(void)
                 pl = 8;
             if (race_class == 4)
                 pl = 1;
-            cars[i].place = pl;
+            karts[i].place = pl;
         }
     }
 }
@@ -297,71 +297,71 @@ void car_laps(void)
         curcell = map_at(players[i].x, players[i].y);
         if (curcell == 0)
             continue;
-        if (curcell == 1 && cars[i].lastcell == ncells) {
-            cars[i].f96 = 0;
-            if (cars[i].backward) {
-                cars[i].backward = 0;
+        if (curcell == 1 && karts[i].lastcell == ncells) {
+            karts[i].fa6 = 0;
+            if (karts[i].backward) {
+                karts[i].backward = 0;
             } else {
-                cars[i].lap++;
-                if (!shoot_out && !two_race && !v7d998 && race_class == 4 && cars[i].lap > 1 && cars[i].lap <= 7) {
+                karts[i].lap++;
+                if (!shoot_out && !two_race && !v7d998 && race_class == 4 && karts[i].lap > 1 && karts[i].lap <= 7) {
                     {
-                        int k = cars[i].lap - 2;
+                        int k = karts[i].lap - 2;
 
                         laptimes[k] = k == 0 ? racetime : racetime - lastlap;
                     }
                     lastlap = racetime;
                 }
-                if (cars[i].lap <= nlaps) {
-                    cars[i].f94 = 1;
-                    if (cars[i].lap == nlaps) {
+                if (karts[i].lap <= nlaps) {
+                    karts[i].fa4 = 1;
+                    if (karts[i].lap == nlaps) {
                         voice_check(9);
                         if (!voicebusy)
                             voice_play(9);
-                        cars[i].fd4 = 7;
-                        cars[i].fe0 = 0;
-                        cars[i].fdc = 6;
-                        cars[i].fe4 = 0;
-                        cars[i].fe8 = 0;
+                        karts[i].fe4 = 7;
+                        karts[i].ff0 = 0;
+                        karts[i].fec = 6;
+                        karts[i].ff4 = 0;
+                        karts[i].ff8 = 0;
                         if (soundon) {
-                            if (cars[i].ff0) {
-                                FX_StopSound(cars[i].fec);
-                                cars[i].ff0 = 0;
+                            if (karts[i].f100) {
+                                FX_StopSound(karts[i].ffc);
+                                karts[i].f100 = 0;
                             }
                             car_finished(i);
                         }
                     }
                 }
             }
-        } else if (curcell == ncells && cars[i].lastcell == 1) {
-            if (cars[i].f9a) {
-                if (!cars[i].f96) {
-                    cars[i].f98 = 0;
-                    cars[i].f82 = ticks2;
+        } else if (curcell == ncells && karts[i].lastcell == 1) {
+            if (karts[i].faa) {
+                if (!karts[i].fa6) {
+                    karts[i].fa8 = 0;
+                    karts[i].f92 = ticks2;
                 }
-                cars[i].f96 = 1;
+                karts[i].fa6 = 1;
             }
-            cars[i].backward = 1;
-        } else if (curcell < cars[i].lastcell) {
-            if (!cars[i].f9a) {
-                if (!cars[i].f96) {
-                    cars[i].f98 = 0;
-                    cars[i].f82 = ticks2;
+            karts[i].backward = 1;
+        } else if (curcell < karts[i].lastcell) {
+            if (!karts[i].faa) {
+                if (!karts[i].fa6) {
+                    karts[i].fa8 = 0;
+                    karts[i].f92 = ticks2;
                 }
-                cars[i].f96 = 1;
+                karts[i].fa6 = 1;
             }
-        } else if (cars[i].f96) {
-            if (curcell > cars[i].lastcell || (t = cars[i].f82, ticks2 - t) >= 10)
-                cars[i].f96 = 0;
+        } else if (karts[i].fa6) {
+            if (curcell > karts[i].lastcell || (t = karts[i].f92, ticks2 - t) >= 10)
+                karts[i].fa6 = 0;
         }
-        cars[i].lastcell = curcell;
-        if (!cars[i].backward) {
-            cars[i].score = (cars[i].lap << 10) + curcell;
-            cars[i].score2 = curcell + cars[i].lap * ncells;
+        karts[i].lastcell = curcell;
+        if (!karts[i].backward) {
+            karts[i].score = (karts[i].lap << 10) + curcell;
+            karts[i].score2 = curcell + karts[i].lap * ncells;
         } else {
-            cars[i].score = ((cars[i].lap - 1) << 10) + curcell;
-            cars[i].score2 = curcell + (cars[i].lap - 1) * ncells;
+            karts[i].score = ((karts[i].lap - 1) << 10) + curcell;
+            karts[i].score2 = curcell + (karts[i].lap - 1) * ncells;
         }
-        if (cars[i].lap == nlaps + 1 && players[i].place == 0) {
+        if (karts[i].lap == nlaps + 1 && players[i].place == 0) {
             players[i].place = ++finished;
             if (finished <= 3)
                 show_place(i);
@@ -388,8 +388,8 @@ void car_laps(void)
                     show_place(i);
             }
         }
-        cars[i].score = (players[i].lap << 10) + c;
-        cars[i].score2 = players[i].lap * ncells + c;
+        karts[i].score = (players[i].lap << 10) + c;
+        karts[i].score2 = players[i].lap * ncells + c;
         players[i].cell = c;
     }
     calc_places();

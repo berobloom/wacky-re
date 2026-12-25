@@ -506,9 +506,9 @@ void players_project(void)
             sprptr = faces[v7d800->face].img[v7d800->f38[cur_player]];
         else
             sprptr = faces[v7d800->face].img[v7d800->f5a];
-        if ((shoot_out || two_race) && carv[v88b72].f54 && carv[v88b72].f8e == 0) {
+        if ((shoot_out || two_race) && karts[v88b72].f44 && karts[v88b72].f7e == 0) {
             p7d838 = tab6e560[k];
-            sprptr = carv[v88b72].f74 + carv[v88b72].f6e * 0x300;
+            sprptr = *(char **)&karts[v88b72].f64 + karts[v88b72].f5e * 0x300;
         }
         p7d764 = p7d838;
         h = *p7d764++;
@@ -516,8 +516,8 @@ void players_project(void)
         spr_h = *p7d764;
         spr_y -= spr_h;
         spr_w = h;
-        if (carv[v88b72].f1a) {
-            spr_y -= carv[v88b72].f20;
+        if (karts[v88b72].f0a) {
+            spr_y -= karts[v88b72].f10;
             if (spr_y < 0x6e)
                 spr_y = 0x6e;
         }
@@ -873,8 +873,8 @@ void anim_tick(void)
                 v7d800->f62++;
         }
     }
-    carv[0].f8c = 0;
-    carv[1].f8c = 0;
+    karts[0].f7c = 0;
+    karts[1].f7c = 0;
 }
 
 /* ---- 0x2632c, 891 bytes: the same projection for the active shots (callers frame_draw 0x134ff,

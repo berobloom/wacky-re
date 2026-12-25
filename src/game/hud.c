@@ -324,7 +324,7 @@ void time_draw(short x, short y, char *s)
 }
 
 /* ---- 0x2a740, 491 bytes: the lap / finish banner for the two players (caller 0x2b15a in
- * 0x2a92c), outside v7d998 modes. While cars[i].fd4 (the banner, 1-based into sp7b210) runs: the
+ * 0x2a92c), outside v7d998 modes. While karts[i].fe4 (the banner, 1-based into sp7b210) runs: the
  * frame fe4 (0..3) of sp7b210[fd4 - 1] (0x688 bytes each), or with fe0 (finished) sp6a538[3 - fe4]
  * moved down 8; shown for split-screen players (the second one p2offset higher) or the viewers in
  * v7eb80; offset by the GIG.MOV path entry fe8 (0x7b548: x + 0xfa, y), which advances until fe0
@@ -340,14 +340,14 @@ void lap_banner(void)
     if (v7d998)
         return;
     for (i = 0; i <= 1; i++) {
-        n = cars[i].fd4;
+        n = karts[i].fe4;
         if (n == 0)
             continue;
-        if (soundon && cars[i].ff0 && !FX_SoundActive(cars[i].fec))
+        if (soundon && karts[i].f100 && !FX_SoundActive(karts[i].ffc))
             car_finished(i);
         n--;
-        f = cars[i].fe4;
-        if (cars[i].fe0)
+        f = karts[i].ff4;
+        if (karts[i].ff0)
         {
             n = f + 3 - (f + f);
             sprptr = sp6a538[n];
@@ -369,8 +369,8 @@ void lap_banner(void)
         }
         if (n) {
             spr_w = 0x26;
-            k = cars[i].fe8;
-            if (cars[i].fe0) {
+            k = karts[i].ff8;
+            if (karts[i].ff0) {
                 spr_h = 0x1c;
                 spr_y += 8;
             } else
@@ -379,30 +379,30 @@ void lap_banner(void)
             spr_y += gig7b548[k].y;
             spr_draw();
         }
-        if (cars[i].fe0 != 1 && ++cars[i].fe8 > v88b80) {
-            cars[i].fe8 = 0;
-            cars[i].fe0 = 1;
-            cars[i].fe4 = 0;
+        if (karts[i].ff0 != 1 && ++karts[i].ff8 > v88b80) {
+            karts[i].ff8 = 0;
+            karts[i].ff0 = 1;
+            karts[i].ff4 = 0;
         }
         if (++f > 3) {
             f = 0;
-            if (cars[i].fe0) {
-                if (soundon && cars[i].ff0) {
-                    FX_StopSound(cars[i].fec);
-                    cars[i].ff0 = f;
+            if (karts[i].ff0) {
+                if (soundon && karts[i].f100) {
+                    FX_StopSound(karts[i].ffc);
+                    karts[i].f100 = f;
                 }
-                cars[i].fd4 = 0;
-                cars[i].fdc = 0;
+                karts[i].fe4 = 0;
+                karts[i].fec = 0;
             }
         }
-        cars[i].fe4 = f;
+        karts[i].ff4 = f;
     }
 }
 
 /* ---- 0x2a92c, 2370 bytes: the race overlay (callers 0x1367f, 0x2fb6e): the minimap; in a
  * one-player race the clock (racetime, v7eccc while v88c3c; reset unless v88c44 is 2) when
  * optclock or race_class 4; in a net game the countdown v7ec88 - racetime (v7ec84 set at 0) and the
- * count v7edb4; the v88c48 message; in two-player / split screen the second banner (cars[].fb0,
+ * count v7edb4; the v88c48 message; in two-player / split screen the second banner (karts[].fc0,
  * like lap_banner at x 0x8d, but shown where v7eb80 is clear); per player the engine pitch from the speed karts[].f26 and the
  * speedometer needle f28 (shown with optspeed: icon ic7ea84 and two digits of 0x7c118) easing
  * toward 2 * f26; the place icons (0x6e6ec); the pickup counts karts[].f6a; the blinking light
@@ -479,14 +479,14 @@ void overlay_draw(void)
     if (shoot_out || two_race) {
         spr_x = 0x8d;
         for (i = 0; i <= 1; i++) {
-            n = cars[i].fb0;
+            n = karts[i].fc0;
             if (n == 0)
                 continue;
-            if (soundon && cars[i].fcc && !FX_SoundActive(cars[i].fc8))
+            if (soundon && karts[i].fdc && !FX_SoundActive(karts[i].fd8))
                 gig_sound2(i);
             --n;
-            f = cars[i].fb8;
-            if (cars[i].fb4)
+            f = karts[i].fc8;
+            if (karts[i].fc4)
             {
                 int twice = f + f, ix;
                 ix = f + 3;
@@ -510,8 +510,8 @@ void overlay_draw(void)
             }
             if (n) {
                 spr_w = 0x26;
-                k = cars[i].fbc;
-                if (cars[i].fb4) {
+                k = karts[i].fcc;
+                if (karts[i].fc4) {
                     spr_h = 0x1c;
                     spr_y += 8;
                 } else
@@ -520,22 +520,22 @@ void overlay_draw(void)
                 spr_y += gig7b548[k].y;
                 spr_draw();
             }
-            if (cars[i].fb4 != 1 && ++cars[i].fbc > v88b80) {
-                cars[i].fbc = 0;
-                cars[i].fb4 = 1;
-                cars[i].fb8 = 0;
+            if (karts[i].fc4 != 1 && ++karts[i].fcc > v88b80) {
+                karts[i].fcc = 0;
+                karts[i].fc4 = 1;
+                karts[i].fc8 = 0;
             }
             if (++f > 3) {
                 f = 0;
-                if (cars[i].fb4) {
-                    if (soundon && cars[i].fcc) {
-                        FX_StopSound(cars[i].fc8);
-                        cars[i].fcc = f;
+                if (karts[i].fc4) {
+                    if (soundon && karts[i].fdc) {
+                        FX_StopSound(karts[i].fd8);
+                        karts[i].fdc = f;
                     }
-                    cars[i].fb0 = 0;
+                    karts[i].fc0 = 0;
                 }
             }
-            cars[i].fb8 = f;
+            karts[i].fc8 = f;
         }
     }
     spr_y = 0xb5;
@@ -552,7 +552,7 @@ void overlay_draw(void)
             down = 0xa;
         }
         if (soundon)
-            FX_SetPitch(cars[i].sndhandle, karts[i].f26 * 0x14 - 0x708);
+            FX_SetPitch(karts[i].sndhandle, karts[i].f26 * 0x14 - 0x708);
         if (viewer7eb80[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
             v = karts[i].f28;
             if (v > 0x63)
@@ -606,7 +606,7 @@ void overlay_draw(void)
             spr_y = 0xc;
         for (i = 0; i <= 1; i++) {
             if (viewer7eb80[i]) {
-                sprptr = sp6e6ec[cars[i].place];
+                sprptr = sp6e6ec[karts[i].place];
                 if (i == 1)
                     spr_y -= p2offset;
                 if (v88bde) {
@@ -653,13 +653,13 @@ void overlay_draw(void)
     spr_x = 0x78;
     spr_y = 0xb6;
     for (i = 0; i <= 1; i++) {
-        if (cars[i].f96) {
-            if (cars[i].f98) {
+        if (karts[i].fa6) {
+            if (karts[i].fa8) {
                 sprptr = lp6e724;
-                cars[i].f98 = 0;
+                karts[i].fa8 = 0;
             } else {
                 sprptr = lp6e720;
-                cars[i].f98 = 1;
+                karts[i].fa8 = 1;
             }
             if (viewer7eb80[i]) {
                 if (i == 1)
@@ -681,23 +681,23 @@ void overlay_draw(void)
     lap_banner();
     spr_y = 0xa4;
     for (t = 0; t <= 1; t++) {
-        if (cars[t].f94 == 0)
+        if (karts[t].fa4 == 0)
             continue;
-        if (cars[t].lap >= nlaps) {
+        if (karts[t].lap >= nlaps) {
             if (v88c3c)
                 strcpy(str, "FINISHED!");
             else
                 strcpy(str, "LAST LAP!");
         } else {
             strcpy(str, "LAP ");
-            itoa(cars[t].lap, buf, 10);
+            itoa(karts[t].lap, buf, 10);
             strcat(str, buf);
         }
         if (viewer7eb80[t]) {
             spr_x = 4;
             if (1 == t)
                 spr_y -= p2offset;
-            if (cars[t].fd4 == 0)
+            if (karts[t].fe4 == 0)
                 print_at(spr_x, spr_y, str, 0);
         }
     }

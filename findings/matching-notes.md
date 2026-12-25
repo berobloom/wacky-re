@@ -52,3 +52,9 @@ the saved `page_draw` and an x. `half_w` is `center_x(width)` written out: the 3
 
 **`engines_menu` 0x167d8**: the last choice between `chosen` (edxv) and `kept` (t) is made in a local of its own, so `chosen` stays in EDX and needs no
 stack slot (0x16915); the `MATCH_CUT` after it is a stand-in, and the stores to the controls stay below it (0x16933).
+
+## The kart records
+
+`karts[]` (0x68410) was in the source three times: as `cars[]` (0x68420) and `carv[]` (0x68400) too, each with its own idea of the fields. One structure
+gives the same code (2026-12-25) but for two places: `race_run` reads the bits of `fe0` as a byte, and `players_project` reads `f64` as a pointer
+(`self_project` wants a cast there). So `cars[i].fXX` in older notes is `karts[i]` at XX + 0x10, and `carv[i].fXX` is `karts[i]` at XX - 0x10.
