@@ -31,7 +31,7 @@ void ent_sprites_load(void)
 
 /* ---- 0x213f0, 159 bytes: per-entity flags after loading a level (caller 0x301b6 in race_run). The
  * iterator is the global v7d7f4. ents[].f2 = -1 marks a kind >= 2 sprite in a one-player, off-line
- * KID MODE (race_class 4) race; with netvoices set, every kind > 2 entity becomes sprite v7eda4. */
+ * KID MODE (race_class 4) race; with duck_shoot set, every kind > 2 entity becomes sprite v7eda4. */
 
 void ents_flags(void)
 {
@@ -42,12 +42,12 @@ void ents_flags(void)
     v7d7f4 = ents;
     for (i = 0; i < nents; v7d7f4++, i++) {
         f = 0;
-        if (twoplayer == 0 && v7d998 == 0 && netvoices == 0 && race_class == 4) {
+        if (shoot_out == 0 && v7d998 == 0 && duck_shoot == 0 && race_class == 4) {
             k = ((struct attr *)sprattr)[v7d7f4->id].kind;
             if (k >= 2)
                 f = -1;
         }
-        if (netvoices != 0) {
+        if (duck_shoot != 0) {
             k = ((struct attr *)sprattr)[v7d7f4->id].kind;
             if (k > 2)
                 v7d7f4->id = v7eda4;
@@ -167,7 +167,7 @@ void kart_hit(void)
     if (surf_class == 10 && curkart->f0a == 0) {
         if (curkart->f44 != 0) {
             curkart->f44 = 0;
-            players[v88b7e].f5c = 0;
+            players[cur_player].f5c = 0;
             curkart->f5a = 0;
         }
         curkart->f0a = 1;
@@ -202,7 +202,7 @@ void kart_hit(void)
         return;
     v7d800 = players;
     for (i = 0; i <= nplayers; i++) {   /* <=: the game's bound (0x2189e jle) */
-        if (i == v88b7e || v7d800->f02 == 2) {
+        if (i == cur_player || v7d800->f02 == 2) {
             v7d800++;
             continue;
         }
@@ -217,7 +217,7 @@ void kart_hit(void)
 }
 
 /* differs: near miss, 28 fndiff rows (13 of them masked-fixup pairs, so 2 rows are real). Cause 2
- * is FIXED here: the index as its own statement `n = v88b7e * 2;` plus `(char *)v7d800 + 0x38 + n`
+ * is FIXED here: the index as its own statement `n = cur_player * 2;` plus `(char *)v7d800 + 0x38 + n`
  * writes it in byte arithmetic and gives the game's `lea edx,[eax*2]` then `[edx+eax+0x38]`
  * (0x21b0a-0x21b1d); the f38 read sits above `f58 = 1` as the game's does (load 0x21b1d, store
  * 0x21b22). Remaining, both dead-end classes:
@@ -296,19 +296,19 @@ void shot_hit(void)
                 v7d874->x = v7d800->x;
                 v7d874->y = v7d800->y;
                 ai = 1;
-                if (twoplayer || splitscreen) {
+                if (shoot_out || two_race) {
                     ai = 0;
                     if (i > 1)
                         ai = 1;
                 } else if (i == 0)
                     ai = 0;
                 kind = v7d874->kind;
-                if ((twoplayer || netvoices) && kind == 5)
+                if ((shoot_out || duck_shoot) && kind == 5)
                     kind = 0;
                 if (ai) {
                     if (5 != kind) {
                         flag = 1;
-                        if (netvoices != 0) {   /* 0x21ab9 je: the block runs when v7ec74 != 0 */
+                        if (duck_shoot != 0) {   /* 0x21ab9 je: the block runs when v7ec74 != 0 */
                             voice_play(0xff);
                             if (v7d800->face == *(int *)&v7ec6c) {
                                 flag = 0;
@@ -319,10 +319,10 @@ void shot_hit(void)
                             }
                         }
                         if (flag) {
-                            if (netvoices == 0)
+                            if (duck_shoot == 0)
                                 voice_play(0x11);
                             { int c_ = n; n = c_; }
-                            n = v88b7e * 2;
+                            n = cur_player * 2;
                             v7d800->f5a = *(short *)((char *)v7d800 + 0x38 + n);   /* read at 0x21b1d, above the f58 store */
                             v7d800->f58 = 1;
                             v7d800->f4c = ticks2;
@@ -336,7 +336,7 @@ void shot_hit(void)
                     }
                 } else if (karts[i].f7e == 0) {
                     flag = 0;
-                    if (twoplayer && kind <= 2)
+                    if (shoot_out && kind <= 2)
                         flag = 1;
                     if (flag) {
                         voice_play(0xd);
@@ -364,8 +364,8 @@ void shot_hit(void)
                                 voice_play(0x19);
                         } else {
                             v7d5ac = curkart;
-                            v88b02 = v88b7e;
-                            v88b7e = i;
+                            v88b02 = cur_player;
+                            cur_player = i;
                             curkart = &karts[i];
                             voice_play(0x11);
                             sfx_play(v7d800->face);
@@ -374,10 +374,10 @@ void shot_hit(void)
                             curkart->f20 = 1;
                             curkart->f1e = 0;
                             curkart->f18 = 1;
-                            curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+                            curkart->f4e = &tb7b448[curkart->f1a][cur_player];
                             curkart->f32 = ticks2;
                             curkart = v7d5ac;
-                            v88b7e = v88b02;
+                            cur_player = v88b02;
                         }
                     } else {
                         if (karts[i].f14 == 0) {
@@ -624,7 +624,7 @@ void kart_anim2(void)
     curkart->f00 = 0;
     curkart->f18 = 0;
     curkart->f1c = 2;
-    curkart->f4e = &tb7b518[curkart->f1a][v88b7e];
+    curkart->f4e = &tb7b518[curkart->f1a][cur_player];
 }
 
 /* 0x22390 (no caller found): the same after clearing v88b90/v88b92 and the kart's f1e-f24, f42. */
@@ -641,7 +641,7 @@ void kart_anim2r(void)
     curkart->f00 = 0;
     curkart->f18 = 0;
     curkart->f1c = 2;
-    curkart->f4e = &tb7b518[curkart->f1a][v88b7e];
+    curkart->f4e = &tb7b518[curkart->f1a][cur_player];
 }
 
 /* 0x2241c (no caller found): animation 7 (phase 1) when `which` is set, else 9 (phase 2), of tb7b448. */
@@ -655,7 +655,7 @@ void kart_anim79(short which)
         curkart->f18 = 2;
         curkart->f1a = 9;
     }
-    curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
     curkart->f32 = ticks2;
 }
 
@@ -663,7 +663,7 @@ void kart_anim79(short which)
 void kart_anim0(void)
 {
     curkart->f1a = 0;
-    curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
     curkart->f18 = 0xe;
     curkart->f32 = ticks2;
 }
@@ -671,7 +671,7 @@ void kart_anim0(void)
 /* MATCH (2026-12-23), from 18 rows, no stand-ins: the f4e statement stands in both arms of `if (f20 == 1)` (9.5b shares
  * the tail and computes pl * 4 once above the branch, 0x225ab), and the row offset goes through t, like the tick test,
  * so both spills are one variable and one slot (0x22582, 0x2266b). `f = v88c54; v88b92 = f;` in the f3c == 1 arm: a grind
- * run, 39 -> 18. kart_anim2 is called through an aux alias (-oe would inline it); pl keeps v88b7e in EDX. */
+ * run, 39 -> 18. kart_anim2 is called through an aux alias (-oe would inline it); pl keeps cur_player in EDX. */
 /* ---- 0x224ec, 1799 bytes: per-frame kart state (caller 0x297c9 in 0x290a0); runs only while the
  * player's f58 is clear and v88c44 == 2. f06 counts a short spin (v88b90/v88b92 = 0x78 one side);
  * f20 steps animation 7 (f20 1) or 9 (f20 2) back or on each tick until it ends in kart_anim2;
@@ -688,7 +688,7 @@ void kart_state(void)
     short f;
     int pl, t;
 
-    pl = v88b7e;
+    pl = cur_player;
     f = 0;
     if (players[pl].f58 != 0 || v88c44 != 2)
         return;
@@ -794,7 +794,7 @@ void kart_state(void)
                 curkart->f20 = 1;
                 curkart->f1e = 0;
                 curkart->f18 = 1;
-                curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+                curkart->f4e = &tb7b448[curkart->f1a][cur_player];
                 curkart->f32 = ticks2;
                 f = v88c54;          /* through f: 39 -> 18 rows; the v88b90 twin below is direct */
                 v88b92 = f;
@@ -807,7 +807,7 @@ void kart_state(void)
                 curkart->f20 = 2;
                 curkart->f1e = 0;
                 curkart->f18 = 2;
-                curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+                curkart->f4e = &tb7b448[curkart->f1a][cur_player];
                 curkart->f32 = ticks2;
                 v88b90 = v88c54;
             }
@@ -834,7 +834,7 @@ void kart_state(void)
         if (curkart->f26 < 0)
             curkart->f26 = f;
     }
-    if (curkart->f42 >= 100 && curkart->f44 == 0 && twoplayer == 0 && netvoices == 0 && surf_class != 2)
+    if (curkart->f42 >= 100 && curkart->f44 == 0 && shoot_out == 0 && duck_shoot == 0 && surf_class != 2)
         f = 1;
     if (v88b8c != 0)
         v88b92 = v88c7c;
@@ -862,7 +862,7 @@ void kart_state(void)
         curkart->f32 = ticks2;
         curkart->f24 = 0;
         curkart->f22 = 0;
-        curkart->f4e = &tb7b4d8[v88b7e];
+        curkart->f4e = &tb7b4d8[cur_player];
         if (curkart->f3a == 0) {
             voice_play(0x11);
             curkart->f3c = 0;
@@ -872,7 +872,7 @@ void kart_state(void)
             curkart->f1e = 0;
             curkart->f18 = 1;
             v88b92 = 0;
-            curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+            curkart->f4e = &tb7b448[curkart->f1a][cur_player];
             curkart->f32 = ticks2;
         }
     } else if (curkart->f24 >= curkart->f3a) {
@@ -888,7 +888,7 @@ void kart_state(void)
         curkart->f22 = 0;
         curkart->f3c = 2;
         curkart->f40 = 0x78;
-        curkart->f4e = &tb7b508[v88b7e];
+        curkart->f4e = &tb7b508[cur_player];
         if (curkart->f3a == 0) {
             voice_play(0x11);
             curkart->f3c = 0;
@@ -898,7 +898,7 @@ void kart_state(void)
             curkart->f1e = 0;
             curkart->f18 = 2;
             v88b92 = 0;
-            curkart->f4e = &tb7b448[curkart->f1a][v88b7e];
+            curkart->f4e = &tb7b448[curkart->f1a][cur_player];
             curkart->f32 = ticks2;
         }
     }
@@ -912,7 +912,7 @@ void kart_state(void)
  * picks it up, a bump (f24 > 0) can knock karts out; then sparks (f46-f4a) and voice 0x15/0x16.
  * The compiler keeps v88c9e and spr_y in CX/SI for the whole function, writing them back before calls.
  * The soundon/FX_StopSound blocks are engine_stop() inlined (index loaded before the soundon test).
- * MATCH. Levers: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = v88b7e` below the f28/f2c tests, `y - z`
+ * MATCH. Levers: `if (v88bf6 == 0)` 0x15 first, the f20 arms ordered 4, 5, 3, `m = cur_player` below the f28/f2c tests, `y - z`
  * with the clock read first in case 2 (0x231ae), the picture's f34 through an int. oy and k each serve more than one purpose; that
  * sharing gives the bytes, which does not prove it is the author's. The six self-copies emit no code; what the original had in
  * their place is not known. */
@@ -966,10 +966,10 @@ void kart_bump(void)
             CR->f20 = 4;
         if (CR->f24 > 0) {
             v7d800 = &players[CR->f18];
-            if (v7d800->f30[v88b7e] != 0 && CR->f1a <= 2 && v7d800->f58 == 0 && v7d800->f5c == 0
+            if (v7d800->f30[cur_player] != 0 && CR->f1a <= 2 && v7d800->f58 == 0 && v7d800->f5c == 0
                 && curkart->f7e == 0 && v7d800->f02 != 2 && (CR->f1e == 3 || CR->f1e == 1)) {
                 if (v88c44 == 2) {
-                    if (netvoices) {
+                    if (duck_shoot) {
                         voice_check(v7d800->face);
                         if (voicebusy == 0)
                             voice_play(v7d800->face);
@@ -990,19 +990,19 @@ void kart_bump(void)
                         }
                     }
                 }
-                v7d800->f30[v88b7e] = 0;
-                if (netvoices == 0)
-                    v7d800->f28[v88b7e] = 1;
+                v7d800->f30[cur_player] = 0;
+                if (duck_shoot == 0)
+                    v7d800->f28[cur_player] = 1;
                 if (CR->f20 == 4) {
-                    v7d800->f2c[v88b7e] = 5;
-                    v7d800->f34[v88b7e] = 2;
+                    v7d800->f2c[cur_player] = 5;
+                    v7d800->f34[cur_player] = 2;
                 } else {
-                    v7d800->f2c[v88b7e] = 4;
-                    v7d800->f34[v88b7e] = 0;
+                    v7d800->f2c[cur_player] = 4;
+                    v7d800->f34[cur_player] = 0;
                 }
             }
             if (curkart->f00 == 0 && curkart->f44 == 0 && (CR->f1e == 3 || CR->f1e == 2)) {
-                if (netvoices) {
+                if (duck_shoot) {
                     voice_check(8);
                     if (voicebusy == 0 && v88c44 == 2)
                         voice_play(8);
@@ -1011,12 +1011,12 @@ void kart_bump(void)
                     if (voicebusy == 0)
                         voice_play(8);
                     if (s7a9dc[8].n > 4) {
-                        voicebusy = sfx_busy(players[v88b7e].face);
+                        voicebusy = sfx_busy(players[cur_player].face);
                         if (voicebusy == 0) {
-                            sfx_play(players[v88b7e].face);
-                            if (s7b100[players[v88b7e].face].n > 3) {
+                            sfx_play(players[cur_player].face);
+                            if (s7b100[players[cur_player].face].n > 3) {
                                 s7a9dc[8].n = 0;
-                                s7b100[players[v88b7e].face].n = 0;
+                                s7b100[players[cur_player].face].n = 0;
                             }
                         }
                     }
@@ -1031,19 +1031,19 @@ void kart_bump(void)
                         curkart->f18 = 7;
                         curkart->f1a = 3;
                     }
-                    curkart->f4e = &tb7b418[curkart->f1a][v88b7e];
+                    curkart->f4e = &tb7b418[curkart->f1a][cur_player];
                     crecs[v88c12].f0c = *curkart->f4e;
                 }
             }
-            if (v7d800->f28[v88b7e] != 0) {
-                if (v7d800->f2c[v88b7e] == 4) {
+            if (v7d800->f28[cur_player] != 0) {
+                if (v7d800->f2c[cur_player] == 4) {
                     k = 1;
                     first = 0;
                 } else {
                     k = 3;
                     first = 2;
                 }
-                m = v88b7e;
+                m = cur_player;
                 { int q_ = v7d800->f34[m]; CR->f0c = (int)faces[v7d800->face].img[8 + q_]; }
                 switch (v7d800->f28[m]) {
                 case 1:
@@ -1096,7 +1096,7 @@ void kart_bump(void)
                             }
                         }
                     }
-                } else if (v88c8c == 0 && splitscreen == 0) {
+                } else if (v88c8c == 0 && two_race == 0) {
                     voice_play(0x16);
                     hit = 0;
                     v7d7f4->f2 = -1;
@@ -1108,11 +1108,11 @@ void kart_bump(void)
                     }
                     v88c9e = 0;
                 }
-            } else if (curkart->f7e == 0 && curkart->f0a == 0 && curkart->f44 == 0 && twoplayer == 0
-                       && splitscreen == 0 && netvoices == 0 && kid_mode == 0 && curkart->f42 >= 100
+            } else if (curkart->f7e == 0 && curkart->f0a == 0 && curkart->f44 == 0 && shoot_out == 0
+                       && two_race == 0 && duck_shoot == 0 && kid_mode == 0 && curkart->f42 >= 100
                        && CR->f20 == 3) {
                 voice_play(0xd);
-                engine_stop(v88b7e);
+                engine_stop(cur_player);
                 curkart->f7e = 1;
                 curkart->f20 = 0;
                 curkart->f3c = 0;
@@ -1131,12 +1131,12 @@ void kart_bump(void)
             v88bf6 = 1;
             if (curkart->f42 >= 100 && curkart->f7e == 0) {
                 a = 1;
-                if ((twoplayer || splitscreen) && CR->f18 > 1)
+                if ((shoot_out || two_race) && CR->f18 > 1)
                     a = 0;
-                if (netvoices || kid_mode)
+                if (duck_shoot || kid_mode)
                     a = 0;
                 if (a) {
-                    if (((short *)v7d800)[28 + v88b7e] == 0 || v7d800->f38[v88b7e] == 1 || v7d800->f38[v88b7e] == 7)
+                    if (((short *)v7d800)[28 + cur_player] == 0 || v7d800->f38[cur_player] == 1 || v7d800->f38[cur_player] == 7)
                         a = 1;
                     else
                         a = 0;
@@ -1151,8 +1151,8 @@ void kart_bump(void)
                     curkart->f18 = 0;
                     curkart->f42 = 0;
                     curkart->f7e = 1;
-                    engine_stop(v88b7e);
-                    if (twoplayer == 0 && splitscreen == 0 && netvoices == 0) {
+                    engine_stop(cur_player);
+                    if (shoot_out == 0 && two_race == 0 && duck_shoot == 0) {
                         v88c42 = 1;
                         v88c32 = 0;
                         v88c1a = crecs[v88c12].f06;
@@ -1464,9 +1464,9 @@ void kart_move(void)
         voice_play(0xf);
         k = surf_class;
         v88bd8 = k;
-        players[v88b7e].f5c = 1;
-        players[v88b7e].f28[0] = 0;
-        players[v88b7e].f28[1] = 0;
+        players[cur_player].f5c = 1;
+        players[cur_player].f28[0] = 0;
+        players[cur_player].f28[1] = 0;
         curkart->f5a = 1;
         curkart->f5c = 0;
         curkart->f5e = 0;
@@ -1482,7 +1482,7 @@ void kart_class10(void)
 {
     if (curkart->f44 != 0) {
         curkart->f44 = 0;
-        players[v88b7e].f5c = 0;
+        players[cur_player].f5c = 0;
         curkart->f5a = 0;
     }
     curkart->f0a = 1;
@@ -1545,7 +1545,7 @@ void kart_fire(void)
             btn_fire = 0;
         }
     }
-    if (btn_fire == 0 || curkart->f0a != 0 || players[v88b7e].f12 != 0)
+    if (btn_fire == 0 || curkart->f0a != 0 || players[cur_player].f12 != 0)
         return;
     a = 0;
     { int c = t; t = c; }
@@ -1566,22 +1566,22 @@ void kart_fire(void)
             v88bc0 = 3;
             v7eb04 = hm7d740;
             v7eb9c = 0;
-            shot_fire(0, v88b7e);
-            players[v88b7e].f12 = 1;
+            shot_fire(0, cur_player);
+            players[cur_player].f12 = 1;
             v = 0x14;
             break;
         case 3:
             v88bc0 = 1;
             v7eb04 = hm7d73c;
             v7eb9c = 0;
-            shot_fire(0, v88b7e);
+            shot_fire(0, cur_player);
             v88bc0 = 1;
             v7eb9c = 1;
             { char *w = hm7d73c; v7eb04 = w; }
-            shot_fire(0, v88b7e);
+            shot_fire(0, cur_player);
             v7eb9c = 2;
-            shot_fire(0, v88b7e);
-            players[v88b7e].f12 = 3;
+            shot_fire(0, cur_player);
+            players[cur_player].f12 = 3;
             v = 0x13;
             break;
         case 4:
@@ -1599,9 +1599,9 @@ void kart_fire(void)
                 }
                 v88bc0 = 1;
                 v7eb04 = hm7d738;
-                shot_fire(1, v88b7e);
+                shot_fire(1, cur_player);
             }
-            players[v88b7e].f12 = 0;
+            players[cur_player].f12 = 0;
             break;
         case 5:
             v = 0x17;
@@ -1610,8 +1610,8 @@ void kart_fire(void)
                 v7eb9c = curpos - 0x3c0;
             v88bc0 = 1;
             v7eb04 = hm7d734;
-            shot_fire(2, v88b7e);
-            players[v88b7e].f12 = 0;
+            shot_fire(2, cur_player);
+            players[cur_player].f12 = 0;
             break;
         case 6:
             v = 0x17;
@@ -1620,8 +1620,8 @@ void kart_fire(void)
                 v7eb9c = curpos - 0x3c0;
             v88bc0 = 1;
             { char *w = hm7d730; v7eb04 = w; }
-            shot_fire(3, v88b7e);
-            players[v88b7e].f12 = 0;
+            shot_fire(3, cur_player);
+            players[cur_player].f12 = 0;
             break;
         case 7:
             v = 0x17;
@@ -1630,16 +1630,16 @@ void kart_fire(void)
                 v7eb9c = curpos - 0x3c0;
             v88bc0 = 1;
             { char *w = hm7d72c; v7eb04 = w; }
-            shot_fire(4, v88b7e);
-            players[v88b7e].f12 = 0;
+            shot_fire(4, cur_player);
+            players[cur_player].f12 = 0;
             break;
         case 8:
             v88bc0 = 3;
             v7eb04 = hm7d728;
             v7eb9c = 0;
-            shot_fire(5, v88b7e);
+            shot_fire(5, cur_player);
             v = 0x14;
-            players[v88b7e].f12 = 0;
+            players[cur_player].f12 = 0;
             break;
         }
         voice_check(v);

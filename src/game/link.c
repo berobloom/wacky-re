@@ -319,7 +319,7 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
     detail_lvl = detail_full;
     race_engine = engine;
     for (;;) {
-        netvoices = 0;                /* 0x1e4d2 */
+        duck_shoot = 0;                /* 0x1e4d2 */
         v7ec90 = 0;
         net88c22 = 0;
         myplayer = v7ec60;
@@ -330,8 +330,8 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
             ;
         nlaps = 10;
         v88b84 = 0x59;
-        twoplayer = 0;
-        splitscreen = 0;
+        shoot_out = 0;
+        two_race = 0;
         v88c58 = 0;
         escaped = 0;
         v7ec68 = 0;
@@ -387,7 +387,7 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         fade_in((unsigned char *)main_pal);               /* 0x1e695 */
     }
     v7d998 = 0;                       /* 0x1e69f */
-    v88bda = 1;
+    menu_fade = 1;
     detail_full = s58;
     engine = s5a;
     detail_lvl = detail_full;                  /* re-read as the setup does: movsx eax,di (0x1e6c0) */

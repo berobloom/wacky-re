@@ -120,8 +120,8 @@ int save_config(short keep)
 
 int save_ctl(void)
 {
-    if (splitscreen) {
-        ctl775cc = splitscreen;
+    if (two_race) {
+        ctl775cc = two_race;
         ctl775d8 = engine;
         ctl77558 = 1;
         ctl775dc = cup_offset;
@@ -186,7 +186,7 @@ void voice_play(int n)
     int h;
 
     if (sfxon) {
-        if (netvoices && n <= 7 && n != myplayer) {
+        if (duck_shoot && n <= 7 && n != myplayer) {
             if (!soundon)
                 return;
             data = sfx2data;

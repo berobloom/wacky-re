@@ -58,7 +58,7 @@ dword locals 0x110-0x178: 0xf0 + 0x20 + 0x6c = 0x17c = the `sub esp` size
 | 0x164 | stage machine 1 (set 0x1b97c), 2 (0x1bbde), 3 (0x1bc25), 4 (0x1bc45), 5 (0x1be08); loop while != 5 | 0x1be13 | CONFIRMED values |
 | 0x16c | = 0x2e, column 0 x (compared with `ents[i].x`) | 0x1a46d, 0x1b6d7, 0x1b765 | CONFIRMED |
 | 0x170, 0x174 | the cursor's y / x in the icon grid (car_at's args; start 0x72 / 0xee) | 0x1a513, 0x1a574, 0x1a864, 0x1a871 | CONFIRMED args |
-| 0x178 | 0 = PLAYER ONE, 2 = PLAYER TWO (the `v88b7e == 1` case); base index into `sp6a878` | 0x1a3b9, 0x1a413, 0x1a6eb, 0x1ae37 | CONFIRMED |
+| 0x178 | 0 = PLAYER ONE, 2 = PLAYER TWO (the `cur_player == 1` case); base index into `sp6a878` | 0x1a3b9, 0x1a413, 0x1a6eb, 0x1ae37 | CONFIRMED |
 
 ## The eight car icons live in `ents[]` (CONFIRMED)
 
@@ -186,8 +186,8 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - During a slide all eight icons change their frame (CONFIRMED: 0x1af29-0x1af8d runs from 0 to 0x60 in steps of 0xc).
 - `keys_in` (the remote control byte) unpacks at 0x1ac8c-0x1ad1d:
   bit0 -> `ctl_left`, bit1 -> `ctl_right` (only when this instance's player
-  index matches the net slot: `(v88b7e == 1 && netgame == 1) ||
-  (v88b7e != 1 && netgame == 2)` - CONFIRMED, 0x1acb7 `cmp v88b7e,1`, 0x1acbf
+  index matches the net slot: `(cur_player == 1 && netgame == 1) ||
+  (cur_player != 1 && netgame == 2)` - CONFIRMED, 0x1acb7 `cmp cur_player,1`, 0x1acbf
   `jne 0x1accd`, 0x1acc1 `cmp netgame,1 / jne 0x1ad23`, 0x1accd `cmp netgame,2
   / je 0x1acd7`; the earlier note had the two player values swapped),
   bit2 -> `btn_go`,
@@ -197,7 +197,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
   0x1b3b3) — LIKELY: `btn_go` is this screen's confirm/fire control.
 - Per-player control bytes: `v7b6d9` / `v7b6db` in 12-byte records set
   `ctl_left` / `ctl_right` (0x1abc2, 0x1abd5), and `cfg7712c == 0` picks
-  `btn_brake` vs `[v88b7e*12+0x7b6df]` for `btn_go` (0x1b2c4-0x1b39a).
+  `btn_brake` vs `[cur_player*12+0x7b6df]` for `btn_go` (0x1b2c4-0x1b39a).
 - `net_key` returns an error count in AX into `net_error`; nonzero -> `screen_keep`
   + `msgbox("EXCESSIVE ERRORS")` (0x60b78) + `ticks = ticks2 = 0` + wait until
   `ticks > 0x12c` + `screen_back` + return (0x1ac54-0x1ad8a, 0x1b146-0x1b1a4,
@@ -209,7 +209,7 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 ## The tail: what runs after a car is chosen (0x1bc55-0x1be29, CONFIRMED)
 
 - `escaped = 0`; `ents_init()` (0x1bc5e).
-- If `twoplayer && v88b7e == 1`: four rows `" PLAY FOR 5  HITS "` ..
+- If `shoot_out && cur_player == 1`: four rows `" PLAY FOR 5  HITS "` ..
   `" PLAY FOR 20 HITS "` (0x60bf8/0x60c0c/0x60c20/0x60c34, note the double
   space in the first) into `menu_text[0..3]` (0x7bc3c + 0x3c*i), `menu_kind = 0xd`,
   `menu_choice = 1`, `menu(4,0,0,0)` -> `v7eda0 = 5 * choice` (0x1bcfb, 0x1bd03;
@@ -219,12 +219,12 @@ Eight ints, indexed by car id (== ent slot here, since `id == i` at setup).
 - Then the chain findings/classes.md already describes, each gated on
   `escaped == 0`: `classes_menu` 0x1bd3c, `laps_menu` 0x1bd4b,
   `engines_menu(2)` 0x1bd5f, `zones_menu(2, arg2)` 0x1bd87 where
-  `arg2 = twoplayer ? twoplayer : netvoices` (0x1bd6e-0x1bd7f - `netvoices` is
+  `arg2 = shoot_out ? shoot_out : duck_shoot` (0x1bd6e-0x1bd7f - `duck_shoot` is
   loaded as a *word* here, 0x7ec74).
 - If that whole chain is skipped (`escaped != 0`, 0x1bd8c): with
-  `ok = (!twoplayer && !netvoices) && (!splitscreen || v88b7e == 1)`
+  `ok = (!shoot_out && !duck_shoot) && (!two_race || cur_player == 1)`
   (0x1bd9a-0x1bdca) `v7d854 = main_pal` and `fn_1832c()` runs (0x1bdcf-0x1bdd9);
-  else when `twoplayer || netvoices`: `race_cup = 3`, `v88b88 = v88c96`
+  else when `shoot_out || duck_shoot`: `race_cup = 3`, `v88b88 = v88c96`
   (0x1bde0-0x1be02).
 - Exit: `myplayer = [esp+0x140]` (0x1be29) — the car the player picked.
 

@@ -38,14 +38,14 @@ void draw_status(void)
         spr_y = 0x65;
         print_at(spr_x, spr_y, buf, 0);
     } else {
-        if (!twoplayer) {
+        if (!shoot_out) {
             spr_x = 4;
             spr_y = 0x32;
             if (v7eb80)
                 strcpy(buf, driver_names[myplayer]);
             else
                 strcpy(buf, driver_names[v88c6a]);
-            if (twoplayer)
+            if (shoot_out)
                 ;                       /* no code; cuts the block, see the note */
             {
                 char *b = buf;
@@ -58,7 +58,7 @@ void draw_status(void)
             spr_h = 0x29;
             sprptr = img7d83c;
             spr_draw();
-            if (netvoices) {
+            if (duck_shoot) {
                 spr_x = 0x1A;
                 spr_y = 0xE;
                 spr_w = 0x13;
@@ -67,8 +67,8 @@ void draw_status(void)
                 spr_draw();
             }
         }
-        if (!splitscreen && !netvoices) {
-            if (!twoplayer) {
+        if (!two_race && !duck_shoot) {
+            if (!shoot_out) {
                 spr_x = 0x44;
                 spr_y = 6;
                 spr_w = 0x41;
@@ -106,7 +106,7 @@ void draw_status(void)
     }
     if (v7d998 == 3)
         print_at(0xE8, 6, "DEMO MODE ", 0);
-    if (!twoplayer && !splitscreen && !netvoices && race_class == 4)
+    if (!shoot_out && !two_race && !duck_shoot && race_class == 4)
         print_at(0xE8, 6, "TIME TRIAL", 0);
 }
 
@@ -172,7 +172,7 @@ void frame_draw(void)
     shots_project();
     if (v88b78)
         sprites_draw();
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         view2_in();
         view_box();
         if (v7eb82) {

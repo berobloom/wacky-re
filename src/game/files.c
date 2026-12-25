@@ -185,7 +185,7 @@ void gam_load(void)
         v88b60 = 1;
     }
     strcpy(str7d784, gam7eabc[0]);
-    if ((twoplayer || splitscreen) && v88bde)
+    if ((shoot_out || two_race) && v88bde)
         strcpy(gam6a4e0, "BLANK.PCX");
 }
 

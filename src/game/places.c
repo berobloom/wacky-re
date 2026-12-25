@@ -114,7 +114,7 @@ void view2_in(void)
     curpos = players[1].pos;
     myplayer = v88c6a;
     v7d860 = v7d840;
-    v88b7e = 1;
+    cur_player = 1;
 }
 
 void view2_save(void)
@@ -133,7 +133,7 @@ void view2_out(void)
     myplayer = v88c76;
     v7d860 = v7d898;
     curkart = kart7d5c0;
-    v88b7e = 0;
+    cur_player = 0;
 }
 
 /* ---- place display */
@@ -145,7 +145,7 @@ void show_place(short n)
     char buf[4];
     unsigned short save;
 
-    if (splitscreen || v7d998 || race_class == 4)
+    if (two_race || v7d998 || race_class == 4)
         return;
     switch (players[n].place) {
     case 1:
@@ -199,7 +199,7 @@ void calc_places(void)
             }
         }
     }
-    if (splitscreen && nplayers > 1) {
+    if (two_race && nplayers > 1) {
         for (i = 0; i <= nplayers; i++) {
             if (idx[i + 1] != 0 && idx[i + 1] != 1)
                 cars[idx[i + 1]].place = i + 1;
@@ -229,7 +229,7 @@ void calc_places(void)
             n = 8;
         cars[0].place = n;
     }
-    if (splitscreen) {
+    if (two_race) {
         for (i = 0; i <= nplayers; i++) {
             if (idx[i + 1] == 1) {
                 j = i;
@@ -292,7 +292,7 @@ void car_laps(void)
     int c;
     int t;
 
-    n = splitscreen != 0;
+    n = two_race != 0;
     for (i = 0; i <= n; i++) {
         curcell = map_at(players[i].x, players[i].y);
         if (curcell == 0)
@@ -303,7 +303,7 @@ void car_laps(void)
                 cars[i].backward = 0;
             } else {
                 cars[i].lap++;
-                if (!twoplayer && !splitscreen && !v7d998 && race_class == 4 && cars[i].lap > 1 && cars[i].lap <= 7) {
+                if (!shoot_out && !two_race && !v7d998 && race_class == 4 && cars[i].lap > 1 && cars[i].lap <= 7) {
                     {
                         int k = cars[i].lap - 2;
 
@@ -370,7 +370,7 @@ void car_laps(void)
     for (i = 0; i <= nplayers; i++) {
         if (i == 0)
             continue;
-        if (splitscreen && i == 1)
+        if (two_race && i == 1)
             continue;
         c = map_at(players[i].x, players[i].y);
         if (c == 1 && players[i].cell == ncells) {

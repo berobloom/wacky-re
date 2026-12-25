@@ -1,10 +1,8 @@
-/* Wacky Wheels 1.1 (WW.EXE): the game's C module, rebuilt to compile to the same bytes.
+/* Wacky Wheels 1.1 (WW.EXE): the game's C, rebuilt to compile to the same bytes. It was one source file; tools/ww.py joins
+ * the files of this folder in the order of files.txt before Watcom compiles them. src/check.sh compiles and compares.
+ * The names are ours: analysis/ww_names.txt has their addresses and how sure they are.
  *
- * One translation unit (findings/executables.md, Code layout), in address order from 0x10260.
- * Compile: tools/wc/wcc.sh .work/toolchains/inst/WC95B src WW.C -s -3r -oneatx ; check: src/check.sh
- * Globals the code does not define yet are extern; their addresses are in analysis/ww_names.txt.
- * Names are ours (levels in ww_names.txt).
- */
+ * serial.c: the serial port. */
 #include <conio.h>
 #include <dos.h>
 #include <i86.h>
@@ -12,6 +10,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "defs.h"
 #include "structs.h"
 #include "globals.h"
 

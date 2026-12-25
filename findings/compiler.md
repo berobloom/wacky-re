@@ -843,7 +843,7 @@ single spellings.
 - **kart_bump's last 2 rows** (history; MATCH since 2026-12-24, see its own section) (0x22cdf, 0x22ce5): two texts each miss one half (CONFIRMED). The committed one has the exact
   frame and the ox sum in EDX. The other (`.work/vfast/evo/kart_bump_regs_exact.c`, not committed) has every register and
   only `sy`, `oy` and `i` in each other's slots (8 rows): ox as `z + ((CR->f00 >> 1) - 1)` with `int z = CR->f04`, the
-  faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + v88b7e]`. Order and weights decide both
+  faces index with f34 before face, the first f38 test as `((short *)v7d800)[28 + cur_player]`. Order and weights decide both
   lists: 2 of 120 orders kept the registers, and slotsearch.py's 48 hits for the frame all broke them. Tried around
   both: about 9,000 evolved texts, 2,100 single changes, 2,240 crossings. More in "The register trace of kart_bump".
 - **race_run, 48 -> 3 rows, then 0: MATCH 2026-12-24** (CONFIRMED by compiling; `tools/wc/vdesc.py`, then the last item here).

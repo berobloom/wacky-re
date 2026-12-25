@@ -32,8 +32,8 @@ pcxfile_load gam_load effects_load track_pics_load track_load kartsets_load data
 digger_load mem_alloc tiles_setup duckfame_load records_load
 
 ## Menus and text
-engine_keep engine_back wtext stext print_at center_x center_y menu detail_menu detail2_menu
-zones_menu engines_menu screen_menu car_at driver_names_init driver_text fn_16ca0 fn_1832c fn_193a8
+engine_keep engine_back wtext stext print_at center_x center_y menu detail_full_menu detail_split_menu
+zones_menu engines_menu details_menu car_at driver_names_init driver_text fn_16ca0 fn_1832c fn_193a8
 fn_19db8 fn_1c0f4 fn_1c88c fn_1c968 credits_page credits_screen main_menu_names main_menu
 showlines msgbox rows_pad cursor_at
 

@@ -72,7 +72,7 @@ car-select chain and the name entry.
   all four entries the game sets `sc[3] = v7ed5c - 1` first (0x1cf51-0x1cf57), which makes the run
   land in the last slot anyway: every run that reaches this function writes a record.
 - CONFIRMED (0x1ce14's only call is 0x2d227, inside the end-of-race screen 0x2bff0, after the
-  `btn_go` / `splitscreen` / `[esp+0x338] == 1` tests at 0x2d204-0x2d221): the record book runs
+  `btn_go` / `two_race` / `[esp+0x338] == 1` tests at 0x2d204-0x2d221): the record book runs
   once, at the end of a race.
 - CONFIRMED (0x3542c's prologue: `strcpy` of the string at 0x7c158, `itoa(arg)`, `strcat` of
   "WACKY" 0x61f9c and more): after the insert `scores_screen` calls `fn_3542c(engine)`
@@ -128,7 +128,7 @@ car-select chain and the name entry.
   0x1c77a): what the fire button (`btn_go`) does on the victory screen is decided by `mypod`, the own
   player's podium step (a frame slot, [esp+0x338] in the game, [esp+0x350] in our frame). With
   `btn_go != 0`: `mypod != 1` exits the loop (0x2d1f9/0x2d202 -> 0x2d22c) with no scores screen,
-  `mypod == 1 && splitscreen` exits it the same way (0x2d20e/0x2d216), and `mypod == 1 && !splitscreen`
+  `mypod == 1 && two_race` exits it the same way (0x2d20e/0x2d216), and `mypod == 1 && !two_race`
   calls `scores_screen` 0x2d227 first. With `btn_go == 0` the loop continues at 0x2cb84, which is a
   mid-loop point (`v7e724 = ticks; page_to = page_draw; page_copy(); if (musicon && ![esp+0x314] &&
   MUSIC_SongPlaying()) ...` 0x2cb84-0x2cbbb), not the loop head - and the game reads the flag only twice
@@ -194,7 +194,7 @@ car-select chain and the name entry.
   (0x60e14/0x60e28/0x60e3c) and the same " BONUS" prefix and padding rules. A metal choice copies
   " BRONZE "/" SILVER "/" GOLD   " (0x60e50/0x60e5c/0x60e68) into a frame buffer and opens a
   second menu: rows 1-5 are `metal + "TRACK " + itoa(i) + "  "` and row 6 is " LEAVE THIS MENU ",
-  run through `menu(6, v88bda, 0, 0)` (0x1d671). `v88bda` is 0 for the first draw and set to 1
+  run through `menu(6, menu_fade, 0, 0)` (0x1d671). `menu_fade` is 0 for the first draw and set to 1
   after each track screen; LIKELY a "skip the fade-in" flag passed as menu()'s second argument.
   A track choice calls `f2e4b8(metal + cup_offset, track, 0)` (0x1d6ca), with `v88cec = 0` before and
   after, then `f27060("CHECK.PCX", 0)` reloads the menu backdrop (0x60e80). LEAVE (6) or escape

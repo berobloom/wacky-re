@@ -140,6 +140,9 @@ shows neither is an allocation-order tie.
 ## Names and files (agreed with the user 2026-12-25, in progress)
 
 - Done: `src/ww.c` is split into `src/game` (28 files, program order).
+- Done: `src/game/globals.h` (every variable once, with address and meaning), `structs.h`, `defs.h` (numbers and the two
+  `MATCH_` macros); `menu.c` completely. **Waiting for the user's review of `menu.c`.**
+- How: `tools/rename.py LIST` changes names everywhere at once; notes on matching go to `findings/matching-notes.md`.
 - Rule: **the source must stay byte-identical**; every step ends with `src/check.sh`: 285 of 285 and `REFERENCE SAME`. The port's
   tests after each file.
 - To name: functions, globals, structure fields, fixed numbers (capitals), locals. Style lower_case_with_underscores as now.

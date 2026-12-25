@@ -719,24 +719,24 @@ joined:
 
 void ctl_label(char *label, char *line)
 {
-    int num = v88b7e;
+    int num = cur_player;
     int dev;
 
     if (netgame) {
         num = 0;
         if (netgame == 1) {
-            if (v88b7e == 1) {
+            if (cur_player == 1) {
                 strcpy(label, "");
                 strcpy(line, "REMOTE IS CHOOSING A CAR");
                 return;
             }
-        } else if (v88b7e == 0) {
+        } else if (cur_player == 0) {
             strcpy(label, "");
             strcpy(line, "REMOTE IS CHOOSING A CAR");
             return;
         }
     }
-    if (v88b7e == 0 || netgame != 0) {
+    if (cur_player == 0 || netgame != 0) {
         dev = v7ee4a;
         if (dev && ((short *) cfg77128)[0])
             dev = 2;

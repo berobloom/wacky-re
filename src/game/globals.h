@@ -60,8 +60,8 @@ extern char *sfxdata;                    /* 0x7eae0 */
 extern char *enginedata;                 /* 0x7eb10 */
 extern int sfxvol;                       /* 0x7d890 */
 extern int enginevol;                    /* 0x774da */
-extern short twoplayer;                  /* 0x88be2 */
-extern short splitscreen;                /* 0x88bdc */
+extern short shoot_out;                  /* 0x88be2: the game is TWO PLAYER SHOOT OUT (main_menu, row 3) */
+extern short two_race;                   /* 0x88bdc: a race for two players, on one computer or two: 1 head to head, 2 with all cars */
 extern struct car cars[8];               /* 0x68420 */
 extern char *sfx2data;                   /* 0x7eaec */
 extern char pathext[];                   /* 0x80adc */
@@ -143,7 +143,7 @@ extern char cfg77128[0x630];             /* 0x77128 */
 extern short sfxon;                      /* 0x7ee4e */
 extern struct voice voices[27];          /* 0x7a9c8 */
 extern short voicebusy;                  /* 0x88c62 */
-extern int netvoices;                    /* 0x7ec74 */
+extern int duck_shoot;                   /* 0x7ec74: the game is WACKY DUCK SHOOT (main_menu, row 4) */
 extern short myplayer;                   /* 0x88b96 */
 extern int countplays;                   /* 0x7ecd0 */
 extern short joy_skip;                   /* 0x88c8a */
@@ -192,7 +192,7 @@ extern short v88c76;                     /* 0x88c76 */
 extern short v88ca2;                     /* 0x88ca2 */
 extern short v88ca6;                     /* 0x88ca6 */
 extern short v88c6a;                     /* 0x88c6a */
-extern short v88b7e;                     /* 0x88b7e */
+extern short cur_player;                 /* 0x88b7e: the player being handled, 0 or 1: who chooses in the menus, whose view is drawn in a race */
 extern int v7d898;                       /* 0x7d898 */
 extern int v7d860;                       /* 0x7d860 */
 extern int v7d840;                       /* 0x7d840 */
@@ -348,7 +348,7 @@ extern int noise_timeout;                /* 0x7ed1c: ticks of noise after which 
 extern int oldkbd_off;                   /* 0x7d58c */
 extern short oldkbd_seg;                 /* 0x7d5a4 */
 extern unsigned char chat_out;           /* 0x88cf3: the second byte for net_key: in menus 1 asks for the chat, in a race the giggle 1..6 */
-extern unsigned char keys_out;           /* 0x88cf0: this computer's keys for net_key: bits NET_ in src/game/defs.h */
+extern unsigned char keys_out;           /* 0x88cf0: this computer's keys for net_key: bits KEYS_ and NET_ in src/game/defs.h */
 extern unsigned char keys_in;            /* 0x88cef: the other computer's keys, from net_key */
 
 /* ---- menu.c */
@@ -478,8 +478,8 @@ extern short cfg7712c;                   /* 0x7712c */
 extern char *v7d854;                     /* 0x7d854 */
 extern char menu_rows_v[][0x3c];         /* 0x7bc00: menu_rows under another type */
 #pragma aux menu_rows_v "_menu_rows"
-extern short snetvoices;                 /* 0x7ec74 */
-#pragma aux snetvoices "_netvoices"
+extern short duck_shoot_s;               /* 0x7ec74: duck_shoot as a short */
+#pragma aux duck_shoot_s "_duck_shoot"
 extern short v7ec6c;                     /* 0x7ec6c */
 extern short v7ec70;                     /* 0x7ec70 */
 extern char tbl77758[];                  /* 0x77758 */
@@ -487,7 +487,7 @@ extern char *v7d8a8;                     /* 0x7d8a8 */
 extern char ctl_names77432[];            /* 0x77432 */
 extern short cfg77128w;                  /* 0x77128 */
 extern short cfg7712a;                   /* 0x7712a */
-extern short v88bda;                     /* 0x88bda */
+extern short menu_fade;                  /* 0x88bda: 1 when the next menu has to fade in; the `fade` of menu() */
 
 /* ---- scores.c */
 

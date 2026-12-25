@@ -170,7 +170,7 @@ void kart_draw(void)
     short two, side, i, j;
 
     two = 0;
-    if (twoplayer || splitscreen)
+    if (shoot_out || two_race)
         two = 1;
     spr_w = CR->f00;
     spr_h = CR->f02;
@@ -178,7 +178,7 @@ void kart_draw(void)
     spr_y = CR->f06;
     p7d838 = CR->f08;
     sprptr = (char *)CR->f0c;
-    if (v88b7e && two)
+    if (cur_player && two)
         spr_y -= p2offset;
     v7d878 = CR->f14;
     if (curkart->f0a != 0) {
@@ -209,7 +209,7 @@ void kart_draw(void)
         spr_h = 0x1c;
         spr_x = 0x8d;
         spr_y = 0xa8;
-        if (v88b7e && two)
+        if (cur_player && two)
             spr_y -= p2offset;
         sprptr = (char *)curkart->f60 + curkart->f5c * 0x428;
         if (v88be0)
@@ -224,7 +224,7 @@ void kart_draw(void)
     if (curkart->f0a == 0 && curkart->f44 == 0 && curkart->f7e == 0) {
         v88bfa = 0;
         v7d89c = curkart->f76;
-        if (v88b7e == 0)
+        if (cur_player == 0)
             sets = (struct sprset *)v7d884;
         else
             sets = (struct sprset *)v7d888;
@@ -265,7 +265,7 @@ void kart_draw(void)
 
                     spr_h = w;
                 }
-                if (v88b7e && two)
+                if (cur_player && two)
                     spr_y -= p2offset;
                 if (v88be0)
                     spr_draw();
@@ -273,10 +273,10 @@ void kart_draw(void)
         } else {
             spr_x = CR->f04;
             spr_y = CR->f06;
-            if (v88b7e && two)
+            if (cur_player && two)
                 spr_y -= p2offset;
-            if (v88c3c == 0 && players[v88b7e].f58 == 0)
-                marker_draw(curkart->f42, spr_y, spr_x, players[v88b7e].f54, players[v88b7e].f62);
+            if (v88c3c == 0 && players[cur_player].f58 == 0)
+                marker_draw(curkart->f42, spr_y, spr_x, players[cur_player].f54, players[cur_player].f62);
             if (*(v7d89c->k2 + track - 1) == 3) {
                 side = curkart->f6e;
                 v7d89c = curkart->f72;
@@ -302,7 +302,7 @@ void kart_draw(void)
                         voice_play(0x10);
                     spr_y = CR->f06 + 4;
                     spr_x = CR->f04 + 1;
-                    if (v88b7e && two)
+                    if (cur_player && two)
                         spr_y -= p2offset;
                     if (v88c44 == 2 && v88be0) {
                         spr_draw();
@@ -312,7 +312,7 @@ void kart_draw(void)
                 } else {
                     spr_y = CR->f06 + 0x14;
                     spr_x = CR->f04;
-                    if (v88b7e && two)
+                    if (cur_player && two)
                         spr_y -= p2offset;
                     if (v88c44 == 2 && v88be0) {
                         spr_draw();
@@ -343,7 +343,7 @@ void kart_draw(void)
     }
     if (curkart->f46 != 0) {
         spr_y = CR->f06 + 0x10;
-        if (v88b7e && two)
+        if (cur_player && two)
             spr_y -= p2offset;
         if (curkart->f46 == 3)
             spr_x = CR->f04;
@@ -366,9 +366,9 @@ void kart_draw(void)
 }
 
 /* ---- 0x253d8, 506 bytes: draws the scene's sprite records (callers 0x1350e, 0x13617 in frame_draw;
- * 0x289e4 jumps here): v88be0 = draw flag of player v88b7e (v7eb80/v7eb82), bubble sort of records
+ * 0x289e4 jumps here): v88be0 = draw flag of player cur_player (v7eb80/v7eb82), bubble sort of records
  * 1..v88b78 by f10 through rec_swap (swaps *swap_a and *swap_b), kart_bump, then each record: record
- * v88c12 is curkart (kart_draw); the others drawn plainly, except that with netvoices a kart record's
+ * v88c12 is curkart (kart_draw); the others drawn plainly, except that with duck_shoot a kart record's
  * player f66 toggles and a set f66 hides it. Then the spark animation f46/f48/f4a of curkart. */
 void rec_swap(void);
 
@@ -376,9 +376,9 @@ void sprites_draw(void)
 {
     short two, i, j, hide;
 
-    v88be0 = (&v7eb80)[v88b7e];
+    v88be0 = (&v7eb80)[cur_player];
     swap_n = 10;
-    if (twoplayer || splitscreen)
+    if (shoot_out || two_race)
         two = 1;
     else
         two = 0;
@@ -397,7 +397,7 @@ void sprites_draw(void)
             kart_draw();
         else if (v88be0) {
             hide = 0;
-            if (netvoices && CR->f24 > 0) {
+            if (duck_shoot && CR->f24 > 0) {
                 v7d800 = &players[CR->f18];
                 if (v7d800->f64 == 0) {
                     if (v7d800->f66) {
@@ -411,7 +411,7 @@ void sprites_draw(void)
             spr_h = CR->f02;
             spr_x = CR->f04;
             spr_y = CR->f06;
-            if (v88b7e && two)
+            if (cur_player && two)
                 spr_y -= p2offset;
             p7d838 = CR->f08;
             sprptr = (char *)CR->f0c;
@@ -447,7 +447,7 @@ void players_project(void)
     int d, side, m, t, r, a;
 
     for (v7d800 = players, v88b72 = 0; v88b72 <= nplayers; v88b72++) {
-        if (v88ca8 == 0 && v88b72 == v88b7e)
+        if (v88ca8 == 0 && v88b72 == cur_player)
             {v7d800++; continue; }
         v88b20 = v7d800->x;
         v88b22 = v7d800->y;
@@ -503,10 +503,10 @@ void players_project(void)
                 {v7d800++; continue; }
             sprptr = gnspr[v7d800->f56];
         } else if (v7d800->f58 == 0 || v7d800->f58 > 1)
-            sprptr = faces[v7d800->face].img[v7d800->f38[v88b7e]];
+            sprptr = faces[v7d800->face].img[v7d800->f38[cur_player]];
         else
             sprptr = faces[v7d800->face].img[v7d800->f5a];
-        if ((twoplayer || splitscreen) && carv[v88b72].f54 && carv[v88b72].f8e == 0) {
+        if ((shoot_out || two_race) && carv[v88b72].f54 && carv[v88b72].f8e == 0) {
             p7d838 = tab6e560[k];
             sprptr = carv[v88b72].f74 + carv[v88b72].f6e * 0x300;
         }
@@ -829,7 +829,7 @@ void shots_move(void)
  * ent with f2 != -1 gets f2 = 0 and its frame stepped through sprattr nframes; players 2-8 (and the
  * first unless split) step the kind-2 sprite f56 up to 4 or the face frame f5a (0-7) while f58 == 1;
  * f02 other than 2 drops to 0, f54 counts 0-3 and f62 steps when set; cars 0/1 f8c cleared.
- * The game keeps twoplayer in DI (written back at the exit), v7d7f4 in EBX, v7d800 in EDX; so do we.
+ * The game keeps shoot_out in DI (written back at the exit), v7d7f4 in EBX, v7d800 in EDX; so do we.
  * The ents loop is a guard clause with the pointer step at its tail (the game's `je 0x26247` targets
  * `add ebx,0xc`, the counter step sits after it): see GOTCHAS "a for tail reschedules". */
 void anim_tick(void)
@@ -852,11 +852,11 @@ void anim_tick(void)
         on = 1;
         if (i == 1)
             on = 0;
-        if (twoplayer || splitscreen && i == 2)
+        if (shoot_out || two_race && i == 2)
             on = 0;
         if (on) {
             if (v7d800->f02 == 2) {
-                if (v7d800->f56 <= 3 && twoplayer == 0 && splitscreen == 0)
+                if (v7d800->f56 <= 3 && shoot_out == 0 && two_race == 0)
                     v7d800->f56++;
             } else if (v7d800->f58 == 1) {
                 v7d800->f5a++;
@@ -1145,8 +1145,8 @@ void self_project(void)
 
     if (v88c42 == 4 || v88ca8)
         return;
-    if ((twoplayer || splitscreen || netvoices) && curkart->f7e && players[v88b7e].f56 > 3) {
-        players[v88b7e].f56++;
+    if ((shoot_out || two_race || duck_shoot) && curkart->f7e && players[cur_player].f56 > 3) {
+        players[cur_player].f56++;
         return;
     }
     v7d878 = 0;
@@ -1162,7 +1162,7 @@ void self_project(void)
         if (curkart->f5e == 8)
             curkart->f5e = 0;
         if (curkart->f56 != 3 && v88bd8 != curkart->f56) {
-            players[v88b7e].f5c = 0;
+            players[cur_player].f5c = 0;
             curkart->f44 = 0;
             curkart->f5c = 0;
             curkart->f5a = 2;
@@ -1213,8 +1213,8 @@ void self_project(void)
     if (curkart->f7e && v88c42 == 0) {
         curkart->f44 = 0;
         p7d838 = tab6e470[0];
-        sprptr = gnspr[players[v88b7e].f56];
-        players[v88b7e].f56++;
+        sprptr = gnspr[players[cur_player].f56];
+        players[cur_player].f56++;
     }
     p7d764 = p7d838;
     spr_w = *p7d764++;
@@ -1248,7 +1248,7 @@ void self_project(void)
     CR->f1c = 0;
     CR->f24 = 0;
     CR->f10 = 0x7c;
-    CR->f18 = v88b7e;
+    CR->f18 = cur_player;
     CR->f04 = x;
     CR->f06 = spr_y;
     CR->f00 = spr_w;

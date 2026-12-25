@@ -57,12 +57,12 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
   (0x19f4b, 0x19f55), and `menu(nrows, 0, 0, 0)` where `nrows` is a `short` local held in EDX
   (0x19f22 `mov edx,4`, 0x19f43 `mov edx,5`, used at 0x19f75 `movsx eax,dx`): **5 rows, or 4 when
   `netgame != 0`**, where the KID MODE row is not copied in (0x19f2a `cmp word[netgame],0`).
-- CONFIRMED (0x19eb1-0x19ec6, 0x19f5f-0x19f6f, 0x1a107): the menu is skipped when `twoplayer != 0`
-  or `netvoices != 0` - the local is `two = twoplayer; if (!two) two = netvoices;` - and then
+- CONFIRMED (0x19eb1-0x19ec6, 0x19f5f-0x19f6f, 0x1a107): the menu is skipped when `shoot_out != 0`
+  or `duck_shoot != 0` - the local is `two = shoot_out; if (!two) two = duck_shoot;` - and then
   `race_class = 4` (TIME TRIAL). So a two-player or net-voice game never picks a class: it is TIME
   TRIAL by construction.
-- CONFIRMED (0x1a0a2-0x1a0cb): with `splitscreen != 0` a menu is shown only when `splitscreen == 2`
-  and `v88b7e == 1` (player two's turn), and then `menu(3, 0, 0, 0)` with the rows written at
+- CONFIRMED (0x1a0a2-0x1a0cb): with `two_race != 0` a menu is shown only when `two_race == 2`
+  and `cur_player == 1` (player two's turn), and then `menu(3, 0, 0, 0)` with the rows written at
   0x19ed5-0x19f29, i.e. **only AMATEUR / PRO / CHAMPION are offered in a two-player split screen**;
   TIME TRIAL and KID MODE are not reachable there. After the choice, `netgame != 0 && net_error`
   (the remote holds the menu) leaves the function without the tail below.
@@ -72,7 +72,7 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
   the text says the child only steers and the computer fixes the speed. The `kid_mode = 1` beside
   `race_class = 1` supports the names file's reading of `kid_mode` as the "engines locked" flag
   (STRONGLY SUPPORTED there).
-- CONFIRMED (0x1a110-0x1a137): the tail runs when `twoplayer || splitscreen || netvoices` and
+- CONFIRMED (0x1a110-0x1a137): the tail runs when `shoot_out || two_race || duck_shoot` and
   stores 0 to `v684e0` (0x684e0) and `v685e4` (0x685e4); `return` from inside the menu paths skips
   it (all four returns jump to the pop sequence at 0x1a141).
 - CONFIRMED (0x1a141-0x1a146, the caller 0x1bd3c): the function returns nothing; `cars_menu` calls
@@ -87,10 +87,10 @@ maps 1..4 to three globals: the class line `cls_name` (0x6aa40), `v7ece0`
   value alone.
 - CONFIRMED (0x1a171-0x1a183): with `kid_mode != 0` the race is **3 laps and there is no lap menu** -
   that is the KID MODE path of `classes_menu`, so "engines locked" also fixes the race length
-  (supports the `kid_mode` line in the names file). `twoplayer || netvoices` returns without touching
+  (supports the `kid_mode` line in the names file). `shoot_out || duck_shoot` returns without touching
   `escaped`, `nlaps` or the rows (0x1a14d-0x1a162).
-- CONFIRMED (0x1a1de-0x1a1e6, 0x1a264-0x1a2ac): outside splitscreen, TIME TRIAL (`race_class == 4`) gets
-  `nlaps = 6` with no menu; in splitscreen only the `v88b7e == 1` pass shows the menu, and after it
+- CONFIRMED (0x1a1de-0x1a1e6, 0x1a264-0x1a2ac): outside two_race, TIME TRIAL (`race_class == 4`) gets
+  `nlaps = 6` with no menu; in two_race only the `cur_player == 1` pass shows the menu, and after it
   a net game with `net_error != 0` drops out without testing `escaped` - the same shape as in
   `classes_menu`. Both passes carry their own copy of the switch tree, but the `nlaps = 6` store of
   the TIME TRIAL path is shared with its case 1 (`je 0x1a246`), which is what pinned the C shape

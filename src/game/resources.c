@@ -339,7 +339,7 @@ void songs_pick(void)
     int i;
 
     w88bce = 1;
-    if (!twoplayer && !netvoices) {
+    if (!shoot_out && !duck_shoot) {
         switch (race_cup + cup_offset) {
         case 1:
             strcpy(a, &"TURBO"[0]);

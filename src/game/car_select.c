@@ -2,7 +2,7 @@
 
 /* Five rows into menu_text with menu_kind = 6 (menu()'s cursor style); KID MODE is not a row in a net
  * game and the count passed to menu() drops to 4 with it; a two-player or net-voice game goes
- * straight to TIME TRIAL; splitscreen 2 offers only the first three rows; the KID MODE help goes
+ * straight to TIME TRIAL; two_race 2 offers only the first three rows; the KID MODE help goes
  * into the str7c854 line array, 9 lines 0x3c apart (findings/classes.md, findings/menus.md).
  * MATCH (2026-12-23): two block cuts, `if (v) ;` (findings/compiler.md "The scheduler's rule"): the stores to race_class
  * and kid_mode stay above the eighth string's copy (0x1a054-0x1a05d) and showlines' 9, held in the dead `two`, above the
@@ -12,10 +12,10 @@ void classes_menu(void)
     short nrows;
     int two;
 
-    two = twoplayer;
+    two = shoot_out;
     kid_mode = 0;
     if (!two)
-        two = netvoices;
+        two = duck_shoot;
     strcpy(&menu_text[0], " AMATEUR  CLASS ");
     strcpy(&menu_text[0x3c], " PRO      CLASS ");
     strcpy(&menu_text[0x78], " CHAMPION CLASS ");
@@ -30,7 +30,7 @@ void classes_menu(void)
     v7ecf0 = -1;
     v7ecc8 = 1;
     if (!two) {                          /* two players or net voices: TIME TRIAL, no menu */
-        if (!splitscreen) {
+        if (!two_race) {
             race_class = 1;
             race_class = menu(nrows, 0, 0, 0);
             if (esc_pressed)
@@ -60,7 +60,7 @@ void classes_menu(void)
             }
         } else {
             race_class = 1;
-            if (splitscreen == 2 && v88b7e == 1) {
+            if (two_race == 2 && cur_player == 1) {
                 race_class = menu(3, 0, 0, 0);
                 if (esc_pressed)
                     escaped = 1;
@@ -72,7 +72,7 @@ void classes_menu(void)
         }
     } else
         race_class = 4;
-    if (twoplayer || splitscreen || netvoices) {
+    if (shoot_out || two_race || duck_shoot) {
         v684e0 = 0;
         v685e4 = 0;
     }
@@ -83,11 +83,11 @@ void classes_menu(void)
 /* Three rows into menu_text with menu_kind = 0xd and the cursor on row 1 (menu_choice = 1); menu() returns a
  * 1-based row and rows 1/2/3 are SIX / EIGHT / TEN laps. A two-player or net-voice game does
  * nothing here; with the KID MODE engines locked (kid_mode != 0) the race is 3 laps with no menu, and
- * so is a TIME TRIAL (race_class == 4) outside splitscreen (there nlaps = 6); in splitscreen only the
+ * so is a TIME TRIAL (race_class == 4) outside two_race (there nlaps = 6); in two_race only the
  * player-index-1 pass shows the menu, and it drops out in a net game with net_error set. */
 void laps_menu(void)
 {
-    if (twoplayer || netvoices)
+    if (shoot_out || duck_shoot)
         return;
     escaped = 0;
     if (kid_mode) {
@@ -99,8 +99,8 @@ void laps_menu(void)
     menu_kind = 0xd;
     menu_choice = 1;
     strcpy(&menu_text[0x78], " TEN LAP RACE   ");
-    if (!splitscreen) {
-        if (race_class != 4) {                  /* TIME TRIAL outside splitscreen: 6 laps, no menu */
+    if (!two_race) {
+        if (race_class != 4) {                  /* TIME TRIAL outside two_race: 6 laps, no menu */
             nlaps = menu(3, 0, 0, 0);
             if (esc_pressed)
                 escaped = 1;
@@ -115,7 +115,7 @@ void laps_menu(void)
             nlaps = 6;
         return;
     }
-    if (v88b7e != 1)
+    if (cur_player != 1)
         return;
     nlaps = menu(3, 0, 0, 0);
     if (esc_pressed)
@@ -198,7 +198,7 @@ void fn_1c0f4(char *buf);         /* 0x1c0f4: the F1 controls screen, arg1 = a c
  * jg -> 4 records, 0x1af8a `cmp eax,0x60` jne -> 7); the one extra `in ents` is the game's `cmp`
  * after its `inc` (0x1aa59) where 9.5b reuses the flags of its own add; the two extra btn_hop are the
  * dead zero store 0x1ab34 (buttons_poll 0x377e0 writes it, then 0x1ab55 overwrites it) and the store->load
- * re-read 0x1ad23; our extra v88b7e/twoplayer touches and the missing keys_in touches are the
+ * re-read 0x1ad23; our extra cur_player/shoot_out touches and the missing keys_in touches are the
  * documented byte-mask block (0x1ac8c-0x1ad1d).
  * iter 67 hand-checked the 8 switch-table arms of jt_1a360 (0x1a360, arms at 0x1b7d7..0x1bc55) with
  * `tools/wc/fixsites.py ww .work/src/WW.OBJ --arms cars_menu`, which now prints the two blocks side by
@@ -272,8 +272,8 @@ void cars_menu(void)
     savepal = page_draw;
     strcpy(buf1, "CHOOSE VEHICLE");
     pbase = 0;
-    if (twoplayer != 0 || splitscreen != 0) {
-        if (v88b7e == 1) {
+    if (shoot_out != 0 || two_race != 0) {
+        if (cur_player == 1) {
             strcpy(buf1, "PLAYER TWO");
             pbase = 2;
         } else
@@ -293,7 +293,7 @@ void cars_menu(void)
         ents[i].id = i;
         ents[i].frame = 0;
         ents[i].y = 0x3a;
-        ents[i].f8 = 0;
+        ents[i].shown = 0;
         iconx[i] = ents[i].x = spr_x;
         spr_x += 0x40;
     }
@@ -305,7 +305,7 @@ void cars_menu(void)
         carstat[i] = 1;
         ents[i].frame = 0;
         ents[i].x = spr_x;
-        ents[i].f8 = 0;
+        ents[i].shown = 0;
         iconx[i] = spr_x;
         ents[i].id = i;
         ents[i].y = 0x72;
@@ -316,7 +316,7 @@ void cars_menu(void)
     ents[8].x = 0xec;
     ents[8].y = 0x8e;
     ents[8].frame = 0;
-    ents[8].f8 = 0;
+    ents[8].shown = 0;
     page_draw = 0x7d00;
     print_at(capx, capy, buf1, 0);          /* 0x1a5c6 movsx eax,cx = the centred capx, not x2e (iter 60) */
     boxy = 0x8e;
@@ -373,21 +373,21 @@ blink:
     if (done == 0)
         goto blink;
     ents[0].frame = 4;                          /* 0x1a7a6: the top row slides in, the bottom row waits */
-    ents[0].f8 = 0;
+    ents[0].shown = 0;
     ents[1].frame = 4;
-    ents[1].f8 = 0;
+    ents[1].shown = 0;
     ents[2].frame = 4;
-    ents[2].f8 = 0;
+    ents[2].shown = 0;
     ents[3].frame = 4;
-    ents[3].f8 = 0;
+    ents[3].shown = 0;
     ents[4].frame = 0;
-    ents[4].f8 = 0;
+    ents[4].shown = 0;
     ents[5].frame = 0;
-    ents[5].f8 = 0;
+    ents[5].shown = 0;
     ents[6].frame = 0;
-    ents[6].f8 = 0;
+    ents[6].shown = 0;
     ents[7].frame = 0;
-    ents[7].f8 = 0;
+    ents[7].shown = 0;
     longwait = 1;
     cd = 9;
     yrow134 = boxy + 4;
@@ -472,9 +472,9 @@ input:
         buttons_poll();
         btn_hop = (last_scan == 0x3b);          /* F1 on the local keyboard (0x1ab47) */
         if (btn_hop != 0) {
-            if (v88b7e == 0 && netgame != 1)
+            if (cur_player == 0 && netgame != 1)
                 btn_hop = 0;
-            if (v88b7e == 1 && netgame != 2)
+            if (cur_player == 1 && netgame != 2)
                 btn_hop = 0;
         }
         if (btn_fire != 0)
@@ -486,7 +486,7 @@ input:
         if ((&v7b6db)[12 * i] != 0)
             ctl_right = 1;
         v88cec = (last_scan == 1);
-        if (v88b7e == 1 && car == v88c68) {     /* 0x1abf4: not this player's turn to pick */
+        if (cur_player == 1 && car == v88c68) {     /* 0x1abf4: not this player's turn to pick */
             btn_go = 0;
             flip = 0;
             idle = 0;
@@ -506,7 +506,7 @@ input:
         /* 0x1ac8c: both arms unpack the other machine's keys. The compiler lifts what the two have in common over
          * the test (0x40 .. 4, last first) and joins the arms; & 1 and & 2 stay below it because one arm takes
          * them through a byte. */
-        if (v88b7e == 1) {
+        if (cur_player == 1) {
             if (netgame == 1) {
                 ctl_left = keys_in & 1;
                 ctl_right = keys_in & 2;
@@ -623,9 +623,9 @@ input:
     }
     if (netgame != 0 && btn_hop != 0) {        /* 0x1b008: F1 */
         ok = 0;
-        if (v88b7e == 0 && netgame == 1)
+        if (cur_player == 0 && netgame == 1)
             ok = 1;
-        if (v88b7e == 1 && netgame == 2)
+        if (cur_player == 1 && netgame == 2)
             ok = 1;
         if (ok == 0) {                          /* 0x1b05b: the other side reads the help: go quiet */
             save_a = page_draw;
@@ -685,14 +685,14 @@ input_clear1();
     }
     if (netgame == 0) {                         /* 0x1b272: the local controls */
         player_keys = keys_one;
-        i = v88b7e;
+        i = cur_player;
         ctl_setup(i);
         buttons_poll();
-        if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1) {
+        if ((shoot_out != 0 || two_race != 0) && cur_player == 1) {
             if (cfg7712c == 0)
                 btn_go = btn_brake;
             else
-                btn_go = v7b6df[12 * v88b7e];
+                btn_go = v7b6df[12 * cur_player];
         }
         if (btn_fire != 0)
             btn_go = 1;
@@ -720,7 +720,7 @@ input_clear1();
                 showlines(3, 1, 0);
             }
         }
-        if ((twoplayer != 0 || splitscreen != 0) && v88b7e == 1 && car == v88c68) {
+        if ((shoot_out != 0 || two_race != 0) && cur_player == 1 && car == v88c68) {
             btn_go = 0;                           /* 0x1b4e1 */
             flip = 0;
             idle = 0;
@@ -936,7 +936,7 @@ animframe:
     case 4:                                 /* 0x1bc55: the car is chosen - the menus behind it */
         escaped = 0;
         ents_init();
-        if (twoplayer != 0 && v88b7e == 1) {
+        if (shoot_out != 0 && cur_player == 1) {
             strcpy(&menu_text[0], " PLAY FOR 5  HITS ");
             strcpy(&menu_text[0x3c], " PLAY FOR 10 HITS ");
             strcpy(&menu_text[0x78], " PLAY FOR 15 HITS ");
@@ -956,24 +956,24 @@ animframe:
         if (escaped == 0) {                      /* 0x1bd49: the two menus after it are inside this test */
             laps_menu();
             if (escaped == 0)
-                engines_menu(2);
+                engines_menu(FOR_RACE);
             if (escaped == 0) {
-                ok = twoplayer;
+                ok = shoot_out;
                 if (ok == 0)
-                    ok = snetvoices;
-                zones_menu(2, ok);
+                    ok = duck_shoot_s;
+                zones_menu(FOR_RACE, ok);
             }
         }
         if (escaped == 0) {
             ok = 1;
-            if (twoplayer != 0 || netvoices != 0)
+            if (shoot_out != 0 || duck_shoot != 0)
                 ok = 0;
-            if (splitscreen != 0 && v88b7e != 1)
+            if (two_race != 0 && cur_player != 1)
                 ok = 0;
             if (ok != 0) {
                 v7d854 = main_pal;
                 fn_1832c();
-            } else if (twoplayer != 0 || netvoices != 0) {
+            } else if (shoot_out != 0 || duck_shoot != 0) {
                 race_cup = 3;
                 v88b88 = v88c96;
             }
@@ -989,32 +989,32 @@ animframe:
 /* ---- the start-seat shuffle (0x1be3c-0x1beff), called from fn_1e2e4 at 0x1e5b9 and from
  * fn_1f858 at 0x1ffee and 0x202c9. v70720[0..7] (short) is filled with eight distinct seat
  * numbers: [0] = myplayer, [1] = v88c6a when a second player takes part, the rest from rand()
- * (single-player) or counting up with wrap (splitscreen). LIKELY: the calls and the stores. */
+ * (single-player) or counting up with wrap (two_race). LIKELY: the calls and the stores. */
 /* differs: near miss, 196 bytes (the game's size exactly), 10 instructions off (13 before fndiff
  * folded the masked-fixup rows, GOTCHAS iter 16/39), all but two of them one
  * same Watcom choice: it keeps a constant 0 in edi across the loop (`push edi`, `xor edi,edi`,
- * `cmp splitscreen,di`, `mov edi,ebx`, `mov edi,edx`) where the game materialises each zero
- * (`cmpw $0,splitscreen`, `xor ebx,ebx`, `xor edx,edx`). Every statement, jump and loop bound
+ * `cmp two_race,di`, `mov edi,ebx`, `mov edi,edx`) where the game materialises each zero
+ * (`cmpw $0,two_race`, `xor ebx,ebx`, `xor edx,edx`). Every statement, jump and loop bound
  * otherwise agrees byte for byte; 13 C shapes (declaration orders, `register`, goto vs break vs
  * continue, do/while vs while; k1-k4 in analysis/shapes/SHAPES.C) all give the same 13. Same
  * family as QUESTIONS.md 2 and 3, and as iter 23's netkeys_out (ours homes a long-lived value in a
  * pushed register where the game rematerialises the constant: here 0 in EDI with `push/pop edi`, the
- * game `cmp word [splitscreen],0`, `xor ebx,ebx`, `xor edx,edx` and no EDI in its prologue).
+ * game `cmp word [two_race],0`, `xor ebx,ebx`, `xor edx,edx` and no EDI in its prologue).
  * The 10 rows today (fndiff, iter 63) are that class - `push edi` 0x1be3f, `xor edi,edi` 0x1bead,
- * `cmp di,[splitscreen]` 0x1beaf, `mov ebx,edi` 0x1bed1, `mov edx,edi` 0x1bed3, `pop edi` 0x1befb -
+ * `cmp di,[two_race]` 0x1beaf, `mov ebx,edi` 0x1bed1, `mov edx,edi` 0x1bed3, `pop edi` 0x1befb -
  * the one EAX/EDX choice at 0x1be6a (`mov ax,[myplayer]` + our store 0x1be70 vs the game's `mov dx`
  * and its store at 0x1be75) and the game's `nop` 0x1beff. The masked-fixup rows (`[eax*2 - @]` vs
  * `[eax*2 + @]`, GOTCHAS iter 16) were 3 of the 13 before fndiff folded them (iter 39).
  * Behaviour pass (iter 63), 1 item: the one-sided jump-target block is SAME-shape - the game runs the
- * two retry loops on ONE head, 0x1beae, so all three of its retry jumps re-read `splitscreen` first
+ * two retry loops on ONE head, 0x1beae, so all three of its retry jumps re-read `two_race` first
  * (the rand range retries 0x1bec2 `jl 0x1beae` / 0x1bec8 `jg 0x1beae`, and the duplicate found in the
  * v70720 scan 0x1bee0 `je 0x1beae`, which skips the store 0x1beed and the post-increment 0x1beec, so
  * the same seat cd is drawn again); our build jumps back to the rand call 0x1beb8 or to the bottom
  * test 0x1bef5 `cmp cx,7; jle 0x1beaf` and also leaves cx alone, so every retry is the same. The only
- * extra effect in the game is re-reading splitscreen 0x1beae, dead: nothing between the test and the
+ * extra effect in the game is re-reading two_race 0x1beae, dead: nothing between the test and the
  * call writes it and 0x43088 is the clib rand. refs 13/13 same, no one-sided const.
  * MATCH 2026-11-27 (10 -> 0, .work/vbatch/fn_1be3c2-3.py): that "same-shape" verdict was the source.
- * The three retries are `goto retry` to a label at the top of the while body (the splitscreen test
+ * The three retries are `goto retry` to a label at the top of the while body (the two_race test
  * 0x1beae) - no do-while around rand, no `goto again` past the store (4 rows: the EDI zero register
  * and the second loop head go with it). `continue` would land on the bottom test (9 rows, 200 bytes).
  * Last 2 rows: `seat = 1;` written before `v70720[0] = myplayer;` (the game's `mov eax,1` 0x1be70
@@ -1032,7 +1032,7 @@ void fn_1be3c(void)
         v70720[i] = -1;                 /* 0x1be59 */
     seat = 1;                           /* 0x1be70 */
     v70720[0] = myplayer;               /* 0x1be75 */
-    if (twoplayer != 0 || splitscreen != 0) {
+    if (shoot_out != 0 || two_race != 0) {
         v70720[1] = v88c6a;             /* 0x1be96 */
         seat = 2;
     }
@@ -1040,7 +1040,7 @@ void fn_1be3c(void)
     cand = -1;                          /* 0x1bea1 */
     while (cd <= 7) {
     retry:
-        if (splitscreen == 0) {
+        if (two_race == 0) {
             cand = rand();
             if (cand < 0 || cand > 7)
                 goto retry;
@@ -1221,7 +1221,7 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
     if (netgame != 0)                                   /* 0x1c102 */
         vals[3] = 0;                                      /* 0x1c10c */
     else
-        vals[3] = v88b7e;                                 /* 0x1c119-0x1c126 */
+        vals[3] = cur_player;                                 /* 0x1c119-0x1c126 */
     spr_x = 0;                                          /* 0x1c127 */
     spr_y = 0;
     spr_w = 0x140;
@@ -1246,7 +1246,7 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
     else
         vals[1] = 1;                                    /* 0x1c1ea */
     strcpy(rows[10], "PLAYER ");                        /* 0x1c1f5-0x1c215 */
-    itoa(v88b7e + 1, rows[11], 10);                     /* 0x1c225 */
+    itoa(cur_player + 1, rows[11], 10);                     /* 0x1c225 */
     strcat(rows[10], rows[11]);                         /* 0x1c22a-0x1c24f */
     strcat(rows[10], " CONTROLS");                      /* 0x1c250-0x1c281 */
     x = (0x140 - (int)strlen(rows[10]) * 8) / 2;        /* 0x1c282-0x1c2a8 */
@@ -1280,7 +1280,7 @@ void fn_1c0f4(char *buf)                /* arg1 = eax (0x1c100: mov ebp,eax) */
     strcat(rows[3], p + 0x1c);                          /* 0x1c4b1 */
     strcat(rows[4], p + 0x2a);                          /* 0x1c4e6 */
     n = 6;                                              /* 0x1c4e1 */
-    if (twoplayer || splitscreen) {                     /* 0x1c50c-0x1c523 */
+    if (shoot_out || two_race) {                     /* 0x1c50c-0x1c523 */
         p = ctl_names77432 + vals[3] * 0x54 + 0x46;     /* 0x1c532: the game recomputes the
                                                            record (0x1c524-0x1c52c) into ESI and
                                                            puts this +0x46 name in EDX, then makes
@@ -1408,7 +1408,7 @@ void fn_1c968(void)
     palptr = (unsigned char *)pal7d850;                 /* 0x1c968, 0x1c976 */
     getpalette();                                       /* 0x1c97b */
     fade_out(pal7d850);                                   /* 0x1c985 */
-    v88bda = 1;                                         /* 0x1c98a */
+    menu_fade = 1;                                         /* 0x1c98a */
 }
 
 /* ---- 0x1cb44 (enter_name): the name-entry screen. arg1 = the name buffer (EBP), arg2 = the

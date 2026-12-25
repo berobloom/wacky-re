@@ -14,8 +14,8 @@ disassembly; only the *meaning* of the table is an inference):
 | `srand(racetime < 8 ? 8 : racetime)` (clib `srand` 0x430ac) | 0x1be3f-0x1be4e |
 | `v70720[0..7] = -1` (shorts, `movw $0xffff`) | 0x1be53-0x1be67 |
 | `v70720[0] = myplayer` | 0x1be69-0x1be75 |
-| if `twoplayer` or `splitscreen`: `v70720[1] = v88c6a`, start index 2 | 0x1be7c-0x1be9c |
-| fill the remaining slots `cd = 1..7` (or 2..7): candidate = `rand()` in 0..7 when `splitscreen == 0`, else the previous candidate + 1 wrapping at 7 | 0x1bea1-0x1becf |
+| if `shoot_out` or `two_race`: `v70720[1] = v88c6a`, start index 2 | 0x1be7c-0x1be9c |
+| fill the remaining slots `cd = 1..7` (or 2..7): candidate = `rand()` in 0..7 when `two_race == 0`, else the previous candidate + 1 wrapping at 7 | 0x1bea1-0x1becf |
 | reject a candidate that already appears in `v70720[0..7]` and retry | 0x1bed3-0x1bee0 |
 | `v70720[cd++] = cand`; loop while `cd <= 7` | 0x1bee9-0x1bef9 |
 
@@ -31,7 +31,7 @@ The retry is per slot, CONFIRMED at the instruction level (iter 63): the game ke
 nested loops at 0x1beae, and the reject path jumps there (`je 0x1beae` 0x1bee0) over the
 post-increment 0x1beec and the store 0x1beed, so `cd` is unchanged and that slot is drawn again; the
 two range rejects of the candidate (0x1bec2 `jl 0x1beae`, 0x1bec8 `jg 0x1beae`) are the same head,
-which re-reads `splitscreen` 0x1beae - dead, nothing between the test and the draw writes it.
+which re-reads `two_race` 0x1beae - dead, nothing between the test and the draw writes it.
 
 **The draw rejects almost everything, so this function is dominated by `rand`** (CONFIRMED, iter 81).
 The candidate must land in 0..7 as a short: `test ax,ax; jl 0x1beae` 0x1bec2 and `cmp ax,7;
@@ -129,7 +129,7 @@ store to the same address with the same instruction, only the value differs.
   run `i <= nplayers` (0x2189e, 0x21dd3: `jle`), one more than the count (LIKELY a game bug or a
   count stored as n-1).
 - In `shot_hit`'s AI-hit path the taunt block (`voice_play(0xff)`, the `face == v7ec6c` test,
-  `f66 = 1`, `f64--`) runs when `v7ec74` (netvoices) is **not** zero, i.e. in a network race
+  `f66 = 1`, `f64--`) runs when `v7ec74` (duck_shoot) is **not** zero, i.e. in a network race
   (CONFIRMED: `cmp [v7ec74],0; je 0x21aee` at 0x21ab2-0x21ab9 skips it; the sibling test 0x21af7
   -0x21afe in the same function is `cmp; jne 0x21b0a` in both the game and our build, so the
   inverted sense at 0x21ab9 is source-level, not a compiler choice). There the follow-up
@@ -211,7 +211,7 @@ What the sprites look like and what the player sees are not checked live.
 `kart_frame` 0x290a0 ends in `switch (curkart->f18)`; its jump table sits in the gap in front of the
 function at **0x29068** (14 entries) and is indexed **f18-1**: `mov bx,[edx+0x18]` 0x298cf,
 `dec ebx` 0x298d3, `cmp bx,0xd; ja 0x29e01` 0x298d6. Every arm sets `kart.f4e` to
-`&table[kart.f1a][v88b7e]` - row stride 8 (`lea ebx,[eax*8]`), index scale 4 - and which of the four
+`&table[kart.f1a][cur_player]` - row stride 8 (`lea ebx,[eax*8]`), index scale 4 - and which of the four
 int tables an arm picks is what the animation *is* (the choice per case CONFIRMED from the
 addresses, the meaning still LIKELY):
 
@@ -231,10 +231,10 @@ addresses, the meaning still LIKELY):
 | 13 | 0x29d3d | `tb7b238`, one int by `v88c5a` | `++v88c5a == v88c50` |
 | 14 | 0x29d8b | `tb7b448` 0x29de0 | `++f1a < 8` 0x29d94, else reset |
 
-"reset" is one statement, `f00 = 0; f18 = 0; f1a = 2; f1c = 2; f4e = &tb7b518[2][v88b7e]`
+"reset" is one statement, `f00 = 0; f18 = 0; f1a = 2; f1c = 2; f4e = &tb7b518[2][cur_player]`
 (`ANIM_RESET()` in `src/ww.c`, 6 uses + 3 explicit sites = 9 sites): the game keeps **9 copies** of
 its base load - 0x29265, 0x29912, 0x2998e, 0x299ea, 0x29a75, 0x29be0, 0x29c3e, 0x29c85, 0x29da0 -
-where our build emits 5, so nmrefs' `game more 4x 0x7b518` and `5x v88b7e` are Watcom block merging,
+where our build emits 5, so nmrefs' `game more 4x 0x7b518` and `5x cur_player` are Watcom block merging,
 not a missing reset (same for `anitimer`: 7 stores/reads in the game, 6 in ours, 0x294bc and 0x29543
 merged).
 
@@ -305,7 +305,7 @@ merged).
     nothing over the finish config.
   - split screen + crash: `0x88bdc=1:w,0x6847e=1:w` (`karts[0].f7e`, +0x6e) 864, `0x88bdc=2:w`
     variant 866 - the crash/restart arm; two-player `0x88be2=1:w` with the same `f7e` +6 over the
-    deep walk. Netgame `0x88c0c=1:w`, netvoices `0x7ec74=1:w`, screenshot `0x88ccd=1:b`, lights
+    deep walk. Netgame `0x88c0c=1:w`, duck_shoot `0x7ec74=1:w`, screenshot `0x88ccd=1:b`, lights
     `0x88c38=1:w`, `v88ca0=1:w`: small or none individually, kept in the union.
   - Negative: `0x88c44=1:w` / `=2:w` change nothing (773 - the phase is set inside the loop);
     seeding `fb2` or `v88c3c` directly changes nothing (setup/per-frame writes, above).
@@ -475,7 +475,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
   - `kart_bump` 0x22bf4 has no single gate: its first branch is the **record count** `v88b78`
     0x88b78 (`cmp dx, word [0x88b78]; jg 0x22c7c` 0x22c2b, dx = 1 from 0x22c1d) over the `arr79a28`
     records at 0x79a28 + n*0x28, and behind it the per-record `f24` test
-    (`cmp word [eax+0x24],0; jle 0x231d5` 0x22d5a), `players[CR->f18].f30[v88b7e]`
+    (`cmp word [eax+0x24],0; jle 0x231d5` 0x22d5a), `players[CR->f18].f30[cur_player]`
     (`cmp word [edx+ebx+0x30],0; je 0x22f2d` 0x22d88, players base 0x6aa90 stride 0x68 - the
     `imul edx,edx,0x68` + `mov ebx,0x6aa90` pair 0x22d64/0x22d67), `curkart->f7e` 0x22c81 with
     `v88c3c` 0x22c8c, the pickup gate CR->f1c 0x231db and `curkart->f7c` 0x231eb, and the entity
@@ -488,9 +488,9 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
     pointer 0 that gate reads the DPMI scratch page, so an `SEED=` of the record fields at 0x79a28+n*0x28
     does nothing until the pointer is seeded too: `SEED=0x7d86c=0x79aa0:d` = record 3). Same for
     **`v7d800` 0x7d800**, the per-player pointer the f2c/f30/f34/f56 stores go through
-    (`mov edx,[0x7d800]` 0x22ebc + `add eax,edx` with eax = `v88b7e`*2): `SEED=0x7d800=0x6aa90:d`
+    (`mov edx,[0x7d800]` 0x22ebc + `add eax,edx` with eax = `cur_player`*2): `SEED=0x7d800=0x6aa90:d`
     moves those stores from page 0 into compared data. The voice/horn arm needs
-    `v88c44` == 2 (0x22df1 `cmp word [0x88c44],2; jne 0x22eb5`); inside it `netvoices` 0x7ec74 picks
+    `v88c44` == 2 (0x22df1 `cmp word [0x88c44],2; jne 0x22eb5`); inside it `duck_shoot` 0x7ec74 picks
     `voice_check` 0x22e11 + `jmp 0x22eb0` 0x22e2d (network play) or, when `s7a9dc[pl->f26*0x18]` >= 4
     (0x22e56 `cmp dword [edx+0x7a9dc],4; jl 0x22eb0`), `sfx_busy` 0x22e5f + `sfx_play` 0x22e78 + the
     `s7b100`/`s7a9dc` reset 0x22e93/0x22ea4.
@@ -502,19 +502,19 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
     `ents` index the store is in compared data, not the page-0 scribble (findings/game-loop.md
     *Traps*, and GOTCHAS' dead-pointer list). Six seeded `difffn.py` runs, each SAME with both sides
     returning and the control SAME, cover kind >= 2 (377 insns at 301 addrs), kind <= 0 -> `0x233a4`
-    -> `FX_StopSound` 0x233e0 (441/354), the `f24 > 0` tail 0x2345b-0x2369f (503/373), netvoices
+    -> `FX_StopSound` 0x233e0 (441/354), the `f24 > 0` tail 0x2345b-0x2369f (503/373), duck_shoot
     (455/347), the sfx arm (391/303) and kind == 1 (iter 86): 489 of the 606 instruction starts in
     0x22bf4-0x237a8 (`tools/wc/fncov.py`, capstone decode minus the union of the runs). Unwalked: the
     largest blocks 0x22fdf-0x2303d, 0x23600-0x23699, 0x2374c-0x2376c, 0x234b1-0x234d2, 0x22ef5-0x22f10,
-    0x231b8-0x231cf (SPECULATIVE that they need a second player, `twoplayer`/`splitscreen` and real
+    0x231b8-0x231cf (SPECULATIVE that they need a second player, `shoot_out`/`two_race` and real
     `faces[]`/spark records - each is behind such a test in the neighbours that *are* walked; the two
     biggest were closed in iter 88 and needed neither).
   - **Iter 88 closed iter 87's two biggest blocks and the whole kind >= 2 dispatch; none of them
     needed a second player** (CONFIRMED, eight more seeded runs, each `SAME` with both sides
     returning and the `NEW=wworig` control SAME; union of the fourteen seed sets **551 of the 606
     instruction starts** in 0x22bf4-0x237a8, 55 left):
-    - the horn block **0x22fdf-0x2303d** is entered by `cmp dword [netvoices 0x7ec74],0; je 0x22faa`
-      0x22f6c - **netvoices == 0**, the opposite of iter 87's netvoices arm - with `v88c44` == 2, and
+    - the horn block **0x22fdf-0x2303d** is entered by `cmp dword [duck_shoot 0x7ec74],0; je 0x22faa`
+      0x22f6c - **duck_shoot == 0**, the opposite of iter 87's duck_shoot arm - with `v88c44` == 2, and
       its gate is `cmp dword [0x7aa9c],4; jle 0x23047` 0x22fd6: 0x7aa9c = `s7a9dc + 0xc0`, the record
       of **face/sfx 8**, the compiler having folded `pl->f26*0x18` to the constant as the `mov eax,8`
       0x22fb8/0x22fbd show (`SEED=0x7aa9c=5:d`). `sfx_busy` 0x22ff0 must return 0 - it does with
@@ -522,8 +522,8 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
       the channel record `s7b0f8` is 0 - and 0x2302a `cmp dword [f26*0x10 + 0x7b100],3; jle 0x23047`
       needs that counter above 3 **by hand**, because `sfx_play`'s own `inc dword [esi+0x7b100]`
       0x10ce0 only runs when `soundon` != 0 (`SEED=0x7b100=4:d`).
-    - the per-player sound reset **0x23600-0x23699** is entered by `twoplayer` 0x88be2 != 0 (0x235bd)
-      or `splitscreen` 0x88bdc != 0 (0x235bf) or `netvoices` != 0 (0x235c9), along the `f24 > 0` tail.
+    - the per-player sound reset **0x23600-0x23699** is entered by `shoot_out` 0x88be2 != 0 (0x235bd)
+      or `two_race` 0x88bdc != 0 (0x235bf) or `duck_shoot` != 0 (0x235c9), along the `f24 > 0` tail.
       `SEED=0x79ac4=5:w,0x8242=0x64:w,0x88be2=1:w,0x79ab8=1:w,0x7ecf8=1:d` walks the whole
       `bx = 0..1` loop (`cmp bx,1; jle 0x23610` 0x23699): the sound records
       0x6848e/0x68430/0x6844c/0x68428/0x68452/0x68454 at stride 0x104, the player records
@@ -570,7 +570,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
       `ticks2` 0x7ec64 = 10 for the 3-tick wait, `=3:w`, `=4:w`);
     - the `f38` arm 0x234f0-0x23505 and 0x234d2: the **live** pickup record (record 3) with `f24` > 0
       (`+0x79ac4=1:w`; the base's -1 takes `jne 0x23441` 0x23213 the other way) and `curkart->f42` >= 0x64
-      (`+0x8242=0x64:w`), then `f38` 1/2/7 (`0x6aac8`) picks the arm and `netvoices` 0x7ec74 = 1 the
+      (`+0x8242=0x64:w`), then `f38` 1/2/7 (`0x6aac8`) picks the arm and `duck_shoot` 0x7ec74 = 1 the
       0x234d2 one. `0x88be2` is not needed (it only adds the `f18 > 1` zeroing 0x234be);
     - the end switch on the live record's `f20` 0x2374c-0x2376c: record 3 right (`+0x79aa4=100:w`) or left.
     Unreachable: 0x23754 and 0x2375c are that switch's arms for `f20` outside 3..5, but the same pass
@@ -609,7 +609,7 @@ original at 0x1adfe (cars_menu's input-loop `ents_show` call) with the same keys
   `0x799d8 + i*8`), `myplayer` 0x88b96 (0x2b478 `cmp dx, word [0x88b96]; jne 0x2b4b0` - the
   not-my-player arm keeps EAX=1 from 0x2b467 and that is what makes 0x2b4ff `test ax,ax` fall through
   to the face draw 0x2b504: `faces[pl*0x98]` 0x73c08 -> `sprptr` 0x7d704 -> `spr_draw` 0x36fd0), and
-  `splitscreen` 0x88bdc + `v88c6a` (0x2b4b0/0x2b4c5) for the second-viewer stores of args 5-8. With
+  `two_race` 0x88bdc + `v88c6a` (0x2b4b0/0x2b4c5) for the second-viewer stores of args 5-8. With
   those the three runs reach **211 of the 215 instruction starts** in 0x2b270-0x2b558, all SAME, all
   controls SAME; the four left (0x2b389-0x2b395, the `itoa` single-digit pad `mov byte [esp],0x30`)
   are **not reachable at all in the harness** - `itoa` 0x425f9 is a clib call above `CMOD_END` so it is

@@ -49,7 +49,7 @@ pointer to the finding, and leave it here so the number stays valid.
    with the FORM of the loop - `for (i = 0, k = 0; i <= 0x2ff; i++)` keeps i EBX / k EDX, while
    `k = 0; i = 0; do { ... i++; } while (i <= 0x2ff);` gives the game's i EDX / k EBX and fade_in is
    byte-identical (13 rows -> 0); the order of the two initial assignments alone only swaps the two
-   zeroing `xor`s. screen_menu 0x16984 MATCHED only when the loop result got a second single-block
+   zeroing `xor`s. details_menu 0x16984 MATCHED only when the loop result got a second single-block
    variable (`m = menu(...); sel = m;` then switch on m) — switching on the loop-carried variable made Watcom
    reload from the slot instead of using EAX. Tree shape: `if (m == 3) break;` before `switch (m)` with two
    cases gives cmp3/je + cmp1/jb/jbe; a 3-case switch probes 2 first (game probes 3 first, so 3 is NOT a case).
@@ -120,7 +120,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    in our build, players_project does not, even cut down to the bounds test and the in_sector call, and
    not with a local short counter (`v88b72 = i;` in the body) like kart_draw's either. Same in
    ents_project 0x25a78 (v7d7f4/ECX) and shots_project 0x2632c (v7d874/ECX), while shots_move 0x2602c,
-   anim_tick 0x261fc (v7d7f4, v7d800 and even twoplayer) do get it. Common to the three that fail (LIKELY
+   anim_tick 0x261fc (v7d7f4, v7d800 and even shoot_out) do get it. Common to the three that fail (LIKELY
    the cause, untested): they are the
    ones that call in_sector and isqrt with the pointer live across the calls.
    Ruled out as levers (iter 25, .work/probe_nkp, .work/probe_fi, .work/probe_is): explicit register
@@ -445,7 +445,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
    the only set in all 42 `.SPW` lists, 69 instances), H15.SP, H12.SP, H16.SP, H20.SP; the game reads
    the field only at 0x2139d (`v7eda4` = first kind-2 id), 0x21439/0x21454 (`ents_flags` 0x213f0:
    `kind >= 2` clears `ents[].f2` in an off-line KID MODE race, `kind > 2` is rewritten to `v7eda4`
-   under `netvoices`) and in the hit tests (`src/ww.c:9038,9043,10121`, `kart_state`'s `k != 1` /
+   under `duck_shoot`) and in the hit tests (`src/ww.c:9038,9043,10121`, `kart_state`'s `k != 1` /
    `k == 2` arms). Also CONFIRMED unused: +0x02 (10 in all 36), +0x08/+0x0a (copies of w,h) and
    +0x18..+0x23 (zero) - no read of those offsets exists in 0x10260-0x36a60. Test: read the `kind`
    branches per function offline and state, per kind, what the player notices (shootable? score?
@@ -516,7 +516,7 @@ Data points (fn_193a8 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps th
 27. **RESOLVED** iter 86 (findings/game-loop.md `## Traps`, src/nearmiss.txt): the gates are read off
     and all four closed. `track_around` 0x283a4 is MATCH, so it dropped out. `kart_bump` 0x22bf4 has no
     single global - its first branch is the record count `v88b78` 0x88b78 (`cmp dx,[0x88b78]` 0x22c2b),
-    then the per-record `f24` 0x22d5a, `players[CR->f18].f30[v88b7e]` 0x22d88, `curkart->f7e`/`v88c3c`
+    then the per-record `f24` 0x22d5a, `players[CR->f18].f30[cur_player]` 0x22d88, `curkart->f7e`/`v88c3c`
     0x22c81/0x22c8c, the pickup gate CR->f1c + `curkart->f7c` 0x231db/0x231eb and the entity kind word
     `sprattr[...]+0` 0x2322d: with the eight-value seed its run is 336 insns at 276 addrs and SAME
     (control SAME), 0x2334d and the `curkart->f6a >= 0x63` block 0x23503+ stay unwalked. `line_points`

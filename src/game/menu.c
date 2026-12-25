@@ -1,137 +1,136 @@
-/* ---- net-synchronized menu (used by every options screen: pumps chat/keys with the peer while open) */
+/* menu.c: the menu that every screen with a choice uses, and the menus for the detail, the link's speed, the bonus pack
+ * and the engines. The callers put the rows in menu_text and the kind in menu_kind. */
 
 void buttons_poll(void);
 void screen_keep(void);
 void screen_back(void);
 
-/* MATCH. Read off the listing: the counters are ints; sy is computed twice; the item loop runs from 1 over menu_rows and has a
-   row variable of its own (y2); all exits but the two errors break to one end; the third strlen(menu_text) is dead (0x158d3);
-   after "down" the game goes on to test "up" (0x1637d falls into 0x1638a); ents_show gets mow, not mode (0x15edb, one push
-   down). Two variables are shared: j is the chat line's y (0x15ac6 keeps 0xb4 in a register because of it) and the counter of
-   state 4; tmp, a short, is strlen's result, the saved page_draw and the chat line's x. `if (n) ;` ends a basic block, and the
-   self-copies give the variables the weight that puts them in the game's stack slots: neither emits code, and what the
-   original had in their place is not known. */
-short menu(short n, short d, short mode, short c)
+/* ---- 0x155c0: a menu of `count` rows, whose text is in menu_text; gives the row chosen. Esc sets esc_pressed.
+ *
+ * Between two linked computers only the host chooses: each frame both exchange their keys (net_key), and the guest
+ * does what the host's keys say. The pointer first turns around, for four frames in which no key counts, and then goes
+ * to the next row. */
+short menu(short count, short fade, short place, short sponsor_y)
 {
-    int rows;
-    int tk;
-    int r;
-    short d4;
-    int show13;
-    int bx1;
-    int isnet;
+    int text_h;
+    int step_time;                      /* frames since the corner karts' step began */
+    int row_y;
+    short next_kart;                    /* the next picture for a corner */
+    int two_karts;                      /* the main menu has karts in two corners only */
+    int left;
+    int is_linked;
     int i;
-    int j;                                /* the chat line's y and the counter of state 4 */
-    int x0;
-    int sy;
-    int q;
-    int y2;
-    short mow;
-    int w11;
-    int sel;
-    int quit;
-    int four;
-    short tmp;                            /* strlen of the first name, the saved page_draw, the chat line's x */
-    int save1;
-    int half;
-    int cnt;
-    int yb;
-    char pbuf[0x3c];
-    short bounce;
-    char cbuf[0x48];
-    int ybase;
-    int anim;
-    short cursor;
-    short state;
+    int j;                              /* the corner; and the y of the line about the chat */
+    int text_x;
+    int pointer_y;
+    int top_y;
+    int line_y;
+    short mowers;                       /* lawn mowers in the corners in place of karts */
+    int width;
+    int turn;                           /* which of the pointer's four pictures */
+    int end_link;
+    int karts_shown;
+    short tmp;                          /* a length, a page and an x */
+    int page_kept;
+    int half_w;
+    int turn_time;
+    int top;
+    char player_text[ROW_SIZE];
+    short distance;                     /* of the corner karts: 9 far away to 0 near */
+    char chat_text[0x48];
+    int pointer_top;
+    int turning;                        /* the pointer turns around, before it goes to another row */
+    short row;
+    short step;                         /* of the corner karts: 1 come, 2 stay, 3 go, 4 the next ones */
 
-    if (mode == 2)
+    if (place == AFTER_LINK)
         linked = 0;
     net_calls = 0;
     byte_timeout = 0x440;
     noise_timeout = 0x2a8;
     esc_pressed = 0;
-    mow = 0;
-    isnet = linked != 0;
-    quit = 0;
-    four = 4;
-    if (menu_kind == 1) {
-        show13 = 1;                       /* slot 0xb4: ents_show skip flag */
-        four = 2;
+    mowers = 0;
+    is_linked = linked != 0;
+    end_link = 0;
+    karts_shown = 4;
+    if (menu_kind == MENU_MAIN) {
+        two_karts = 1;
+        karts_shown = 2;
     } else
-        show13 = 0;
-    if (mode == 2) {
-        mode = 0;
-        quit = 1;
+        two_karts = 0;
+    if (place == AFTER_LINK) {
+        place = ON_PICTURE;
+        end_link = 1;
     }
-    if (mode == 0) {
-        if (menu_kind == 5) {
-            mow = 1;
-            cursor = mower_choice;
+    if (place == ON_PICTURE) {
+        if (menu_kind == MENU_MOWERS) {
+            mowers = 1;
+            row = mower_choice;
         }
-        if (menu_kind == 0xe)
-            cursor = 1;
-        if (menu_kind == 0xd || menu_kind == 0xe || menu_kind == 0x10)
-            cursor = menu_choice;
-        if (menu_kind == 1)
-            cursor = main_choice;
-        if (menu_kind == 6)
-            cursor = race_class;
-        if (menu_kind == 2) {
-            mow = 1;
-            cursor = race_cup;
+        if (menu_kind == MENU_PLAYER)
+            row = 1;
+        if (menu_kind == MENU_PLAIN || menu_kind == MENU_PLAYER || menu_kind == MENU_LINK)
+            row = menu_choice;
+        if (menu_kind == MENU_MAIN)
+            row = main_choice;
+        if (menu_kind == MENU_CLASS)
+            row = race_class;
+        if (menu_kind == MENU_CUP) {
+            mowers = 1;
+            row = race_cup;
         }
     } else
-        cursor = 1;
-    if (mode != 0)
+        row = 1;
+    if (place != ON_PICTURE)
         voices_reset();
-    w11 = strlen(&menu_text[0]) * 11;
-    {                                     /* center_x(w11), written out: the 320 is loaded before a block boundary (0x15784) */
-        half = 0x140;
-
-        if (n) ;
-        half -= w11;
-        half /= 2;
-        x0 = half;
+    /* the box: a letter is 11 pixels wide, a row 12 high */
+    width = strlen(ROW(1)) * 11;
+    {
+        half_w = SCREEN_W;
+        MATCH_CUT(count) ;
+        half_w -= width;
+        half_w /= 2;
+        text_x = half_w;
     }
-    rows = n * 12;
-    yb = center_y(rows);
-    if (menu_kind == 1)
-        yb += 0x1e;
+    text_h = count * 12;
+    top = center_y(text_h);
+    if (menu_kind == MENU_MAIN)
+        top += 30;
     else
-        yb += 0xc;
-    if (mode != 0)
-        yb = 0x54;
-    bx1 = x0 - 0x12;
-    sy = yb - 7 + (cursor - 1) * 12;
-    spr_w = w11;
-    spr_x = x0;
-    spr_y = yb;
-    w11 += 0x15;
-    if (n) ;
-    box_x = bx1 + (w11 + 0x14);
-    box_w = bx1 + (w11 + 0x14) - bx1;
-    box_y = yb - 7 + (n - 1) * 12;
-    box_h = yb - 7 + (n - 1) * 12 + 0x17 - sy;
-    box_x = bx1;
-    spr_h = rows;
-    box_y = sy;
-    tmp = strlen(&menu_text[0]);
+        top += 12;
+    if (place != ON_PICTURE)
+        top = 84;
+    left = text_x - 18;
+    pointer_y = top - 7 + (row - 1) * 12;
+    spr_w = width;
+    spr_x = text_x;
+    spr_y = top;
+    width += 21;
+    MATCH_CUT(count) ;
+    box_x = left + (width + 20);
+    box_w = left + (width + 20) - left;
+    box_y = top - 7 + (count - 1) * 12;
+    box_h = top - 7 + (count - 1) * 12 + 23 - pointer_y;
+    box_x = left;
+    spr_h = text_h;
+    box_y = pointer_y;
+    tmp = strlen(ROW(1));
     ticks = 0;
     ticks2 = 0;
     frame_start = ticks;
-    if (mode != 0) {
+    if (place != ON_PICTURE) {
         sprptr = screen2;
         spr_x = box_x;
         spr_y = box_y;
-        save1 = page_draw;
+        page_kept = page_draw;
         spr_w = box_w;
-        page_draw = 0;
+        page_draw = PAGE_ONE;
         sprptr += 0x6400;
         spr_h = box_h;
         spr_grab();
-        page_draw = save1;
+        page_draw = page_kept;
     }
-    if (mode == 0) {
+    if (place == ON_PICTURE) {
         pcx_skip = 0;
         pcx_src = screen0;
         tmp = page_draw;
@@ -139,70 +138,70 @@ short menu(short n, short d, short mode, short c)
         page_draw = tmp;
     }
     spr_x = 0;
-    state = mode == 0;
-    bounce = 9;
-    tk = 0;
-    if (mow == 0)
-        d4 = 3;
+    step = place == ON_PICTURE;
+    distance = 9;
+    step_time = 0;
+    if (mowers == 0)
+        next_kart = 3;
     else
-        d4 = 8;
-    { int k_ = quit; quit = k_; }    /* emits nothing, see above */
-    anim = 0;
-    sel = 0;
-    cnt = 0;
+        next_kart = 8;
+    MATCH_KEEP(int, end_link)
+    turning = 0;
+    turn = 0;
+    turn_time = 0;
     {
-        r = (cursor - 1) * 12;
-        q = yb - 7;
-
-        q += r;
-        sy = q;
+        row_y = (row - 1) * 12;
+        top_y = top - 7;
+        top_y += row_y;
+        pointer_y = top_y;
     }
-    for (y2 = yb, i = 1; i <= n; i++) {
-        wtext(x0, y2, menu_rows[i], 0);
-        y2 += 12;
+    for (line_y = top, i = 1; i <= count; i++) {
+        wtext(text_x, line_y, menu_rows[i], 0);
+        line_y += 12;
     }
-    if (isnet) {
-        strcpy(cbuf, " PRESS 'C' TO CHAT ");
-        cbuf[7] = '"';
-        cbuf[9] = '"';
-        tmp = center_x(strlen(cbuf) * 8);
-        j = 0xb4;
-        stext((short)tmp, (short)j, cbuf);
+    if (is_linked) {
+        strcpy(chat_text, " PRESS 'C' TO CHAT ");
+        chat_text[7] = '"';
+        chat_text[9] = '"';
+        tmp = center_x(strlen(chat_text) * 8);
+        j = 180;
+        stext((short)tmp, (short)j, chat_text);
     }
-    page_to = 0x7d00;
+    /* the picture with the text is the background of each frame; the pointer and the karts are drawn on it */
+    page_to = PAGE_BACK;
     page_from = page_draw;
     page_copy();
-    spr_x = bx1;
-    spr_w = 0x14;
-    spr_y = sy;
-    sprptr = pointer_left[sel];
-    spr_h = 0x17;
+    spr_x = left;
+    spr_w = 20;
+    spr_y = pointer_y;
+    sprptr = pointer_left[turn];
+    spr_h = 23;
     spr_draw();
-    spr_x += w11;
-    sprptr = pointer_right[sel];
+    spr_x += width;
+    sprptr = pointer_right[turn];
     spr_draw();
     frame_wait();
-    if (d)
+    if (fade)
         fade_in((unsigned char *)main_pal);
-    if (page_draw == 0)
-        page_draw = 16000;
+    if (page_draw == PAGE_ONE)
+        page_draw = PAGE_TWO;
     else
-        page_draw = 0;
-    if (quit)
+        page_draw = PAGE_ONE;
+    if (end_link)
         net_end(0);
-    ybase = yb - 7;
-    page_from = 0x7d00;
+    pointer_top = top - 7;
+    page_from = PAGE_BACK;
     for (;;) {
-        /* these six emit nothing; they stand in for uses that set the order of the stack slots */
-        { short k_ = c; c = k_; }
-        { short k_ = state; state = k_; }
-        { int k_ = anim; anim = k_; }
-        { int k_ = anim; anim = k_; }
-        { int k_ = show13; show13 = k_; }
-        { int k_ = tk; tk = k_; }
+        /* these are for the order of the variables on the stack */
+        MATCH_KEEP(short, sponsor_y)
+        MATCH_KEEP(short, step)
+        MATCH_KEEP(int, turning)
+        MATCH_KEEP(int, turning)
+        MATCH_KEEP(int, two_karts)
+        MATCH_KEEP(int, step_time)
         frame_start = ticks;
         if (linked) {
-            if (netgame == 1) {
+            if (netgame == HOST) {
                 player_keys = keys_one;
                 ctl_setup(0);
                 buttons_poll();
@@ -213,21 +212,21 @@ short menu(short n, short d, short mode, short c)
                     ctl_down = 1;
                 if (key_up)
                     ctl_up = 1;
-                if (last_scan == 1) {
+                if (last_scan == KEY_ESC) {
                     esc_pressed = 1;
-                    while (last_scan == 1)
+                    while (last_scan == KEY_ESC)
                         ;
                 } else
                     esc_pressed = 0;
                 keys_out = 0;
                 if (ctl_up)
-                    keys_out = 1;
+                    keys_out = KEYS_UP;
                 if (ctl_down)
-                    keys_out += 2;
+                    keys_out += KEYS_DOWN;
                 if (btn_go)
-                    keys_out += 4;
+                    keys_out += KEYS_GO;
                 if (esc_pressed)
-                    keys_out += 0x40;
+                    keys_out += KEYS_ESC;
             } else {
                 ctl_left = 0;
                 ctl_right = 0;
@@ -240,7 +239,7 @@ short menu(short n, short d, short mode, short c)
                 keys_out = 0;
                 esc_pressed = 0;
             }
-            chat_out = last_scan == 0x2e;
+            chat_out = last_scan == KEY_C;
             net_error = net_key(keys_out, chat_out, 0);
             net_calls++;
             if (net_calls > 1) {
@@ -271,102 +270,102 @@ short menu(short n, short d, short mode, short c)
                 screen_back();
                 return 1;
             }
-            if (netgame != 1) {
-                ctl_up = 1 & keys_in;
-                ctl_down = 2 & keys_in;
-                btn_go = keys_in & 4;
-                esc_pressed = keys_in & 0x40;
+            if (netgame != HOST) {
+                ctl_up = KEYS_UP & keys_in;
+                ctl_down = KEYS_DOWN & keys_in;
+                btn_go = keys_in & KEYS_GO;
+                esc_pressed = keys_in & KEYS_ESC;
             }
         }
-        if (anim == 0)
-            sy = ybase + (cursor - 1) * 12;
+        if (turning == 0)
+            pointer_y = pointer_top + (row - 1) * 12;
         page_to = page_draw;
         page_copy();
-        if (mode == 0)
-            ents_show(bounce, 4, 1, mow, show13);      /* 0x15edb: mow, the menus with the mowers */
-        spr_x = bx1;
-        spr_w = 0x14;
-        spr_y = sy;
-        sprptr = pointer_left[sel];
-        spr_h = 0x17;
+        if (place == ON_PICTURE)
+            ents_show(distance, 4, 1, mowers, two_karts);
+        spr_x = left;
+        spr_w = 20;
+        spr_y = pointer_y;
+        sprptr = pointer_left[turn];
+        spr_h = 23;
         spr_draw();
-        spr_x += w11;
-        sprptr = pointer_right[sel];
+        spr_x += width;
+        sprptr = pointer_right[turn];
         spr_draw();
-        if (menu_kind == 0xe) {
-            if (cursor == 1)
-                strcpy(pbuf, " PLAYER ONE ");
+        if (menu_kind == MENU_PLAYER) {
+            if (row == 1)
+                strcpy(player_text, " PLAYER ONE ");
             else
-                strcpy(pbuf, " PLAYER TWO ");
-            msgbox(pbuf, 0x3c);
+                strcpy(player_text, " PLAYER TWO ");
+            msgbox(player_text, 60);
         }
-        if (c && netgame == 0)
-            /* 0x15fad `movsx edx, word [esp+0xc8]`: the sponsor banner goes at the y the caller
-               handed menu (engines_menu passes 0x4e, 0x168cd), not at a constant row */
-            msgbox("LEE & JACKSON LAWNMOWERS", c);
-        if (linked && netgame == 2 && mode == 0)
-            msgbox("REMOTE IS CONTROLLING MENU", 0x3a);
+        if (sponsor_y && netgame == 0)
+            msgbox("LEE & JACKSON LAWNMOWERS", sponsor_y);
+        if (linked && netgame == GUEST && place == ON_PICTURE)
+            msgbox("REMOTE IS CONTROLLING MENU", 58);
         if (baud_shown)
-            msgbox("BOTH SIDES MUST USE SAME RATE", 0x3a);
+            msgbox("BOTH SIDES MUST USE SAME RATE", 58);
         frame_wait();
-        if (page_draw == 0)
-            page_draw = 16000;
+        if (page_draw == PAGE_ONE)
+            page_draw = PAGE_TWO;
         else
-            page_draw = 0;
+            page_draw = PAGE_ONE;
         while (since(frame_start) < 8)
             ;
-        tk += 1;
-        cnt++;
-        switch (state) {
+        step_time += 1;
+        turn_time++;
+        /* the karts in the corners */
+        switch (step) {
         case 1:
-            if (--bounce == 0) {
-                tk = 0;
-                state = 2;
+            if (--distance == 0) {
+                step_time = 0;
+                step = 2;
             }
             break;
         case 2:
-            if (tk > 30) {
-                state = 3;
-                tk = 0;
+            if (step_time > 30) {
+                step = 3;
+                step_time = 0;
             }
             break;
         case 3:
-            if (++bounce > 9) {
-                bounce = 9;
-                state = 4;
-                tk = 0;
+            if (++distance > 9) {
+                distance = 9;
+                step = 4;
+                step_time = 0;
             }
             break;
         case 4:
             for (j = 0; j < 4; j++) {
-                if (four != 4 && (j == 1 || j == 3))
+                if (karts_shown != 4 && (j == 1 || j == 3))
                     continue;
-                ents[j].id = d4;
-                if (mow == 0 && j >= 2)
+                ents[j].id = next_kart;
+                if (mowers == 0 && j >= 2)
                     ents[j].frame = 7;
                 else
                     ents[j].frame = 0;
-                d4++;
-                ents[j].f8 = 0;
-                if (mow == 0) {
-                    if (d4 > 7)
-                        d4 = 0;
-                } else if (d4 > 0xc)
-                    d4 = 5;
+                next_kart++;
+                ents[j].shown = 0;
+                if (mowers == 0) {
+                    if (next_kart > 7)
+                        next_kart = 0;
+                } else if (next_kart > 12)
+                    next_kart = 5;
             }
-            state = 1;
+            step = 1;
             break;
         }
-        if (anim) {
+        /* the pointer turns around before it goes to another row */
+        if (turning) {
             idle_frames = 0;
-            if (cnt <= 0)
+            if (turn_time <= 0)
                 continue;
-            sel++;
-            if (sel > 3) {
-                sel = 0;
-                anim = 0;
+            turn++;
+            if (turn > 3) {
+                turn = 0;
+                turning = 0;
             }
-            cnt = 0;
+            turn_time = 0;
             continue;
         }
         if (linked == 0) {
@@ -376,20 +375,21 @@ short menu(short n, short d, short mode, short c)
             joy_clear_y();
             if (key_select)
                 btn_go = 1;
-            if (last_scan == 1) {
+            if (last_scan == KEY_ESC) {
                 esc_pressed = 1;
-                while (last_scan == 1)
+                while (last_scan == KEY_ESC)
                     ;
             } else
                 esc_pressed = 0;
         }
-        if (menu_kind == 1 || menu_kind == 0x10) {
+        if (menu_kind == MENU_MAIN || menu_kind == MENU_LINK) {
+            /* the last row is the one that leaves */
             if (esc_pressed)
-                cursor = n;
-        } else if (esc_pressed && mode == 0) {
+                row = count;
+        } else if (esc_pressed && place == ON_PICTURE) {
             break;
         }
-        if (menu_kind == 1) {
+        if (menu_kind == MENU_MAIN) {
             if (btn_go || ctl_down || key_down || key_up)
                 idle_frames = 0;
             else {
@@ -403,144 +403,147 @@ short menu(short n, short d, short mode, short c)
             break;
         }
         if (ctl_down || key_down) {
-            cursor++;
-            anim = 1;
-            cnt = 0;
-            if (cursor > n)
-                cursor = 1;
+            row++;
+            turning = 1;
+            turn_time = 0;
+            if (row > count)
+                row = 1;
         }
         if (ctl_up || key_up) {
-            anim = 2;
-            cursor--;
-            cnt = 0;
-            if (cursor < 1)
-                cursor = n;
+            turning = 2;
+            row--;
+            turn_time = 0;
+            if (row < 1)
+                row = count;
         }
     }
     v88c28 = 0;
-    return cursor;
+    return row;
 }
-
-/* ---- the option screens that drive menu() */
 
 void records_load(int n);
 
-void detail_menu(void)
+/* ---- 0x163fc: how much is drawn in a race on the whole screen */
+void detail_full_menu(void)
 {
-    int r;
+    int chosen;
 
-    strcpy(&menu_text[0], " HIGH   DETAIL ");
-    strcpy(&menu_text[0x3c], " MEDIUM DETAIL ");
-    strcpy(&menu_text[0x78], " LOW    DETAIL ");
+    strcpy(ROW(1), " HIGH   DETAIL ");
+    strcpy(ROW(2), " MEDIUM DETAIL ");
+    strcpy(ROW(3), " LOW    DETAIL ");
     menu_choice = detail_full;
     escaped = 0;
-    r = menu(3, 0, 0, 0);
+    chosen = menu(3, 0, ON_PICTURE, 0);
     if (esc_pressed)
         escaped = 1;
     else
-        detail_full = r;
+        detail_full = chosen;
 }
 
-void detail2_menu(void)
+/* ---- 0x1647c: the same for a race on a split screen */
+void detail_split_menu(void)
 {
-    int r;
+    int chosen;
 
-    strcpy(&menu_text[0], " HIGH   DETAIL ");
-    strcpy(&menu_text[0x3c], " MEDIUM DETAIL ");
-    strcpy(&menu_text[0x78], " LOW    DETAIL ");
+    strcpy(ROW(1), " HIGH   DETAIL ");
+    strcpy(ROW(2), " MEDIUM DETAIL ");
+    strcpy(ROW(3), " LOW    DETAIL ");
     menu_choice = detail_split;
     escaped = 0;
-    r = menu(3, 0, 0, 0);
+    chosen = menu(3, 0, ON_PICTURE, 0);
     if (esc_pressed)
         escaped = 1;
     else
-        detail_split = r;
+        detail_split = chosen;
 }
 
+/* ---- 0x1650c: the speed of the serial port, which must be the same on both computers. 0: left without a choice */
 int baud_menu(void)
 {
-    int r;
+    int chosen;
 
-    menu_kind = 0xd;
+    menu_kind = MENU_PLAIN;
     baud_shown = 1;
     escaped = 0;
     switch (link_baud) {
-    case 0x2580:
+    case 9600:
         menu_choice = 1;
         break;
-    case 0x4b00:
+    case 19200:
         menu_choice = 2;
         break;
-    case 0x9600:
+    case 38400:
         menu_choice = 3;
         break;
-    case 0xe100:
+    case 57600:
         menu_choice = 4;
         break;
     }
-    strcpy(&menu_text[0], " 9600  BAUD      ");
-    strcpy(&menu_text[0x3c], " 19200 BAUD      ");
-    strcpy(&menu_text[0x78], " 38400 BAUD      ");
-    strcpy(&menu_text[0xb4], " 57600 BAUD      ");
-    strcpy(&menu_text[0xf0], " LEAVE THIS MENU ");
-    r = menu(5, 0, 0, 0);
+    strcpy(ROW(1), " 9600  BAUD      ");
+    strcpy(ROW(2), " 19200 BAUD      ");
+    strcpy(ROW(3), " 38400 BAUD      ");
+    strcpy(ROW(4), " 57600 BAUD      ");
+    strcpy(ROW(5), " LEAVE THIS MENU ");
+    chosen = menu(5, 0, ON_PICTURE, 0);
     baud_shown = 0;
     if (esc_pressed)
         escaped = 1;
-    if (escaped != 0 || r == 5)
+    if (escaped != 0 || chosen == 5)
         return 0;
-    switch (r) {
+    switch (chosen) {
     case 1:
-        link_baud = 0x2580;
+        link_baud = 9600;
         break;
     case 2:
-        link_baud = 0x4b00;
+        link_baud = 19200;
         break;
     case 3:
-        link_baud = 0x9600;
+        link_baud = 38400;
         break;
     case 4:
-        link_baud = 0xe100;
+        link_baud = 57600;
         break;
     }
     return 1;
 }
 
-void zones_menu(int which, int bonus)
+/* ---- 0x16664: the regular races or those of the bonus pack, for who has that pack (on both computers of a link). It sets
+ * cup_offset. FOR_RACE: with two players it asks only once, after the second. `zones`: the rows say ZONES, not RACES. */
+void zones_menu(int why, int zones)
 {
-    int netok, t, r;
+    int has_pack, for_race, chosen;
 
     cup_offset = 0;
     escaped = 0;
-    netok = 0;
+    has_pack = 0;
     if (netgame != 0) {
-        if (link_edition == 3)
-            netok = 1;
+        if (link_edition == UPGRADED)
+            has_pack = 1;
     } else {
-        if (edition == 3)
-            netok = 1;
+        if (edition == UPGRADED)
+            has_pack = 1;
     }
-    if (netok == 0)
+    if (has_pack == 0)
         return;
-    menu_kind = 0xd;
-    t = 0;
-    if (which == 2)
-        t = 1;
-    if (t != 0) {
-        if (twoplayer != 0 || splitscreen != 0)
-            if (v88b7e != 1)
+    menu_kind = MENU_PLAIN;
+    for_race = 0;
+    if (why == FOR_RACE)
+        for_race = 1;
+    if (for_race != 0) {
+        if (shoot_out != 0 || two_race != 0)
+            if (cur_player != 1)
                 return;
     }
     menu_choice = 1;
-    if (bonus != 0) {
-        strcpy(&menu_text[0], " REGULAR ZONES    ");
-        strcpy(&menu_text[0x3c], " BONUS PACK ZONES ");
+    if (zones != 0) {
+        strcpy(ROW(1), " REGULAR ZONES    ");
+        strcpy(ROW(2), " BONUS PACK ZONES ");
     } else {
-        strcpy(&menu_text[0], " REGULAR RACES    ");
-        strcpy(&menu_text[0x3c], " BONUS PACK RACES ");
+        strcpy(ROW(1), " REGULAR RACES    ");
+        strcpy(ROW(2), " BONUS PACK RACES ");
     }
-    r = menu(2, 0, 0, 0);
-    if (netgame && t && net_error != 0)
+    chosen = menu(2, 0, ON_PICTURE, 0);
+    if (netgame && for_race && net_error != 0)
         return;
     if (esc_pressed != 0)
         escaped = 1;
@@ -553,74 +556,75 @@ void zones_menu(int which, int bonus)
         btn_fire = 0;
         btn_brake = 0;
         btn_hop = 0;
-        if (r == 2)
+        if (chosen == 2)
             cup_offset = 3;
     }
 }
 
-/* MATCH (2026-12-23), from 21 rows: the final choice between edxv and the saved t is made in a local of its own, so edxv
- * stays in EDX and needs no stack slot; the block cut after it is a stand-in. */
-void engines_menu(int a)
+/* ---- 0x167d8: the engines, and loads the high scores that belong to them. Shoot-outs have no choice. `why`:
+ *   FOR_RECORDS  to look at the high scores: `engine` stays as it was
+ *   FOR_RACE     with two players it asks only once, after the second
+ *   FOR_SAVED    a saved race goes on: does not ask */
+void engines_menu(int why)
 {
-    int edxv, t, u;
+    int chosen, kept, for_race;
 
-    menu_kind = 0xd;
+    menu_kind = MENU_PLAIN;
     escaped = 0;
-    if (twoplayer != 0)
+    if (shoot_out != 0)
         return;
-    if (netvoices != 0)
+    if (duck_shoot != 0)
         return;
-    edxv = 0;
-    u = 0;
-    if (a == 3) {
-        edxv = 1;
-        a = 0;
+    chosen = 0;
+    for_race = 0;
+    if (why == FOR_SAVED) {
+        chosen = 1;
+        why = 0;
     }
-    if (a == 2) {
-        u = 1;
-        a = 0;
+    if (why == FOR_RACE) {
+        for_race = 1;
+        why = 0;
     }
-    if (a)
-        t = engine;
+    if (why)
+        kept = engine;
     if (kid_mode != 0) {
-        engine = 2;
-        edxv = 2;
-        goto setr;
+        engine = ENGINE_SLOW;
+        chosen = ENGINE_SLOW;
+        goto take;
     }
-    if (edxv != 0) {
-        edxv = engine;
-        goto setr;
+    if (chosen != 0) {
+        chosen = engine;
+        goto take;
     }
-    if (u == 0)
-        goto domenu;
-    if (twoplayer == 0 && splitscreen == 0)
-        goto domenu;
-    if (v88b7e != 1)
+    if (for_race == 0)
+        goto ask;
+    if (shoot_out == 0 && two_race == 0)
+        goto ask;
+    if (cur_player != 1)
         return;
-domenu:
-    strcpy(&menu_text[0], " FAST 12 HP ENGINES ");
-    strcpy(&menu_text[0x3c], " SLOW 6 HP ENGINES  ");
+ask:
+    strcpy(ROW(1), " FAST 12 HP ENGINES ");
+    strcpy(ROW(2), " SLOW 6 HP ENGINES  ");
     menu_choice = engine;
-    edxv = menu(2, 0, 0, 0x4e);
-    if (netgame && u != 0 && net_error != 0)
+    chosen = menu(2, 0, ON_PICTURE, 78);
+    if (netgame && for_race != 0 && net_error != 0)
         return;
     if (esc_pressed != 0)
         escaped = 1;
     if (escaped != 0)
         return;
-setr:
-    records_engine = edxv;
-    records_load(edxv);
+take:
+    records_engine = chosen;
+    records_load(chosen);
     {
-        int w = edxv;                 /* the result: EDX (0x16915) */
+        int result = chosen;
 
-        if (a)
-            w = t;
-        engine = w;
-        race_engine = (short)w;
+        if (why)
+            result = kept;
+        engine = result;
+        race_engine = (short)result;
     }
-    if (a)
-        ;                             /* no code; ends the block, the key stores stay below (0x16933) */
+    MATCH_CUT(why) ;
     ctl_left = 0;
     ctl_right = 0;
     ctl_up = 0;
@@ -631,56 +635,57 @@ setr:
     btn_hop = 0;
 }
 
-void screen_menu(void)
+/* ---- 0x16984: the two menus for the detail, and then saves the settings */
+void details_menu(void)
 {
-    int sel, m;
+    int start, chosen;
 
-    sel = 1;
+    start = 1;
     for (;;) {
-        strcpy(&menu_text[0], " SINGLE SCREEN DETAIL ");
-        strcpy(&menu_text[0x3c], " SPLIT SCREEN DETAIL  ");
-        menu_choice = sel;
+        strcpy(ROW(1), " SINGLE SCREEN DETAIL ");
+        strcpy(ROW(2), " SPLIT SCREEN DETAIL  ");
+        menu_choice = start;
         escaped = 0;
-        strcpy(&menu_text[0x78], " LEAVE THIS MENU      ");
-        menu_kind = 0xd;
-        m = menu(3, 0, 0, 0);
-        sel = m;
+        strcpy(ROW(3), " LEAVE THIS MENU      ");
+        menu_kind = MENU_PLAIN;
+        chosen = menu(3, 0, ON_PICTURE, 0);
+        start = chosen;
         if (esc_pressed != 0)
             escaped = 1;
         if (escaped != 0)
             break;
-        if (m == 3)
+        if (chosen == 3)
             break;
-        switch (m) {
+        switch (chosen) {
         case 1:
-            detail_menu();
+            detail_full_menu();
             break;
         case 2:
-            detail2_menu();
+            detail_split_menu();
             break;
         default:
             break;
         }
     }
-done:
     save_config(1);
     detail_lvl = detail_full;
     escaped = 0;
     race_engine = engine;
 }
 
+/* ---- 0x16a7c: the animal whose picture is at x, y in the car menu (the first eight of ents); -1: none */
 short car_at(short x, short y)
 {
     int i;
 
-    for (i = 0; i <= 84; i += 12) {
-        if (x == *(short *)((char *)ents + i + 4) &&
-            y == *(short *)((char *)ents + i + 6))
-            return *(short *)((char *)ents + i);
+    for (i = 0; i <= 7; i++) {
+        if (x == ents[i].x && y == ents[i].y)
+            return ents[i].id;
     }
     return -1;
 }
 
+/* ---- 0x16aac */
 void driver_names_init(void)
 {
     strcpy(driver_names[0], "UNO");
@@ -693,40 +698,41 @@ void driver_names_init(void)
     strcpy(driver_names[7], "TIGI");
 }
 
-void driver_text(short idx)
+/* ---- 0x16b38: the name and the motto of a driver, in the first two rows */
+void driver_text(short driver)
 {
-    switch (idx) {
+    switch (driver) {
     case 0:
-        strcpy(&menu_text[0], "       UNO       ");
-        strcpy(&menu_text[0x3c], "  CUTE AND FAST  ");
+        strcpy(ROW(1), "       UNO       ");
+        strcpy(ROW(2), "  CUTE AND FAST  ");
         break;
     case 1:
-        strcpy(&menu_text[0], "      SULTAN     ");
-        strcpy(&menu_text[0x3c], " ONE HUMP OR TWO ");
+        strcpy(ROW(1), "      SULTAN     ");
+        strcpy(ROW(2), " ONE HUMP OR TWO ");
         break;
     case 2:
-        strcpy(&menu_text[0], "      MORRIS     ");
-        strcpy(&menu_text[0x3c], "   OLD RELIABLE  ");
+        strcpy(ROW(1), "      MORRIS     ");
+        strcpy(ROW(2), "   OLD RELIABLE  ");
         break;
     case 3:
-        strcpy(&menu_text[0], "     PEGGLES     ");
-        strcpy(&menu_text[0x3c], "  TURBO SQUAWK!  ");
+        strcpy(ROW(1), "     PEGGLES     ");
+        strcpy(ROW(2), "  TURBO SQUAWK!  ");
         break;
     case 4:
-        strcpy(&menu_text[0], "      RAZER      ");
-        strcpy(&menu_text[0x3c], "  KILLER WHEELS  ");
+        strcpy(ROW(1), "      RAZER      ");
+        strcpy(ROW(2), "  KILLER WHEELS  ");
         break;
     case 5:
-        strcpy(&menu_text[0], "      RINGO      ");
-        strcpy(&menu_text[0x3c], "   RAPID RASCAL  ");
+        strcpy(ROW(1), "      RINGO      ");
+        strcpy(ROW(2), "   RAPID RASCAL  ");
         break;
     case 6:
-        strcpy(&menu_text[0], "     BLOMBO      ");
-        strcpy(&menu_text[0x3c], "  NEVER FORGETS  ");
+        strcpy(ROW(1), "     BLOMBO      ");
+        strcpy(ROW(2), "  NEVER FORGETS  ");
         break;
     case 7:
-        strcpy(&menu_text[0], "      TIGI       ");
-        strcpy(&menu_text[0x3c], "  VROOM! GROWL!  ");
+        strcpy(ROW(1), "      TIGI       ");
+        strcpy(ROW(2), "  VROOM! GROWL!  ");
         break;
     default:
         break;

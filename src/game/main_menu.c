@@ -60,12 +60,12 @@ void volume_menu(void)
         screen_back();
         return;
     }
-    netvoices = 0;                    /* 0x1e7c5 */
+    duck_shoot = 0;                    /* 0x1e7c5 */
     v7ec90 = 0;
-    twoplayer = 0;
-    splitscreen = 0;
+    shoot_out = 0;
+    two_race = 0;
     blink = 0;
-    v88bda = 0;
+    menu_fade = 0;
     escaped = 0;
     pcx_skip = 0;
     {
@@ -257,7 +257,7 @@ void volume_menu(void)
     if (sfxsoft)
         FX_StopAllSounds();
     save_config(1);                   /* 0x1eebe */
-    v88bda = 0;
+    menu_fade = 0;
     escaped = 0;
 }
 
@@ -500,9 +500,9 @@ void link_menu(void)
         strcpy(&menu_text[0x78], " SHOOT OUT GAME     ");
         strcpy(&menu_text[0xb4], " TERMINATE LINK     ");
         menu_choice = 1;
-        menu_choice = menu(4, v88bda, 0, 0);           /* 0x1f4c8 */
-        if (v88bda)
-            v88bda = 0;
+        menu_choice = menu(4, menu_fade, 0, 0);           /* 0x1f4c8 */
+        if (menu_fade)
+            menu_fade = 0;
         if (net_error)
             return;
         if (menu_choice == 4) {
@@ -642,7 +642,7 @@ void main_menu(void)
     int a;
     short j;
 
-    v88bda = 0;
+    menu_fade = 0;
     net88c22 = 0;
     for (;;) {
         kid_mode = 0;
@@ -658,10 +658,10 @@ void main_menu(void)
         ticks = 0;
         ticks2 = 0;
         escaped = 0;
-        netvoices = 0;
+        duck_shoot = 0;
         v7ec90 = 0;
-        twoplayer = 0;
-        splitscreen = 0;
+        shoot_out = 0;
+        two_race = 0;
         m = 9;
         ents_init();
         v88b88 = 1;
@@ -672,15 +672,15 @@ void main_menu(void)
                 for (;;) {
                     if (net_error != 0 || net88c22 == 4) {
                         main_menu_names();
-                        sel = menu(m, v88bda, 2, 0);
+                        sel = menu(m, menu_fade, 2, 0);
                         idle_frames = 0;
                         net_error = 0;
                         break;
                     }
                     link_menu();
                     idle_frames = 0;
-                    if (v88bda)
-                        v88bda = 0;
+                    if (menu_fade)
+                        menu_fade = 0;
                     if (net_error == 0 && net88c22 != 4) {
                         sel = net88c22;
                         break;
@@ -689,14 +689,14 @@ void main_menu(void)
             } else {
                 main_menu_names();
                 if (k) ;
-                sel = menu(m, v88bda, 0, 0);
+                sel = menu(m, menu_fade, 0, 0);
                 if (idle_frames >= 500) {
                     demo_mode(3);
                     continue;
                 }
             }
-            if (v88bda)
-                v88bda = 0;
+            if (menu_fade)
+                menu_fade = 0;
         } else {
             v88bd4 = 0;
             if (k) ;
@@ -710,20 +710,20 @@ void main_menu(void)
                 continue;
             }
         }
-        splitscreen = 0;
+        two_race = 0;
         main_choice = sel;
         if (netgame == 0)
             v7ed9c = 1;
         if (sel == 2) {
             sel = 1;
-            splitscreen = v7ed9c;
+            two_race = v7ed9c;
         }
         switch (sel) {
         case 1:
             net88c22 = 0;
             w88bce = 0;
-            twoplayer = 0;
-            netvoices = 0;
+            shoot_out = 0;
+            duck_shoot = 0;
             v7ec90 = 0;
             v88c58 = 0;
             race_cup = 1;
@@ -733,7 +733,7 @@ void main_menu(void)
             FADE(d1);
             w88c98 = 0;
             if (netgame == 0) {
-                if (splitscreen) {
+                if (two_race) {
                     if (cfgs[1].on)
                         w88c98 = 2;
                 } else if (cfgs[0].on)
@@ -754,9 +754,9 @@ void main_menu(void)
                     w88c98 = 0;
                 }
             }
-            v88b7e = 0;
+            cur_player = 0;
             if (w88c98 == 0) {
-                if (splitscreen == 1 && netgame == 0) {
+                if (two_race == 1 && netgame == 0) {
                     menu_choice = 1;
                     strcpy(&menu_text[0], " RACE HEAD TO HEAD  ");
                     escaped = 0;
@@ -769,16 +769,16 @@ void main_menu(void)
                         escaped = 1;
                     if (escaped)
                         continue;
-                    splitscreen = menu_choice;
+                    two_race = menu_choice;
                 }
                 fn_1a2f8();
                 cars_menu();
             } else {
                 v88c58 = 0;
                 escaped = 0;
-                if (splitscreen) {
+                if (two_race) {
                     escaped = 1;
-                    splitscreen = ctl775cc;
+                    two_race = ctl775cc;
                 }
                 if (escaped == 0) {
                     engine = ctl775d6;
@@ -804,15 +804,15 @@ void main_menu(void)
                 karts[1].f16 = cfgs[escaped].f6c;
                 v685e4 = cfgs[escaped].f70;
                 escaped = 0;
-                engines_menu(3);
+                engines_menu(FOR_SAVED);
             }
-            if (splitscreen) {
+            if (two_race) {
                 v88c1e = detail_lvl;
                 if (escaped == 0 && w88c98 == 0) {
                     pcx_skip = 0;
                     v88c68 = myplayer;
                     FADE(d4);
-                    v88b7e = 1;
+                    cur_player = 1;
                     cars_menu();
                     v88c6a = myplayer;
                     myplayer = v88c68;
@@ -824,10 +824,10 @@ void main_menu(void)
                     palptr = p7d718;
                     page_draw = 0;
                     fade_out_screen_call();
-                    v88bda = 1;
+                    menu_fade = 1;
                 }
             } else {
-                if (splitscreen) {
+                if (two_race) {
                     if (netgame)
                         detail_lvl = w88cb8;
                     else
@@ -861,7 +861,7 @@ void main_menu(void)
                         palptr = p7d718;
                         page_draw = 0;
                         fade_out_screen_call();
-                        v88bda = 1;
+                        menu_fade = 1;
             if (k) ;
                         break;
                     }
@@ -869,7 +869,7 @@ void main_menu(void)
                     goto again;
                 }
             }
-            if (splitscreen)
+            if (two_race)
                 detail_lvl = v88c1e;
             if (anidope)
                 ani_giggles();
@@ -888,7 +888,7 @@ void main_menu(void)
             FADE(d5);
             v684e0 = 0;
             v685e4 = 0;
-            twoplayer = 1;
+            shoot_out = 1;
             v88c1e = detail_lvl;
             if (netgame)
                 detail_lvl = w88cb8;
@@ -897,14 +897,14 @@ void main_menu(void)
             if (escaped == 0) {
                 pcx_skip = 0;
                 FADE(d2);
-                v88b7e = 0;
+                cur_player = 0;
                 fn_1a2f8();
                 cars_menu();
                 if (escaped == 0) {
                     pcx_skip = 0;
                     v88c68 = myplayer;
                     FADE(d6);
-                    v88b7e = 1;
+                    cur_player = 1;
                     cars_menu();
                     v88c6a = myplayer;
                     myplayer = v88c68;
@@ -935,18 +935,18 @@ void main_menu(void)
                 getpalette();
                 fade_out(pal7d850);
                 page_draw = 0;
-                v88bda = 1;
+                menu_fade = 1;
             }
             race_cup = 1;
             detail_lvl = v88c1e;
             v88b88 = 1;
             engine = engine_kept;
-            twoplayer = 0;
+            shoot_out = 0;
             race_engine = engine_kept;
             break;
         case 4:
-            twoplayer = 0;
-            splitscreen = 0;
+            shoot_out = 0;
+            two_race = 0;
             race_engine = 2;
             net88c22 = 0;
             detail_lvl = detail_full;
@@ -961,12 +961,12 @@ void main_menu(void)
             FADE(d6);
             v684e0 = 0;
             v685e4 = 0;
-            netvoices = 1;
+            duck_shoot = 1;
             v7ec90 = 1;
             if (escaped == 0) {
                 pcx_skip = 0;
                 FADE(d4);
-                v88b7e = 0;
+                cur_player = 0;
                 fn_1a2f8();
                 cars_menu();
             }
@@ -998,12 +998,12 @@ void main_menu(void)
                 { char *p = v7d708; fread(p, 0x18f00, 1, datfile); }
                 faces_reset();
                 page_draw = 0;
-                v88bda = 1;
+                menu_fade = 1;
             }
             race_cup = 1;
             v88b88 = 1;
             duckfame_write();
-            netvoices = 0;
+            duck_shoot = 0;
             engine = engine_kept;
             v7ec90 = 0;
             race_engine = engine_kept;
@@ -1017,7 +1017,7 @@ void main_menu(void)
             strcpy(&menu_text[0x3c], " SERIAL CABLE    ");
             menu_kind = 0xd;
             menu_choice = 1;
-            v88bda = 0;
+            menu_fade = 0;
             strcpy(&menu_text[0x78], " LEAVE THIS MENU ");
             escaped = 0;
             menu_choice = menu(3, 0, 0, 0);
@@ -1035,7 +1035,7 @@ void main_menu(void)
                     strcpy(&menu_text[0x3c], " WAIT FOR CONNECTION  ");
                 }
                 menu_kind = 0xe;
-                menu_choice = menu(2, v88bda, 0, 0);
+                menu_choice = menu(2, menu_fade, 0, 0);
                 if (esc_pressed)
                     escaped = 1;
                 menu_kind = 0xd;
@@ -1059,7 +1059,7 @@ void main_menu(void)
                                 strcat(menu_rows[7], " ");
                             escaped = 0;
                             menu_choice = 1;
-                            k = menu(7, v88bda, 0, 0);
+                            k = menu(7, menu_fade, 0, 0);
                             if (esc_pressed)
                                 escaped = 1;
                             if (escaped || k == 7)
@@ -1190,7 +1190,7 @@ void main_menu(void)
             }
             goto out;
         case 7:
-            v88bda = 0;
+            menu_fade = 0;
             s7 = 1;
             for (;;) {
                 menu_choice = s7;
@@ -1204,26 +1204,26 @@ void main_menu(void)
                 menu_kind = 0xd;
                 strcpy(&menu_text[0xf0], " LEAVE THIS MENU ");
                 escaped = 0;
-                menu_choice = menu(5, v88bda, 0, 0);
+                menu_choice = menu(5, menu_fade, 0, 0);
                 if (esc_pressed)
                     escaped = 1;
-                if (v88bda)
-                    v88bda = 0;
+                if (menu_fade)
+                    menu_fade = 0;
                 if (escaped || menu_choice == 5)
                     break;
                 s7 = menu_choice;
                 switch (menu_choice) {
                 case 1:
                     demo_mode(1);
-                    v88bda = 1;
+                    menu_fade = 1;
                     break;
                 case 2:
                     demo_mode(2);
-                    v88bda = 1;
+                    menu_fade = 1;
                     break;
                 case 3:
                     menu_choice = 1;
-                    engines_menu(1);
+                    engines_menu(FOR_RECORDS);
                     if (escaped) {
                         escaped = 0;
                         break;
@@ -1241,7 +1241,7 @@ void main_menu(void)
                         menu_kind = 0xd;
                         strcpy(&menu_text[0xf0], " LEAVE THIS MENU       ");
                         escaped = 0;
-                        menu_choice = menu(5, v88bda, 0, 0);
+                        menu_choice = menu(5, menu_fade, 0, 0);
                         if (esc_pressed)
                             escaped = 1;
                         if (menu_choice == 5)
@@ -1261,11 +1261,11 @@ void main_menu(void)
                     break;
                 }
             }
-            v88bda = 0;
+            menu_fade = 0;
             escaped = 0;
             break;
         case 6:
-            v88bda = 0;
+            menu_fade = 0;
             s6 = 1;
             for (;;) {
                 strcpy(&menu_text[0], " GRAPHIC DETAIL LEVELS ");
@@ -1282,7 +1282,7 @@ void main_menu(void)
                     break;
                 switch (s6) {
                 case 1:
-                    screen_menu();
+                    details_menu();
                     break;
                 case 2:
                     volume_menu();

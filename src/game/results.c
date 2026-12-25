@@ -54,7 +54,7 @@ void leaderboard(short *x, short *y, short *who, short *place, short *x2, short 
             *place = i;
             draw = 0;
         }
-        if (splitscreen && p == v88c6a) {
+        if (two_race && p == v88c6a) {
             { short *c_ = x2; x2 = c_; } *x2 = spr_x;
             *y2 = spr_y;
             { short *c_ = who2; who2 = c_; } *who2 = p;
@@ -395,7 +395,7 @@ void race_results(void)
     for (i1 = 0; i1 <= nplayers; i1++) {
         standings[i1 + 1].score = players[i1].f1e;
         standings[i1 + 1].player = players[i1].face;
-        if (splitscreen) {
+        if (two_race) {
             if (i1 == 0)
                 place = i1;
             if (i1 == 1)
@@ -436,7 +436,7 @@ void race_results(void)
     spr_h = 0x1c;
     spr_y = y;
     spr_draw();
-    if (splitscreen) {
+    if (two_race) {
         sprptr = faces[who2].img[0];
         spr_w = 0x26;
         spr_x = x2;
@@ -466,7 +466,7 @@ void race_results(void)
         sprptr = faces[who].img[frame];
         spr_h = 0x1c;
         spr_draw();
-        if (splitscreen) {
+        if (two_race) {
             spr_x = x2;
             spr_y = y2;
             spr_w = 0x26;
@@ -595,13 +595,13 @@ void race_results(void)
         pods[4].y = 0x9e;
         pods[4].pl[1] = myplayer;
     }
-    if (splitscreen && pod2 == 0) {
+    if (two_race && pod2 == 0) {
         pods[5].n = 1;
         pods[5].x = 0x110;
         pods[5].y = 0x9e;
         pods[5].pl[1] = v88c6a;
     }
-    if (mypod && v7ec80 != 2 && race_class == 3 && v7ed98 && !splitscreen) {
+    if (mypod && v7ec80 != 2 && race_class == 3 && v7ed98 && !two_race) {
         strcpy(str7c854, " YOU HAVE WON THE RIGHT TO ENTER ");
         strcpy(str7c890, " THE BONUS TRACK! THIS GIVES YOU ");
         strcpy(str7c8cc, " THE CHANCE TO GET MORE POINTS!! ");
@@ -721,7 +721,7 @@ page_to = page_draw;
                 spr_x = pods[k6].x;
                 spr_y = pods[k6].y;
                 for (j5 = 1; j5 <= pods[k6].n; j5++) {
-                    if (!splitscreen && pods[k6].pl[j5] == myplayer)
+                    if (!two_race && pods[k6].pl[j5] == myplayer)
                         sprptr = (char *)*(curkart->f4e = &kd7b378[frame]);
                     else if (k6 == 4 || k6 == 5) {
                         if (k6 == 4)
@@ -846,7 +846,7 @@ page_to = page_draw;
             continue;
         if (btn_go && mypod != 1)
             break;
-        if (btn_go && splitscreen)
+        if (btn_go && two_race)
             break;
         if (mypod == 1) {
             scores_screen();
@@ -861,7 +861,7 @@ done:
 
 /* ---- 0x2d264, 406 bytes: the result message (caller 0x31896 in 0x30aae) into str6aa18 with
  * v88c48 set and centred at v88b66 (8 px per character): in time trial (race_class 4) TIMES HAVE
- * BEEN RECORDED, else by the place of player v88b7e the line of race v88b88 from the 0x28-byte
+ * BEEN RECORDED, else by the place of player cur_player the line of race v88b88 from the 0x28-byte
  * tables 0x63d44 (1st), 0x63e0c (2nd), 0x63ed4 (3rd). The case bodies keep a dead race_class == 4
  * branch (YOU ARE (TOO) GOOD! TRY A REAL RACE!, except in race 5) that the game also has. */
 
@@ -871,7 +871,7 @@ void result_msg(void)
     if (race_class == 4)
         strcpy(str6aa18, "TIMES HAVE BEEN RECORDED");
     else {
-        switch (players[v88b7e].place) {
+        switch (players[cur_player].place) {
         case 1:
             if (race_class == 4) {
                 if (v88b88 != 5)

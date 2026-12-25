@@ -219,7 +219,7 @@ void trial_records_menu(void)
         case 3: strcpy(metal, " GOLD   "); break;
         }
         track = 1;                                  /* 0x1d55c */
-        v88bda = 0;                                 /* 0x1d564 */
+        menu_fade = 0;                                 /* 0x1d564 */
         for (;;) {
             menu_choice = track;                         /* 0x1d57e */
             for (i = 1; i <= 5; i++) {              /* 0x1d571, the test at 0x1d643 */
@@ -230,10 +230,10 @@ void trial_records_menu(void)
                 strcat(&menu_rows[i][0], "  ");
             }
             strcpy(&menu_text[0x12c], " LEAVE THIS MENU ");  /* 0x1d64e-0x1d66b */
-            track = menu(6, v88bda, 0, 0);          /* 0x1d671 */
+            track = menu(6, menu_fade, 0, 0);          /* 0x1d671 */
             if (esc_pressed != 0)                        /* 0x1d67b */
                 escaped = 1;
-            v88bda = 0;                             /* 0x1d68d */
+            menu_fade = 0;                             /* 0x1d68d */
             if (escaped != 0)                        /* 0x1d696 */
                 track = 6;
             if (track == 6)                         /* 0x1d6a8 -> 0x1d35c */
@@ -241,7 +241,7 @@ void trial_records_menu(void)
             v88cec = 0;                             /* 0x1d6c3 */
             trial_book(sel + cup_offset, track, 0);         /* 0x1d6b3-0x1d6ca */
             v88cec = 0;                             /* 0x1d6cf */
-            v88bda = 1;                             /* 0x1d6dd */
+            menu_fade = 1;                             /* 0x1d6dd */
             pcx_load("CHECK.PCX", 0); /* 0x1d6d6-0x1d6e6 */
         }
     }

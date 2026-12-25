@@ -75,7 +75,7 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
 - CONFIRMED (code 0x19c68-0x19da6, `ctl_label`, called only from the "CHOOSE VEHICLE" screen at
   0x1a437 with arg1 = its `[esp]` buffer and arg2 = `[esp+0xa0]`): the screen shows the current
   player's control device in arg1 - `KEYBOARD`, `JOYSTICK #n` or `GAME PAD #n` (the number from
-  `itoa(v88b7e + 1, arg2, 10)` then an inline `strcat`) - and a hint line in arg2, always
+  `itoa(cur_player + 1, arg2, 10)` then an inline `strcat`) - and a hint line in arg2, always
   "PRESS F1 TO VIEW YOUR CONTROLS" except in the net-game case, where arg1 is cleared with
   `strcpy(arg1, "")` and arg2 becomes "REMOTE IS CHOOSING A CAR" (0x19c98-0x19c9d, 0x19cbd-0x19cc2).
 - CONFIRMED (code 0x19c98 and 0x1a3c4): `[0x600ac]` is not a variable. It is the pooled `""`
@@ -87,8 +87,8 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   and GAME PAD # 11: movsd,movsd,movsw,movsb; PRESS F1... 31: `ecx=7 rep movsd`,movsw,movsb). The
   game keeps three separate copies; writing the three as one `if/else if/else` chain makes our build
   tail-merge the two 11-byte ones - `if (dev) { if/else } else` keeps them separate (0x19d24-0x19d52).
-- STRONGLY SUPPORTED (0x1a400 uses "PLAYER TWO" when v88b7e == 1 else "PLAYER ONE", and 0x19d5c
-  prints `itoa(v88b7e + 1, ...)` after "JOYSTICK #"): v88b7e is the current player index, 0-based.
+- STRONGLY SUPPORTED (0x1a400 uses "PLAYER TWO" when cur_player == 1 else "PLAYER ONE", and 0x19d5c
+  prints `itoa(cur_player + 1, ...)` after "JOYSTICK #"): cur_player is the current player index, 0-based.
 - LIKELY (code 0x19c84-0x19cbb): in a net game the "remote" slot is player index 1 when
   netgame == 1 and index 0 when netgame >= 2.
 - LIKELY (code 0x19cec-0x19d28, with sound_init writing 0,0,1 to the same three words): the device
@@ -139,11 +139,11 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
 - CONFIRMED (0x1c183-0x1c1ea, and compare `ctl_label` 0x19cec-0x19d28): the five frame dwords are
   this side's and the other player's device value (same three tests as ctl_label: v7ee4a and the
   shorts at cfg77128+0 for player 1, cfg77128+2/+4 for player 2), the saved `page_shown`, the player
-  index (`v88b7e`, forced to 0 in a net game) and the saved `page_draw`.
+  index (`cur_player`, forced to 0 in a net game) and the saved `page_draw`.
 - CONFIRMED (0x1c538-0x1c5f5, 0x1c64f-0x1c6e6): rows 5 and 6 (BRAKES, HAND BRAKE TURN) show the
   record's names when `vals[vals[3]] <= 1` and the literals "BUTTON3"/"BUTTON4" (0x60d20/0x60d28)
   when it is 2, and nothing at all for any other value in the single-player path; rows 7 and 8
-  exist only in the `twoplayer || splitscreen` path, and the giggle-keys line says
+  exist only in the `shoot_out || two_race` path, and the giggle-keys line says
   "1  - 6  ARE YOUR GIGGLE KEYS!" only when the player index is not 0 and `netgame` is 0, i.e. the
   second player of a local game (CONFIRMED, corrected iter 38: 0x1c60f `je 0x1c61b` -> 0x60d30
   "F1 - F6" when the index is 0, 0x1c619 `je 0x1c635` -> 0x60d50 "1  - 6" when netgame is 0; the
@@ -162,7 +162,7 @@ a sound card; `fn_193a8` (0x193a8) picks a bonus zone (v88c96). Port: both in
   more functions in this module and nothing in the image refers to either. Both are rebuilt
   byte-identical (`fn_1c88c` 0x1c88c-0x1c964: save the three page offsets, page to `page_shown` with
   `page_to` = 48000, `msgbox(arg1, 0)`, 300-tick wait, page back, restore; `fn_1c968` 0x1c968-0x1c993:
-  `palptr = pal7d850`, `page_draw = 0`, `getpalette`, `fade_out(pal7d850)`, `v88bda = 1`). SPECULATIVE:
+  `palptr = pal7d850`, `page_draw = 0`, `getpalette`, `fade_out(pal7d850)`, `menu_fade = 1`). SPECULATIVE:
   the linker kept them because the module was linked whole.
 
 - CONFIRMED (0x2bace-0x2bad6, `cmp [after],0; je 0x2bbc9` = the epilogue): the Duck Shoot screen
@@ -315,7 +315,7 @@ at the instruction cap; `fn_193a8` 0x193a8 still crashes at the same instruction
   `cmp byte [0x88cd0],1; je 0x1eea2` waits for the same global to be clear again. One static seed
   cannot do both, so `SEED=0x88cd0=1:b` moves the park from the menu loop to 0x1eea2 (hotfn.py:
   18942 passes) - still capped, still SAME. The tail it is trying to reach (0x1eeab `FX_StopAllSounds`
-  if `sfxsoft`, `eax = 1`, `save_config` 0x1eebe, then `v88bda = escaped = 0` and the epilogue 0x1eed5)
+  if `sfxsoft`, `eax = 1`, `save_config` 0x1eebe, then `menu_fade = escaped = 0` and the epilogue 0x1eed5)
   stays unexecuted for this function.
   (d) Inside the loop the navigation is four key globals read without any wait: `key88ccd` 0x88ccd
   (screenshot, then the release wait 0x1ec85 `cmp byte [0x88ccd],0; jne 0x1ec85` - seeding that one

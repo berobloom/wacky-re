@@ -150,8 +150,8 @@ struct player {                 /* 0x68 bytes; base 0x6AA90 (CONFIRMED by menu s
     short f1c, f1e;
     unsigned short place;       /* 0x20 */
     short lap, cell, face;      /* 0x22, 0x24, 0x26 */
-    short f28[2], f2c[2], f30[2], f34[2];   /* 0x28-0x37: per viewing player [v88b7e] (kart_bump) */
-    short f38[2];               /* 0x38: per-player values, [v88b7e] (shot_hit) */
+    short f28[2], f2c[2], f30[2], f34[2];   /* 0x28-0x37: per viewing player [cur_player] (kart_bump) */
+    short f38[2];               /* 0x38: per-player values, [cur_player] (shot_hit) */
     int f3c[2];                 /* 0x3C: ticks2 stamps (kart_bump) */
     char f44[0x4c - 0x44];
     int f4c;                    /* 0x4C: ticks2 stamp of f58 (shot_hit) */
@@ -174,7 +174,7 @@ struct ent {
     short id;
     short f2;
     short x, y;
-    short f8;
+    short shown;
     short frame;
 };
 

@@ -39,3 +39,16 @@ are WW.EXE's.
 - `a7d838x` (files.c): p7d838 as an int: `add [p7d838],eax` (0x2814f)
 - `ctl_left_v`, `ctl_right_v`, `ctl_up_v`, `ctl_down_v` (results.c): written by the keyboard handler;
 - `savedir` (startup.c): 0x7c158: directory prefix of the save files
+
+## menu.c
+
+**`menu` 0x155c0** (names from before in brackets). The counters are ints. `pointer_y` (sy) is computed twice. The loop over the rows runs from 1 over
+`menu_rows` and has a variable of its own, `line_y` (y2). All exits but the two for errors break to one end. The third `strlen(ROW(1))`, into `tmp`, is
+never used (0x158d3). After "down" the game goes on to test "up" (0x1637d falls into 0x1638a). `ents_show` gets `mowers`, not `place` (0x15edb, one push
+down), and `msgbox` of the sponsor the y from the caller (0x15fad `movsx edx, word [esp+0xc8]`; `engines_menu` gives 0x4e, 0x168cd). Two variables are
+shared: `j` is the y of the chat line (0x15ac6 keeps 0xb4 in a register because of it) and the counter of step 4; `tmp`, a short, is a length,
+the saved `page_draw` and an x. `half_w` is `center_x(width)` written out: the 320 is loaded before a block boundary (0x15784). `two_karts` is at slot 0xb4.
+`MATCH_CUT` ends a basic block, and `MATCH_KEEP` gives a variable the weight that puts it in the game's stack slot; what the original had there is not known.
+
+**`engines_menu` 0x167d8**: the last choice between `chosen` (edxv) and `kept` (t) is made in a local of its own, so `chosen` stays in EDX and needs no
+stack slot (0x16915); the `MATCH_CUT` after it is a stand-in, and the stores to the controls stay below it (0x16933).

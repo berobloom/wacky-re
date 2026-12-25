@@ -168,7 +168,7 @@ Draw site (CONFIRMED, `overlay_draw`): 0x2aec8-0x2af50 — when the `one` local 
 word `viewer7eb80[i]` (0x2af07 `cmp word [ecx+0x7eb80],0`, ecx steps 2, `ebx` steps 0x104) it reads
 the index 0x2af11 `movsx eax, word [ebx+0x684bc]` = `cars[i].place` (= `karts[i].fac`, 0x684bc /
 0x685c0) and 0x2af18 `mov eax, dword [eax*4 + 0x6e6ec]` -> `sprptr`; single viewer draws through
-`spr_draw_opaque` 0x373ee (no colour-0 test), splitscreen through `spr_draw` 0x36fd0 with `spr_x = 4`
+`spr_draw_opaque` 0x373ee (no colour-0 test), two_race through `spr_draw` 0x36fd0 with `spr_x = 4`
 (0x2af40). So the box figure is 22x29 at game px (25,12), i.e. exactly the bad block of
 QUESTIONS 25 (shot px x50-93, y24-87).
 
@@ -182,8 +182,8 @@ therefore `spr_w` columns wide by `spr_h` rows tall, and the cell is column-majo
 
 The table (CONFIRMED): `0x6e6ec[1..8] = lapdata + 0x27e*k` (or `lapdata + 0x166e + 0x27e*k` when
 `v88bde`), written only by `fn_17928`'s tail, 0x17a35-0x17a69 (`xor edx,edx` then `add edx,0x10`,
-four stores `[edx+0x6e6e0..0x6e6ec]`, `cmp edx,0x20; jne`), guarded by 0x17a07 `twoplayer == 0` and
-0x17a11 `netvoices == 0`. Slot 0 (0x6e6ec itself) is *never written*, so `place == 0` means
+four stores `[edx+0x6e6e0..0x6e6ec]`, `cmp edx,0x20; jne`), guarded by 0x17a07 `shoot_out == 0` and
+0x17a11 `duck_shoot == 0`. Slot 0 (0x6e6ec itself) is *never written*, so `place == 0` means
 `sprptr == NULL`. Rebuilt in C at src/ww.c:4412-4421 with the same guard, the same 0x166e and the
 same slots 1..8.
 

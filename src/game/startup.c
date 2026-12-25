@@ -1010,7 +1010,7 @@ void duckfame_write(void)
     fclose(f);
 }
 
-/* ---- 0x357ac, 970 bytes (callers detail_menu 0x... and start-up, n = the save slot engine):
+/* ---- 0x357ac, 970 bytes (callers detail_full_menu 0x... and start-up, n = the save slot engine):
  * reads <savedir>WACKY<n>.TIM into trial70730 (0xe10) and WACKY<n>.HI into tbl77758 + 0x450
  * (0x19e0); a missing file is first created from the DAT's defaults WAC<n>.OTT / WAC<n>.HTT. */
 void records_load(int n)
@@ -1173,7 +1173,7 @@ int main(int argc, char **argv)
     keys_two = (int)cfg7b6d8 + 0xc;
     keytab = (int)cfg7b6d8;
     player_keys = (int)cfg7b6d8;
-    netvoices = 0;
+    duck_shoot = 0;
     v7d998 = 0;
     v7ea68 = 0;
     netgame = 0;

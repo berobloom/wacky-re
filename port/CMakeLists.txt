@@ -35,7 +35,7 @@ original_source(GAME ww.c
     " MODEM           " " HOST GAME       " 1
     " SERIAL CABLE    " " JOIN GAME       " 1
     "linktype = menu_choice;\n                menu_choice = 1;" "linktype = 2;" 1
-    "menu_kind = 0xe;\n                menu_choice = menu(2, v88bda, 0, 0);" "" 1
+    "menu_kind = 0xe;\n                menu_choice = menu(2, menu_fade, 0, 0);" "" 1
     "sendfail = baud_menu()" "sendfail = lan_connect(netgame == 1)" 1
     "sendfail = 0;\n                link_open();" "comopen = 1;" 1
     "if (musicon && !musicpaused) {" "if (0) {" 1                 # the music plays on

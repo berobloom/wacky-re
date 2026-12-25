@@ -293,7 +293,7 @@ meaning): kind 0 = the 12 OB sets (one frame, never animated by `ents_show`'s
 4 = H15.SP, 5 = H12.SP, 6 = H16.SP, 7 = H20.SP. `.SPW` census over all 42 files:
 838 entity records, every id 0..35 used at least once, id 0 in 69 records.
 `ents_flags` 0x213f0 clears `ents[].f2` for `kind >= 2` in a one-player off-line
-KID MODE race and, with `netvoices`, rewrites every `kind > 2` entity's id to
+KID MODE race and, with `duck_shoot`, rewrites every `kind > 2` entity's id to
 `v7eda4` = the first kind-2 record (`src/ww.c:9035-9050`).
 
 Trap: `SPRITE.ATR` record offsets reach the disassembler as folded immediates
@@ -358,7 +358,7 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
   pairs 3..8 are a six-row grid in all 42: the y step is 96 except in 7, 15 and
   23 (64), and the x alternates between two values except in 17, 20, 39, 41
   where one row sits at x 300. `fn_16f90` 0x16f90 rewrites
-  only `order_a[4..7]` when `twoplayer == 0` (`src/ww.c:4071-4081`), so pairs
+  only `order_a[4..7]` when `shoot_out == 0` (`src/ww.c:4071-4081`), so pairs
   0..3 always come from the file. The same census: the twelve write line 8 as
   a bare `1` where the other 30 pad it to 17 chars - both parse to 1, no
   functional difference.
@@ -597,7 +597,7 @@ DHATT, CHRIST WHITE, ...). |
 tables: eight dwords from `faces+eax+0x3c` into the table at 0x7b324
 (`mov edx,[ebx+eax+0x73c44]` 0x17594) and eight from `faces+eax+0x58` into 0x7b2d0
 (`mov ebx,[ebx+eax+0x73c60]` 0x175cb), and the eight-write fan 0x17661-0x17714 writes the
-animation table at **0x7b238** (dwords 0x7b238..0x7b270, indexed `v88b7e*4` + 0/8/.../0x38,
+animation table at **0x7b238** (dwords 0x7b238..0x7b270, indexed `cur_player*4` + 0/8/.../0x38,
 sources img[8],9,8,4,10,11,10,4). 0x7b238 is the base stored into `curkart+0x4e` at 0x3174a and
 walked by 0x2bff0 (`tools/le/xref.py 0x7b238`); no instruction in the image mentions 0x7b230.
 Our port had all three addresses wrong (table written at 0x7b230, fans reading +0x44/+0x60) until

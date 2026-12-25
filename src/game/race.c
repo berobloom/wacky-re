@@ -181,7 +181,7 @@ void race_frame2(void)
         }
     }
     players[0].pos = curpos;
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         view2_in();
         view_box();
         if (v7eb82) {
@@ -234,9 +234,9 @@ void race_frame2(void)
     }
     overlay_draw();
     anim_tick();
-    if (netvoices)
+    if (duck_shoot)
         fn_16eac();
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         spr_y = 0x2260;
         for (v88b72 = 0; v88b72 <= 1; v88b72++) {
             if (v88b72 == 1)
@@ -339,9 +339,9 @@ void race_run(void)
     net_calls = 0;
     byte_timeout = 0x440;
     noise_timeout = 0x440;
-    if (!netvoices && !twoplayer && !splitscreen && race_class != 4)
+    if (!duck_shoot && !shoot_out && !two_race && race_class != 4)
         v88ca8 = 1;
-    if (v88ca0 && (v88bde || v7d998 == 2 || twoplayer || netvoices))
+    if (v88ca0 && (v88bde || v7d998 == 2 || shoot_out || duck_shoot))
         v88ca0 = 0;
     first = 1;
     kart7d5c0 = karts;
@@ -352,22 +352,22 @@ void race_run(void)
     curkart->f6c = 3;
     fn_16ca0();
     nplayers = 7;
-    if (twoplayer)
+    if (shoot_out)
         nplayers = 1;
-    if (splitscreen) {
-        if (splitscreen == 2)
+    if (two_race) {
+        if (two_race == 2)
             nplayers = 7;
         else
             nplayers = 1;
     }
-    if (!twoplayer && !v7d998 && race_class == 4)
+    if (!shoot_out && !v7d998 && race_class == 4)
         nplayers = 0;
-    if (netvoices)
+    if (duck_shoot)
         nplayers = 7;
-    if (twoplayer || netvoices)
+    if (shoot_out || duck_shoot)
         music_start(v7eb00, 1);
-    if (!twoplayer && !netvoices && !netgame && race_class != 4) {
-        k = splitscreen != 0;
+    if (!shoot_out && !duck_shoot && !netgame && race_class != 4) {
+        k = two_race != 0;
         rsave774e8[k].myplayer = myplayer;
         rsave774e8[k].other = v88c6a;
         rsave774e8[k].laps = nlaps;
@@ -408,9 +408,9 @@ restart:
     karts[1].f56 = 0;
     v88c9e = 0;
     v88c8c = 0;
-    v88b7e = 0;
+    cur_player = 0;
     curkart = kart7d5c0;
-    if (!twoplayer && !netvoices) {
+    if (!shoot_out && !duck_shoot) {
         v88c38 = 1;
         v88c5e = 0;
         v88c44 = 0;
@@ -440,7 +440,7 @@ restart:
         karts[1].fac = 1;
     }
     for (v88b72 = 0; v88b72 <= 0x17; v88b72++) {
-        if (twoplayer || splitscreen || netvoices) {
+        if (shoot_out || two_race || duck_shoot) {
             cars[v88b72].f5a = 0;
             cars[v88b72].face = 0;
         }
@@ -487,15 +487,15 @@ restart:
     v88b64 = 0;
     curkart = kart7d5c0;
     for (v88b72 = 0; v88b72 <= 1; v88b72++) {
-        v88b7e = v88b72;
+        cur_player = v88b72;
         curkart->f1a = 2;
         curkart->f00 = 0;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        curkart->f4e = tb7b518[curkart->f1a] + v88b7e;
+        curkart->f4e = tb7b518[curkart->f1a] + cur_player;
         curkart++;
     }
-    v88b7e = 0;
+    cur_player = 0;
     curkart = kart7d5c0;
     v88b3a = 0;
     v88b38 = 0;
@@ -529,7 +529,7 @@ restart:
     v88b90 = 0;
     view_y = players[0].y - 0x7c;
     curpos = 0x1e0;
-    if (splitscreen)
+    if (two_race)
         v7d5dc = 0x1e0;
     else
         v7d5dc = 0x5a0;
@@ -543,11 +543,11 @@ restart:
     probe_y = view_y + vec_ky;
     players[0].x = probe_x;
     players[0].y = probe_y;
-    if (splitscreen) {
+    if (two_race) {
         v88ca2 = view_x + 0x14;
         v88ca6 = view_y;
     }
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         curpos = players[1].pos;
 v7d690 = (int *)v7d6a0 + curpos * 2;
         vec_k = 0x7c;
@@ -664,7 +664,7 @@ probe_x = v88ca2 + vec_kx;
     v88ce1 = 0;
     v88ce0 = 0;
     v88cdf = 0;
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         curkart = kart7d5bc;
         curpos = v7d5dc;
         v7d678 = curpos;
@@ -691,7 +691,7 @@ if (i) ;
         v7d89c = sp;
         curkart = kart7d5c0;
     }
-    if (twoplayer || splitscreen || netvoices)
+    if (shoot_out || two_race || duck_shoot)
         curpos = 0x1e0;
     v7d678 = curpos;
 v7d690 = (int *)v7d6a0 + curpos * 2;
@@ -715,7 +715,7 @@ v7d690 = (int *)v7d6a0 + curpos * 2;
     v7ed18 = surf_class;
     curkart->f72 = sp;
     curkart->f56 = surf_class;
-    if (!netvoices) {
+    if (!duck_shoot) {
 for (v88b72 = 0; v88b72 <= nplayers; v88b72++) {
 if (v88b72) {
 players[v88b72].cell = map_at(players[v88b72].x, players[v88b72].y);
@@ -732,15 +732,15 @@ players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
         karts[v88b72].fb2 = 0;
     curkart = kart7d5c0;
     for (v88b72 = 0; v88b72 <= 1; v88b72++) {
-        v88b7e = v88b72;
+        cur_player = v88b72;
         curkart->f00 = 0;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        { int a_ = curkart->f1a * 8; curkart->f4e = (int *)((char *)tb7b518 + a_) + v88b7e; }
+        { int a_ = curkart->f1a * 8; curkart->f4e = (int *)((char *)tb7b518 + a_) + cur_player; }
         curkart++;
     }
-    v88b7e = 0;
+    cur_player = 0;
     curkart = kart7d5c0;
     ticks = 0;
     ticks2 = 0;
@@ -749,18 +749,18 @@ players[v88b72].f0a -= curkart->f36 * players[v88b72].f0a >> 16;
         v7eba8 = 0;
     }
     for (v88b72 = 0; v88b72 <= 1; v88b72++) {
-        v88b7e = v88b72;
+        cur_player = v88b72;
         curkart->f00 = 0;
         curkart->f1a = 2;
         curkart->f18 = 0;
         curkart->f1c = 2;
-        { int t_ = v88b7e * 4; int a_ = curkart->f1a * 8 + (int)tb7b518; curkart->f4e = (int *)(t_ + a_); }
+        { int t_ = cur_player * 4; int a_ = curkart->f1a * 8 + (int)tb7b518; curkart->f4e = (int *)(t_ + a_); }
         curkart++;
     }
-    v88b7e = 0;
+    cur_player = 0;
     curkart = kart7d5c0;
     if (!v7d998) {
-        if (!twoplayer && !v88ca8 && !netvoices)
+        if (!shoot_out && !v88ca8 && !duck_shoot)
             music_start(v7eb00, 1);
     } else {
         demo_start();
@@ -823,7 +823,7 @@ loop:
         player_keys = keys_one;
         ctl_setup(0);
         buttons_poll();
-        if (twoplayer || splitscreen) {
+        if (shoot_out || two_race) {
             v7ed90 = last_scan_u;
             if (v7ed90 >= 0x3b && v7ed90 <= 0x40)
                 v88ce0 = v7ed90 - 0x3a;
@@ -845,11 +845,11 @@ loop:
         if (v7b6db)
             ctl_right = 1;
     }
-    if ((twoplayer || splitscreen) && page_draw == 0x3e80) {
+    if ((shoot_out || two_race) && page_draw == 0x3e80) {
         crash = 0;
         if (karts[0].f7e || karts[1].f7e) {
             if (karts[0].f7e && karts[1].f7e) {
-                if (splitscreen)
+                if (two_race)
                     strcpy(buf, "WHAT A CRASH!");
                 else
                     strcpy(buf, "THAT WAS A DOUBLE KILL!");
@@ -879,7 +879,7 @@ if (i) ;
                 ticks = 0;
                 ticks2 = 0;
                 page_draw = 0x3e80;
-                if (splitscreen)
+                if (two_race)
                     goto restart;
                 if (karts[0].f7e)
                     cars[1].fc0++;
@@ -911,7 +911,7 @@ if (i) ;
             goto out;
         goto restart;
     }
-    if (splitscreen && (karts[0].fb2 == nlaps + 1 || karts[1].fb2 == nlaps + 1)) {
+    if (two_race && (karts[0].fb2 == nlaps + 1 || karts[1].fb2 == nlaps + 1)) {
         if (v88b88 == 5)
             w88c08 = 0;
         else
@@ -926,14 +926,14 @@ if (i) ;
         race_results();
         return;
     }
-    if (curkart->fb2 == nlaps + 1 && !v88c3c && !v88c42 && !splitscreen) {
+    if (curkart->fb2 == nlaps + 1 && !v88c3c && !v88c42 && !two_race) {
         if (race_class == 4) {
             v7eccc = 0;
             for (v88c3c = 0; v88c3c <= 5; v88c3c++)
                 v7eccc += laptimes[v88c3c];
         } else
             v7eccc = racetime;
-        players[v88b7e].f5c = 0;
+        players[cur_player].f5c = 0;
         curkart->f44 = 0;
         curkart->f24 = 0;
         curkart->f22 = 0;
@@ -1040,8 +1040,8 @@ sel = r_; if (i) ;
                             btn_hop = 0;
                             v88cec = 0;
                             if (r_ == 3) {
-                                if (splitscreen) {
-                                    ctl775cc = splitscreen;
+                                if (two_race) {
+                                    ctl775cc = two_race;
                                     ctl775d8 = engine;
                                     ctl77558 = 1;
                                     ctl775dc = cup_offset;
@@ -1141,7 +1141,7 @@ sel = r_; if (i) ;
                     w88c08 = 3;
                     return;
                 }
-                if (twoplayer || splitscreen || v7d998 || netvoices)
+                if (shoot_out || two_race || v7d998 || duck_shoot)
                     goto out;
                 v88cec = 0;
                 trial_book(race_cup + cup_offset, v88b88, 1);
@@ -1223,7 +1223,7 @@ sel = r_; if (i) ;
             if (ctl_up && !btn_hop)
                 btn_hop = 1;
         }
-        if ((twoplayer || (splitscreen && !netgame)) && w774e2 && !cfg7712c) {
+        if ((shoot_out || (two_race && !netgame)) && w774e2 && !cfg7712c) {
             if (v7ed70 && !key88cc6)
                 key88cc6 = 1;
             if (v7ed88 && !key88cc7)
@@ -1241,7 +1241,7 @@ sel = r_; if (i) ;
         ticks = 0;
         ticks2 = 0;
         w88c98 = 0;
-        if (!twoplayer && !netvoices) {
+        if (!shoot_out && !duck_shoot) {
             strcpy(menu_text, " BACK TO RACE  ");
             if (!netgame && race_class != 4 && !kid_mode && !v7ec80) {
                 strcpy(menu_rows[2], " LEAVE RACE    ");
@@ -1257,7 +1257,7 @@ sel = r_; if (i) ;
             strcpy(menu_rows[4], " RESTART RACE  ");
         else
             strcpy(menu_rows[3], " RESTART RACE  ");
-        if (!twoplayer && !netvoices) {
+        if (!shoot_out && !duck_shoot) {
             v88b72 = (curkart->f6c != 1) + 2;
             if (w88c98) {
                 if (curkart->f6c == 1)
@@ -1321,8 +1321,8 @@ sel = r_; if (i) ;
         }
         if (w88c98) {
             if (sel == 3) {
-                if (splitscreen) {
-                    ctl775cc = splitscreen;
+                if (two_race) {
+                    ctl775cc = two_race;
                     ctl775d8 = engine;
                     ctl77558 = 1;
                     ctl775dc = cup_offset;
@@ -1339,7 +1339,7 @@ sel = r_; if (i) ;
         if (sel == 2)
             goto out;
         if (sel == 3 || sel == 4) {
-            if (!twoplayer && !splitscreen && !netvoices)
+            if (!shoot_out && !two_race && !duck_shoot)
                 curkart->f6c--;
             f29e0c();
             if (!curkart->f6c)
@@ -1358,7 +1358,7 @@ sel = r_; if (i) ;
     players[0].y = v88b6a;
     players[0].pos = curpos;
     kart_fire();
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         view2_in();
         v88ce0 = v88cdf;
         if (i) ;
@@ -1375,13 +1375,13 @@ sel = r_; if (i) ;
         view2_save();
         kart_fire();
         view2_out();
-        if (splitscreen && v88c44 == 2) {
+        if (two_race && v88c44 == 2) {
             cpu_drive();
             car_laps();
         }
     } else if (v88c44 == 2) {
         cpu_drive();
-        if (!netvoices)
+        if (!duck_shoot)
             car_laps();
     }
     shots_move();

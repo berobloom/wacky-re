@@ -61,7 +61,7 @@ void engine_start(void)
     int h;
 
     if (soundon) {
-        n = (twoplayer || splitscreen) ? 1 : 0;
+        n = (shoot_out || two_race) ? 1 : 0;
         for (i = 0; i <= n; i++) {
             h = FX_PlayVOC(enginedata, -1800, enginevol, enginevol, enginevol, 0x28, 0);
             if (h > 0)

@@ -74,8 +74,8 @@
 0x07ecf8 soundon      # LIKELY: sound calls are skipped when 0; original name `playeng` (CONFIRMED: the author's posted load_dope/plot_dope, findings/sources.md)
 0x080adc pathext      # LIKELY: the suffix makepath appends
 0x088bd6 datfind_found  # CONFIRMED (tools/le/xref.py ww 0x88bd6: every write is `mov [0x88bd6], ax` right after a datfind call - 0x17e60, 0x2149d, 0x27c9b; callers test `== 0` at 0x12135): datfind's 1/0 result, not the index (that is datidx 0x88b00)
-0x088bdc splitscreen  # SPECULATIVE: with 0x88BE2, makes engine_start start a second engine
-0x088be2 twoplayer    # SPECULATIVE: see splitscreen
+0x088bdc two_race         # CONFIRMED: a race for two players, on one computer or two: 1 head to head, 2 with all cars; was splitscreen | SPECULATIVE: with 0x88BE2, makes engine_start start a second engine
+0x088be2 shoot_out        # CONFIRMED: the game is TWO PLAYER SHOOT OUT (main_menu, row 3); was twoplayer | SPECULATIVE: see splitscreen
 0x010ba4 engine_keep      # CONFIRMED: engine_kept = engine; was get_7ee5a | SPECULATIVE: copies the short 0x7EE5A to the int 0x7ECA8
 0x010bb4 engine_back      # CONFIRMED: engine = engine_kept; was set_7ee5a | SPECULATIVE: copies 0x7ECA8 to 0x7EE5A and 0x7EA58
 0x010bcc com_shutdown # LIKELY: com_close when 0x7EDA8 is set, then clears it
@@ -204,7 +204,7 @@
 0x07ee4e sfxon        # SPECULATIVE: short; voice functions do nothing when 0
 0x088c62 voicebusy    # LIKELY: set by voice_check
 0x011c04 voice_play   # LIKELY: FX_PlayVOC of voice n; other players' voices in a net game use sfx2data
-0x07ec74 netvoices    # SPECULATIVE: voice_play treats voices 0-7 of other players differently when set
+0x07ec74 duck_shoot       # CONFIRMED: the game is WACKY DUCK SHOOT (main_menu, row 4); was netvoices | SPECULATIVE: voice_play treats voices 0-7 of other players differently when set
 0x088b96 myplayer     # SPECULATIVE: short compared with the voice number in voice_play
 0x07ecd0 countplays   # SPECULATIVE: voice_play counts plays when set
 0x011c9c sound_init   # LIKELY: MUSIC_Init/FX_SetupCard/FX_Init with "Checking ... Hardware" messages
@@ -265,7 +265,7 @@
 0x088ca2 v88ca2       # SPECULATIVE
 0x088ca6 v88ca6       # SPECULATIVE
 0x088c6a v88c6a       # SPECULATIVE
-0x088b7e v88b7e       # SPECULATIVE: 1 while player 2's view is in
+0x088b7e cur_player       # CONFIRMED: the player being handled, 0 or 1: who chooses in the menus, whose view is drawn in a race; was v88b7e | SPECULATIVE: 1 while player 2's view is in
 0x07d898 v7d898       # SPECULATIVE
 0x07d860 v7d860       # CONFIRMED (live iter 56c + asm copier 0x395ef): the horizon window, a pointer into the 1280x20 .PAR strip at A000:7d00 (0xa7d2a seen); the copier sends 20 rows x 80 addresses from it to screen rows 110..129; f24834 moves it between v7d824 (0xa7d00, set in main 0x36789) and v7d830
 0x07d840 v7d840       # SPECULATIVE
@@ -535,7 +535,7 @@
 0x07ed20 byte_timeout     # CONFIRMED: ticks that net_recv waits for a byte; was v7ed20
 0x07ed1c noise_timeout    # CONFIRMED: ticks of noise after which net_recv gives up; was v7ed1c
 0x088cf3 chat_out         # CONFIRMED: the second byte for net_key: in menus 1 asks for the chat, in a race the giggle 1..6; was v88cf3
-0x088cf0 keys_out         # CONFIRMED: this computer's keys for net_key: bits NET_ in src/game/defs.h; was v88cf0
+0x088cf0 keys_out         # CONFIRMED: this computer's keys for net_key: bits KEYS_ and NET_ in src/game/defs.h; was v88cf0
 0x088cef keys_in          # CONFIRMED: the other computer's keys, from net_key; was v88cef
 0x0155c0 menu         # STRONGLY SUPPORTED: every caller copies item strings to mnames, calls it, stores ax as the choice; draws names + cursor sprites; pumps net_key/chat; "REMOTE IS CONTROLLING MENU"
 0x07bc00 menu_rows        # CONFIRMED: the same rows as an array that starts at row 0; was mrows | STRONGLY SUPPORTED (rebuild src/ww.c): char[][0x3c], the menu rows indexed from 1; trial_records_menu 0x1d579/0x1d584 forms &mrows[i] as i*0x3c + 0x7bc00 for i = 1..5, which only a base at 0x7bc00 compiles to (byte-identical); mrows[1] = mnames
@@ -562,12 +562,12 @@
 0x088c28 v88c28       # SPECULATIVE: cleared when the menu returns a choice
 0x088cf2 chat_in          # CONFIRMED: the other computer's chat_out; was v88cf2 | SPECULATIVE: chat-request bit from the peer? (== 1 opens chat)
 0x01c068 screen_keep      # CONFIRMED: copies the page shown away, for a box on it; was fn_1c068 | ...
-0x0163fc detail_menu      # LIKELY: HIGH/MEDIUM/LOW DETAIL chooser -> v7ee58
-0x01647c detail2_menu     # LIKELY: same chooser -> v774de
+0x0163fc detail_full_menu # CONFIRMED: the detail for a whole screen; was detail_menu | LIKELY: HIGH/MEDIUM/LOW DETAIL chooser -> v7ee58
+0x01647c detail_split_menu # CONFIRMED: the detail for a split screen; was detail2_menu | LIKELY: same chooser -> v774de
 0x01650c baud_menu        # STRONGLY SUPPORTED: ' 9600  BAUD      ' .. ' LEAVE THIS MENU ', sets v7ebd4
 0x016664 zones_menu       # STRONGLY SUPPORTED: ' REGULAR ZONES/BONUS PACK ZONES ' choice -> v7ecb4=3
 0x0167d8 engines_menu     # STRONGLY SUPPORTED: ' FAST 12 HP ENGINES '/' SLOW 6 HP ENGINES ' -> v7ee5a, v7ea58
-0x016984 screen_menu      # STRONGLY SUPPORTED: single/split detail loop, save_config at the end
+0x016984 details_menu     # CONFIRMED: chooses between detail_full_menu and detail_split_menu, and saves the settings; was screen_menu | STRONGLY SUPPORTED: single/split detail loop, save_config at the end
 0x07ee58 detail_full      # CONFIRMED: the detail level for a whole screen: 1 high, 2 medium, 3 low; was v7ee58 | LIKELY: detail level choice (single screen)
 0x0774de detail_split     # CONFIRMED: the detail level for a split screen: 1 high, 2 medium, 3 low; was v774de | LIKELY: detail level choice (second screen)
 0x088b9e escaped          # CONFIRMED: a menu was left with Esc; main_menu also uses it as an index of cfgs; was v88b9e | SPECULATIVE: "menu was aborted with Enter" flag
@@ -634,7 +634,7 @@
 0x02da28 f2da28       # SPECULATIVE: netgame==1 menu branch, before net_key
 0x019c68 ctl_label     # LIKELY: control label for the car-select screen (0x1a380): "KEYBOARD"/"JOYSTICK #n"/"GAME PAD #n" in arg1, hint line in arg2; net-game remote branch
 0x019c68 ctl_label     # see the line above: matched byte for byte except 0x19d0e (QUESTIONS.md 2)
-0x088b7e v88b7e        # STRONGLY SUPPORTED (supersedes the 0x088b7e line above): short, current player index 0-based; 0x1a400 "PLAYER TWO" when 1, ctl_label itoa(v88b7e+1)
+0x088b7e cur_player       # CONFIRMED: the player being handled, 0 or 1: who chooses in the menus, whose view is drawn in a race; was v88b7e | STRONGLY SUPPORTED (supersedes the 0x088b7e line above): short, current player index 0-based; 0x1a400 "PLAYER TWO" when 1, ctl_label itoa(v88b7e+1)
 0x0600ac (string pool) # CONFIRMED: not a variable - the pooled "" literal, i.e. the NUL of "WACK"/"ack" (0x600a4/0x600a9); strcpy(p,"") = mov al,[0x600ac]; mov [p],al
 0x07712a cfg7712a      # SPECULATIVE: short inside cfg77128 (+2); ctl_label: nonzero -> player 2 shows "GAME PAD #"
 0x07712c cfg7712c      # SPECULATIVE: short inside cfg77128 (+4); ctl_label: 0 -> player 2 "JOYSTICK #n", nonzero -> "KEYBOARD"
@@ -694,7 +694,7 @@
 0x077432 ctl_names77432     # CONFIRMED: inside cfg77128 (0x77128+0x30a); 84-byte per-player records of six 14-byte control names (+0,0xe,0x1c,0x2a,0x38,0x46), read by fn_1c0f4 0x1c43d/0x1c535
 0x077128 cfg77128w          # CONFIRMED: 16-bit compare of cfg77128+0 in fn_1c0f4 0x1c18d (with v7ee4a -> vals[0])
 0x07712a cfg7712a           # CONFIRMED: fn_1c0f4 0x1c1d3 (player 2 device, -> vals[1])
-0x088bda v88bda             # short; set to 1 by fn_1c968 0x1c98a; menu()'s 2nd argument in trial_records_menu 0x1d662 (0 first draw, 1 after a track screen 0x1d6dd) - LIKELY "screen already up, no fade"
+0x088bda menu_fade        # CONFIRMED: 1 when the next menu has to fade in; the `fade` of menu(); was v88bda | short; set to 1 by fn_1c968 0x1c98a; menu()'s 2nd argument in trial_records_menu 0x1d662 (0 first draw, 1 after a track screen 0x1d6dd) - LIKELY "screen already up, no fade"
 0x027920 wait_input   # CONFIRMED (rebuild src/ww.c): (short mode) waits for a key/joy flag; 1 for key88cd0 with mode; mode 2 times out after 0x440 ticks
 0x088ce9 ink                      # char; set to 0x2c by fn_1c0f4 0x1c14b next to v88ce8 (0x26) - f371e4 box colours
 0x01cb44 enter_name       # CONFIRMED (rebuild src/ww.c: 718 bytes at 0x1cb44, 21 aligned instruction diffs, all stack slots - QUESTIONS 9): the "PLEASE ENTER NAME.." name-entry screen; arg1 = the name buffer, arg2 = the centred heading (0x600ac empty at 0x1ce78), arg3 = the last index a character may go at (0xb at 0x1ce3f); caret sprite gn7eb2c at x 0xaa+8i y 0x5b; DOS 2509h restores the keyboard vector at 0x1cc2f-0x1cc5b; callers 0x1ce78, 0x2b6d7, 0x2e769
@@ -1561,3 +1561,4 @@
 0x088cd3 ctl_down_v       # CONFIRMED: ctl_down as a volatile; was vk88cd3
 0x088cd0 last_scan_u      # CONFIRMED: last_scan as an unsigned; was ukey88cd0
 0x07bc00 menu_rows_v      # CONFIRMED: menu_rows under another type; was mrows_
+0x07ec74 duck_shoot_s     # CONFIRMED: duck_shoot as a short; was snetvoices

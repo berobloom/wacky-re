@@ -250,7 +250,7 @@ void ents_init(void)
     for (i = 0; i < 4; i++) {
         ents[i].f2 = 0;
         ents[i].id = i;
-        ents[i].f8 = 0;
+        ents[i].shown = 0;
     }
     ents[0].frame = 0;
     ents[0].x = 0x1B;
@@ -320,7 +320,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                 + ((struct attr *)sprattr)[id].w * ((struct attr *)sprattr)[id].h * ents[i].frame;
         }
         if (a) {
-            if (++ents[i].f8 > 1) {
+            if (++ents[i].shown > 1) {
                 if (!custom) {
                     if (i < 2 || sel == -1) {
                         if (++ents[i].frame > 7)
@@ -333,7 +333,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
                     if (++ents[i].frame == ((struct attr *)sprattr)[id].nframes)
                         ents[i].frame = 0;
                 }
-                ents[i].f8 = 0;
+                ents[i].shown = 0;
             }
         }
         spr_x = ents[i].x;
@@ -369,7 +369,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             }
             spr_draw();
         }
-        if (twoplayer || splitscreen) {
+        if (shoot_out || two_race) {
             two = 1;
         } else {
             two = 0;
@@ -386,7 +386,7 @@ void ents_show(short sel, int n, int animate, int custom, int skip)
             spr_x += 0xB;
             spr_y -= 0x12;
         }
-        if (sel == -1 && two && v88b7e == 1 && i == v88c68) {
+        if (sel == -1 && two && cur_player == 1 && i == v88c68) {
             sprptr = gn7eae8;
             spr_draw();
         }

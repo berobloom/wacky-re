@@ -130,7 +130,7 @@ void kart_buttons(void)
         btn_brake = 0;
         btn_hop = 0;
     }
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         if (v88ce0 && curkart->fbc >= 6) {
             v88ce0 = 0;
             voice_play(0x1a);
@@ -146,11 +146,11 @@ void kart_buttons(void)
                     FX_StopSound(curkart->fd8);
                     curkart->fdc = 0;
                 }
-                gig_sound2(v88b7e);
+                gig_sound2(cur_player);
             }
         }
     }
-    if (curkart->f20 || v88c3c || curkart->f7e || curkart->f06 || players[v88b7e].f58) {
+    if (curkart->f20 || v88c3c || curkart->f7e || curkart->f06 || players[cur_player].f58) {
         ctl_down = 0;
         ctl_left = 0;
         ctl_right = 0;
@@ -177,7 +177,7 @@ void kart_buttons(void)
         if (curkart->f0a == 0) {
             if (curkart->f44) {
                 curkart->f44 = 0;
-                players[v88b7e].f5c = 0;
+                players[cur_player].f5c = 0;
                 curkart->f5a = 0;
             }
             curkart->f0a = 1;

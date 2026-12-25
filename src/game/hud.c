@@ -18,14 +18,14 @@ void hud_draw(void)
 
     spr_w = 0xa;
     spr_h = 9;
-    if (splitscreen && v88bde == 0)
+    if (two_race && v88bde == 0)
         return;
     if (v7d998 != 0 && v7d998 != 3)
         return;
-    if (netvoices)
+    if (duck_shoot)
         return;
     if (v88bde == 0) {
-        if (twoplayer == 0) {
+        if (shoot_out == 0) {
             spr_x = 0x76;
             spr_y = 0xb;
             sprptr = sp6e440[v7eb80 ? (int)karts[0].f6c : (int)karts[1].f6c];
@@ -59,7 +59,7 @@ void hud_draw(void)
             sprptr = font6e380[(unsigned char)buf[1]];
             spr_draw_key();
         }
-    } else if (splitscreen) {
+    } else if (two_race) {
         border = '.';
         ink = '.';
         spr_y = 0x65;
@@ -108,7 +108,7 @@ void hud_draw(void)
         spr_x -= 0xa;
         spr_y -= 0x64;
     }
-    if (!twoplayer && !splitscreen && curkart->f6c == 0) {
+    if (!shoot_out && !two_race && curkart->f6c == 0) {
         fn_17888("GAME OVER", 0);
         if (musicon) {
             music_start_c(v7c650, 0);
@@ -433,7 +433,7 @@ void overlay_draw(void)
 
     minimap();
     one = 1;
-    if (twoplayer || (v7d998 != 0 && v7d998 != 3) || netvoices)
+    if (shoot_out || (v7d998 != 0 && v7d998 != 3) || duck_shoot)
         one = 0;
     if (one) {
         if (v88c44 != 2)
@@ -448,7 +448,7 @@ void overlay_draw(void)
                 time_draw(0x108, 0xc, str);
         }
     }
-    if (netvoices) {
+    if (duck_shoot) {
         t = racetime;
         t = v7ec88 - t;
         if (t <= 0) {
@@ -476,7 +476,7 @@ void overlay_draw(void)
     }
     if (v88c48)
         print_at(v88b66, 0x64, str6aa18, 1);
-    if (twoplayer || splitscreen) {
+    if (shoot_out || two_race) {
         spr_x = 0x8d;
         for (i = 0; i <= 1; i++) {
             n = cars[i].fb0;
@@ -539,7 +539,7 @@ void overlay_draw(void)
         }
     }
     spr_y = 0xb5;
-    if (twoplayer || splitscreen)
+    if (shoot_out || two_race)
         lim = 1;
     else
         lim = 0;
@@ -553,7 +553,7 @@ void overlay_draw(void)
         }
         if (soundon)
             FX_SetPitch(cars[i].sndhandle, karts[i].f26 * 0x14 - 0x708);
-        if (viewer7eb80[i] && !netvoices && !twoplayer && !v7d998 && optspeed) {
+        if (viewer7eb80[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
             v = karts[i].f28;
             if (v > 0x63)
                 v = 0x63;
@@ -646,7 +646,7 @@ void overlay_draw(void)
             }
         }
     }
-    if (twoplayer || netvoices)
+    if (shoot_out || duck_shoot)
         return;
     spr_w = 0x50;
     spr_h = 0x11;

@@ -87,6 +87,7 @@ names file. Then it checks that the fixup targets agree with the names
 
 **One module, many files.** The compiler has to see the C as one text in the order of the program: `#include`d parts already
 give other code in `chat`. `src/game/files.txt` has that order, and `tools/ww.py` joins the files and our own headers.
+`tools/rename.py LIST` changes names in the C, the assembler, the port and the notes at once.
 After a change of names, files or declarations `src/check.sh` must also say `REFERENCE SAME` (`tools/wc/refcheck.py`):
 every code byte, and the address behind each reference, as in `src/match.ref`.
 
