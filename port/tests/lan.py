@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""lan.py: two copies of the port play the link game over the network (port/src/lan.c), and must have the same race.
+
+usage: .work/venv/bin/python port/tests/lan.py [head|cars|shoot|full|slow|next|drop|quit ...]      (all of them: five minutes)
+
+Host and player two find each other, go through the menus and race with random keys, each with its own. gdb writes the
+players' and the karts' records of every frame (at race_run's `ticks2++`), as port/tests/check.sh does.
+
+    head   RACE HEAD TO HEAD, split screen      cars   RACE WITH ALL CARS, split screen
+    shoot  SHOOT OUT GAME, split screen         full   RACE WITH ALL CARS, the whole screen for each
+    slow   as head, by address (--join) and over a line that takes 8 ms each way and sometimes stops for 300
+    next   as head, but gdb ends the race after 60 frames (nlaps to karts[0].fb2 - 1): the results, and the race after it
+    drop   player two is killed in the race: the host goes back to its menu by itself
+    quit   something else connects first; then the host ends the link from the menu, and both are in their own again"""
+import os
+import random
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, '.work', 'port-check', 'lan')
+GAME = os.environ.get('PORT_GAME') or os.path.join(ROOT, 'build', 'port', 'wackywheels')
+RANGES = [(0x7ec64, 4), (0x6aa90, 0x340), (0x70720, 0x10), (0x68410, 0x208)]     # ticks2, players, grid, karts 0 and 1
+SIZE = sum(n for _, n in RANGES)
+KART = 4 + 0x340 + 0x10
+ENTER, ESC, UP, DOWN, LEFT, RIGHT, ALT, CTRL, SPACE = 0x1c, 1, 0x48, 0x50, 0x4b, 0x4d, 0x38, 0x1d, 0x39
+MODES = ['head', 'cars', 'shoot', 'full', 'slow', 'next', 'drop', 'quit']
+RACE, END, NEXT = 66000, 88000, 120000
+
+
+class Keys:
+    def __init__(self):
+        self.items = []
+
+    def press(self, at, code, ms=80):
+        self.items += [(at, code), (at + ms, code | 0x80)]
+
+    def __str__(self):
+        return ','.join('%d:%x' % i for i in sorted(self.items))
+
+
+def script(mode, host):
+    k = Keys()
+    k.press(8000, ENTER)
+    for t in 14000, 16500, 19000:
+        k.press(t, ESC)
+    for i in range(4):                          # COMM-BAT PLAY
+        k.press(21500 + 500 * i, DOWN)
+    k.press(24000, ENTER)
+    if host:
+        k.press(26500, ENTER)                   # HOST GAME
+        t = 37500
+        for _ in range({'cars': 1, 'full': 1, 'drop': 1, 'shoot': 2, 'quit': 3}.get(mode, 0)):
+            k.press(t, DOWN)
+            t += 700
+        k.press(t, ENTER)
+        if mode == 'quit':
+            return k
+        if mode == 'full':
+            k.press(41500, DOWN)
+        for t in range(42500, RACE - 1000, 2500):
+            k.press(t, ENTER)
+    else:
+        k.press(26500, DOWN)                    # JOIN GAME
+        k.press(27500, ENTER)
+        k.press(31500, ENTER)                   # the first on the list
+        if mode == 'quit':
+            return k
+        for t in range(45000, 60000, 1500):     # another animal than player one's
+            k.press(t, LEFT)
+            k.press(t + 700, ENTER)
+    rng = random.Random(mode + str(host))
+    t = RACE
+    if mode == 'next' and host:
+        for t in range(76000, NEXT, 2500):
+            k.press(t, ENTER)
+        t = RACE
+    while t < (NEXT - 2000 if mode == 'next' else END):                              # drive: the same keys for every player on a computer of their own
+        k.press(t, ALT, 900)
+        k.press(t + rng.randrange(500), rng.choice([LEFT, RIGHT]), rng.randrange(80, 500))
+        k.press(t + 600, rng.choice([CTRL, SPACE]))
+        t += 1000
+    return k
+
+
+def pump(a, b, rng):
+    """passes on what comes from a, later"""
+    try:
+        while True:
+            d = a.recv(4096)
+            time.sleep(.3 if rng.random() < .002 else .008)
+            if not d:
+                break
+            b.sendall(d)
+    except OSError:
+        pass
+    for s in a, b:
+        try:
+            s.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
+def slow_line(port, to):
+    server = socket.create_server(('127.0.0.1', port))
+    a, _ = server.accept()
+    b = socket.create_connection(('127.0.0.1', to))
+    for s in a, b:
+        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    for x, y in (a, b), (b, a):
+        threading.Thread(target=pump, args=(x, y, random.Random(1)), daemon=True).start()
+
+
+def play(mode, host, port):
+    name = '%s-%s' % (mode, 'host' if host else 'join')
+    path = os.path.join(OUT, name)
+    shutil.rmtree(path, ignore_errors=True)
+    os.makedirs(path)
+    env = dict(os.environ, PORT_HEADLESS='1', PORT_LAN=str(port), PORT_KEYS=str(script(mode, host)),
+               PORT_EXIT=str({'quit': 50000, 'next': NEXT}.get(mode, END + 6000)),
+               PORT_SHOTS=','.join('%d:%s/%d.png' % (t * 1000, path, t) for t in ((60, 72, 78, 84, 92, 100, 118) if mode == 'next' else (35, 45, 55, 64, 70, 80, 93))))
+    args = [GAME, '--game', os.path.join(ROOT, 'original'), '--save', os.path.join(path, 'save'),
+            '--name', 'host' if host else 'player-2']
+    if mode == 'slow' and not host:
+        args += ['--join', '127.0.0.1']
+    if mode not in ('drop', 'quit'):
+        source = open(os.path.join(ROOT, 'src', 'ww.c'), encoding='latin-1').read()
+        at = re.compile(r'^    ticks2\+\+;$', re.M).search(source, source.index('\nvoid race_run(void)\n')).start()
+        lines = ['set pagination off', 'set confirm off', 'set breakpoint pending on', 'set $ended = 0',
+                 'break ww.c:%d' % (source.count('\n', 0, at) + 1), 'commands', 'silent']
+        lines += ['append binary memory %s/trace %#x %#x' % (path, a, a + n) for a, n in RANGES]
+        if mode == 'next':
+            lines += ['if ticks2 == 0', 'set var *(short *)0x88b9c = 6', 'end',
+                      'if ticks2 == 60 && !$ended', 'set var *(short *)0x88b9c = *(short *)0x684c2 - 1', 'set $ended = 1', 'end']
+        lines += ['cont', 'end', 'run']
+        with open(path + '/gdb', 'w') as f:
+            f.write('\n'.join(lines) + '\n')
+        args = ['gdb', '-q', '-batch', '-x', path + '/gdb', '--args'] + args
+    log = open(path + '/log', 'w')
+    return path, subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+
+
+def frames(path):
+    try:
+        d = open(path + '/trace', 'rb').read()
+    except FileNotFoundError:
+        return []
+    return [d[i:i + SIZE] for i in range(0, len(d) - SIZE + 1, SIZE)]
+
+
+def masked(f):
+    """without the pointers into each process's heap, and what belongs to the own screen or sound"""
+    b = bytearray(f)
+    for i in range(8):
+        b[4 + i * 0x68 + 0x5e:4 + i * 0x68 + 0x62] = bytes(4)
+    for i in range(2):
+        for at in 0x4a, 0x4e, 0x60, 0x64, 0x72, 0x76, 0xd4, 0xd8:
+            b[KART + i * 0x104 + at:KART + i * 0x104 + at + 4] = bytes(4)
+    return bytes(b)
+
+
+def run(mode):
+    port = 19950 + MODES.index(mode)
+    if mode == 'slow':
+        threading.Thread(target=slow_line, args=(port + 20, port), daemon=True).start()
+    (hp, h), (jp, j) = play(mode, True, port), play(mode, False, port + 20 * (mode == 'slow'))
+    if mode == 'quit':
+        time.sleep(28)
+        with socket.create_connection(('127.0.0.1', port)) as s:
+            s.sendall(b'GET / HTTP/1.0\r\n\r\n' + bytes(40))
+    if mode == 'drop':
+        time.sleep(76)
+        j.send_signal(signal.SIGKILL)
+    for p in h, j:
+        try:
+            p.wait(120)
+        except subprocess.TimeoutExpired:
+            p.kill()
+    if mode in ('drop', 'quit'):
+        said = [open(p + '/log').read() for p in (hp, jp)]
+        good = h.returncode == 0 and 'Link with PLAYER 2' in said[0] and 'Link with HOST' in said[1]
+        if mode == 'drop':
+            good = good and 'Link closed: the other player is gone' in said[0]
+        else:
+            good = good and j.returncode == 0 and all('Link closed' in s for s in said)
+        return '%s: %s' % (mode, 'the link was made and closed' if good else 'FAIL, see %s/log' % hp), good
+    a, b = frames(hp), frames(jp)
+    n = min(len(a), len(b))
+    if n < 100:
+        return '%s: only %d and %d frames of a race' % (mode, len(a), len(b)), False
+    moved = len({f[4 + 0x16:4 + 0x1a] for f in a}), len({f[4 + 0x68 + 0x16:4 + 0x68 + 0x1a] for f in a})
+    for i in range(n):
+        x, y = masked(a[i]), masked(b[i])
+        if x != y:
+            d = [k for k in range(SIZE) if x[k] != y[k]]
+            where = ['player %d +%#x' % divmod(k - 4, 0x68) if 4 <= k < 0x344 else
+                     'kart %d +%#x' % divmod(k - KART, 0x104) if k >= KART else '%#x' % k for k in d[:12]]
+            return '%s: DIFF at frame %d of %d: %s' % (mode, i, n, ', '.join(where)), False
+    ticks = [int.from_bytes(f[:4], 'little') for f in a[:n]]
+    races = 1 + sum(y < x for x, y in zip(ticks, ticks[1:]))
+    return ('%s: SAME, %d frames, races: %d, places of player one and two: %d and %d' % ((mode, n, races) + moved),
+            min(moved) > 20 and races >= 1 + (mode == 'next'))
+
+
+def main():
+    modes = sys.argv[1:] or MODES
+    with ThreadPoolExecutor(3) as ex:           # each game keeps two processors busy
+        res = list(ex.map(run, modes))
+    for text, _ in res:
+        print(text)
+    ok = all(good for _, good in res)
+    print('LANTEST OK' if ok else 'LANTEST FAIL')
+    return not ok
+
+
+if __name__ == '__main__':
+    sys.exit(main())

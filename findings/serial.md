@@ -1,7 +1,6 @@
 # Serial link (the UART interrupt handlers)
 
-Status: OPEN (`com_getc`/`com_putc`/`com_kick` and the link packet code are
-near misses; nothing here has been run against the emulator)
+Status: OPEN (the code is a MATCH; the UART side was never run against the emulator)
 
 ## Summary
 
@@ -16,6 +15,12 @@ The rings are 16 KB: `rxbuf` 0x84b00 with `rxhead`/`rxtail`/`rxcount`
 `framingerrs` 0x7edd0, `breaks` 0x7edfc (`analysis/ww_names.txt`).
 
 ## Findings
+
+- CONFIRMED (2026-12-25, `port/tests/lan.py`: two copies of the port, bytes over TCP): the link game runs in
+  lockstep on the keys alone. `players[]`, the start grid and `karts[0..1]` are equal on both sides in each of
+  290-565 frames of head to head, all cars and shoot-out, in split and full screen, and into a second race; only
+  heap pointers and sound handles differ. Player one is `karts[0]` on both. With player two's accelerator
+  dropped in `net_input` the two sides differ at frame 1.
 
 - CONFIRMED (rebuild `src/ww.c` byte-identical at 0x106c8-0x1080d, 325 bytes,
   `src/check.sh` MATCH): `com_isr` is the handler `com_open` installs when the

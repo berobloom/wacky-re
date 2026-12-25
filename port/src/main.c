@@ -11,10 +11,13 @@
 int game_main(int argc, char **argv);   /* src/ww.c's main, 0x35ca4 */
 
 static const char usage[] =
-    "usage: wackywheels [--game FOLDER] [--save FOLDER] [--fullscreen] [--no-sound] [options of the game]\n"
+    "usage: wackywheels [--game FOLDER] [--save FOLDER] [--fullscreen] [--no-sound]\n"
+    "                   [--name NAME] [--join ADDRESS] [options of the game]\n"
     "\n"
     "  --game FOLDER   the installed game, with WW.EXE (version 1.1) and WACKY.DAT; the current folder without it\n"
     "  --save FOLDER   where settings and records go; ~/.local/share/wackywheels/ without it\n"
+    "  --name NAME     your name on the network, for COMM-BAT PLAY; the computer's name without it\n"
+    "  --join ADDRESS  a host for JOIN GAME to list, on a network where the search doesn't find it\n"
     "\n"
     "Alt+Enter changes between the window and the whole screen.\n";
 
@@ -142,7 +145,7 @@ static void open_window(bool fullscreen)
 
 int main(int argc, char **argv)
 {
-    const char *folder = ".", *save = NULL;
+    const char *folder = ".", *save = NULL, *name = NULL, *address = NULL;
     bool fullscreen = false, sound = true;
     char *exe;
     pthread_t thread;
@@ -156,6 +159,10 @@ int main(int argc, char **argv)
             folder = argv[++i];
         else if (!strcmp(argv[i], "--save") && i + 1 < argc)
             save = argv[++i];
+        else if (!strcmp(argv[i], "--name") && i + 1 < argc)
+            name = argv[++i];
+        else if (!strcmp(argv[i], "--join") && i + 1 < argc)
+            address = argv[++i];
         else if (!strcmp(argv[i], "--fullscreen"))
             fullscreen = true;
         else if (!strcmp(argv[i], "--no-sound"))
@@ -167,6 +174,7 @@ int main(int argc, char **argv)
             game.argv[game.argc++] = argv[i];
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
+    lan_options(name, address);
     SDL_SetAppMetadata("Wacky Wheels", NULL, "wackywheels");
 
     exe = files_find(folder, "WW.EXE");

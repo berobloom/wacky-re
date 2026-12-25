@@ -46,6 +46,9 @@ void input_event(const SDL_KeyboardEvent *key);
 void input_release_all(void);
 void input_scancode(uint8_t code);
 
+/* lan.c: the link game over the network. The rest of it is called by the game (compat/watcom.h). */
+void lan_options(const char *name, const char *address);
+
 /* gpu.c */
 bool gpu_init(SDL_Window *window);
 bool gpu_present(SDL_Window *window);

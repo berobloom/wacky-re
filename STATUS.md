@@ -48,7 +48,9 @@ Short: where the project stands, and what is next. History is in git; no diary.
 - **Port (port/, new 2026-12-25; the SDL2 one is in git at 09556fb)**: src/ww.c and src/ass on SDL3 and SDL_GPU,
   32-bit Linux; `cd port && cmake --preset linux && cmake --build --preset linux`. The assembler module is C by
   hand (port/src/video.c, input.c). `port/tests/check.sh` -> `PORTCHECK OK`: routines, title, menus, music, and
-  1400 race frames equal the original's (port/README.md). Not there: Comm-Bat, joystick.
+  1400 race frames equal the original's (port/README.md). Not there: joystick.
+  **Comm-Bat over the network** (port/src/lan.c, 2026-12-25): the 1994 link protocol over TCP; `port/tests/lan.py` ->
+  `LANTEST OK`. Not tried yet between two real computers.
 
 ## Next
 
@@ -88,7 +90,14 @@ History of the items below is in git (`git log --grep 'iter 10[4-6]'`) and in th
    `race_run` 784 -> **1160 of 2028** (iter 110): `nlaps = -1`
    (`0x88b9c=0xffff:w`) fires the finish block without a lap and the time-trial config returns
    through `trial_book`; the 15-config recipe and command are in findings/game-loop.md.
-5. Port: not tried yet on a desktop with an NVIDIA card (only Mesa: Intel without a screen, lavapipe under Xvfb).
+5. LAN RACE for 2 to 8 (agreed with the human 2026-12-25; Comm-Bat over the network, step 1, is done). HOST GAME asks
+   COMM-BAT (2) or LAN RACE; JOIN follows the host. Lobby: each a different animal (first come); the host picks track,
+   laps, engines, and computer drivers or none in the empty places. Each computer drives its own kart with the full
+   physics (`karts[0]`) and sends its position; the others stand in `players[]` where the computer drivers are
+   (`cpu_drive`). The one shot at decides on a hit. Race ends 30 s after the winner, the rest placed by distance.
+   Esc: own menu, the race goes on. A player who drops out disappears; without the host the race ends. Results, then
+   the lobby. No music in races. Not in it: cups, shoot-out for more than 2, the internet.
+   Port: not tried yet on a desktop with an NVIDIA card (only Mesa: Intel without a screen, lavapipe under Xvfb).
 6. **wcc95emu** (`tools/wcc95/wcc95emu.py`): the 9.5b compiler now runs under unicorn, no DOSBox/Wine.
    `MJ.C` (54 lines) and `KL.C` (13,003 lines) both compile to **byte-identical** OBJs (`cmp`);
    EN.C/T.C compile clean (findings/compiler.md "wcc95emu"). `tools/wc/wcc.sh` grows a `WCC_EMU=1`

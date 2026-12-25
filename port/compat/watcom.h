@@ -20,4 +20,11 @@ char *strupr(char *s);
  * Here it gets a copy (port/src/data.c). */
 extern unsigned int null_page[];
 #define OR_NULL_PAGE(p) ((p) ? (p) : (void *)null_page)
+
+/* The link game's bytes go over the network (port/src/lan.c), and not to a serial port. */
+int lan_connect(int hosting);
+int lan_getc(void);
+void lan_putc(char c);
+int lan_lost(void);
+void lan_close(void);
 #endif

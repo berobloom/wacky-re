@@ -25,7 +25,20 @@ original_source(GAME ww.c
     "extern char *palptr;\n" "extern unsigned char *palptr;\n" 1
     "void fn_1d704();  " "void fn_1d704(short, int);" 1
     "v7d89c = curkart->f76;" "v7d89c = OR_NULL_PAGE(curkart->f76);" 1
-    "v7d89c = curkart->f72;" "v7d89c = OR_NULL_PAGE(curkart->f72);" 2)
+    "v7d89c = curkart->f72;" "v7d89c = OR_NULL_PAGE(curkart->f72);" 2
+    # The link game over the network (src/lan.c): the bytes, the end of a connection, and the menus.
+    "short com_getc(void)\n{\n    short c;\n\n" "short com_getc(void)\n{\n    short c;\n\n    return lan_getc();\n" 1
+    "void com_putc(char c)\n{\n    short out;\n\n" "void com_putc(char c)\n{\n    short out;\n\n    lan_putc(c); return;\n" 1
+    "void com_close(void)\n{\n" "void com_close(void)\n{\n    lan_close(); return;\n" 1
+    "while (ticks - t0 < timeout);" "while (ticks - t0 < timeout && !lan_lost());" 1
+    "        c = com_getc();\n        if (key88cd0 == 1) {" "        c = com_getc();\n        if (key88cd0 == 1 || lan_lost()) {" 1
+    " MODEM           " " HOST GAME       " 1
+    " SERIAL CABLE    " " JOIN GAME       " 1
+    "linktype = v88c80;\n                v88c80 = 1;" "linktype = 2;" 1
+    "v88bb0 = 0xe;\n                v88c80 = menu(2, v88bda, 0, 0);" "" 1
+    "sendfail = baud_menu()" "sendfail = lan_connect(netgame == 1)" 1
+    "sendfail = 0;\n                link_open();" "comopen = 1;" 1
+    "if (musicon && !musicpaused) {" "if (0) {" 1)                # the music plays on
 set(EXTRA ${CMAKE_CURRENT_SOURCE_DIR}/../tools/link/extra.c)    # two functions that ww.c leaves out
 
 # The sound library, down to its card drivers. The music volume is set before there is a song: NULL again.
@@ -89,7 +102,7 @@ endif()
 add_library(opl3 OBJECT third_party/nukedopl/opl3.c)
 target_compile_options(opl3 PRIVATE -O2 -w)
 
-add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/timer.c src/video.c)
+add_library(pc OBJECT src/audio.c src/cards.c src/data.c src/dos.c src/files.c src/input.c src/lan.c src/timer.c src/video.c)
 target_compile_options(pc PRIVATE -std=gnu11 -Wall -Wextra -fno-strict-aliasing)
 target_include_directories(pc PRIVATE compat src third_party/nukedopl ${HEADERS})
 target_compile_definitions(pc PRIVATE LIBVER_ASSREV=19941101L)
