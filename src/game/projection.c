@@ -203,7 +203,7 @@ void kart_draw(void)
     if (swipe_done != 0 && curkart->crashed == 0 && curkart->in_water == 0 && view_shown)
         rec_marker();
     if (curkart->jump == 0 && curkart->in_water == 0 && curkart->crashed == 0) {
-        v88bfa = 0;
+        set_found = 0;
         cursurf = curkart->ground;
         if (cur_player == 0)
             sets = (struct sprset *)set_onep;
@@ -211,12 +211,12 @@ void kart_draw(void)
             sets = (struct sprset *)set_twop;
         for (i = 0; i <= 5; i++) {
             if (sprptr == sets->spr) {
-                v88bfa = 1;
+                set_found = 1;
                 break;
             }
             sets++;
         }
-        if (v88bfa) {
+        if (set_found) {
             if (cursurf->k1[track - 1] == 3) {
                 side = curkart->dust_id;
                 cursurf = curkart->dust;
@@ -469,7 +469,7 @@ void players_project(void)
         if (curdriver->touched == 2) {
             if (curdriver->fall_frame > 3)
                 {curdriver++; continue; }
-            sprptr = gnspr[curdriver->fall_frame];
+            sprptr = boom_pics[curdriver->fall_frame];
         } else if (curdriver->hit == 0 || curdriver->hit > 1)
             sprptr = faces[curdriver->face].img[curdriver->view[cur_player]];
         else
@@ -1120,7 +1120,7 @@ void self_project(void)
     if (curkart->crashed && fall_state == 0) {
         curkart->in_water = 0;
         scalep = scales[0];
-        sprptr = gnspr[players[cur_player].fall_frame];
+        sprptr = boom_pics[players[cur_player].fall_frame];
         players[cur_player].fall_frame++;
     }
     scale_size = scalep;

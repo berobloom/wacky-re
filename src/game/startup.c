@@ -133,7 +133,7 @@ int mem_alloc(void)
         mem_need = 64000;
         return 0;
     }
-    A_v7ed14 = screen0;
+    line_mem_set = screen0;
     v7ec98 = screen0;
     mem_total += 44000;
     back_pic = malloc(44000);

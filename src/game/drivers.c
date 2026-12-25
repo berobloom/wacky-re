@@ -23,7 +23,7 @@ void track_around(void)
 /* 0x2844c: the direction ahead, in vec_x and vec_y */
 void track_here(void)
 {
-    vecp = (int *)(facing * 8 + a6a0);
+    vecp = (int *)(facing * 8 + vectors_at);
     vec_x = *vecp++;
     vec_y = *vecp--;
 }

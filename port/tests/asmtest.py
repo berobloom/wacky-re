@@ -150,7 +150,7 @@ def case(img, sym, name, rng, k):
     put('tilemap', HEAP + MAP)
     put('tiles_base', HEAP + TILES)
     fill(MAP, [HEAP + TILES + 1024 * rng.randrange(108) for _ in range(0x4000)])
-    put('v7d870', HEAP + 0xf0000)
+    put('sin_start', HEAP + 0xf0000)
     for i in range(0, 108 * 1024, 7):           # the ground's masks: some zeros
         heap[TILES + 0x1b000 + i] = 0
     put('vectors', HEAP + WAYS)

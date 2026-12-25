@@ -52,6 +52,7 @@ def main():
     code = bytes(segs[text][0])
     funcs = sorted((o, n) for n, (s, o) in pubs.items() if s == text)
     data = {s: bytearray(segs[s][0]) for s in segs}
+    start = {known[M.plain(n)]: p for n, p in pubs.items() if M.plain(n) in known}      # where our functions are
     refs, strings = [], []
     for seg, at, loc, rel, kind, name, disp in L.fixups_of(recs):
         if kind == 'ext' and name in pubs:
@@ -63,7 +64,9 @@ def main():
             where = int(array[1], 16) if array else known.get(plain)
             if plain in clash and clash[plain] not in wrong:
                 wrong.append(clash[plain])
-            if where is None:
+            if rel and where in start:                      # a function's second name counts as the function
+                target = '%s+%x' % (start[where][0], start[where][1] + disp)
+            elif where is None:
                 if name not in LIBRARY:
                     wrong.append('no address for ' + name)
                 target = '%s+%x' % (name, disp)

@@ -387,19 +387,19 @@ void track_load(void)
         logerr(file_name);
     readdat_in(map, 8192);
     readdat_in(&ncells, 2);
-    v88ba0 = ncells / 4;
+    quarter_cells = ncells / 4;
     path_join(".SIN");
     file_found = datfind(file_name);
     if (file_found == 0 && edited != 0)
         logerr(file_name);
-    sp = sin7ad88;
+    sp = sin_table;
     end = sp + 0x6c;
     do {
         readdat_in(&skip, 4);
         readdat_in(sp, 8);
         sp++;
     } while (sp != end);
-    v7d870 = (char *)sin7ad88;
+    sin_start = (char *)sin_table;
     if (demo_state == 0 || demo_state == DEMO_IDLE)
         pcx_load(back_file, 1);
     tiles_base = tiles_mem;
@@ -425,7 +425,7 @@ void track_load(void)
     if (file_found == 0 && edited != 0)
         logerr(name);
     readdat_in(&nlines, 2);
-    linep = v7ed14;
+    linep = line_mem;
     nlines--;
     for (i = 0; i <= nlines; i++) {
         readdat_in(&line_rec, 14);
@@ -497,11 +497,11 @@ void data_load(void)
         logerr("WACKY.SDX");
     fread(&nsurfs, 2, 1, datfile);
     fread(surfs, nsurfs * 302, 1, datfile);
-    a75c = (a844 = (a6a4 = (a660 = (a6a0 = a750) + vectors_size) + ndist_size) + tilemap_size) + kartsets_size;
-    a69c = (a6a0 += 4);
-    a6a0 -= 4;
+    tiles_mem_at = (scale_mem_at = (tilemap_at = (ndist_at = (vectors_at = big_mem_at) + vectors_size) + ndist_size) + tilemap_size) + kartsets_size;
+    vectors_y_at = (vectors_at += 4);
+    vectors_at -= 4;
     nsurfs--;
-    a698 = a6a0;
+    a698 = vectors_at;
     a698 += 15352;
     file_found = datfind("TRIG.DAT");
     if (file_found == 0 && edited != 0)

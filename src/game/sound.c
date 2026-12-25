@@ -122,14 +122,14 @@ int save_config(short keep)
 int save_ctl(void)
 {
     if (two_race) {
-        ctl775cc = two_race;
-        ctl775d8 = engine;
+        saved_two = two_race;
+        saved2_engine = engine;
         saved_games[1].on = 1;
-        ctl775dc = cup_offset;
+        saved2_cups = cup_offset;
     } else {
-        ctl775d6 = engine;
+        saved1_engine = engine;
         saved_games[0].on = 1;
-        ctl775da = cup_offset;
+        saved1_cups = cup_offset;
     }
     return save_config(0);
 }

@@ -187,13 +187,13 @@
 0x07c158 savedir      # LIKELY: directory prefix of the .TIM / .HI save files
 0x042c36 kbhit        # CONFIRMED: clib (libmatch)
 0x042c4d getch        # CONFIRMED: clib (libmatch)
-0x0774e4 ctl774e4
-0x077558 ctl77558
-0x0775cc ctl775cc
-0x0775d6 ctl775d6    # CONFIRMED (save_ctl MATCH): single-play saved engine choice v7ee5a
-0x0775d8 ctl775d8    # CONFIRMED (save_ctl MATCH): split-screen saved engine choice v7ee5a
-0x0775da ctl775da    # CONFIRMED (save_ctl MATCH): single-play saved track group v7ecb4 (0 or 3); main_menu restores it
-0x0775dc ctl775dc    # CONFIRMED (xref iter 53; save_ctl MATCH): = cfg77128 + 0x4b4; the split-screen saved track group = v7ecb4 (0 or 3) at the last save_ctl (0x119d8 and its two inlined copies 0x31b42/0x324f9 in race_run); main_menu restores it into v7ecb4 at 0x1fde5 when splitscreen
+0x0774e4 saved1_on        # CONFIRMED: saved_games[0].on; was ctl774e4
+0x077558 saved2_on        # CONFIRMED: saved_games[1].on; was ctl77558
+0x0775cc saved_two        # CONFIRMED: two_race of the saved game of two players; was ctl775cc
+0x0775d6 saved1_engine    # CONFIRMED: engine of the saved game of one player; was ctl775d6 | CONFIRMED (save_ctl MATCH): single-play saved engine choice v7ee5a
+0x0775d8 saved2_engine    # CONFIRMED: engine of the saved game of two players; was ctl775d8 | CONFIRMED (save_ctl MATCH): split-screen saved engine choice v7ee5a
+0x0775da saved1_cups      # CONFIRMED: its cup_offset; was ctl775da | CONFIRMED (save_ctl MATCH): single-play saved track group v7ecb4 (0 or 3); main_menu restores it
+0x0775dc saved2_cups      # CONFIRMED: its cup_offset; was ctl775dc | CONFIRMED (xref iter 53; save_ctl MATCH): = cfg77128 + 0x4b4; the split-screen saved track group = v7ecb4 (0 or 3) at the last save_ctl (0x119d8 and its two inlined copies 0x31b42/0x324f9 in race_run); main_menu restores it into v7ecb4 at 0x1fde5 when splitscreen
 0x077128 cfg_setup        # CONFIRMED: the last part of the settings file: what SETUP.EXE and the saved games fill; was cfg77128 | SPECULATIVE: 0x630 bytes saved by save_config
 0x07a9c8 voices       # LIKELY: 0x18-byte records {data, ?, pitch, priority, handle, plays}: voice_play passes them to FX_PlayVOC
 0x07b6d8 ctl_keys         # CONFIRMED: the keys of both players: scancode and pressed, for K_LEFT to K_HOP in src/game/defs.h; was cfg7b6d8 | SPECULATIVE: 0x18 bytes saved by save_config
@@ -281,7 +281,7 @@
 0x088bb4 curcell      # LIKELY: short, the map cell under the car car_laps is on
 0x088ba2 ncells       # CONFIRMED: short, the highest zone class of the track's .POS map (census: max(map) == ncells and ncells+1 distinct values in all 42 files); v88ba0 = ncells / 4
 0x07ad88 arr7ad88     # CONFIRMED (track_load rebuild + xref ww 0x7d870): the <n>.SIN table, 108 records, 12 bytes in the file / 8 in memory {class when the tile's mask byte is 0, class when nonzero}; read only by f37b04
-0x07d870 v7d870       # CONFIRMED: pointer to arr7ad88 (written 0x27dbc, read 0x37b80)
+0x07d870 sin_start        # CONFIRMED: sin_table; was v7d870 | CONFIRMED: pointer to arr7ad88 (written 0x27dbc, read 0x37b80)
 0x07d75c tiles_mem        # CONFIRMED: the pictures of the road; was v7d75c | CONFIRMED: base of the tile area - track_load stores v7d75c + (byte << 10) per .M byte; 0x400-byte tiles, 0x36000 = 216 tiles (v7d604), the mask half at +0x1b000
 0x088b9c nlaps        # LIKELY: short, laps of the race
 0x088c60 finished     # LIKELY: short, cars over the line so far (gives players[].place)
@@ -442,15 +442,15 @@
 0x06e724 wrong_way2       # CONFIRMED: the other picture; was lp6e724 | SPECULATIVE: sprite pointer (sprites_load)
 0x07d804 locked_pic       # CONFIRMED: LAP.SP: over an animal that cannot be chosen; was lp7d804 | SPECULATIVE: sprite pointer (sprites_load)
 0x07eb24 gn7eb24      # SPECULATIVE: sprite pointer (sprites_load)
-0x07eb28 gn7eb28      # SPECULATIVE: sprite pointer (sprites_load)
+0x07eb28 flag2_pic        # STRONGLY SUPPORTED: flag_pics[1]; was gn7eb28 | SPECULATIVE: sprite pointer (sprites_load)
 0x07eb2c caret_pic        # CONFIRMED: GENEF.SP: the cursor of enter_name; was gn7eb2c | SPECULATIVE: sprite pointer (sprites_load)
 0x07eb40 gn7eb40      # SPECULATIVE: sprite pointer (sprites_load)
-0x07eb44 gn7eb44      # SPECULATIVE: sprite pointer (sprites_load)
-0x07eb48 gn7eb48      # SPECULATIVE: sprite pointer (sprites_load)
+0x07eb44 light2_pic       # CONFIRMED: lights[1]; was gn7eb44 | SPECULATIVE: sprite pointer (sprites_load)
+0x07eb48 light3_pic       # CONFIRMED: lights[2]; was gn7eb48 | SPECULATIVE: sprite pointer (sprites_load)
 0x07c7f0 gn7c7f0      # SPECULATIVE: sprite pointer (sprites_load)
-0x07c7f4 gn7c7f4      # SPECULATIVE: sprite pointer (sprites_load)
-0x07c7f8 gn7c7f8      # SPECULATIVE: sprite pointer (sprites_load)
-0x07c7fc gn7c7fc      # SPECULATIVE: sprite pointer (sprites_load)
+0x07c7f4 boom2_pic        # CONFIRMED: boom_pics[1]; was gn7c7f4 | SPECULATIVE: sprite pointer (sprites_load)
+0x07c7f8 boom3_pic        # CONFIRMED: boom_pics[2]; was gn7c7f8 | SPECULATIVE: sprite pointer (sprites_load)
+0x07c7fc boom4_pic        # CONFIRMED: boom_pics[3]; was gn7c7fc | SPECULATIVE: sprite pointer (sprites_load)
 0x07eae8 taken_pic        # CONFIRMED: GENEF.SP: over the animal that player one chose; was gn7eae8 | SPECULATIVE: sprite pointer (sprites_load)
 0x07c528 mark_pic         # STRONGLY SUPPORTED: GENEF.SP: rec_marker; was gn7c528 | SPECULATIVE: sprite pointer (sprites_load)
 0x07c52c swipe_pic        # CONFIRMED: GENEF.SP: the three rings round the kart; was gn7c52c | SPECULATIVE: sprite pointer (sprites_load)
@@ -1795,3 +1795,18 @@
 0x07b324 up_anim_mem      # CONFIRMED: up_anim less 4 bytes; was sp7b324b
 0x07b374 lose_anim_less   # CONFIRMED: lose_anim less 4 bytes; was sp7b374b
 0x07ee0c line_rec         # CONFIRMED: a line of the driving line, from the .RD file; was rd7ee0c
+0x07c7f0 boom_pics        # CONFIRMED: GENEF.SP: the kart is hit; was gnspr
+0x088bfa set_found        # CONFIRMED: the picture of the kart is one with dust; was v88bfa
+0x07ad88 sin_table        # STRONGLY SUPPORTED: the .SIN file of the track; was sin7ad88
+0x07ed14 line_mem         # CONFIRMED: the memory for the points of the driving line; was v7ed14
+0x07ed14 line_mem_set     # CONFIRMED: line_mem, for mem_alloc; was A_v7ed14
+0x088ba0 quarter_cells    # CONFIRMED: ncells / 4. Nobody reads it; was v88ba0
+0x07ea64 race_began       # CONFIRMED: ticks at the start. Nobody reads it; was v7ea64
+0x07ed18 surf_start       # CONFIRMED: surf_class at the start. Nobody reads it; was v7ed18
+0x07d6a0 vectors_at       # CONFIRMED: vectors, as a number; was a6a0
+0x07d660 ndist_at         # CONFIRMED: ndist, as a number; was a660
+0x07d6a4 tilemap_at       # CONFIRMED: tilemap, as a number; was a6a4
+0x07d844 scale_mem_at     # CONFIRMED: scale_mem, as a number; was a844
+0x07d75c tiles_mem_at     # CONFIRMED: tiles_mem, as a number; was a75c
+0x07d69c vectors_y_at     # CONFIRMED: vectors + 4: the y of the first one; was a69c
+0x07d750 big_mem_at       # CONFIRMED: big_mem, as a number; was a750

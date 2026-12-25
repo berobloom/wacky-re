@@ -287,7 +287,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    (`tools/le/xref.py ww 0x77432` -> `add edx,0x77432` at 0x1c43d and 0x1c52c, both in
    `help_screen`), and `help_screen` replaces them with "BUTTON3"/"BUTTON4" for a device-2 side
    (0x1c592) - so keyboard/joystick players must see per-action names. The neighbouring config
-   fields are named (`musicvol` 0x7742c, `ctl774e4` 0x774e4), so the writer addresses the region
+   fields are named (`musicvol` 0x7742c, `saved1_on` 0x774e4), so the writer addresses the region
    through a computed base. Test: diff every write into `cfg_setup` in the matched
    `save_config`/`save_ctl`/`ctl_setup` 0x14b00 for a +0x30a form, and boot the original and
    dump 0x77432..0x77584 at the car-select screen (STATUS Next item).
@@ -420,7 +420,7 @@ Data points (zone_menu 0x193A8, near-miss 2072/2240 bytes): (a) the game keeps t
    over 108 iterations (0x27d7b-0x27dbc), the only reader of the table is `surface_at` (0x37b80), and it
    uses only the two kept dwords; the dropped leading value is 0x1, 0x10000 or 0x10001 (two 0/1
    shorts; 1544 / 476 / 2516 records over all 42 tracks), so it is inert in the shipped engine and
-   must come from whatever wrote the tracks. Also CONFIRMED inert: `v88ba0 = ncells / 4` -
+   must come from whatever wrote the tracks. Also CONFIRMED inert: `quarter_cells = ncells / 4` -
    `tools/le/xref.py ww 0x88ba0` finds one store (0x27d09) and no read.
    Test that would settle the first: a track editor's file, or the same fields in another Apogee
    title's data; nothing in WW.EXE can read them.

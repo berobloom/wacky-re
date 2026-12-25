@@ -368,11 +368,11 @@ void shadow_text(char *s, short y)
     page_draw = save;
 }
 
-void fn_279e8(void);
-void fn_2754c(void);
-short fn_27920(int n);
+void track_load(void);
+void effects_load(void);
+int wait_input(short mode);
 void duck_screen(int after);
-void fn_32e60(void);
+void songs_pick(void);
 void horizon_upload(void);
 
 /* 0x17928: loads everything for a race */
@@ -456,7 +456,7 @@ setdone:;
         track = cup_race + 31;
         break;
     }
-    fn_32e60();
+    songs_pick();
     if (shoot_out == 0 && duck_shoot == 0) {
         if (demo_state) {
             if (demo_state == DEMO_IDLE)
@@ -492,8 +492,8 @@ setdone:;
                 ;
     }
     msgbox(msg, 0);
-    fn_279e8();
-    fn_2754c();
+    track_load();
+    effects_load();
     cur_player = 0;
     if (shoot_out == 0 && two_race == 0) {
         faces_load();
@@ -546,7 +546,7 @@ setdone:;
     if (bonus_race)
         goto music;
     if (netgame == 0) {
-        r = fn_27920(1);
+        r = wait_input(1);
         escaped = r;
         if (r)
             return;
@@ -561,7 +561,7 @@ setdone:;
     page_copy();
     if (netgame == HOST) {
         msgbox("PRESS FIRE", 0);
-        r = fn_27920(1);
+        r = wait_input(1);
         chat_out = 0;
         escaped = r;
         if (r)

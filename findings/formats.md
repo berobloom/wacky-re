@@ -118,22 +118,22 @@ value is a zone class. `ncells` is the highest class in the map: for all 42
 files max(map) == `ncells` and the number of distinct values is `ncells` + 1
 (census: 26..71 for tracks 1-15 and 22-36; tracks 16-21 and 37-42 have
 `ncells` = 0 and an all-zero map while their `.M`/`.SIN`/`.PAR` are real).
-`v88ba0 = ncells / 4` (`shr` at 0x27dc7, `src/ww.c:12452`).
+`quarter_cells = ncells / 4` (`shr` at 0x27dc7, `src/ww.c:12452`).
 
 ### .SIN - 108 records of 12 bytes, one per tile: the surface classes (CONFIRMED)
 
 `track_load` loops 0x6c times doing `readdat_in(&skip, 4); readdat_in(sp, 8);`
 (`src/ww.c:12458-12462`): stride 12 in the file (108 * 12 = 1296 = the size),
-stride 8 in memory (`sin7ad88[0x6c][8]` at 0x7ad88), and the first 4 bytes of
+stride 8 in memory (`sin_table[0x6c][8]` at 0x7ad88), and the first 4 bytes of
 every record are read and thrown away.
 
-The array is written once (0x27dbc -> `v7d870 0x7d870`) and read once - by the
+The array is written once (0x27dbc -> `sin_start 0x7d870`) and read once - by the
 asm `surface_at` 0x37b04 (`tools/le/xref.py ww 0x7d870` finds exactly those two
 sites). It takes the tile under a point from the tile map (`mov edx,[tilemap]`,
 `shr eax,5; shl eax,9`, `shr ecx,5; shl ecx,2` 0x37b5c-0x37b72 = the dword at
 row `[y>>5]`, column `[x>>5]` of a 0x80-dword map), converts the tile pointer
 to a tile index (`sub eax,[tiles_base]`, `shr eax,0xa`, `shl eax,3` 0x37b74-0x37b7c
-- so a tile is 0x400 bytes) and indexes `v7d870 + index * 8` (0x37b80-0x37b86).
+- so a tile is 0x400 bytes) and indexes `sin_start + index * 8` (0x37b80-0x37b86).
 Then it reads one byte of the tile's **mask** half, `tile + 0x1b000 +
 (y&31)*32 + (x&31)` (0x37b8d-0x37b95): if it is 0 `surf_class` gets the record's
 first stored dword, otherwise the second (0x37b9e / 0x37ba9). So the file's
@@ -378,7 +378,7 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
   (`src/ww.c:4321-4350`). `cup_race` wraps 1..5 (`cup_menu`, `src/ww.c:5006-5017`);
   `cup_offset` is 0 or 3 (`zones_menu` 0x16664 stores 0 at 0x16669 and 3 at 0x167c8 -
   the only other stores, in `main_menu` 0x1f858, restore the value `save_ctl`
-  0x119d8 saved: `ctl775dc` 0x775dc in split screen (0x1fdec), `ctl775da` 0x775da
+  0x119d8 saved: `saved2_cups` 0x775dc in split screen (0x1fdec), `saved1_cups` 0x775da
   otherwise, so they hold 0 or 3 as well); `race_cup` 1..3 is LIKELY (`cup_menu`). An out-of-range subject takes
   the `ja` and writes nothing. The same two switch inputs are also restored from
   the saved-game records `rsave774e8` 0x774e8 (`struct rsave` fields `metal`
@@ -405,7 +405,7 @@ md5 over every `<n>.<EXT>` payload of the 42 sets (`tools/le/datdump.py`):
   37..42 copies.
 - Functional effect in all twelve (CONFIRMED from the map bytes and `map_at`
   `src/ww.c:1511-1519`): every zone test answers class 0, `ncells` = 0 and so
-  `v88ba0` = 0 (a global with no read, QUESTIONS 18). The far-apart start pair
+  `quarter_cells` = 0 (a global with no read, QUESTIONS 18). The far-apart start pair
   is the only other authored difference.
 
 ## WACKY.ING / WACKY.CFG - the config block (layout CONFIRMED)
@@ -585,7 +585,7 @@ DHATT, CHRIST WHITE, ...). |
   separate lookup (`map_at`, `src/ww.c:1513`). Indexing `.SIN` by a `.POS` cell
   value is wrong - it is indexed by tile index, and 108 = the number of tiles
   in one half of the tile area.
-- `.SIN` is stride 12 in the file and stride 8 in memory (`sin7ad88[0x6c][8]`),
+- `.SIN` is stride 12 in the file and stride 8 in memory (`sin_table[0x6c][8]`),
   and the file's leading dword of every record is read into a scratch and never
   used again; a port that parses the record as three dwords from +0 indexes the
   wrong pair (the live pair is file +8 and +12).

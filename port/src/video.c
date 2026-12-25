@@ -32,7 +32,7 @@ extern uint32_t swap_n, *swap_tmp, *swap_a, *swap_b;
 extern uint32_t *tilemap, tiles_base;
 extern int32_t facing, probe_x, probe_y, vec_x, vec_y, vec_k, vec_kx, vec_ky;
 extern int32_t vectors, v7d698, *ndist; /* the ring of view directions, its end, the row distances */
-extern uint32_t sky_at, v7d870, surf_class;
+extern uint32_t sky_at, sin_start, surf_class;
 extern int32_t demo_state;
 extern uint16_t detail_lvl, view_x, view_y;
 
@@ -462,13 +462,13 @@ void vec_scale(void)                    /* 0x37bb1 */
     vec_ky = scale(vec_y, vec_k);
 }
 
-/* 0x37b04: what the ground is at (probe_x, probe_y). Each tile has two kinds of ground (v7d870), and a
+/* 0x37b04: what the ground is at (probe_x, probe_y). Each tile has two kinds of ground (sin_start), and a
  * mask of the size of the tile, 0x1b000 further on, says which. */
 void surface_at(void)
 {
     uint32_t x = (uint32_t)SDL_clamp(probe_x, 0, 0xfff), y = (uint32_t)SDL_clamp(probe_y, 0, 0xfff);
     uint32_t tile = (tilemap[(y >> 5) * 128 + (x >> 5)] - tiles_base) >> 10;
-    const uint32_t *kinds = (const uint32_t *)(uintptr_t)(v7d870 + tile * 8);
+    const uint32_t *kinds = (const uint32_t *)(uintptr_t)(sin_start + tile * 8);
 
     surf_class = kinds[tile_pixel(x, y)[0x1b000] ? 1 : 0];
 }

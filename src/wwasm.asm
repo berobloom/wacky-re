@@ -89,7 +89,7 @@ REG bh, 7, 0, 0
         EXT _scalep, 0x7d838
         EXT _sky_at, 0x7d860
         EXT _swap_n, 0x7d864
-        EXT _v7d870, 0x7d870
+        EXT _sin_start, 0x7d870
         EXT _clipy, 0x7d878
         EXT _swap_b, 0x7d880
         EXT _swap_a, 0x7d88c
@@ -2020,7 +2020,7 @@ surface_at_7c:
         sub eax, dword [_tiles_base]
         shr eax, 0xa
         shl eax, 3
-        mov edi, dword [_v7d870]
+        mov edi, dword [_sin_start]
         rr add, edi, eax
         mov ebx, dword [edi]
         mov ecx, dword [edi + 4]
@@ -2098,7 +2098,7 @@ surface_at_:
         sub eax, dword [_tiles_base]
         shr eax, 0xa
         shl eax, 3
-        mov edi, dword [_v7d870]
+        mov edi, dword [_sin_start]
         rr add, edi, eax
         mov ebx, dword [edi]
         mov ecx, dword [edi + 4]

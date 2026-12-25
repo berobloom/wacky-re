@@ -726,14 +726,14 @@ void main_menu(void)
                 escaped = 0;
                 if (two_race) {
                     escaped = 1;
-                    two_race = ctl775cc;
+                    two_race = saved_two;
                 }
                 if (escaped == 0) {
-                    engine = ctl775d6;
-                    cup_offset = ctl775da;
+                    engine = saved1_engine;
+                    cup_offset = saved1_cups;
                 } else {
-                    engine = ctl775d8;
-                    cup_offset = ctl775dc;
+                    engine = saved2_engine;
+                    cup_offset = saved2_cups;
                 }
                 myplayer = saved_games[escaped].myplayer;
                 player_two = saved_games[escaped].other;

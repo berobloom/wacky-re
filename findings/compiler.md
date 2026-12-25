@@ -851,7 +851,7 @@ single spellings.
     once, so a spelling that is right in its own place may raise the total (31 -> 75). Hold such spellings fixed together
     and descend over the other sites. Class results by which 64-byte blocks are left, not by the total.
   - Only about 24 of 400 places for an empty `if` change anything; a scan of all takes a minute.
-  - A register that differs because another value is still live means another statement order: `v7ed18 = surf_class` before
+  - A register that differs because another value is still live means another statement order: `surf_start = surf_class` before
     `f72 = sp` (6 rows). `cmp ax` right after a copy to DX: the call's result has a variable of its own
     (`short r_ = menu(...); sel = r_; ... if (r_ == 3)`).
   - The last 3 rows (0x30b0c, 0x3161d) are ties between values of equal priority: +8 on one value mends each. The compare is

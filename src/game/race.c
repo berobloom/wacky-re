@@ -680,7 +680,7 @@ vecp = (int *)vectors + facing * 2;
     sp = &surfs[surf_class];
     curkart->ground = sp;
     cursurf = sp;
-    v7ed18 = surf_class;
+    surf_start = surf_class;
     curkart->dust = sp;
     curkart->surface = surf_class;
     if (!duck_shoot) {
@@ -909,7 +909,7 @@ if (i) ;
         curkart->spin = 0;
         race_over = 1;
         curkart->boost = 0;
-        v7ea64 = ticks;
+        race_began = ticks;
         if ((short)players[0].place >= 1 && (short)players[0].place <= 3) {
             lose_pic = 0;
             end_anim = 10;
@@ -1009,14 +1009,14 @@ sel = r_; if (i) ;
                             esc_now = 0;
                             if (r_ == 3) {
                                 if (two_race) {
-                                    ctl775cc = two_race;
-                                    ctl775d8 = engine;
-                                    ctl77558 = 1;
-                                    ctl775dc = cup_offset;
+                                    saved_two = two_race;
+                                    saved2_engine = engine;
+                                    saved2_on = 1;
+                                    saved2_cups = cup_offset;
                                 } else {
-                                    ctl775d6 = engine;
-                                    ctl774e4 = 1;
-                                    ctl775da = cup_offset;
+                                    saved1_engine = engine;
+                                    saved1_on = 1;
+                                    saved1_cups = cup_offset;
                                 }
                                 save_config(0);
                                 return;
@@ -1290,14 +1290,14 @@ sel = r_; if (i) ;
         if (resume_game) {
             if (sel == 3) {
                 if (two_race) {
-                    ctl775cc = two_race;
-                    ctl775d8 = engine;
-                    ctl77558 = 1;
-                    ctl775dc = cup_offset;
+                    saved_two = two_race;
+                    saved2_engine = engine;
+                    saved2_on = 1;
+                    saved2_cups = cup_offset;
                 } else {
-                    ctl775d6 = engine;
-                    ctl774e4 = 1;
-                    ctl775da = cup_offset;
+                    saved1_engine = engine;
+                    saved1_on = 1;
+                    saved1_cups = cup_offset;
                 }
                 save_config(0);
                 return;
