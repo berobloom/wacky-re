@@ -248,7 +248,7 @@ void ents_init(void)
 
     nents = 4;
     for (i = 0; i < 4; i++) {
-        ents[i].f2 = 0;
+        ents[i].touched = 0;
         ents[i].id = i;
         ents[i].shown = 0;
     }

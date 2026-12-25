@@ -87,8 +87,8 @@ retry:
     for (i = 0; i <= 7; i += 1)
         *(short *)(p6aaae + i * 0x68) = 0;
     for (i = 0; i <= 1; ++i) {
-        karts[i].f6a = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
-        karts[i].face = 0;
+        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
+        karts[i].weapon = 0;
     }
     if (cursong != v7c658)
         music_start(v7c658, 1);

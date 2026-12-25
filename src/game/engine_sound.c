@@ -14,8 +14,8 @@ int FX_PlayVOC(char *ptr, int pitchoffset, int vol, int left, int right, int pri
 void engine_stop(int i)
 {
     if (soundon) {
-        FX_StopSound(karts[i].sndhandle);
-        karts[i].sndhandle = -1;
+        FX_StopSound(karts[i].engine_sound);
+        karts[i].engine_sound = -1;
     }
 }
 
@@ -50,8 +50,8 @@ void sfx_play(int ch)
 
 void engine_clear(void)
 {
-    karts[0].sndhandle = -1;
-    karts[1].sndhandle = -1;
+    karts[0].engine_sound = -1;
+    karts[1].engine_sound = -1;
 }
 
 void engine_start(void)
@@ -65,7 +65,7 @@ void engine_start(void)
         for (i = 0; i <= n; i++) {
             h = FX_PlayVOC(enginedata, -1800, enginevol, enginevol, enginevol, 0x28, 0);
             if (h > 0)
-                karts[i].sndhandle = h;
+                karts[i].engine_sound = h;
         }
     }
 }
@@ -89,8 +89,8 @@ void draw_faces(void)
     spr_x = 293;
     spr_y = 178;
     for (i = 0; i <= 1; i++) {
-        if (playing[i] && karts[i].face) {
-            sprptr = faceimgs[karts[i].face];
+        if (playing[i] && karts[i].weapon) {
+            sprptr = faceimgs[karts[i].weapon];
             if (i == 1)
                 spr_y -= p2offset;
             spr_draw();

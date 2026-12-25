@@ -138,9 +138,9 @@ void frame_draw(void)
     if (v7d998 == 2)
         pcx_load(rec7c208[v88c8e].f00, 1);
     for (v88b72 = 0; v88b72 <= 1; v88b72++) {
-        karts[v88b72].fa6 = 0;
-        karts[v88b72].fa8 = 0;
-        karts[v88b72].fa4 = 0;
+        karts[v88b72].wrong_way = 0;
+        karts[v88b72].wrong_blink = 0;
+        karts[v88b72].lap_note = 0;
     }
     if (!v7d998) {
         palptr = pal7d850;

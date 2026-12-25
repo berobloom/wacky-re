@@ -241,38 +241,38 @@ void effects_load(void)
         if (surfs[i].k1[track - 1] == 1) {
             found = 0;
             for (j = 0; j <= 0x28; j++)
-                if (offs1[j] == surfs[i].f100) {
+                if (offs1[j] == surfs[i].dust_id) {
                     found = j + 1;
                     break;
                 }
             if (found == 0) {
-                size = surfs[i].f108 * surfs[i].f112;
-                seekdat(base + surfs[i].f100);
+                size = surfs[i].dust_size * surfs[i].dust_frames;
+                seekdat(base + surfs[i].dust_id);
                 readdat(v7d80c, size);
-                surfs[i].f126 = (int)v7d80c;
-                offs1[n1] = surfs[i].f100;
+                surfs[i].dust_pics = (int)v7d80c;
+                offs1[n1] = surfs[i].dust_id;
                 ptr1[n1++] = (int)v7d80c;
                 v7d80c += size;
             } else
-                surfs[i].f126 = ptr1[found - 1];
+                surfs[i].dust_pics = ptr1[found - 1];
         }
         if (surfs[i].k2[track - 1] == 1) {
             found = 0;
             for (j = 0; j <= 0x28; j++)
-                if (offs2[j] == surfs[i].f104) {
+                if (offs2[j] == surfs[i].spray_id) {
                     found = j + 1;
                     break;
                 }
             if (found == 0) {
-                size = surfs[i].f114 * surfs[i].f11e;
-                seekdat(base + surfs[i].f104);
+                size = surfs[i].spray_size * surfs[i].spray_frames;
+                seekdat(base + surfs[i].spray_id);
                 readdat(v7d80c, size);
-                surfs[i].f12a = (int)v7d80c;
-                offs2[n2] = surfs[i].f104;
+                surfs[i].spray_pics = (int)v7d80c;
+                offs2[n2] = surfs[i].spray_id;
                 ptr2[n2++] = (int)v7d80c;
                 v7d80c += size;
             } else
-                surfs[i].f12a = ptr2[found - 1];
+                surfs[i].spray_pics = ptr2[found - 1];
         }
     }
 }

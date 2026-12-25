@@ -67,10 +67,10 @@ int in_zone(void)
 {
     int r = 0;
 
-    if (curkart->fb4) {
+    if (curkart->boost) {
         if (curpos >= trk7ebc8 && curpos <= trk7ec44)
             r = 1;
-    } else if (curkart->f0a) {
+    } else if (curkart->jump) {
         if (curpos >= trk7ebc4 && curpos <= trk7ec40)
             r = 1;
     }
@@ -184,7 +184,7 @@ void calc_places(void)
     int i, j, t, found, s, pl;
 
     for (i = 1; i <= 8; i++) {
-        score[i] = karts[i - 1].score;
+        score[i] = karts[i - 1].rank_score;
         idx[i] = i - 1;
     }
     for (i = 1; i <= 7; i++) {
@@ -212,10 +212,10 @@ void calc_places(void)
             break;
         }
     }
-    s = karts[0].score;
+    s = karts[0].rank_score;
     found = 0;
     for (i = 0; i <= nplayers; i++) {
-        if (i != j && karts[idx[i + 1]].score == s) {
+        if (i != j && karts[idx[i + 1]].rank_score == s) {
             found = 1;
             break;
         }
@@ -241,10 +241,10 @@ void calc_places(void)
             n = 1;
         if (n > 8)
             n = 8;
-        s = karts[1].score;
+        s = karts[1].rank_score;
         found = 0;
         for (i = 0; i <= nplayers; i++) {
-            if (i != j && karts[idx[i + 1]].score == s) {
+            if (i != j && karts[idx[i + 1]].rank_score == s) {
                 found = 1;
                 break;
             }
@@ -297,8 +297,8 @@ void car_laps(void)
         curcell = map_at(players[i].x, players[i].y);
         if (curcell == 0)
             continue;
-        if (curcell == 1 && karts[i].lastcell == ncells) {
-            karts[i].fa6 = 0;
+        if (curcell == 1 && karts[i].cell == ncells) {
+            karts[i].wrong_way = 0;
             if (karts[i].backward) {
                 karts[i].backward = 0;
             } else {
@@ -312,54 +312,54 @@ void car_laps(void)
                     lastlap = racetime;
                 }
                 if (karts[i].lap <= nlaps) {
-                    karts[i].fa4 = 1;
+                    karts[i].lap_note = 1;
                     if (karts[i].lap == nlaps) {
                         voice_check(9);
                         if (!voicebusy)
                             voice_play(9);
-                        karts[i].fe4 = 7;
-                        karts[i].ff0 = 0;
-                        karts[i].fec = 6;
-                        karts[i].ff4 = 0;
-                        karts[i].ff8 = 0;
+                        karts[i].banner = 7;
+                        karts[i].banner_there = 0;
+                        karts[i].banner_gig = 6;
+                        karts[i].banner_frame = 0;
+                        karts[i].banner_step = 0;
                         if (soundon) {
-                            if (karts[i].f100) {
-                                FX_StopSound(karts[i].ffc);
-                                karts[i].f100 = 0;
+                            if (karts[i].banner_playing) {
+                                FX_StopSound(karts[i].banner_sound);
+                                karts[i].banner_playing = 0;
                             }
                             car_finished(i);
                         }
                     }
                 }
             }
-        } else if (curcell == ncells && karts[i].lastcell == 1) {
-            if (karts[i].faa) {
-                if (!karts[i].fa6) {
-                    karts[i].fa8 = 0;
-                    karts[i].f92 = ticks2;
+        } else if (curcell == ncells && karts[i].cell == 1) {
+            if (karts[i].bumped) {
+                if (!karts[i].wrong_way) {
+                    karts[i].wrong_blink = 0;
+                    karts[i].wrong_time = ticks2;
                 }
-                karts[i].fa6 = 1;
+                karts[i].wrong_way = 1;
             }
             karts[i].backward = 1;
-        } else if (curcell < karts[i].lastcell) {
-            if (!karts[i].faa) {
-                if (!karts[i].fa6) {
-                    karts[i].fa8 = 0;
-                    karts[i].f92 = ticks2;
+        } else if (curcell < karts[i].cell) {
+            if (!karts[i].bumped) {
+                if (!karts[i].wrong_way) {
+                    karts[i].wrong_blink = 0;
+                    karts[i].wrong_time = ticks2;
                 }
-                karts[i].fa6 = 1;
+                karts[i].wrong_way = 1;
             }
-        } else if (karts[i].fa6) {
-            if (curcell > karts[i].lastcell || (t = karts[i].f92, ticks2 - t) >= 10)
-                karts[i].fa6 = 0;
+        } else if (karts[i].wrong_way) {
+            if (curcell > karts[i].cell || (t = karts[i].wrong_time, ticks2 - t) >= 10)
+                karts[i].wrong_way = 0;
         }
-        karts[i].lastcell = curcell;
+        karts[i].cell = curcell;
         if (!karts[i].backward) {
-            karts[i].score = (karts[i].lap << 10) + curcell;
-            karts[i].score2 = curcell + karts[i].lap * ncells;
+            karts[i].rank_score = (karts[i].lap << 10) + curcell;
+            karts[i].progress = curcell + karts[i].lap * ncells;
         } else {
-            karts[i].score = ((karts[i].lap - 1) << 10) + curcell;
-            karts[i].score2 = curcell + (karts[i].lap - 1) * ncells;
+            karts[i].rank_score = ((karts[i].lap - 1) << 10) + curcell;
+            karts[i].progress = curcell + (karts[i].lap - 1) * ncells;
         }
         if (karts[i].lap == nlaps + 1 && players[i].place == 0) {
             players[i].place = ++finished;
@@ -388,8 +388,8 @@ void car_laps(void)
                     show_place(i);
             }
         }
-        karts[i].score = (players[i].lap << 10) + c;
-        karts[i].score2 = players[i].lap * ncells + c;
+        karts[i].rank_score = (players[i].lap << 10) + c;
+        karts[i].progress = players[i].lap * ncells + c;
         players[i].cell = c;
     }
     calc_places();

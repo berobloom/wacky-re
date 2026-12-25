@@ -854,9 +854,9 @@ confirm:                                    /* 0x1b939: the choice is locked in 
     add158 = 1;
     for (i = 0; i < 8; i++) {               /* the f2 latch of 0x1b946 records the slide direction */
         if (ents[i].frame == 2)
-            ents[i].f2 = 2;
+            ents[i].touched = 2;
         if (ents[i].frame == 6)
-            ents[i].f2 = 6;
+            ents[i].touched = 6;
     }
     voice_play(car);                        /* the chosen car's voice (0x1b987) */
     stage = 1;
@@ -905,9 +905,9 @@ animframe:
             if (ents[i].frame > 7)
                 ents[i].frame = 0;
         } else if (stage == 1) {
-            if (ents[i].f2 == 2)
+            if (ents[i].touched == 2)
                 ents[i].frame++;
-            if (ents[i].f2 == 6)
+            if (ents[i].touched == 6)
                 ents[i].frame--;
         }
     }
@@ -1085,7 +1085,7 @@ void fn_1bf00(void)
 
                 val = q;
             }
-            players[i].f64 = 1;         /* 0x1bf36 */
+            players[i].duck_lives = 1;         /* 0x1bf36 */
             players[i].face = val;      /* 0x1bf40 */
             i++;
             if (i > n)                  /* 0x1bf47 */
@@ -1093,7 +1093,7 @@ void fn_1bf00(void)
             continue;                   /* 0x1bf4c */
         }
         val = v7ec70;                   /* 0x1bf54 */
-        players[i].f64 = 1;             /* 0x1bf5b */
+        players[i].duck_lives = 1;             /* 0x1bf5b */
         players[i].face = val;          /* 0x1bf65 */
         i++;
         if (i <= n)                     /* 0x1bf6c */

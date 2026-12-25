@@ -362,14 +362,14 @@ void players_ahead(void)
     int d;
 
     for (v7d800 = players, v88b72 = 0; v88b72 <= 7; v88b72++) {
-        if (v7d800->f00 != 1) {
+        if (v7d800->to_line != 1) {
             v7d800++;
             continue;
         }
         d = abs(view_y - v7d800->y);
         c = 0xa0;
         if (d > 1000) {
-            v7d800->f00 = 2;
+            v7d800->to_line = 2;
             v7d800++;
             continue;
         }
@@ -834,12 +834,12 @@ void intro(void)
     page_from = 0x7d00;
     view_y = 0;
     for (v7d800 = players, i = 0; i <= 7; i++) {
-        v7d800->f00 = 0;
+        v7d800->to_line = 0;
         v7d800->x = view_x;
         v7d800++;
         v7d800[-1].y = view_y + 0x3c;
     }
-    players[0].f00 = 1;
+    players[0].to_line = 1;
     k = 0;
     ticks = 0;
     ticks2 = 0;
@@ -872,17 +872,17 @@ void intro(void)
             }
         }
         for (v7d800 = players, j = 0; j <= 7; j++, v7d800++) {
-            done = v7d800->f00 == 2;
-            if (v7d800->f00)
+            done = v7d800->to_line == 2;
+            if (v7d800->to_line)
                 v7d800->y += 0x1c;
-            if (!v7d800->f00 && j == k + 1 && abs(v7d800->y - players[k].y) >= 400) {
+            if (!v7d800->to_line && j == k + 1 && abs(v7d800->y - players[k].y) >= 400) {
                 if (sfxon) {
                     if (FX_SoundActive(v7aa98))
                         FX_StopSound(v7aa98);
                     voice_play(snd);
                 }
                 k++;
-                v7d800->f00 = 1;
+                v7d800->to_line = 1;
             }
         }
         if (done)

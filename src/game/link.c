@@ -6,8 +6,8 @@ void fn_1dac0(void)
     short i;                                  /* EDX: movsx eax,dx / cmp dx,1 */
 
     for (i = 0; i <= 1; i++) {
-        karts[i].f6a = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
-        karts[i].face = 0;
+        karts[i].ammo = 0;                     /* +0x5a first, then the inc, then .face (0x183a7-0x183b1) */
+        karts[i].weapon = 0;
     }
 }
 
@@ -338,20 +338,20 @@ void demo_mode(int mode)              /* arg1 = eax, kept in esp+0x28 */
         race_class = 1;
         v684e0 = 0;
         v685e4 = 0;
-        players[0].f1e = 0;           /* 0x1e545-0x1e582: eight stores, no loop */
-        players[1].f1e = 0;
-        players[2].f1e = 0;
-        players[3].f1e = 0;
-        players[4].f1e = 0;
-        players[5].f1e = 0;
-        players[6].f1e = 0;
-        players[7].f1e = 0;
+        players[0].points = 0;           /* 0x1e545-0x1e582: eight stores, no loop */
+        players[1].points = 0;
+        players[2].points = 0;
+        players[3].points = 0;
+        players[4].points = 0;
+        players[5].points = 0;
+        players[6].points = 0;
+        players[7].points = 0;
         race_cup = v7ec5c;
         v88b88 = v7ec58;
         strcpy(cls_name, "");
         for (k = 0; k <= 1; k++) {
-            karts[k].f6a = 0;
-            karts[k].face = 0;
+            karts[k].ammo = 0;
+            karts[k].weapon = 0;
         }
         fn_1be3c();                   /* 0x1e5b9 */
         w88c08 = 0;

@@ -122,8 +122,8 @@ void volume_menu(void)
     page_from = page_to;
     if (sfxsoft) {                    /* 0x1eaae */
         fn_1e6dc();
-        karts[0].sndhandle = -1;
-        karts[1].sndhandle = -1;
+        karts[0].engine_sound = -1;
+        karts[1].engine_sound = -1;
         engine_start();
     }
     for (;;) {
@@ -226,16 +226,16 @@ void volume_menu(void)
                 FX_SetVolume(vol);
                 sfxvol = fxvol;
                 if (soundon) {
-                    FX_StopSound(karts[0].sndhandle);
-                    karts[0].sndhandle = -1;
+                    FX_StopSound(karts[0].engine_sound);
+                    karts[0].engine_sound = -1;
                 }
                 engine_start();
                 break;
             case 3:
                 enginevol = vol;
                 if (soundon) {
-                    FX_StopSound(karts[0].sndhandle);
-                    karts[0].sndhandle = -1;
+                    FX_StopSound(karts[0].engine_sound);
+                    karts[0].engine_sound = -1;
                 }
                 engine_start();
                 break;
@@ -574,8 +574,8 @@ void link_menu(void)
         screen_back();
         break;
     }
-    karts[0].fe0 = 0;                              /* 0x1f731 */
-    karts[1].fe0 = 0;
+    karts[0].powers = 0;                              /* 0x1f731 */
+    karts[1].powers = 0;
     byte_timeout = 0x440;
     noise_timeout = 0x2a8;
 }
@@ -794,14 +794,14 @@ void main_menu(void)
                 race_cup = cfgs[escaped].f14;
                 v88b88 = cfgs[escaped].f18;
                 for (i = 0; i <= 7; i++) {
-                    players[i].f1e = cfgs[escaped].f1c[i];
+                    players[i].points = cfgs[escaped].f1c[i];
                     v70720[i] = cfgs[escaped].f3c[i];
                 }
-                karts[0].f6a = cfgs[escaped].f5c;
-                karts[0].face = cfgs[escaped].f60;
+                karts[0].ammo = cfgs[escaped].f5c;
+                karts[0].weapon = cfgs[escaped].f60;
                 v684e0 = cfgs[escaped].f64;
-                karts[1].f6a = cfgs[escaped].f68;
-                karts[1].face = cfgs[escaped].f6c;
+                karts[1].ammo = cfgs[escaped].f68;
+                karts[1].weapon = cfgs[escaped].f6c;
                 v685e4 = cfgs[escaped].f70;
                 escaped = 0;
                 engines_menu(FOR_SAVED);

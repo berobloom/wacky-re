@@ -44,88 +44,163 @@ struct datent {                 /* 0x65080: the data file's directory */
     long offset;
 };
 
-struct surf {                   /* 0x741f8, 0x12e bytes per surface class surf_class (kart_move) */
-    char k1[0x80];              /* per track [track - 1]: 3 = keep the kart's last animation (kart_draw) */
-    char k2[0x80];              /* the same for the second animation */
-    int f100, f104;             /* animation ids = their offsets in EFFECTS.SP (effects_load) */
-    short f108, f10a, f10c, f10e;   /* f108 frame size, */
-    short f110, f112, f114, f116, f118, f11a, f11c, f11e;   /* f10a/f10c h/w, f112 frames; f114-f11e the second */
-    int f120;                   /* -> kart f36 */
-    short f124;                 /* -> kart f3a */
-    int f126, f12a;             /* -> kart f60, f64 */
+/* 0x741f8, 0x12e bytes per surface class surf_class (kart_move) */
+struct surf {
+    char k1[0x80];              /* 0x00: per track [track - 1]: 3 = keep the kart's last animation (kart_draw) */
+    char k2[0x80];              /* 0x80: the same for the second animation */
+    int dust_id;                /* 0x100: the picture data of the wheels' dust: its place in EFFECTS.SP */
+    int spray_id;               /* 0x104: the same for the other pictures, of a turning kart */
+    short dust_size;            /* 0x108: bytes of one picture */
+    short dust_w;               /* 0x10a */
+    short dust_h;               /* 0x10c */
+    short f10e;                 /* 0x10e: f108 frame size, */
+    short f110;                 /* 0x110: f10a/f10c h/w, f112 frames; f114-f11e the second */
+    short dust_frames;          /* 0x112 */
+    short spray_size;           /* 0x114 */
+    short spray_w;              /* 0x116 */
+    short spray_h;              /* 0x118 */
+    short f11a;                 /* 0x11a: f10a/f10c h/w, f112 frames; f114-f11e the second */
+    short f11c;                 /* 0x11c: f10a/f10c h/w, f112 frames; f114-f11e the second */
+    short spray_frames;         /* 0x11e */
+    int drag;                   /* 0x120: kart.drag */
+    short skid_after;           /* 0x124: kart.skid_after */
+    int dust_pics;              /* 0x126: the pictures; of water: the splash */
+    int spray_pics;             /* 0x12a: the pictures; of water: the driver in it */
 };
 
-struct kart {                   /* 0x104 bytes; karts[0] and [1] are those of the players on this computer */
-    short f00, f02, f04;
-    short f06;                  /* 0x06: 1 or 2 = short spin, counted by f08 (kart_state) */
-    short f08;
-    short f0a;
-    short f0c, f0e, f10;        /* 0x0C-0x10: set to 8, 0x28, 8 by kart_hit 0x216a0 */
-    short f12, f14, face, f18, f1a, f1c, f1e, f20, f22, f24;
-    short f26;                  /* 0x26: speed, decays by f36 (16.16) each call (kart_state) */
-    short f28;
-    int score;                  /* 0x2A */
-    int score2;                 /* 0x2E: race progress, compared with karts[0] (kart_catchup) */
-    int f32;                    /* 0x32: ticks2 stamp (shot_hit) */
-    int f36;
-    short f3a, f3c, f3e, f40;   /* 0x3A-0x40: charge threshold, phase, doubled threshold, countdown */
-    short f42, f44;
-    short f46, f48;             /* 0x46: spark kind by side (kart_bump) */
-    char *f4a;                  /* 0x4A: sparkdata (kart_bump) */
-    int *f4e;                   /* 0x4E: &tb7b448[f1a][player] (shot_hit) */
-    short f52, f54;             /* 0x52/0x54: drift counters left/right, 0..4 or 0x10 in a spin (kart_move) */
-    int f56;                    /* 0x56: surface class surf_class under the kart (kart_move) */
-    short f5a, f5c, f5e;
-    int f60, f64;               /* 0x60/0x64: from the surface record +0x126/+0x12a (kart_move) */
-    short f68;                  /* 0x68: toggles each frame while driving (self_project bob) */
-    short f6a;                  /* 0x6A: counts up by 4 per pickup, at most 99 (kart_bump) */
-    short f6c;
-    int f6e;                    /* 0x6E: id of the surface animation playing (kart_draw) */
-    struct surf *f72;           /* 0x72: its surface record */
-    struct surf *f76;           /* 0x76: &surfs[f56] (kart_move) */
-    short f7a;                  /* 0x7A: its frame (kart_draw) */
-    short f7c;                  /* 0x7C: set to 1 on touching an entity or another player (kart_hit) */
-    short f7e;                  /* 0x7E: set by a shot hit in a human-player race (shot_hit) */
-    short f80;                  /* 0x80: fire held (kart_fire) */
-    char f82[0x86 - 0x82];
-    int f86;                    /* 0x86: -1 at race start (race_run) */
-    int f8a;                    /* 0x8A: ticks2 stamp of f14 */
-    int f8e;                    /* 0x8E: ticks2 when fire was pressed (kart_fire) */
-    int f92;
-    char f96[0xa2 - 0x96];
-    short fa2, fa4, fa6, fa8;   /* cleared at race start (race_run) */
-    short faa;                  /* 0xAA: 1 when the move hit something or f3c was set (kart_move) */
-    short place;                /* 0xAC: 1..3 picks the catch-up step (kart_catchup) */
-    short lastcell;             /* 0xAE: map cell under the kart (race_run) */
-    short backward, lap;        /* 0xB2: laps done (race_run: nlaps + 1 ends the race) */
-    short fb4;
-    short fb6;                  /* 0xB6: set to 0x10 with fb4 (kart_boost) */
-    int fb8, fbc, fc0, fc4, fc8, fcc, fd0; /* 0xC0-0xCC: the second banner */
-    int sndhandle;              /* 0xD4: the sound of the engine */
-    int fd8, fdc;               /* 0xD8, 0xDC: banner sound handle, playing */
-    int fe0;                    /* 0xE0: bits 0x10 / 8 pick weapon 3 / 8 when f16 is 0 (kart_fire) */
-    int fe4, fe8, fec;
-    int ff0, ff4, ff8, ffc;
-    int f100;
+/* 0x104 bytes; karts[0] and [1] are those of the players on this computer */
+struct kart {
+    short looking;              /* 0x00: 1 while the driver looks aside at a kart that comes close */
+    short f02;                  /* 0x02 */
+    short f04;                  /* 0x04 */
+    short hop;                  /* 0x06: the hop button: 1 to the left, 2 to the right */
+    short hop_frames;           /* 0x08: frames of the hop, up to 4 */
+    short jump;                 /* 0x0a: on a ramp (surface 10): 1 up, 2 down, 3 landing */
+    short jump_frames;          /* 0x0c: counts down from 8 */
+    short jump_top;             /* 0x0e: the greatest height */
+    short height;               /* 0x10: pixels above the road */
+    short f12;                  /* 0x12 */
+    short reversed;             /* 0x14: left and right are swapped, after a hit by a shot of kind 4 */
+    short weapon;               /* 0x16: the weapon held, 3..8; 0 none (findings/game-loop.md) */
+    short anim;                 /* 0x18: which animation runs, 1..14 (findings/game-loop.md); 0 none */
+    short anim_frame;           /* 0x1a: its frame: the row in the picture table */
+    short anim_end;             /* 0x1c: the frame where animation 5 (steering) stops */
+    short gripping;             /* 0x1e: 0 during a spin, 1 when it is over */
+    short spin;                 /* 0x20: 1 spins to the left, 2 to the right */
+    short left_frames;          /* 0x22: frames that left has been pressed */
+    short right_frames;         /* 0x24: frames that right has been pressed */
+    short speed;                /* 0x26: from the speed table at `throttle`; the surface slows it down */
+    short rev_speed;            /* 0x28: follows twice the speed step by step, for the hud */
+    int rank_score;             /* 0x2a: lap * 1024 + map cell: calc_places sorts by it */
+    int progress;               /* 0x2e: cells driven since the start */
+    int anim_time;              /* 0x32: ticks2 of the last animation frame */
+    int drag;                   /* 0x36: how the surface slows down, in 65536ths */
+    short skid_after;           /* 0x3a: frames of steering at full speed until a skid; from the surface, 0 spins at once */
+    short skid;                 /* 0x3c: 1 skids to the left, 2 to the right */
+    short spin_after;           /* 0x3e: frames of steering in a skid until a spin: twice skid_after */
+    short skid_left;            /* 0x40: what is left of the skid, counts down by 10 */
+    short throttle;             /* 0x42: 0..100, 160 in a boost: the row in the speed table */
+    short in_water;             /* 0x44: in surface 6 or 15 */
+    short spark;                /* 0x46: the kind of sparks of a bump, by side; 0 none */
+    short spark_frame;          /* 0x48: 0..3 */
+    char *spark_pic;            /* 0x4a: the picture of this frame */
+    int *pic;                   /* 0x4e: where the kart's picture is, in the table of its animation */
+    short drift_left;           /* 0x52: sideways steps in a left turn, up to 4; 16 in a hop */
+    short drift_right;          /* 0x54: the same to the right */
+    int surface;                /* 0x56: the kind of surface under the kart */
+    short splash;               /* 0x5a: 1 while the kart falls into the water, 2 when it gets out */
+    short splash_frame;         /* 0x5c: 0..3 */
+    short water_frame;          /* 0x5e: 0..7 */
+    int splash_pics;            /* 0x60: pictures of the splash, 0x428 bytes each */
+    int water_pics;             /* 0x64: pictures of the driver in the water, 0x300 bytes each */
+    short bob;                  /* 0x68: every other frame, for the shaking of a kart that drives */
+    short ammo;                 /* 0x6a: shots left, up to 99 */
+    short lives;                /* 0x6c: starts at 3 */
+    int dust_id;                /* 0x6e: which dust or spray of the wheels is drawn */
+    struct surf *dust;          /* 0x72: the surface it belongs to */
+    struct surf *ground;        /* 0x76: the record of `surface` */
+    short dust_frame;           /* 0x7a: its frame */
+    short touched;              /* 0x7c: touches another kart or something on the track */
+    short crashed;              /* 0x7e: out of the race until it is put back */
+    short fire_held;            /* 0x80: the fire button is still down */
+    char f82[0x86 - 0x82];      /* 0x82 */
+    int f86;                    /* 0x86: -1 at the start of a race */
+    int reversed_time;          /* 0x8a: ticks2 at the start of `reversed` */
+    int fire_time;              /* 0x8e: ticks2 when the fire button went down */
+    int wrong_time;             /* 0x92: ticks2 at the start of `wrong_way` */
+    char f96[0xa2 - 0x96];      /* 0x96 */
+    short fa2;                  /* 0xa2: cleared at race start (race_run) */
+    short lap_note;             /* 0xa4: LAST LAP! or the lap is shown */
+    short wrong_way;            /* 0xa6: drives in the wrong direction */
+    short wrong_blink;          /* 0xa8: which of the two signs for it is drawn */
+    short bumped;               /* 0xaa: hit something, or skids, in this frame */
+    short place;                /* 0xac: 1 for the first */
+    short cell;                 /* 0xae: the cell of the track's map where it was last */
+    short backward;             /* 0xb0: crossed the line backwards */
+    short lap;                  /* 0xb2 */
+    short boost;                /* 0xb4: drives faster, after a boost surface (2) */
+    short boost_frames;         /* 0xb6: counts down from 16 */
+    int fb8;                    /* 0xb8 */
+    int gig_count;              /* 0xbc: giggles used, at most 6 */
+    int gig;                    /* 0xc0: the giggle shown (F1..F6), 0 none */
+    int gig_there;              /* 0xc4: its picture has reached its place */
+    int gig_frame;              /* 0xc8 */
+    int gig_step;               /* 0xcc: how far the picture has come */
+    int wins;                   /* 0xd0: rounds won in a shoot-out */
+    int engine_sound;           /* 0xd4: the handle of the engine's sound, -1 none */
+    int gig_sound;              /* 0xd8: the handle of the giggle's sound */
+    int gig_playing;            /* 0xdc */
+    int powers;                 /* 0xe0: bits: 1 boost and 2 jump by buttons, 4, 8 and 16 endless weapons */
+    int banner;                 /* 0xe4: the banner of the last lap: 7, 0 none */
+    int fe8;                    /* 0xe8 */
+    int banner_gig;             /* 0xec: its sound, an index of gigs */
+    int banner_there;           /* 0xf0: it has reached its place */
+    int banner_frame;           /* 0xf4 */
+    int banner_step;            /* 0xf8: how far it has come */
+    int banner_sound;           /* 0xfc: the handle of its sound */
+    int banner_playing;         /* 0x100 */
 };
 
-struct player {                 /* 0x68 bytes; base 0x6AA90 (CONFIRMED by menu sprptr code) */
-    short f00, f02, f04, f06, f08, f0a, f0c, f0e;
-    short f10, f12, f14;
-    short x, y;                 /* 0x16, 0x18 */
-    short f1a;                  /* 0x1A: set from [0x72356], then fn_16d68 table writes */
-    short f1c, f1e;
+/* 0x68 bytes; players[] has all drivers in a race, first those of the players on this computer */
+struct player {
+    short to_line;              /* 0x00: at the start: slides to the track's line, 3 from the one side, 4 from the other */
+    short touched;              /* 0x02: 1 in this frame by another kart, 2 out of the race (knocked over or crashed) */
+    short pace;                 /* 0x04: of a computer driver: 0 starts, 1 fast after the start, 2 normal, 3 catches up */
+    short start_frames;         /* 0x06: how long pace 0 lasts */
+    short speed;                /* 0x08: steps along the line in a frame, at pace 2 */
+    short fast_speed;           /* 0x0a: the same at pace 1 and 3 */
+    short start_speed;          /* 0x0c: the same at pace 0 */
+    short fast_frames;          /* 0x0e: how long pace 1 and 3 last */
+    short line_left;            /* 0x10: points left in this part of the track's line */
+    short shots_out;            /* 0x12: shots on their way: no new one before they are gone */
+    short line_off;             /* 0x14: distance to the track's line, gets 4 less in each frame */
+    short x;                    /* 0x16 */
+    short y;                    /* 0x18 */
+    short direction;            /* 0x1a: where the kart points, 0..7: gives its picture */
+    short line_part;            /* 0x1c: the part of the track's line, an index of trklines */
+    short points;               /* 0x1e: in the cup: the standings */
     unsigned short place;       /* 0x20 */
-    short lap, cell, face;      /* 0x22, 0x24, 0x26 */
-    short f28[2], f2c[2], f30[2], f34[2];   /* 0x28-0x37: per viewing player [cur_player] (kart_bump) */
-    short f38[2];               /* 0x38: per-player values, [cur_player] (shot_hit) */
-    int f3c[2];                 /* 0x3C: ticks2 stamps (kart_bump) */
-    char f44[0x4c - 0x44];
-    int f4c;                    /* 0x4C: ticks2 stamp of f58 (shot_hit) */
+    short lap;                  /* 0x22 */
+    short cell;                 /* 0x24 */
+    short face;                 /* 0x26 */
+    short glance[2];            /* 0x28: the driver looks at a kart beside: 1 turns, 2 looks, 3 turns back */
+    short glance_side[2];       /* 0x2c: 4 or 5 */
+    short may_glance[2];        /* 0x30 */
+    short glance_frame[2];      /* 0x34 */
+    short view[2];              /* 0x38: 0..7: the side that each player sees; 4 is the back */
+    int glance_time[2];         /* 0x3c: ticks2 */
+    char f44[0x4c - 0x44];      /* 0x44 */
+    int hit_time;               /* 0x4c: ticks2 when it was hit */
     int pos;                    /* 0x50 */
-    short f54, f56, f58, f5a, f5c;
-    int f5e;                    /* 0x5E: animation cursor (fn_16d68) */
-    short f62, f64, f66;
+    short smoke_step;           /* 0x54: 0..3, for marker_draw */
+    short fall_frame;           /* 0x56: of a kart that is out, 0..4 */
+    short hit;                  /* 0x58: by a shot: 1 slowed down, 2 and 3 spins (by turns, for the two voices) */
+    short hit_view;             /* 0x5a: the side that is seen during `hit`, 0..7 */
+    short in_water;             /* 0x5c */
+    int line_at;                /* 0x5e: the next point (x, y) of the track's line */
+    short smoke;                /* 0x62: frames of the smoke when a kart speeds up, 0 none */
+    short duck_lives;           /* 0x64: in the duck shoot: hits a target survives */
+    short duck_blink;           /* 0x66: in the duck shoot: was hit but is still there */
 };
 
 struct face {                 /* 0x98-byte DAT record (0x73C08) */
@@ -138,11 +213,12 @@ struct face {                 /* 0x98-byte DAT record (0x73C08) */
 struct rec14 { char f00[0x14]; };
 
 struct ent {
-    short id;
-    short f2;
-    short x, y;
-    short shown;
-    short frame;
+    short id;                   /* 0x00 */
+    short touched;              /* 0x02: on the track: 1 in this frame, -1 taken or absent. In the car menu 2 or 6: which way it moves */
+    short x;                    /* 0x04 */
+    short y;                    /* 0x06 */
+    short shown;                /* 0x08 */
+    short frame;                /* 0x0a */
 };
 
 struct attr {                   /* SPRITE.ATR, 36 records of 40 bytes: layout and evidence in
@@ -195,23 +271,40 @@ struct cfgp {                       /* 0x774e4, 0x74 bytes, [0] one-player and [
 struct pbook { int f00; char name[0x16]; char number[0x16]; };   /* 0x77284, 0x30 bytes, [1..6] */
 
 struct shot {
-    short owner, kind, f04, f06, f08, x, y;
-    short frame, nframes, fsize; /* 0x0E-0x12: animation (shots_move) */
+    short owner;                /* 0x00 */
+    short kind;                 /* 0x02 */
+    short on;                   /* 0x04: in use */
+    short end;                  /* 0x06: 0xff while it bursts */
+    short fresh;                /* 0x08: still at the kart that fired it, and cannot hit that one */
+    short x;                    /* 0x0a */
+    short y;                    /* 0x0c */
+    short frame;                /* 0x0e: animation (shots_move) */
+    short nframes;              /* 0x10: animation (shots_move) */
+    short fsize;                /* 0x12: animation (shots_move) */
     short range;                /* 0x14: kinds 0/5 stop when dist reaches it */
     short speed;                /* 0x16: -> vec_k (shot_step) */
     short dist;                 /* 0x18 */
-    char *spr;                  /* 0x1A */
-    int dir;                    /* 0x1E: track direction 0..0x77f (shot_step) */
+    char *spr;                  /* 0x1a */
+    int dir;                    /* 0x1e: track direction 0..0x77f (shot_step) */
 };
 
 struct crec {
-    short f00, f02, f04, f06;
-    short *f08;
-    int f0c;                    /* sprite */
-    int f10;                    /* depth: sprites_draw sorts records 1..v88b78 by it */
-    int f14;
-    short f18, f1a, f1c, f1e, f20, f22, f24;   /* f18 player, f24 > 0 marks a kart */
-    char f26[0x28 - 0x26];
+    short w;                    /* 0x00: width on the screen */
+    short h;                    /* 0x02: height on the screen */
+    short x;                    /* 0x04 */
+    short y;                    /* 0x06 */
+    short *scaling;             /* 0x08: the table that makes the picture small */
+    int pic;                    /* 0x0c: the picture */
+    int depth;                  /* 0x10: distance: sprites_draw starts with the farthest */
+    int clip;                   /* 0x14: bytes of the table that are below the screen */
+    short player;               /* 0x18: an index of players, or -1 */
+    short size;                 /* 0x1a: the step of the size, 0 the largest */
+    short touched;              /* 0x1c: copied from the player or the thing */
+    short row;                  /* 0x1e: next to the own kart: 1 behind it, 2 in front, 3 level (by the lower edge) */
+    short side;                 /* 0x20: next to the own kart: 3 the same place, 4 left, 5 right */
+    short thing;                /* 0x22: an index of ents */
+    short kind;                 /* 0x24: 1 a kart, -1 a thing on the track */
+    char f26[0x28 - 0x26];      /* 0x26 */
 };
 
 struct sndrec18 { int n; char f04[0x18 - 4]; };

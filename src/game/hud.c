@@ -28,7 +28,7 @@ void hud_draw(void)
         if (shoot_out == 0) {
             spr_x = 0x76;
             spr_y = 0xb;
-            sprptr = sp6e440[v7eb80 ? (int)karts[0].f6c : (int)karts[1].f6c];
+            sprptr = sp6e440[v7eb80 ? (int)karts[0].lives : (int)karts[1].lives];
             spr_draw_opaque();
         } else {
             ink = '.';
@@ -108,7 +108,7 @@ void hud_draw(void)
         spr_x -= 0xa;
         spr_y -= 0x64;
     }
-    if (!shoot_out && !two_race && curkart->f6c == 0) {
+    if (!shoot_out && !two_race && curkart->lives == 0) {
         fn_17888("GAME OVER", 0);
         if (musicon) {
             music_start_c(v7c650, 0);
@@ -340,14 +340,14 @@ void lap_banner(void)
     if (v7d998)
         return;
     for (i = 0; i <= 1; i++) {
-        n = karts[i].fe4;
+        n = karts[i].banner;
         if (n == 0)
             continue;
-        if (soundon && karts[i].f100 && !FX_SoundActive(karts[i].ffc))
+        if (soundon && karts[i].banner_playing && !FX_SoundActive(karts[i].banner_sound))
             car_finished(i);
         n--;
-        f = karts[i].ff4;
-        if (karts[i].ff0)
+        f = karts[i].banner_frame;
+        if (karts[i].banner_there)
         {
             n = f + 3 - (f + f);
             sprptr = sp6a538[n];
@@ -369,8 +369,8 @@ void lap_banner(void)
         }
         if (n) {
             spr_w = 0x26;
-            k = karts[i].ff8;
-            if (karts[i].ff0) {
+            k = karts[i].banner_step;
+            if (karts[i].banner_there) {
                 spr_h = 0x1c;
                 spr_y += 8;
             } else
@@ -379,23 +379,23 @@ void lap_banner(void)
             spr_y += gig7b548[k].y;
             spr_draw();
         }
-        if (karts[i].ff0 != 1 && ++karts[i].ff8 > v88b80) {
-            karts[i].ff8 = 0;
-            karts[i].ff0 = 1;
-            karts[i].ff4 = 0;
+        if (karts[i].banner_there != 1 && ++karts[i].banner_step > v88b80) {
+            karts[i].banner_step = 0;
+            karts[i].banner_there = 1;
+            karts[i].banner_frame = 0;
         }
         if (++f > 3) {
             f = 0;
-            if (karts[i].ff0) {
-                if (soundon && karts[i].f100) {
-                    FX_StopSound(karts[i].ffc);
-                    karts[i].f100 = f;
+            if (karts[i].banner_there) {
+                if (soundon && karts[i].banner_playing) {
+                    FX_StopSound(karts[i].banner_sound);
+                    karts[i].banner_playing = f;
                 }
-                karts[i].fe4 = 0;
-                karts[i].fec = 0;
+                karts[i].banner = 0;
+                karts[i].banner_gig = 0;
             }
         }
-        karts[i].ff4 = f;
+        karts[i].banner_frame = f;
     }
 }
 
@@ -479,14 +479,14 @@ void overlay_draw(void)
     if (shoot_out || two_race) {
         spr_x = 0x8d;
         for (i = 0; i <= 1; i++) {
-            n = karts[i].fc0;
+            n = karts[i].gig;
             if (n == 0)
                 continue;
-            if (soundon && karts[i].fdc && !FX_SoundActive(karts[i].fd8))
+            if (soundon && karts[i].gig_playing && !FX_SoundActive(karts[i].gig_sound))
                 gig_sound2(i);
             --n;
-            f = karts[i].fc8;
-            if (karts[i].fc4)
+            f = karts[i].gig_frame;
+            if (karts[i].gig_there)
             {
                 int twice = f + f, ix;
                 ix = f + 3;
@@ -510,8 +510,8 @@ void overlay_draw(void)
             }
             if (n) {
                 spr_w = 0x26;
-                k = karts[i].fcc;
-                if (karts[i].fc4) {
+                k = karts[i].gig_step;
+                if (karts[i].gig_there) {
                     spr_h = 0x1c;
                     spr_y += 8;
                 } else
@@ -520,22 +520,22 @@ void overlay_draw(void)
                 spr_y += gig7b548[k].y;
                 spr_draw();
             }
-            if (karts[i].fc4 != 1 && ++karts[i].fcc > v88b80) {
-                karts[i].fcc = 0;
-                karts[i].fc4 = 1;
-                karts[i].fc8 = 0;
+            if (karts[i].gig_there != 1 && ++karts[i].gig_step > v88b80) {
+                karts[i].gig_step = 0;
+                karts[i].gig_there = 1;
+                karts[i].gig_frame = 0;
             }
             if (++f > 3) {
                 f = 0;
-                if (karts[i].fc4) {
-                    if (soundon && karts[i].fdc) {
-                        FX_StopSound(karts[i].fd8);
-                        karts[i].fdc = f;
+                if (karts[i].gig_there) {
+                    if (soundon && karts[i].gig_playing) {
+                        FX_StopSound(karts[i].gig_sound);
+                        karts[i].gig_playing = f;
                     }
-                    karts[i].fc0 = 0;
+                    karts[i].gig = 0;
                 }
             }
-            karts[i].fc8 = f;
+            karts[i].gig_frame = f;
         }
     }
     spr_y = 0xb5;
@@ -552,9 +552,9 @@ void overlay_draw(void)
             down = 0xa;
         }
         if (soundon)
-            FX_SetPitch(karts[i].sndhandle, karts[i].f26 * 0x14 - 0x708);
+            FX_SetPitch(karts[i].engine_sound, karts[i].speed * 0x14 - 0x708);
         if (viewer7eb80[i] && !duck_shoot && !shoot_out && !v7d998 && optspeed) {
-            v = karts[i].f28;
+            v = karts[i].rev_speed;
             if (v > 0x63)
                 v = 0x63;
             if (v88c44 != 2)
@@ -583,15 +583,15 @@ void overlay_draw(void)
             spr_draw_opaque();
             spr_y -= 2;
         }
-        s = karts[i].f26 + karts[i].f26;
-        if (karts[i].f28 < s) {
-            karts[i].f28 += up;
-            if (karts[i].f28 > s)
-                karts[i].f28 = s;
-        } else if (karts[i].f28 > s) {
-            karts[i].f28 -= down;
-            if (karts[i].f28 < s)
-                karts[i].f28 = s;
+        s = karts[i].speed + karts[i].speed;
+        if (karts[i].rev_speed < s) {
+            karts[i].rev_speed += up;
+            if (karts[i].rev_speed > s)
+                karts[i].rev_speed = s;
+        } else if (karts[i].rev_speed > s) {
+            karts[i].rev_speed -= down;
+            if (karts[i].rev_speed < s)
+                karts[i].rev_speed = s;
         }
     }
     { int c_ = one; one = c_; }
@@ -628,7 +628,7 @@ void overlay_draw(void)
     spr_h = 9;
     for (i = 0; i <= 1; i++) {
         if (viewer7eb80[i]) {
-            itoa(karts[i].f6a, buf, 10);
+            itoa(karts[i].ammo, buf, 10);
             if (buf[1] == 0) {
                 buf[1] = buf[0];
                 buf[2] = 0;
@@ -653,13 +653,13 @@ void overlay_draw(void)
     spr_x = 0x78;
     spr_y = 0xb6;
     for (i = 0; i <= 1; i++) {
-        if (karts[i].fa6) {
-            if (karts[i].fa8) {
+        if (karts[i].wrong_way) {
+            if (karts[i].wrong_blink) {
                 sprptr = lp6e724;
-                karts[i].fa8 = 0;
+                karts[i].wrong_blink = 0;
             } else {
                 sprptr = lp6e720;
-                karts[i].fa8 = 1;
+                karts[i].wrong_blink = 1;
             }
             if (viewer7eb80[i]) {
                 if (i == 1)
@@ -681,7 +681,7 @@ void overlay_draw(void)
     lap_banner();
     spr_y = 0xa4;
     for (t = 0; t <= 1; t++) {
-        if (karts[t].fa4 == 0)
+        if (karts[t].lap_note == 0)
             continue;
         if (karts[t].lap >= nlaps) {
             if (v88c3c)
@@ -697,7 +697,7 @@ void overlay_draw(void)
             spr_x = 4;
             if (1 == t)
                 spr_y -= p2offset;
-            if (karts[t].fe4 == 0)
+            if (karts[t].banner == 0)
                 print_at(spr_x, spr_y, str, 0);
         }
     }

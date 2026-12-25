@@ -49,29 +49,29 @@ void fn_16d68(int a, int b, int face)   /* arg regs: EAX, EDX, EBX */
 
     if (a <= 1) {
         v7d7f8 = &trklines[(short)face];
-        players[1].f1c = face;
-        players[1].f1a = v7d7f8->f06;
+        players[1].line_part = face;
+        players[1].direction = v7d7f8->f06;
         i = (int)v7d7f8->pts;   /* through i, loaded before the count (iter 107 astperm: 4 -> 0) */
-        players[1].f10 = v7d7f8->n;
-        players[1].f5e = i;
+        players[1].line_left = v7d7f8->n;
+        players[1].line_at = i;
     } else {
-        v7d7f8 = &trklines[players[a - 1].f1c];
-        players[a].f1a = v7d7f8->f06;
-        players[a].f5e = players[a - 1].f5e;
-        players[a].f10 = players[a - 1].f10;
-        players[a].f1c = players[a - 1].f1c;
+        v7d7f8 = &trklines[players[a - 1].line_part];
+        players[a].direction = v7d7f8->f06;
+        players[a].line_at = players[a - 1].line_at;
+        players[a].line_left = players[a - 1].line_left;
+        players[a].line_part = players[a - 1].line_part;
         for (i = 1; i <= b; i++) {
-            players[a].x = *(short *)players[a].f5e;
-            players[a].f5e += 2;
-            players[a].y = *(short *)players[a].f5e;
-            players[a].f5e += 2;
-            if (--players[a].f10 == 0) {
-                if (++players[a].f1c > v88b7a)
-                    players[a].f1c = 0;
-                v7d7f8 = &trklines[players[a].f1c];
-                players[a].f1a = v7d7f8->f06;
-                players[a].f5e = (int)v7d7f8->pts;
-                players[a].f10 = v7d7f8->n;
+            players[a].x = *(short *)players[a].line_at;
+            players[a].line_at += 2;
+            players[a].y = *(short *)players[a].line_at;
+            players[a].line_at += 2;
+            if (--players[a].line_left == 0) {
+                if (++players[a].line_part > v88b7a)
+                    players[a].line_part = 0;
+                v7d7f8 = &trklines[players[a].line_part];
+                players[a].direction = v7d7f8->f06;
+                players[a].line_at = (int)v7d7f8->pts;
+                players[a].line_left = v7d7f8->n;
             }
         }
     }
@@ -87,7 +87,7 @@ void fn_16eac(void)
 
     cnt = 0;
     for (i = 1; i <= nplayers; i++)
-        if (players[i].f02 == 2 && players[i].f56 == 4)   /* +2, not place (0x16ec5 cmp [eax+0x6aa92],2) */
+        if (players[i].touched == 2 && players[i].fall_frame == 4)   /* +2, not place (0x16ec5 cmp [eax+0x6aa92],2) */
             cnt++;
     if (cnt >= nplayers) {
         nplayers += 2;
@@ -142,29 +142,29 @@ void fn_16f90(void)
             v70720[0] = me;
         }
         for (v88b72 = 0; v88b72 <= 0x17; v88b72++) {
-            players[v88b72].f04 = 2;
-            players[v88b72].f62 = 0;
-            players[v88b72].f54 = 0;
-            players[v88b72].f56 = 0;
-            players[v88b72].f12 = 0;
-            players[v88b72].f5c = 0;
-            players[v88b72].f58 = 0;
-            players[v88b72].f00 = 0;
+            players[v88b72].pace = 2;
+            players[v88b72].smoke = 0;
+            players[v88b72].smoke_step = 0;
+            players[v88b72].fall_frame = 0;
+            players[v88b72].shots_out = 0;
+            players[v88b72].in_water = 0;
+            players[v88b72].hit = 0;
+            players[v88b72].to_line = 0;
             if (v88b72 <= 7) {
-                players[v88b72].f1c = 0;
+                players[v88b72].line_part = 0;
                 players[v88b72].x = order_a[v88b72];
                 players[v88b72].y = order_b[v88b72];
-                players[v88b72].f1a = *(short *)lit72356;
+                players[v88b72].direction = *(short *)lit72356;
             }
             for (j = 0; j <= 1; j++) {
-                players[v88b72].f28[j] = 0;
-                players[v88b72].f30[j] = 0;
+                players[v88b72].glance[j] = 0;
+                players[v88b72].may_glance[j] = 0;
             }
-            players[v88b72].f02 = 0;
+            players[v88b72].touched = 0;
             players[v88b72].cell = 0;
             players[v88b72].place = 0;
             players[v88b72].lap = 0;
-            players[v88b72].f08 = v7e794;
+            players[v88b72].speed = v7e794;
         }
         fn_16f24();
         fn_1bf00();
@@ -182,67 +182,67 @@ void fn_16f90(void)
             }
         }
         for (v88b72 = 0; v88b72 <= 7; v88b72++) {
-            players[v88b72].f04 = 0;
-            players[v88b72].f62 = 0;
-            players[v88b72].f54 = 0;
-            players[v88b72].f56 = 0;
-            players[v88b72].f12 = 0;
-            players[v88b72].f5c = 0;
-            players[v88b72].f58 = 0;
-            players[v88b72].f00 = 0;
+            players[v88b72].pace = 0;
+            players[v88b72].smoke = 0;
+            players[v88b72].smoke_step = 0;
+            players[v88b72].fall_frame = 0;
+            players[v88b72].shots_out = 0;
+            players[v88b72].in_water = 0;
+            players[v88b72].hit = 0;
+            players[v88b72].to_line = 0;
             for (j = 0; j <= 1; j++) {
-                players[v88b72].f28[j] = 0;
-                players[v88b72].f30[j] = 0;
+                players[v88b72].glance[j] = 0;
+                players[v88b72].may_glance[j] = 0;
             }
             players[v88b72].x = order_a[v88b72];
             players[v88b72].y = order_b[v88b72];
-            players[v88b72].f1a = *(short *)lit72356;
-            players[v88b72].f1c = 0;
+            players[v88b72].direction = *(short *)lit72356;
+            players[v88b72].line_part = 0;
             dy = abs(v88c06 - players[v88b72].y);
             dx = abs(v88c04 - players[v88b72].x);
-            players[v88b72].f10 = *(short *)lit72354 - dy;
-            players[v88b72].f5e = (int)(*(short **)lit72350 + dy * 2);
+            players[v88b72].line_left = *(short *)lit72354 - dy;
+            players[v88b72].line_at = (int)(*(short **)lit72350 + dy * 2);
             if (players[v88b72].x < v88c04)
-                players[v88b72].f00 = 3;
+                players[v88b72].to_line = 3;
             if (players[v88b72].x > v88c04)
-                players[v88b72].f00 = 4;
-            players[v88b72].f02 = 0;
+                players[v88b72].to_line = 4;
+            players[v88b72].touched = 0;
             players[v88b72].cell = 0;
             players[v88b72].place = 0;
             players[v88b72].lap = 0;
             { short c_ = dx; dx = c_; }     /* stand-in, no code: dx weighs two uses more in 1994 */
             { short c_ = dx; dx = c_; }
-            players[v88b72].f14 = dx;
+            players[v88b72].line_off = dx;
             players[v88b72].face = v70720[v88b72];
         }
         j = 0;
         bx = v88b84;
         d = bx + 60;
         d += j;
-        players[7].f0e = 60 + j;
-        players[6].f0e = 58 + j;
-        players[5].f0e = 50 + j;
-        players[4].f0e = 40 + j;
-        players[3].f0e = 34 + j;
-        players[2].f0e = 30 + j;
-        players[1].f0e = 28 + j;
-        players[0].f0e = 22 + j;
+        players[7].fast_frames = 60 + j;
+        players[6].fast_frames = 58 + j;
+        players[5].fast_frames = 50 + j;
+        players[4].fast_frames = 40 + j;
+        players[3].fast_frames = 34 + j;
+        players[2].fast_frames = 30 + j;
+        players[1].fast_frames = 28 + j;
+        players[0].fast_frames = 22 + j;
         for (v88b72 = 7; v88b72 >= 0; v88b72--) {
-            players[v88b72].f08 = bx;
-            players[v88b72].f0a = d;
+            players[v88b72].speed = bx;
+            players[v88b72].fast_speed = d;
             d -= 10;
         }
-        players[7].f06 = 24;
-        players[6].f06 = 24;
-        players[5].f06 = 24;
-        players[4].f06 = 24;
-        players[3].f06 = 24;
-        players[2].f06 = 24;
-        players[1].f06 = 24;
-        players[0].f06 = 24;
+        players[7].start_frames = 24;
+        players[6].start_frames = 24;
+        players[5].start_frames = 24;
+        players[4].start_frames = 24;
+        players[3].start_frames = 24;
+        players[2].start_frames = 24;
+        players[1].start_frames = 24;
+        players[0].start_frames = 24;
         dx = v88b84 - 4;
         for (v88b72 = 7; v88b72 >= 0; v88b72--) {
-            players[v88b72].f0c = dx;
+            players[v88b72].start_speed = dx;
             dx -= 10;
         }
     }

@@ -142,7 +142,7 @@ void kart_dirframe(void)
         } else if (--a < 0)
             a = 7;
     }
-    v7d800->f1a = dirfr7d328[a];
+    v7d800->direction = dirfr7d328[a];
 }
 
 /* ---- 0x287ec, 426 bytes: each player's sprite frame as seen by viewer cur_player (callers 0x134dc,
@@ -169,16 +169,16 @@ void players_frames(void)
     for (v88b72 = 0; v88b72 <= nplayers; v88b72++, v7d800++) {
         if (shoot_out || (two_race && v88b72 < 2))
             kart_dirframe();
-        v = v7d800->f38[cur_player] = dirtab706a0[v88c30][v7d800->f1a];
-        if (v7d800->f28[cur_player] == 0) {
+        v = v7d800->view[cur_player] = dirtab706a0[v88c30][v7d800->direction];
+        if (v7d800->glance[cur_player] == 0) {
             if (duck_shoot && v88b72 > 0) {
-                v7d800->f30[cur_player] = 0;
+                v7d800->may_glance[cur_player] = 0;
                 if (v == 0 || v == 2 || v == 4 || v == 6)
-                    v7d800->f30[cur_player] = 1;
-            } else if (v7d800->f38[cur_player] == 4 && v7d800->f5c == 0)
-                v7d800->f30[cur_player] = 1;
+                    v7d800->may_glance[cur_player] = 1;
+            } else if (v7d800->view[cur_player] == 4 && v7d800->in_water == 0)
+                v7d800->may_glance[cur_player] = 1;
             else
-                v7d800->f30[cur_player] = 0;
+                v7d800->may_glance[cur_player] = 0;
         }
     }
 }
@@ -213,14 +213,14 @@ void hit_timer(void)
 {
     int lim, v, m;
 
-    if (v7d800->f58 == 1)
+    if (v7d800->hit == 1)
         lim = 0x21;
     else
         lim = 0x32;
     if (duck_shoot)
         lim = 4;
     if (lim == 0x32) {
-        switch (v7d800->f58) {
+        switch (v7d800->hit) {
         case 2:
             v = 0x19;
             break;
@@ -230,24 +230,24 @@ void hit_timer(void)
         }
         voice_check(v);
         if (voicebusy == 0) {
-            if (v7d800->f58 == 2)
-                v7d800->f58 = 3;
+            if (v7d800->hit == 2)
+                v7d800->hit = 3;
             else
-                v7d800->f58 = 2;
-            v = (v7d800->f58 == 2) + 0x18;
+                v7d800->hit = 2;
+            v = (v7d800->hit == 2) + 0x18;
             voice_check(v);
             if (voicebusy == 0)
                 voice_play(v);
         }
     }
-    if ((m = v7d800->f4c, ticks2 - m) >= lim) {   /* the inlined since2() shape */
-        v7d800->f58 = 0;
+    if ((m = v7d800->hit_time, ticks2 - m) >= lim) {   /* the inlined since2() shape */
+        v7d800->hit = 0;
         if (duck_shoot) {
             voice_play(0xd);
-            v7d800->f56 = 0;
-            v7d800->f58 = 0;
-            v7d800->f5c = 0;
-            v7d800->f02 = 2;
+            v7d800->fall_frame = 0;
+            v7d800->hit = 0;
+            v7d800->in_water = 0;
+            v7d800->touched = 2;
             if (v7d800->face == i7ec6c)
                 v7edb4 += 2;
             else
@@ -277,10 +277,10 @@ void kart_catchup(int n)
     int gap, d;
 
     if (!two_race && !duck_shoot && !kid_mode) {
-        gap = karts[0].score2 - karts[n].score2;
-        if (n >= 4 && v7d800->f04 != 1 && 0 != v7d800->f04) {
+        gap = karts[0].progress - karts[n].progress;
+        if (n >= 4 && v7d800->pace != 1 && 0 != v7d800->pace) {
             if (7 - n + v7ece0 <= gap) {
-                if (v7d800->f04 != 3) {
+                if (v7d800->pace != 3) {
                     d = tbl7e730[v88b84];
                     switch (n) {
                     case 7:
@@ -296,13 +296,13 @@ void kart_catchup(int n)
                         d += 0x10;
                         break;
                     }
-                    v7d800->f04 = 3;
-                    v7d800->f0a = d;
-                    v7d800->f0e = 0x7d00;
-                    v88c24 = v7d800->f0a;
+                    v7d800->pace = 3;
+                    v7d800->fast_speed = d;
+                    v7d800->fast_frames = 0x7d00;
+                    v88c24 = v7d800->fast_speed;
                 }
-            } else if (v7d800->f04 == 3)
-                v7d800->f04 = 2;
+            } else if (v7d800->pace == 3)
+                v7d800->pace = 2;
             if (n >= 5 && curkart->place <= 3) {
                 switch (curkart->place) {
                 case 1:
@@ -351,47 +351,47 @@ void cpu_drive(void)
 
     v7d800 = players;
     for (v88b72 = 0; v88b72 <= nplayers; v88b72++) {
-        if (v7d800->f58)
+        if (v7d800->hit)
             hit_timer();
         else {
-            if (duck_shoot && v7d800->f02 == 2) {
+            if (duck_shoot && v7d800->touched == 2) {
                 v7d800++;
                 continue;
             }
             if ((!two_race && !shoot_out || v88b72 != 1) && v88b72 != 0) {
-                switch (v7d800->f04) {
+                switch (v7d800->pace) {
                 case 0:
-                    v88c24 = v7d800->f0c;
-                    if (--v7d800->f06 <= 0)
-                        v7d800->f04 = 1;
+                    v88c24 = v7d800->start_speed;
+                    if (--v7d800->start_frames <= 0)
+                        v7d800->pace = 1;
                     break;
                 case 1:
-                    v88c24 = v7d800->f0a;
-                    if (--v7d800->f0e <= 0)
-                        v7d800->f04 = 2;
+                    v88c24 = v7d800->fast_speed;
+                    if (--v7d800->fast_frames <= 0)
+                        v7d800->pace = 2;
                     break;
                 case 2:
-                    v88c24 = v7d800->f08;
+                    v88c24 = v7d800->speed;
                     kart_catchup(v88b72);
                     break;
                 case 3:
-                    gap = karts[0].score2 - karts[v88b72].score2;
-                    v88c24 = v7d800->f0a;
-                    if (--v7d800->f0e <= 0 || gap <= 7 - v88b72 + v7ece0)
-                        v7d800->f04 = 2;
+                    gap = karts[0].progress - karts[v88b72].progress;
+                    v88c24 = v7d800->fast_speed;
+                    if (--v7d800->fast_frames <= 0 || gap <= 7 - v88b72 + v7ece0)
+                        v7d800->pace = 2;
                     break;
                 }
                 dir = 0;
-                if (v7d800->f00) {
-                    if (v7d800->f00 == 3)
-                        dir = -v7d800->f14;
+                if (v7d800->to_line) {
+                    if (v7d800->to_line == 3)
+                        dir = -v7d800->line_off;
                     else
-                        dir = v7d800->f14;
-                    v7d800->f14 -= 4;
-                    if (v7d800->f14 <= 0)
-                        v7d800->f00 = 0;
+                        dir = v7d800->line_off;
+                    v7d800->line_off -= 4;
+                    if (v7d800->line_off <= 0)
+                        v7d800->to_line = 0;
                 }
-                if (v7d800->f00 == 0 && v7d800->f04 == 2 && !duck_shoot) {
+                if (v7d800->to_line == 0 && v7d800->pace == 2 && !duck_shoot) {
                     x = v7d800->x;
                     y = v7d800->y;
                     for (k = 7; k >= 1; k--) {
@@ -409,29 +409,29 @@ void cpu_drive(void)
                         v88c24 = 4;
                 }
                 for (step = 1; step <= v88c24; step++) {
-                    v7d800->x = *(short *)v7d800->f5e;
+                    v7d800->x = *(short *)v7d800->line_at;
                     if (dir)
                         v7d800->x += dir;
-                    v7d800->f5e += 2;
-                    v7d800->y = *(short *)v7d800->f5e;
-                    v7d800->f5e += 2;
-                    if (--v7d800->f10 == 0) {
-                        if (++v7d800->f1c > v88b7a)
-                            v7d800->f1c = 0;
-                        v7d7f8 = &trklines[v7d800->f1c];
-                        v7d800->f1a = v7d7f8->f06;
-                        v7d800->f5e = (int)v7d7f8->pts;
-                        v7d800->f10 = v7d7f8->n;
+                    v7d800->line_at += 2;
+                    v7d800->y = *(short *)v7d800->line_at;
+                    v7d800->line_at += 2;
+                    if (--v7d800->line_left == 0) {
+                        if (++v7d800->line_part > v88b7a)
+                            v7d800->line_part = 0;
+                        v7d7f8 = &trklines[v7d800->line_part];
+                        v7d800->direction = v7d7f8->f06;
+                        v7d800->line_at = (int)v7d7f8->pts;
+                        v7d800->line_left = v7d7f8->n;
                     }
                     if (shoot_out || two_race)
                         lim = 1;
                     else
                         lim = 0;
                     for (j = 0; j <= lim; j++) {
-                        if (karts[j].f0a == 0 && karts[j].f7e == 0 && v88c3c == 0
+                        if (karts[j].jump == 0 && karts[j].crashed == 0 && v88c3c == 0
                             && abs(v7d800->x - players[j].x) + abs(v7d800->y - players[j].y) < 0xe) {
-                            v7d800->f02 = 1;
-                            karts[j].f7c = 1;
+                            v7d800->touched = 1;
+                            karts[j].touched = 1;
                         }
                     }
                 }
@@ -492,33 +492,33 @@ void kart_frame(void)
             v88b6a = view_y + vec_ky;
         }
     } else {
-        if (curkart->f0a) {
-            curkart->f26 = v7e85c;
-            if (curkart->f0c > 4 && curkart->f0c <= 6 && curkart->f18 != 0xe) {
-                curkart->f1a = 0;
-                curkart->f18 = 0xe;
-                curkart->f4e = &tb7b448[curkart->f1a][cur_player];
-                curkart->f32 = ticks2;
+        if (curkart->jump) {
+            curkart->speed = v7e85c;
+            if (curkart->jump_frames > 4 && curkart->jump_frames <= 6 && curkart->anim != 0xe) {
+                curkart->anim_frame = 0;
+                curkart->anim = 0xe;
+                curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
+                curkart->anim_time = ticks2;
             }
-            if (curkart->f18 == 0xe) {
-                if (++curkart->f1a >= 8)
+            if (curkart->anim == 0xe) {
+                if (++curkart->anim_frame >= 8)
                     kart_anim2();
                 else
-                    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
             }
             v88b8c = 0;
             v88b98 = 0;
-            if (--curkart->f0c <= 4)
-                curkart->f0a = 2;
+            if (--curkart->jump_frames <= 4)
+                curkart->jump = 2;
         } else {
-            if (ctl_right == 0 && ctl_left == 0 && (curkart->f18 == 0 || curkart->f18 == 5)
-                && curkart->f1a != 2) {
-                curkart->f18 = 5;
-                curkart->f1c = 2;
+            if (ctl_right == 0 && ctl_left == 0 && (curkart->anim == 0 || curkart->anim == 5)
+                && curkart->anim_frame != 2) {
+                curkart->anim = 5;
+                curkart->anim_end = 2;
             }
             v88b98 = ctl_right != 0;
             if (ctl_left) v88b8c = 1; else v88b8c = 0;
-            if (curkart->f14) {
+            if (curkart->reversed) {
                 if (v88b8c) {
                     v88b8c = 0;
                     v88b98 = 1;
@@ -527,58 +527,58 @@ void kart_frame(void)
                     v88b98 = 0;
                 }
             }
-            if (curkart->f0a) {
+            if (curkart->jump) {
                 v88b8c = 0;
                 v88b98 = 0;
             }
             if (v7d998) {
-                if (v88b98 && curkart->f26 == 0) {
+                if (v88b98 && curkart->speed == 0) {
                     v88b98 = 0;
-                    if (curkart->f18 == 0 || curkart->f18 == 5) {
-                        curkart->f1c = 3;
-                        curkart->f18 = 5;
+                    if (curkart->anim == 0 || curkart->anim == 5) {
+                        curkart->anim_end = 3;
+                        curkart->anim = 5;
                     }
                 }
-                if (v88b8c && curkart->f26 == 0) {
+                if (v88b8c && curkart->speed == 0) {
                     v88b8c = 0;
                     { struct kart *c = curkart;
-                        if (curkart->f18 == 0 || curkart->f18 == 5) {
-                            c->f1c = 1;
-                            c->f18 = 5;
+                        if (curkart->anim == 0 || curkart->anim == 5) {
+                            c->anim_end = 1;
+                            c->anim = 5;
                         }
                         curkart = c;
                     }
                 }
             }
             if (v88b8c) {
-                if (curkart->f26 == 0 && v88c38)
+                if (curkart->speed == 0 && v88c38)
                     anitimer++;
                 else
                     anitimer = 0;
-                curkart->f24 = 0;
-                curkart->f22++;
-                if (curkart->f18 == 0 || curkart->f18 == 5) {
-                    curkart->f1c = 0;
-                    curkart->f18 = 5;
+                curkart->right_frames = 0;
+                curkart->left_frames++;
+                if (curkart->anim == 0 || curkart->anim == 5) {
+                    curkart->anim_end = 0;
+                    curkart->anim = 5;
                 }
             } else {
                 anitimer = 0;
-                curkart->f22 = 0;
+                curkart->left_frames = 0;
             }
             if (v88b98) {
                 KEEP_CURKART()
                 if (cur_player) ;
-                curkart->f22 = 0;
-                curkart->f24++;
-                if (curkart->f18 == 0 || curkart->f18 == 5) {
-                    curkart->f1c = 4;
-                    curkart->f18 = 5;
+                curkart->left_frames = 0;
+                curkart->right_frames++;
+                if (curkart->anim == 0 || curkart->anim == 5) {
+                    curkart->anim_end = 4;
+                    curkart->anim = 5;
                 }
             } else
-                curkart->f24 = 0;
+                curkart->right_frames = 0;
             if (btn_go)
                 anitimer = 0;
-            if (btn_go && curkart->fb4)
+            if (btn_go && curkart->boost)
                 btn_go = 0;
             if (!shoot_out && !two_race && !duck_shoot) {
                 if (btn_brake && v88c38) {
@@ -590,160 +590,160 @@ void kart_frame(void)
                 } else
                     anitimer = 0;
             }
-            if (btn_brake && curkart->f42 > 0) {
+            if (btn_brake && curkart->throttle > 0) {
                 btn_go = 0;
                 voice_check(0x11);
                 if (voicebusy == 0)
                     voice_play(0x11);
-                curkart->f42 -= 8;
-                if (curkart->f42 < 0)
-                    curkart->f42 = 0;
-                curkart->f26 = tbl7e730[curkart->f42];
+                curkart->throttle -= 8;
+                if (curkart->throttle < 0)
+                    curkart->throttle = 0;
+                curkart->speed = tbl7e730[curkart->throttle];
             }
-            if (btn_go == 0 && players[cur_player].f62 > 2)
-                players[cur_player].f62 = 0;
+            if (btn_go == 0 && players[cur_player].smoke > 2)
+                players[cur_player].smoke = 0;
             if (kid_mode && v88c3c == 0)
                 btn_go = 1;
-            if (btn_go || curkart->fb4) {
-                if (curkart->fb4 == 0) {
+            if (btn_go || curkart->boost) {
+                if (curkart->boost == 0) {
                     if (kid_mode == 0) {
                         if (shoot_out || duck_shoot)
-                            curkart->f42 += 6;
+                            curkart->throttle += 6;
                         else
-                            curkart->f42 += 0xa;
+                            curkart->throttle += 0xa;
                     } else
-                        curkart->f42 = 0x36;
-                    if (curkart->f42 > 0x64)
-                        curkart->f42 = 0x64;
-                    if (players[cur_player].f62 == 0) {
-                        players[cur_player].f62 = 1;
-                        players[cur_player].f54 = 0;
+                        curkart->throttle = 0x36;
+                    if (curkart->throttle > 0x64)
+                        curkart->throttle = 0x64;
+                    if (players[cur_player].smoke == 0) {
+                        players[cur_player].smoke = 1;
+                        players[cur_player].smoke_step = 0;
                     }
-                } else if (--curkart->fb6 <= 0)
-                    curkart->fb4 = 0;
+                } else if (--curkart->boost_frames <= 0)
+                    curkart->boost = 0;
             } else {
-                curkart->f42 -= 4;
-                if (curkart->f42 < 0)
-                    curkart->f42 = 0;
+                curkart->throttle -= 4;
+                if (curkart->throttle < 0)
+                    curkart->throttle = 0;
             }
-            curkart->f26 = tbl7e730[curkart->f42];
-            if (curkart->f0a == 0 && curkart->f3c == 0 && curkart->f20 == 0 && curkart->f42
-                && btn_hop && curkart->f06 == 0) {
+            curkart->speed = tbl7e730[curkart->throttle];
+            if (curkart->jump == 0 && curkart->skid == 0 && curkart->spin == 0 && curkart->throttle
+                && btn_hop && curkart->hop == 0) {
                 voice_play(0x11);
                 { struct kart *c = curkart;
-                    curkart->f08 = 1;
-                    curkart->f06 = (v88b98 != 0) + 1;
-                    curkart->f32 = ticks2;
+                    curkart->hop_frames = 1;
+                    curkart->hop = (v88b98 != 0) + 1;
+                    curkart->anim_time = ticks2;
                     curkart = c;
                 }
-                if (curkart->f06 == 1) {
+                if (curkart->hop == 1) {
                     { struct kart *c = curkart; struct kart *d = c; curkart = d; }
-                    curkart->f3c = 1;
-                    curkart->f18 = 3;
-                    curkart->f1a = 0;
-                    curkart->f4e = &kd7b4d8[0][cur_player];
+                    curkart->skid = 1;
+                    curkart->anim = 3;
+                    curkart->anim_frame = 0;
+                    curkart->pic = &kd7b4d8[0][cur_player];
                 } else {
-                    curkart->f1a = 6;
-                    curkart->f18 = 4;
-                    curkart->f3c = 2;
-                    curkart->f4e = &kd7b4d8[6][cur_player];
+                    curkart->anim_frame = 6;
+                    curkart->anim = 4;
+                    curkart->skid = 2;
+                    curkart->pic = &kd7b4d8[6][cur_player];
                 }
             }
-            if (curkart->f0a == 0 && surf_class != 0xa)
+            if (curkart->jump == 0 && surf_class != 0xa)
                 kart_state();
         }
-        v88b94 = curkart->f26;
+        v88b94 = curkart->speed;
         v7d678 = curpos;
         kart_move();
-        if (surf_class == 2 && curkart->fb4 == 0) {
-            curkart->fb4 = 1;
-            curkart->fb4 = in_zone();
-            if (curkart->fb4) {
+        if (surf_class == 2 && curkart->boost == 0) {
+            curkart->boost = 1;
+            curkart->boost = in_zone();
+            if (curkart->boost) {
                 voice_play(0xc);
-                curkart->f42 = 0xa0;
-                curkart->fb6 = 0x10;
-                curkart->f26 = tbl7e730[curkart->f42];
+                curkart->throttle = 0xa0;
+                curkart->boost_frames = 0x10;
+                curkart->speed = tbl7e730[curkart->throttle];
             }
-        } else if (curkart->f42 <= 0)
-            curkart->fb4 = 0;
-        if (curkart->f0a)
+        } else if (curkart->throttle <= 0)
+            curkart->boost = 0;
+        if (curkart->jump)
             return;
         if (v88c3c)
-            curkart->f18 = v88c36;
-        if ((curkart->f18 && since2(curkart->f32) >= 1) || curkart->f18 == 5) {
-            curkart->f32 = ticks2;
-            { short v_ = curkart->f18; curkart->f18 = v_; }
-            switch (curkart->f18) {
+            curkart->anim = v88c36;
+        if ((curkart->anim && since2(curkart->anim_time) >= 1) || curkart->anim == 5) {
+            curkart->anim_time = ticks2;
+            { short v_ = curkart->anim; curkart->anim = v_; }
+            switch (curkart->anim) {
             case 1:
-                if (curkart->f20)
+                if (curkart->spin)
                     return;
-                if (--curkart->f1a <= 6)
+                if (--curkart->anim_frame <= 6)
                     { KEEP_CURKART() kart_anim2(); }
                 else
-                    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
                 break;
             case 2:
-                if (curkart->f20)
+                if (curkart->spin)
                     return;
                 KEEP_CURKART()
-                if (++curkart->f1a >= 6)
+                if (++curkart->anim_frame >= 6)
                     kart_anim2();
                 else
-                    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
                 break;
             case 3:
-                if (curkart->f3c)
+                if (curkart->skid)
                     return;
-                if (++curkart->f1a >= 3)
+                if (++curkart->anim_frame >= 3)
                     kart_anim2();
                 else
-                    curkart->f4e = kd7b4d8[curkart->f1a] + cur_player;
+                    curkart->pic = kd7b4d8[curkart->anim_frame] + cur_player;
                 break;
             case 4:
-                if (curkart->f3c)
+                if (curkart->skid)
                     return;
-                if (--curkart->f1a <= 3)
+                if (--curkart->anim_frame <= 3)
                     kart_anim2();
                 else
-                    curkart->f4e = &kd7b4d8[curkart->f1a][cur_player];
+                    curkart->pic = &kd7b4d8[curkart->anim_frame][cur_player];
                 break;
             case 6:
-                if (curkart->f1a != 0) {
-                    if (--curkart->f1a == 0)
+                if (curkart->anim_frame != 0) {
+                    if (--curkart->anim_frame == 0)
                         *(int *)&curkart->f02 = ticks2;
                 } else if (since2(*(int *)&curkart->f02) >= 3)
-                    curkart->f18 = 8;
-                curkart->f4e = &tb7b418[curkart->f1a][cur_player];
+                    curkart->anim = 8;
+                curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
                 break;
             case 7:
-                if (curkart->f1a != 4) {
-                    if (++curkart->f1a == 4)
+                if (curkart->anim_frame != 4) {
+                    if (++curkart->anim_frame == 4)
                         *(int *)&curkart->f02 = ticks2;
                 } else if (since2(*(int *)&curkart->f02) >= 3)
-                    curkart->f18 = 9;
-                curkart->f4e = &tb7b418[curkart->f1a][cur_player];
+                    curkart->anim = 9;
+                curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
                 break;
             case 8:
-                if (++curkart->f1a >= 2) {
-                    curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2;
-                    { int j = curkart->f1a; int i = cur_player; curkart->f4e = &tb7b518[j][i]; }
+                if (++curkart->anim_frame >= 2) {
+                    curkart->looking = 0; curkart->anim = 0; curkart->anim_frame = 2; curkart->anim_end = 2;
+                    { int j = curkart->anim_frame; int i = cur_player; curkart->pic = &tb7b518[j][i]; }
                 } else
-                    curkart->f4e = &tb7b418[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
                 break;
             case 9:
-                if (--curkart->f1a <= 2) {
-                    curkart->f00 = 0; curkart->f18 = 0; curkart->f1a = 2; curkart->f1c = 2; curkart->f4e = &tb7b518[curkart->f1a][cur_player];
+                if (--curkart->anim_frame <= 2) {
+                    curkart->looking = 0; curkart->anim = 0; curkart->anim_frame = 2; curkart->anim_end = 2; curkart->pic = &tb7b518[curkart->anim_frame][cur_player];
                 } else
-                    curkart->f4e = &tb7b418[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b418[curkart->anim_frame][cur_player];
                 break;
             case 5:
-                if (curkart->f1a < curkart->f1c)
-                    curkart->f1a++;
-                else if (curkart->f1a > curkart->f1c)
-                    curkart->f1a--;
-                if (curkart->f1a == curkart->f1c)
-                    curkart->f18 = 0;
-                curkart->f4e = &tb7b518[curkart->f1a][cur_player];
+                if (curkart->anim_frame < curkart->anim_end)
+                    curkart->anim_frame++;
+                else if (curkart->anim_frame > curkart->anim_end)
+                    curkart->anim_frame--;
+                if (curkart->anim_frame == curkart->anim_end)
+                    curkart->anim = 0;
+                curkart->pic = &tb7b518[curkart->anim_frame][cur_player];
                 break;
             case 10:
                 if (v88c9c <= 3) {
@@ -757,20 +757,20 @@ void kart_frame(void)
                     v88c5c = 5;
                     v88c3a++;
                 }
-                curkart->f4e = (int *)kd7b378 + v88c5c;
+                curkart->pic = (int *)kd7b378 + v88c5c;
                 break;
             case 13:
                 if (++v88c5a == v88c50) {
                     v88c5a = 0;
                     v88c3a++;
                 }
-                curkart->f4e = kd7b238[v88c5a];
+                curkart->pic = kd7b238[v88c5a];
                 break;
             case 14:
-                if (++curkart->f1a >= 8)
+                if (++curkart->anim_frame >= 8)
                     kart_anim2();
                 else
-                    curkart->f4e = &tb7b448[curkart->f1a][cur_player];
+                    curkart->pic = &tb7b448[curkart->anim_frame][cur_player];
                 break;
             }
         }

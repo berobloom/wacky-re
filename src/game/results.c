@@ -243,12 +243,12 @@ void overall_winner(void)
     pcx_blit();
     page_draw = 0;
     for (i = 0; i < 2; i++) {
-        if (karts[i].fd0 > hits_target)
-            karts[i].fd0 = hits_target;
+        if (karts[i].wins > hits_target)
+            karts[i].wins = hits_target;
     }
-    if (karts[0].fd0 == karts[1].fd0)
+    if (karts[0].wins == karts[1].wins)
         w = 0xff;
-    else if (karts[0].fd0 > karts[1].fd0)
+    else if (karts[0].wins > karts[1].wins)
         w = myplayer;
     else
         w = v88c6a;
@@ -393,7 +393,7 @@ void race_results(void)
     for (k1 = 1; k1 <= 8; k1++)
         grp[k1].n = 0;
     for (i1 = 0; i1 <= nplayers; i1++) {
-        standings[i1 + 1].score = players[i1].f1e;
+        standings[i1 + 1].score = players[i1].points;
         standings[i1 + 1].player = players[i1].face;
         if (two_race) {
             if (i1 == 0)
@@ -722,13 +722,13 @@ page_to = page_draw;
                 spr_y = pods[k6].y;
                 for (j5 = 1; j5 <= pods[k6].n; j5++) {
                     if (!two_race && pods[k6].pl[j5] == myplayer)
-                        sprptr = (char *)*(curkart->f4e = &kd7b378[frame]);
+                        sprptr = (char *)*(curkart->pic = &kd7b378[frame]);
                     else if (k6 == 4 || k6 == 5) {
                         if (k6 == 4)
-                            curkart->f4e = &kd7b238[v88c5a][0];
+                            curkart->pic = &kd7b238[v88c5a][0];
                         else
-                            curkart->f4e = &kd7b238[v88c5a][1];
-                        sprptr = (char *)*curkart->f4e;
+                            curkart->pic = &kd7b238[v88c5a][1];
+                        sprptr = (char *)*curkart->pic;
                     } else
                         sprptr = faces[pods[k6].pl[j5]].img[0];
                     spr_draw();
