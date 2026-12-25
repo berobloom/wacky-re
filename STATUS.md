@@ -123,7 +123,7 @@ shows neither is an allocation-order tie.
   EAX/pushed-register coin flip, straight-line scheduling, folded
   address constants. QUESTIONS.md 1, 2, 3, 9, 10.
 
-## Left off 2026-12-24 (near misses; search scripts in `.work/vfast/keep/`, not committed)
+## Left off 2026-12-24 (near misses; search scripts: `tools/wc/archive/`)
 
 - No near miss left: cars_menu, the last one, is a MATCH since 2026-12-24 (findings/compiler.md "cars_menu: the MATCH"), without the
   empty in-line function. Check: `src/check.sh` (285 lines `MATCH at`). Mutation: `blink = 0;` back behind the print_at calls -> cars_menu differs.
