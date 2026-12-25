@@ -166,9 +166,12 @@ def frames(path):
     return [d[i:i + SIZE] for i in range(0, len(d) - SIZE + 1, SIZE)]
 
 
-def masked(f):
+def masked(f, mode=''):
     """without the pointers into each process's heap, and what belongs to the own screen or sound"""
     b = bytearray(f)
+    if mode == 'shoot':     # six drivers who aren't there: fn_1be3c draws them from the computer's own clock
+        for i in range(2, 8):
+            b[4 + i * 0x68 + 0x26:4 + i * 0x68 + 0x28] = b[0x344 + i * 2:0x346 + i * 2] = bytes(2)
     for i in range(8):
         b[4 + i * 0x68 + 0x5e:4 + i * 0x68 + 0x62] = bytes(4)
     for i in range(2):
@@ -208,7 +211,7 @@ def run(mode):
         return '%s: only %d and %d frames of a race' % (mode, len(a), len(b)), False
     moved = len({f[4 + 0x16:4 + 0x1a] for f in a}), len({f[4 + 0x68 + 0x16:4 + 0x68 + 0x1a] for f in a})
     for i in range(n):
-        x, y = masked(a[i]), masked(b[i])
+        x, y = masked(a[i], mode), masked(b[i], mode)
         if x != y:
             d = [k for k in range(SIZE) if x[k] != y[k]]
             where = ['player %d +%#x' % divmod(k - 4, 0x68) if 4 <= k < 0x344 else
