@@ -28,6 +28,17 @@ All of these are the original `WW.EXE`, captured in DOSBox-X.
 **The game itself is not included.** You need your own copy. Nothing here
 changes or redistributes the original files.
 
+## Multiplayer
+
+The [port](port/README.md) for Linux and Windows plays over the local network, also with the two systems together:
+
+- **Race for 2 to 8** is new, not in the 1994 game: a lobby where everybody picks an animal, any of the 15 tracks, and
+  computer drivers in the empty places if you want them.
+- **Comm-Bat for two** is the game's own two-player link, over the network and no longer a modem or a cable.
+
+Choose COMM-BAT PLAY in the menu; [On the network](port/README.md#on-the-network) says how it goes from there. Both are
+new and so far tested only with several copies on one computer, so reports from real networks are welcome.
+
 ## Progress
 
 <a href="https://berobloom.github.io/wacky-re/WWPROGRESS.HTML"><img src="docs/WWPROGRESS.SVG" width="45%" alt="WW.EXE: the share of the game's C functions that compile to the original's bytes"></a>
